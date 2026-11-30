@@ -788,6 +788,10 @@ body.is-resizing-columns * {
 }
 
 @media (min-width: 1200px) {
+  .join-intro {
+    width: calc((100% - 1.5rem) * 7 / 12);
+  }
+
   .join-layout.row {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
