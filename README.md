@@ -24,12 +24,18 @@ Die Seite ist nicht für Suchmaschinen bestimmt. Ohne persönliche Anmeldung ers
 - Mitglieder mit Name, Anschrift, E-Mail, Eintrittsdatum und Beitrag erfassen, ändern und nach dem Nachnamen filtern.
 - Austritte bleiben in der Liste. Liegt eine E-Mail-Adresse vor, geht eine Austrittsbestätigung hinaus.
 - E-Mail-Adressen exportieren und die Einladung zur Mitgliederversammlung aus einer Vorlage versenden.
+- Betreff und Text der ausgehenden Mails stehen unter E-Mail-Vorlagen. Platzhalter sind `{Vorname}`, `{Name}`, `{Link}`, `{Verein}` und `{Anzahl}`.
 
 ### Neue Mitgliedschaft
 
-- Neue Mitglieder nutzen einen Beitrittslink. Die Mitgliedschaft gilt erst, wenn die E-Mail-Adresse über den Link bestätigt ist.
+- Neue Mitglieder nutzen einen Beitrittslink. Die Überschrift nennt den Verein in Hamburg, damit er von einem gleichnamigen Schulverein in einem anderen Bundesland zu unterscheiden ist.
+- Auf der Seite stehen ein QR-Code für denselben Link und ein A4-Plakat als PDF.
+- Die Mitgliedschaft gilt erst, wenn die E-Mail-Adresse über den Link bestätigt ist. Dafür wird die Vorlage „Mitgliedschaft bestätigen“ verwendet. Der Link gilt 48 Stunden.
+- Nach der Bestätigung geht die Vorlage „Willkommen als Mitglied“ an das neue Mitglied. Der Verein erhält die Vorlage „Hinweis: neues Mitglied“ an schulverein@gymnasium-heidberg.de, einschließlich der aktuellen Mitgliederzahl.
 - Ein bereits gespeicherter Name, eine bereits gespeicherte E-Mail-Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt.
-- Der Beitrag pro Schuljahr steht am Mitglied. Bankname und BIC ergeben sich aus der IBAN.
+- Der Beitrag pro Schuljahr steht am Mitglied. Bankname und BIC ergeben sich aus der IBAN. Fragezeichen neben den Feldern erklären die Abkürzungen und die Prüfung.
+- Vor dem Absenden prüft Cloudflare Turnstile, ob ein Mensch das Formular sendet.
+- Unter den Rechtshinweisen kann ein Hinweis zum Formular gesendet werden. Die Mail geht an schulverein@gymnasium-heidberg.de.
 - Das Lastschriftmandat wird beim Beitritt bestätigt und mit den Kontodaten verschlüsselt aufbewahrt.
 - Die SEPA-Liste lädt nur, wer die Vorankündigung an die Mitglieder zur Kenntnis genommen hat. Entwürfe und ausgetretene Mitglieder sind darin nicht enthalten.
 
@@ -58,9 +64,9 @@ Mitgliedsdaten, Konten und Beitritte sind vertraulich. Die Anwendung hält sie m
 - **Speicherung.** Name, E-Mail, IBAN, BIC und das Lastschriftmandat eines Mitglieds liegen mit AES-256-GCM in der Datenbank. Jeder Datensatz erhält einen eigenen Zufallswert, der Schlüssel ist 256 Bit lang. Zugangslinks, Sitzungen und Bestätigungslinks speichert die Datenbank nur als SHA-256-Hash. Das Protokoll nennt keine IBAN und keine E-Mail-Adresse.
 - **Schlüssel.** Datenbankkennwort und Verschlüsselungsschlüssel liegen in den Umgebungsvariablen von Vercel und Neon. Das Repository enthält den Quelltext und keine Zugangsdaten.
 - **Zugriff.** Ohne den persönlichen Link sind keine Daten zu sehen. Die Sitzung steht in einem `httpOnly`-Cookie, gilt 30 Tage und wird in Produktion nur über HTTPS gesendet. Lesen und Ändern der Mitglieder richtet sich nach dem gespeicherten Recht. Nach der ersten Erfassung zeigt der Änderungsdialog die Kontodaten nicht mehr. Zwei Personen, die gleichzeitig beitreten, sehen nur die eigenen Angaben.
-- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte kommen nur von der eigenen Adresse und vom Bootstrap-CDN. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
+- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte kommen nur von der eigenen Adresse, vom Bootstrap-CDN und von Cloudflare Turnstile. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
 - **Revision.** Abgeschlossene Abstimmungen schreiben Trigger in PostgreSQL fest. Diese Trigger legt ein eigenes Datenbankkonto an. Das Konto der laufenden Anwendung kann sie nicht ändern.
-- **Beitritt.** Das Formular verlangt eine gültige E-Mail-Adresse und eine gültige deutsche IBAN. Ein bereits gespeicherter Name, eine bereits gespeicherte Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt. Automatische Massenanfragen sind begrenzt.
+- **Beitritt.** Das Formular verlangt eine gültige E-Mail-Adresse, eine gültige deutsche IBAN und eine bestandene Cloudflare-Prüfung. Ein bereits gespeicherter Name, eine bereits gespeicherte Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt. Automatische Massenanfragen und Feedback sind begrenzt.
 
 ## Revision
 
@@ -71,7 +77,9 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 - Next.js 16.4 (App Router) und React 19.3
 - Bootstrap 5.3.9 und Bootstrap Icons 1.13
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
-- PDF mit `pdf-lib` 1.17
+- PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
+- Ausgehende E-Mails über SMTP
+- Cloudflare Turnstile am Beitrittsformular
 - Betrieb auf Vercel
 
 ## Lokal starten
@@ -89,6 +97,8 @@ In `.env.local` werden erwartet, ohne die Datei einzuchecken:
 - `DATABASE_URL` für die App
 - `DIRECT_URL` für das Anlegen der Datenbank
 - `DATABASE_URL_OWNER` für Einrichtung und Revisionsschutz, wenn das App-Konto die Trigger nicht anlegen darf
+- `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` und `MAIL_PASSWORD` für den Versand
+- `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` für die Prüfung am Beitrittsformular
 
 `npm run setup-db` legt Tabellen, Trigger und die ersten Konten an. Die ausgegebenen Zugangslinks gehören nicht ins Repository.
 
