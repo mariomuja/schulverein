@@ -7,6 +7,7 @@ import { deleteMember, restoreMember } from "../app/actions"
 import { formatEuro } from "../lib/money"
 
 const columns = [
+  { key: "number", label: "Nr.", className: "col-number" },
   { key: "name", label: "Name", className: "col-name" },
   { key: "joined", label: "Eintritt", className: "col-joined" },
   { key: "email", label: "E-Mail", className: "col-email" },
@@ -47,6 +48,7 @@ function searchText(member) {
   const amount = member.contributionCents ? formatEuro(member.contributionCents) : ""
   return [
     person(member),
+    member.memberNumber,
     entryDate(member.joinedOn),
     member.joinedOn,
     member.email,
@@ -64,7 +66,14 @@ function joinedValue(member) {
 function compareRows(left, right, sort) {
   if (left.unreadable || right.unreadable) return Number(Boolean(left.unreadable)) - Number(Boolean(right.unreadable))
   let result = 0
-  if (sort.key === "joined") {
+  if (sort.key === "number") {
+    const leftNumber = Number(String(left.memberNumber ?? "").trim())
+    const rightNumber = Number(String(right.memberNumber ?? "").trim())
+    const leftOk = String(left.memberNumber ?? "").trim() !== "" && Number.isInteger(leftNumber)
+    const rightOk = String(right.memberNumber ?? "").trim() !== "" && Number.isInteger(rightNumber)
+    if (!leftOk || !rightOk) return leftOk ? -1 : rightOk ? 1 : 0
+    result = leftNumber - rightNumber
+  } else if (sort.key === "joined") {
     const leftDate = joinedValue(left)
     const rightDate = joinedValue(right)
     if (!leftDate || !rightDate) return leftDate ? -1 : rightDate ? 1 : 0
@@ -382,6 +391,8 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           {member.draft ? <span className="badge text-bg-warning ms-2">Entwurf</span> : null}
                         </h2>
                         <dl className="row mb-0 small">
+                          <dt className="col-5">Nr.</dt>
+                          <dd className="col-7">{member.memberNumber || "—"}</dd>
                           <dt className="col-5">Eintritt</dt>
                           <dd className="col-7">{entryDate(member.joinedOn)}</dd>
                           <dt className="col-5">E-Mail</dt>
@@ -459,6 +470,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           if (canEdit && !member.unreadable) openEdit(event, router, href)
                         }}
                       >
+                        <td>{member.memberNumber || "—"}</td>
                         <td className="fw-semibold">
                           {person(member)}
                           {member.draft ? <span className="badge text-bg-warning ms-2">Entwurf</span> : null}

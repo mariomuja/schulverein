@@ -14,7 +14,7 @@ import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
-import { getMember, insertMember, markMemberDeleted, memberEmailExists, memberFromFields, memberIbanExists, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
+import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberEmailExists, memberFromFields, memberIbanExists, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { confirmJoinRequest, sendConfirmationMail, submitJoinRequest } from "../lib/join"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
@@ -560,6 +560,7 @@ function memberRedirect(letter, notice, editId) {
 
 function memberFields(formData) {
   return memberFromFields({
+    memberNumber: formData.get("memberNumber"),
     familyName: formData.get("familyName"),
     givenName: formData.get("givenName"),
     email: formData.get("email"),
@@ -577,8 +578,9 @@ export async function saveMember(formData) {
   const user = await boardActor()
   const letter = String(formData.get("letter") ?? "")
   if (!canEditMembers(user)) redirect("/mitglieder")
-  const data = memberFields(formData)
-  if (!data) redirect(memberRedirect(letter, "mitglied"))
+  const parsed = memberFields(formData)
+  if (!parsed) redirect(memberRedirect(letter, "mitglied"))
+  const data = await ensureMemberNumber(parsed)
   const addresses = splitEmails(data.email)
   let notice = ""
   try {
@@ -643,12 +645,13 @@ export async function updateMember(formData) {
   const letter = String(formData.get("letter") ?? "")
   const id = Number(formData.get("memberId"))
   if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect("/mitglieder")
-  const data = memberFields(formData)
-  if (!data) redirect(`${memberRedirect(letter, "mitglied")}&bearbeiten=${id}`)
+  const parsed = memberFields(formData)
+  if (!parsed) redirect(`${memberRedirect(letter, "mitglied")}&bearbeiten=${id}`)
   const existing = await getMember(id)
   if (!existing) redirect(memberRedirect(letter, "mitglied"))
+  const data = await ensureMemberNumber(preserveBankData(parsed, existing), undefined, id)
   try {
-    const saved = await replaceMember(id, preserveBankData(data, existing))
+    const saved = await replaceMember(id, data)
     if (!saved) redirect(memberRedirect(letter, "mitglied"))
   } catch {
     redirect(memberRedirect(letter, "schluessel"))
