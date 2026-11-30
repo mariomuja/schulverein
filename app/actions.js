@@ -815,7 +815,7 @@ export async function lookupMemberName(givenName, familyName) {
 
 export async function lookupMemberEmail(email) {
   const user = await getUser()
-  if (!isJoinAccount(user)) return false
+  if (!isJoinAccount(user) || joinSkipsExistingMember) return false
   return memberEmailExists(email)
 }
 
