@@ -612,6 +612,9 @@ export default function JoinForm({ ticket, siteKey = "", formQr = "" }) {
             aria-label="QR-Code für dieses Formular"
             dangerouslySetInnerHTML={{ __html: formQr }}
           />
+          <a className="d-inline-block mt-3" href="/beitritt/plakat">
+            PDF herunterladen
+          </a>
         </div>
       ) : null}
     </form>
