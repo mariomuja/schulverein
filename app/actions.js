@@ -14,7 +14,7 @@ import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
-import { confirmJoinRequest, joinSkipsExistingMember, sendConfirmationMail, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, sendConfirmationMail, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberEmailExists, memberFromFields, memberIbanExists, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
@@ -809,19 +809,19 @@ export async function establishSession(token) {
 
 export async function lookupMemberName(givenName, familyName) {
   const user = await getUser()
-  if (!isJoinAccount(user) || joinSkipsExistingMember) return false
+  if (!isJoinAccount(user)) return false
   return memberNameExists(givenName, familyName)
 }
 
 export async function lookupMemberEmail(email) {
   const user = await getUser()
-  if (!isJoinAccount(user) || joinSkipsExistingMember) return false
+  if (!isJoinAccount(user)) return false
   return memberEmailExists(email)
 }
 
 export async function lookupMemberIban(iban) {
   const user = await getUser()
-  if (!isJoinAccount(user) || joinSkipsExistingMember) return false
+  if (!isJoinAccount(user)) return false
   return memberIbanExists(iban)
 }
 

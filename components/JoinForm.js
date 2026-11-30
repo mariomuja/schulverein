@@ -26,13 +26,18 @@ const messages = {
   wegwerf: "Bitte eine dauerhafte E-Mail-Adresse verwenden. Kurzlebige Wegwerfadressen können nicht bestätigt werden.",
   mensch: "Die Prüfung, ob ein Mensch das Formular sendet, ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.",
   ibanused: "Diese IBAN ist bereits bei einem Mitglied hinterlegt. Die Angaben können nicht gesendet werden.",
+  pruefung: "Die Angaben werden noch geprüft. Bitte einen Moment warten und dann erneut senden.",
 }
 
-function SubmitButton({ ready }) {
+const sentText =
+  "Wir haben eine E-Mail an die angegebene Adresse geschickt. Öffne den Link darin. Dort bestätigst du die Adresse und das Lastschriftmandat und siehst deine Rechte. Der Link gilt 48 Stunden. Schau auch im Spam-Ordner nach."
+
+function SubmitButton({ ready, busy }) {
   const { pending } = useFormStatus()
+  const waiting = busy || pending
   return (
-    <button className="btn btn-primary" type="submit" disabled={!ready || pending}>
-      {pending ? "Wird gesendet…" : "Angaben senden"}
+    <button className="btn btn-primary" type="submit" disabled={!ready || waiting} aria-busy={waiting}>
+      {waiting ? "Wird gesendet…" : "Angaben senden"}
     </button>
   )
 }
@@ -71,6 +76,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const emailSeq = useRef(0)
   const ibanSeq = useRef(0)
   const [ready, setReady] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
   const [message, setMessage] = useState("")
   const [emailInvalid, setEmailInvalid] = useState(false)
   const [ibanInvalid, setIbanInvalid] = useState(false)
@@ -260,7 +267,11 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   }
 
   function guard(event) {
-    if (nameInvalid || nameTaken || namePending || disposable || emailTaken || emailPending || ibanTaken || ibanPending || !humanReady) {
+    if (sending || sent) {
+      event.preventDefault()
+      return
+    }
+    if (nameInvalid || nameTaken || namePending || disposable || emailTaken || emailPending || ibanTaken || ibanPending || looking || !humanReady) {
       event.preventDefault()
       if (nameInvalid) setMessage(messages.nameform)
       else if (nameTaken) setMessage(messages.name)
@@ -268,50 +279,69 @@ export default function JoinForm({ ticket, siteKey = "" }) {
       else if (emailTaken) setMessage(messages.emailused)
       else if (ibanTaken) setMessage(messages.ibanused)
       else if (!humanReady) setMessage(messages.mensch)
+      else setMessage(messages.pruefung)
       return
     }
     const problem = checkFields(new FormData(event.currentTarget))
-    if (!problem) return
-    event.preventDefault()
-    setMessage(problem)
+    if (problem) {
+      event.preventDefault()
+      setMessage(problem)
+      return
+    }
+    setSending(true)
+    setMessage("")
+  }
+
+  function stopSending(text) {
+    setSending(false)
+    if (text) setMessage(text)
   }
 
   async function send(formData) {
     setMessage("")
     if (!splitListedName(String(formData.get("fullName") ?? ""))) {
-      setMessage(messages.nameform)
+      stopSending(messages.nameform)
       return
     }
     if (nameTaken) {
-      setMessage(messages.name)
+      stopSending(messages.name)
       return
     }
     if (isDisposableEmail(String(formData.get("email") ?? ""))) {
-      setMessage(messages.wegwerf)
+      stopSending(messages.wegwerf)
       return
     }
     if (siteKey && !String(formData.get("turnstileToken") ?? "").trim()) {
-      setMessage(messages.mensch)
+      stopSending(messages.mensch)
       return
     }
     if (emailTaken) {
-      setMessage(messages.emailused)
+      stopSending(messages.emailused)
       return
     }
     if (ibanTaken) {
-      setMessage(messages.ibanused)
+      stopSending(messages.ibanused)
       return
     }
     const problem = checkFields(formData)
     if (problem) {
-      setMessage(problem)
+      stopSending(problem)
       return
     }
-    const result = await submitJoin(formData)
+    let result
+    try {
+      result = await submitJoin(formData)
+    } catch {
+      stopSending(messages.angaben)
+      return
+    }
     if (result?.ok) {
+      setSent(true)
+      setSending(false)
       router.replace(`${pathname}?hinweis=gesendet`)
       return
     }
+    setSending(false)
     if (result?.reload) router.refresh()
     if (result?.error === "email") setEmailInvalid(true)
     if (result?.error === "iban") setIbanInvalid(true)
@@ -324,6 +354,14 @@ export default function JoinForm({ ticket, siteKey = "" }) {
       setHumanKey((value) => value + 1)
     }
     setMessage(messages[result?.error] ?? messages.angaben)
+  }
+
+  if (sent) {
+    return (
+      <div className="alert alert-success" role="status">
+        {sentText}
+      </div>
+    )
   }
 
   return (
@@ -562,7 +600,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
         <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
         <input type="hidden" name="turnstileToken" value={turnstileToken} />
         <div className="d-flex flex-wrap gap-2 justify-content-end">
-          <SubmitButton ready={ready && complete} />
+          <SubmitButton ready={ready && complete} busy={sending} />
         </div>
       </div>
     </form>
