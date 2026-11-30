@@ -560,7 +560,6 @@ function memberRedirect(letter, notice, editId) {
 
 function memberFields(formData) {
   return memberFromFields({
-    memberNumber: formData.get("memberNumber"),
     familyName: formData.get("familyName"),
     givenName: formData.get("givenName"),
     email: formData.get("email"),

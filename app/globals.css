@@ -80,12 +80,8 @@ body {
   }
 }
 
-.member-table col.col-number {
-  width: 10%;
-}
-
 .member-table col.col-name {
-  width: 24%;
+  width: 34%;
 }
 
 .member-table col.col-joined {

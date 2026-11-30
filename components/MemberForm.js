@@ -7,7 +7,6 @@ import { saveMember, updateMember, resendMemberConfirmation } from "../app/actio
 import { formatEuro } from "../lib/money"
 
 const empty = {
-  memberNumber: "",
   familyName: "",
   givenName: "",
   email: "",
@@ -43,7 +42,6 @@ function Field({ id, label, name, value, onChange, type = "text", required = fal
 function fromMember(member) {
   if (!member) return empty
   return {
-    memberNumber: member.memberNumber ?? "",
     familyName: member.familyName ?? "",
     givenName: member.givenName ?? "",
     email: member.email ?? "",
@@ -137,7 +135,6 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
-                    {showField("memberNumber") ? <Field id={`${titleId}-number`} label="Nr." name="memberNumber" value={fields.memberNumber} onChange={(value) => setField("memberNumber", value)} /> : null}
                     {showField("joinedOn") ? <Field id={`${titleId}-joined`} label="Eintritt" name="joinedOn" type="date" value={fields.joinedOn} onChange={(value) => setField("joinedOn", value)} /> : null}
                     <Field id={`${titleId}-family`} label="Name" name="familyName" value={fields.familyName} onChange={(value) => setField("familyName", value)} required />
                     <Field id={`${titleId}-given`} label="Vorname" name="givenName" value={fields.givenName} onChange={(value) => setField("givenName", value)} required />

@@ -21,7 +21,6 @@ const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 function listedMember(member) {
   return {
     id: member.id,
-    memberNumber: member.memberNumber ?? "",
     familyName: member.familyName ?? "",
     givenName: member.givenName ?? "",
     email: member.email ?? "",
@@ -40,7 +39,6 @@ function filled(value) {
 
 function usedMemberFields(members) {
   return {
-    memberNumber: members.some((member) => filled(member.memberNumber)),
     joinedOn: members.some((member) => filled(member.joinedOn)),
     email: members.some((member) => filled(member.email)),
     contribution: members.some((member) => member.contributionCents),
