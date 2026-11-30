@@ -77,6 +77,11 @@ export default async function MembersPage({ searchParams }) {
   return (
     <>
       <SectionTabs active="mitglieder" />
+      {hinweis === "namensform" ? (
+        <div className="alert alert-warning" role="status">
+          Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna. Das Mitglied wurde nicht gespeichert.
+        </div>
+      ) : null}
       {hinweis === "name" ? (
         <div className="alert alert-warning" role="status">
           Dieser Vor- und Nachname ist schon als Mitglied gespeichert.

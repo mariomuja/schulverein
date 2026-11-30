@@ -7,9 +7,11 @@ import { lookupBank, lookupMemberEmail, lookupMemberIban, lookupMemberName, subm
 import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
+import { splitListedName } from "../lib/names"
 
 const messages = {
   angaben: "Bitte Name, Vorname, E-Mail-Adresse, Beitrag und IBAN prüfen.",
+  nameform: "Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna.",
   email: "Bitte eine gültige E-Mail-Adresse eingeben.",
   iban: "Die IBAN ist keine gültige deutsche IBAN. Sie beginnt mit DE und hat danach 20 Ziffern.",
   bank: "Zu dieser IBAN ist keine Bank im Verzeichnis hinterlegt.",
@@ -70,8 +72,7 @@ export default function JoinForm({ ticket }) {
   const [ibanInvalid, setIbanInvalid] = useState(false)
   const [bankMissing, setBankMissing] = useState(false)
   const [looking, setLooking] = useState(false)
-  const [givenName, setGivenName] = useState("")
-  const [familyName, setFamilyName] = useState("")
+  const [fullName, setFullName] = useState("")
   const [nameState, setNameState] = useState({ key: "", taken: false })
   const [nameLooking, setNameLooking] = useState(false)
   const [emailState, setEmailState] = useState({ key: "", taken: false })
@@ -94,6 +95,10 @@ export default function JoinForm({ ticket }) {
   }, [ticket])
 
   const contributionOk = choice === "22" || (choice === "custom" && parseEuroToCents(amount) != null && parseEuroToCents(amount) <= 100000)
+  const listed = splitListedName(fullName)
+  const givenName = listed?.givenName ?? ""
+  const familyName = listed?.familyName ?? ""
+  const nameInvalid = fullName.trim() !== "" && !listed
   const currentNameKey = nameKey(givenName, familyName)
   const nameTaken = nameState.taken && nameState.key === currentNameKey
   const namePending = Boolean(currentNameKey) && (nameLooking || nameState.key !== currentNameKey)
@@ -103,8 +108,7 @@ export default function JoinForm({ ticket }) {
   const currentIbanKey = ibanKey(iban)
   const ibanTaken = ibanState.taken && ibanState.key === currentIbanKey
   const ibanPending = Boolean(currentIbanKey) && (ibanLooking || ibanState.key !== currentIbanKey)
-  const complete = givenName.trim() !== ""
-    && familyName.trim() !== ""
+  const complete = Boolean(listed)
     && validEmail(email)
     && contributionOk
     && validGermanIban(iban)
@@ -240,15 +244,16 @@ export default function JoinForm({ ticket }) {
   }
 
   function blurNames() {
-    const given = document.getElementById(`${titleId}-given`)?.value ?? ""
-    const family = document.getElementById(`${titleId}-family`)?.value ?? ""
-    reviewName(given, family)
+    const parsed = splitListedName(fullName)
+    if (!parsed) return
+    reviewName(parsed.givenName, parsed.familyName)
   }
 
   function guard(event) {
-    if (nameTaken || namePending || emailTaken || emailPending || ibanTaken || ibanPending) {
+    if (nameInvalid || nameTaken || namePending || emailTaken || emailPending || ibanTaken || ibanPending) {
       event.preventDefault()
-      if (nameTaken) setMessage(messages.name)
+      if (nameInvalid) setMessage(messages.nameform)
+      else if (nameTaken) setMessage(messages.name)
       else if (emailTaken) setMessage(messages.emailused)
       else if (ibanTaken) setMessage(messages.ibanused)
       return
@@ -261,6 +266,10 @@ export default function JoinForm({ ticket }) {
 
   async function send(formData) {
     setMessage("")
+    if (!splitListedName(String(formData.get("fullName") ?? ""))) {
+      setMessage(messages.nameform)
+      return
+    }
     if (nameTaken) {
       setMessage(messages.name)
       return
@@ -310,47 +319,31 @@ export default function JoinForm({ ticket }) {
           </div>
         ) : null}
         <div className="row g-3">
-          <div className="col-12 col-md-6">
-            <label className="form-label" htmlFor={`${titleId}-given`}>
-              Vorname
+          <div className="col-12">
+            <label className="form-label" htmlFor={`${titleId}-name`}>
+              Name, Vorname
             </label>
             <input
-              id={`${titleId}-given`}
-              className={`form-control${nameTaken ? " is-invalid" : ""}`}
-              name="givenName"
+              id={`${titleId}-name`}
+              className={`form-control${nameInvalid || nameTaken ? " is-invalid" : ""}`}
+              name="fullName"
               required
-              maxLength={80}
-              autoComplete="given-name"
-              value={givenName}
-              aria-invalid={nameTaken || undefined}
-              aria-describedby={nameTaken ? `${titleId}-name-taken` : undefined}
+              maxLength={162}
+              autoComplete="name"
+              value={fullName}
+              aria-invalid={nameInvalid || nameTaken || undefined}
+              aria-describedby={nameInvalid ? `${titleId}-name-form` : nameTaken ? `${titleId}-name-taken` : undefined}
               onChange={(event) => {
-                setGivenName(event.target.value)
+                setFullName(event.target.value)
                 setNameState({ key: "", taken: false })
               }}
               onBlur={blurNames}
             />
-          </div>
-          <div className="col-12 col-md-6">
-            <label className="form-label" htmlFor={`${titleId}-family`}>
-              Name
-            </label>
-            <input
-              id={`${titleId}-family`}
-              className={`form-control${nameTaken ? " is-invalid" : ""}`}
-              name="familyName"
-              required
-              maxLength={80}
-              autoComplete="family-name"
-              value={familyName}
-              aria-invalid={nameTaken || undefined}
-              aria-describedby={nameTaken ? `${titleId}-name-taken` : undefined}
-              onChange={(event) => {
-                setFamilyName(event.target.value)
-                setNameState({ key: "", taken: false })
-              }}
-              onBlur={blurNames}
-            />
+            {nameInvalid ? (
+              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
+                {messages.nameform}
+              </div>
+            ) : null}
           </div>
           {nameTaken ? (
             <div className="col-12">
@@ -449,16 +442,7 @@ export default function JoinForm({ ticket }) {
               </div>
             </div>
           </div>
-          <div className="col-12 col-md-6">
-            <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
-              <label className="form-label mb-0" htmlFor={`${titleId}-holder`}>
-                Kontoinhaber
-              </label>
-            </div>
-            <input id={`${titleId}-holder`} className="form-control" name="accountHolder" maxLength={120} autoComplete="name" />
-            <div className="form-text">Nur ausfüllen, wenn das Konto einer anderen Person gehört.</div>
-          </div>
-          <div className="col-12 col-md-6">
+          <div className="col-12">
             <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
               <label className="form-label mb-0" htmlFor={`${titleId}-iban`}>
                 IBAN
@@ -493,7 +477,7 @@ export default function JoinForm({ ticket }) {
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
-              Bitte Zeichen für Zeichen mit der Bankkarte vergleichen. Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
+              Das Konto muss auf den eingetragenen Namen laufen. Bitte Zeichen für Zeichen mit der Bankkarte vergleichen. Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
             {ibanTaken ? (

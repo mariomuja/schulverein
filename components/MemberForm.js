@@ -5,11 +5,13 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
 import { formatEuro } from "../lib/money"
+import { listedName, splitListedName } from "../lib/names"
+
+const nameFormMessage = "Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna."
 
 const empty = {
   memberNumber: "",
-  familyName: "",
-  givenName: "",
+  fullName: "",
   email: "",
   contribution: "",
   joinedOn: "",
@@ -17,7 +19,6 @@ const empty = {
   bic: "",
   bankName: "",
   iban: "",
-  accountHolder: "",
 }
 
 function Field({ id, label, name, value, onChange, type = "text", required = false, hint = "" }) {
@@ -49,8 +50,7 @@ function fromMember(member, nextNumber = "") {
   }
   return {
     memberNumber: member.memberNumber ?? "",
-    familyName: member.familyName ?? "",
-    givenName: member.givenName ?? "",
+    fullName: listedName(member.familyName, member.givenName),
     email: member.email ?? "",
     contribution:
       member.contributionCents === 2200
@@ -65,11 +65,10 @@ function fromMember(member, nextNumber = "") {
     bic: "",
     bankName: "",
     iban: "",
-    accountHolder: "",
   }
 }
 
-const bankFields = new Set(["bic", "bankName", "iban", "accountHolder"])
+const bankFields = new Set(["bic", "bankName", "iban"])
 
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
@@ -79,6 +78,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
   const asksForMail = !member && fields.email.trim() !== ""
+  const nameInvalid = fields.fullName.trim() !== "" && !splitListedName(fields.fullName)
 
   useEffect(() => {
     setMounted(true)
@@ -131,7 +131,14 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
               aria-labelledby={titleId}
               onClick={(event) => event.stopPropagation()}
             >
-              <form action={member ? updateMember : saveMember} className="modal-content">
+              <form
+                action={member ? updateMember : saveMember}
+                className="modal-content"
+                onSubmit={(event) => {
+                  if (splitListedName(fields.fullName)) return
+                  event.preventDefault()
+                }}
+              >
                 <div className="modal-header">
                   <h2 className="modal-title h5" id={titleId}>
                     {member ? "Mitglied ändern" : "Neues Mitglied"}
@@ -144,8 +151,28 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                     <input type="hidden" name="letter" value={letter} />
                     {showField("memberNumber") ? <Field id={`${titleId}-number`} label="Nr." name="memberNumber" value={fields.memberNumber} onChange={(value) => setField("memberNumber", value)} /> : null}
                     {showField("joinedOn") ? <Field id={`${titleId}-joined`} label="Eintritt" name="joinedOn" type="date" value={fields.joinedOn} onChange={(value) => setField("joinedOn", value)} /> : null}
-                    <Field id={`${titleId}-family`} label="Name" name="familyName" value={fields.familyName} onChange={(value) => setField("familyName", value)} required />
-                    <Field id={`${titleId}-given`} label="Vorname" name="givenName" value={fields.givenName} onChange={(value) => setField("givenName", value)} required />
+                    <div className="col-12">
+                      <label className="form-label" htmlFor={`${titleId}-name`}>
+                        Name, Vorname
+                      </label>
+                      <input
+                        id={`${titleId}-name`}
+                        className={`form-control${nameInvalid ? " is-invalid" : ""}`}
+                        name="fullName"
+                        value={fields.fullName}
+                        required
+                        maxLength={162}
+                        autoComplete="name"
+                        aria-invalid={nameInvalid || undefined}
+                        aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
+                        onChange={(event) => setField("fullName", event.target.value)}
+                      />
+                      {nameInvalid ? (
+                        <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
+                          {nameFormMessage}
+                        </div>
+                      ) : null}
+                    </div>
                     {showField("email") ? (
                       <div className="col-12">
                         <label className="form-label" htmlFor={`${titleId}-email`}>
@@ -253,8 +280,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                     {showField("mandateId") ? <Field id={`${titleId}-mandate`} label="Mandatsreferenz" name="mandateId" value={fields.mandateId} onChange={(value) => setField("mandateId", value)} /> : null}
                     {showField("bic") ? <Field id={`${titleId}-bic`} label="BIC" name="bic" value={fields.bic} onChange={(value) => setField("bic", value)} hint="Nur bei der Erfassung. Danach wird die BIC nicht mehr angezeigt." /> : null}
                     {showField("bankName") ? <Field id={`${titleId}-bank`} label="Name der Bank" name="bankName" value={fields.bankName} onChange={(value) => setField("bankName", value)} /> : null}
-                    {showField("iban") ? <Field id={`${titleId}-iban`} label="IBAN" name="iban" value={fields.iban} onChange={(value) => setField("iban", value)} hint="Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt." /> : null}
-                    {showField("accountHolder") ? <Field id={`${titleId}-holder`} label="Kontoinhaber" name="accountHolder" value={fields.accountHolder} onChange={(value) => setField("accountHolder", value)} /> : null}
+                    {showField("iban") ? <Field id={`${titleId}-iban`} label="IBAN" name="iban" value={fields.iban} onChange={(value) => setField("iban", value)} hint="Das Konto muss auf den eingetragenen Namen laufen. Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt." /> : null}
                   </div>
                 </div>
                 <div className="modal-footer">
@@ -264,6 +290,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <button
                     className="btn btn-primary"
                     type={asksForMail ? "button" : "submit"}
+                    disabled={nameInvalid}
                     onClick={() => {
                       if (asksForMail) setMailAsk("save")
                     }}
