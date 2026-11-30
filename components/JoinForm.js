@@ -67,7 +67,7 @@ function FieldHelp({ label, text }) {
   )
 }
 
-export default function JoinForm({ ticket, siteKey = "" }) {
+export default function JoinForm({ ticket, siteKey = "", formQr = "" }) {
   const pathname = usePathname()
   const router = useRouter()
   const titleId = useId()
@@ -603,6 +603,17 @@ export default function JoinForm({ ticket, siteKey = "" }) {
           <SubmitButton ready={ready && complete} busy={sending} />
         </div>
       </div>
+      {formQr ? (
+        <div className="card-footer bg-white text-center border-top">
+          <h2 className="h6 mb-3">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
+          <div
+            className="join-qr mx-auto"
+            role="img"
+            aria-label="QR-Code für dieses Formular"
+            dangerouslySetInnerHTML={{ __html: formQr }}
+          />
+        </div>
+      ) : null}
     </form>
   )
 }

@@ -3,6 +3,7 @@ import JoinForm from "../../components/JoinForm"
 import { isJoinAccount } from "../../lib/access"
 import { getUser } from "../../lib/auth"
 import { listRecentApprovedApplications } from "../../lib/board"
+import { joinFormQrSvg } from "../../lib/form-qr"
 import { issueJoinForm } from "../../lib/join"
 import { turnstileSiteKey } from "../../lib/turnstile"
 
@@ -35,6 +36,7 @@ export async function JoinScreen({ searchParams }) {
 
   const showForm = !sent && ticket && !ticket.limited
   const recent = showForm ? await listRecentApprovedApplications(10) : []
+  const formQr = showForm ? await joinFormQrSvg() : ""
 
   return (
     <>
@@ -62,7 +64,7 @@ export async function JoinScreen({ searchParams }) {
                 Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
               </div>
             </noscript>
-            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
+            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} formQr={formQr} />
           </div>
           <div className="col-12 col-xl-5">
             {recent.length > 0 ? (

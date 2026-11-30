@@ -771,3 +771,13 @@ body.is-resizing-columns * {
 .join-field-label {
   min-height: 1.5rem;
 }
+
+.join-qr {
+  width: 11.25rem;
+}
+
+.join-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
