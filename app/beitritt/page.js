@@ -41,7 +41,7 @@ export async function JoinScreen({ searchParams }) {
 
   return (
     <>
-      <h1 className="h4 mb-3">Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. werden.</h1>
+      <h1 className="h4 mb-3">Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. in Hamburg werden.</h1>
       <p>
         Fülle das Formular aus. Danach schicken wir eine E-Mail an die angegebene Adresse. Mit dem
         Link in der Mail bestätigst du deine Mail-Adresse und erlaubst uns, den Mitgliedsbetrag vom
