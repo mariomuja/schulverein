@@ -14,7 +14,7 @@ import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
-import { confirmJoinRequest, sendConfirmationMail, sendWelcomeMail, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberEmailExists, memberFromFields, memberIbanExists, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
@@ -829,6 +829,16 @@ export async function lookupBank(blz) {
   const user = await getUser()
   if (!isJoinAccount(user)) return null
   return findBankByBlz(blz)
+}
+
+export async function submitJoinFeedback(formData) {
+  const user = await getUser()
+  if (!isJoinAccount(user)) return { error: "recht" }
+  try {
+    return await sendJoinFeedback(user, formData.get("feedback"))
+  } catch {
+    return { error: "mail" }
+  }
 }
 
 export async function submitJoin(formData) {

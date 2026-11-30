@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation"
+import JoinFeedback from "../../components/JoinFeedback"
 import JoinForm from "../../components/JoinForm"
 import { isJoinAccount } from "../../lib/access"
 import { getUser } from "../../lib/auth"
@@ -97,6 +98,7 @@ export async function JoinScreen({ searchParams }) {
                 </p>
               ))}
             </aside>
+            <JoinFeedback />
           </div>
         </div>
       ) : null}
