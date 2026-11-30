@@ -14,7 +14,7 @@ import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
-import { confirmJoinRequest, sendConfirmationMail, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, sendConfirmationMail, sendWelcomeMail, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberEmailExists, memberFromFields, memberIbanExists, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
@@ -843,6 +843,11 @@ export async function confirmJoin(formData) {
   const token = String(formData.get("token") ?? "")
   const result = await confirmJoinRequest(token, String(formData.get("mandateHash") ?? ""))
   if (result?.ok) {
+    await sendWelcomeMail({
+      addresses: splitEmails(result.welcome?.email),
+      givenName: result.welcome?.givenName,
+      familyName: result.welcome?.familyName,
+    })
     const jar = await cookies()
     jar.set("sv_join_done", "1", {
       httpOnly: true,
