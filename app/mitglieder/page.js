@@ -6,7 +6,7 @@ import SectionTabs from "../../components/SectionTabs"
 import SepaDownload from "../../components/SepaDownload"
 import { canEditMembers, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
-import { familyLetter, getMember, listDeletedMembers, listMembers, withoutBankData } from "../../lib/members"
+import { familyLetter, getMember, listDeletedMembers, listMembers, nextMemberNumber, withoutBankData } from "../../lib/members"
 import { invitationContext } from "../../lib/invitation"
 
 export const dynamic = "force-dynamic"
@@ -109,7 +109,13 @@ export default async function MembersPage({ searchParams }) {
       ) : null}
       {editor || reader ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
-          {editor ? <MemberForm letter={letter} usedFields={usedMemberFields(members)} /> : null}
+          {editor ? (
+            <MemberForm
+              letter={letter}
+              usedFields={usedMemberFields(members)}
+              nextNumber={await nextMemberNumber()}
+            />
+          ) : null}
           {reader ? (
             <>
               <a className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" href="/mitglieder/emails">

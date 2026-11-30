@@ -40,8 +40,13 @@ function Field({ id, label, name, value, onChange, type = "text", required = fal
   )
 }
 
-function fromMember(member) {
-  if (!member) return empty
+function fromMember(member, nextNumber = "") {
+  if (!member) {
+    return {
+      ...empty,
+      memberNumber: String(nextNumber ?? "").trim(),
+    }
+  }
   return {
     memberNumber: member.memberNumber ?? "",
     familyName: member.familyName ?? "",
@@ -66,12 +71,12 @@ function fromMember(member) {
 
 const bankFields = new Set(["bic", "bankName", "iban", "accountHolder"])
 
-export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null }) {
+export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
   const router = useRouter()
   const [open, setOpen] = useState(Boolean(member) || startOpen)
   const [mounted, setMounted] = useState(false)
-  const [fields, setFields] = useState(() => fromMember(member))
+  const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
   const asksForMail = !member && fields.email.trim() !== ""
 
@@ -137,7 +142,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
-                    {showField("memberNumber") ? <Field id={`${titleId}-number`} label="Nr." name="memberNumber" value={fields.memberNumber} onChange={(value) => setField("memberNumber", value)} hint={member ? "" : "Leer lassen. Dann kommt die nächste freie Nummer."} /> : null}
+                    {showField("memberNumber") ? <Field id={`${titleId}-number`} label="Nr." name="memberNumber" value={fields.memberNumber} onChange={(value) => setField("memberNumber", value)} /> : null}
                     {showField("joinedOn") ? <Field id={`${titleId}-joined`} label="Eintritt" name="joinedOn" type="date" value={fields.joinedOn} onChange={(value) => setField("joinedOn", value)} /> : null}
                     <Field id={`${titleId}-family`} label="Name" name="familyName" value={fields.familyName} onChange={(value) => setField("familyName", value)} required />
                     <Field id={`${titleId}-given`} label="Vorname" name="givenName" value={fields.givenName} onChange={(value) => setField("givenName", value)} required />
