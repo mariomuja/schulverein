@@ -64,7 +64,7 @@ export async function JoinScreen({ searchParams }) {
                 Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
               </div>
             </noscript>
-            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} formQr={formQr} />
+            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
           <div className="col-12 col-xl-5">
             {recent.length > 0 ? (
@@ -98,6 +98,20 @@ export async function JoinScreen({ searchParams }) {
               ))}
             </aside>
           </div>
+        </div>
+      ) : null}
+      {formQr ? (
+        <div className="text-center mt-4">
+          <h2 className="h6 mb-3">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
+          <div
+            className="join-qr mx-auto"
+            role="img"
+            aria-label="QR-Code für dieses Formular"
+            dangerouslySetInnerHTML={{ __html: formQr }}
+          />
+          <a className="d-inline-block mt-3" href="/beitritt/plakat">
+            PDF herunterladen
+          </a>
         </div>
       ) : null}
     </>
