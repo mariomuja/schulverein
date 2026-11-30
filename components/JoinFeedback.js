@@ -1,7 +1,6 @@
 "use client"
 
 import { useId, useState } from "react"
-import { useFormStatus } from "react-dom"
 import { submitJoinFeedback } from "../app/actions"
 
 const messages = {
@@ -12,62 +11,74 @@ const messages = {
   recht: "Das Feedback konnte nicht gesendet werden. Bitte versuche es später erneut.",
 }
 
-function FeedbackButton() {
-  const { pending } = useFormStatus()
-  return (
-    <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
-      {pending ? "Wird gesendet…" : "Feedback senden"}
-    </button>
-  )
-}
-
-export default function JoinFeedback() {
+export default function JoinFeedback({ children }) {
   const titleId = useId()
+  const formId = `join-feedback-${titleId.replace(/:/g, "")}`
   const [message, setMessage] = useState("")
   const [sent, setSent] = useState(false)
+  const [pending, setPending] = useState(false)
 
   async function send(formData) {
+    setPending(true)
     setMessage("")
-    const result = await submitJoinFeedback(formData)
-    if (result?.ok) {
-      setSent(true)
-      return
+    try {
+      const result = await submitJoinFeedback(formData)
+      if (result?.ok) {
+        setSent(true)
+        return
+      }
+      setSent(false)
+      setMessage(messages[result?.error] ?? messages.mail)
+    } finally {
+      setPending(false)
     }
-    setSent(false)
-    setMessage(messages[result?.error] ?? messages.mail)
   }
 
   return (
-    <section className="mt-3" aria-labelledby={titleId}>
-      <h2 className="h6" id={titleId}>
-        Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!
-      </h2>
-      <form action={send}>
-        <label className="visually-hidden" htmlFor={`${titleId}-text`}>
-          Feedback
-        </label>
-        <textarea
-          id={`${titleId}-text`}
-          className="form-control"
-          name="feedback"
-          rows={4}
-          maxLength={2000}
-          required
-        />
-        <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
-          <FeedbackButton />
-          {sent ? (
-            <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
-              Danke, dein Feedback ist unterwegs.
-            </div>
-          ) : null}
-        </div>
-        {message ? (
-          <div className="alert alert-warning mt-2 mb-0" role="alert">
-            {message}
+    <div className="join-side">
+      <div className="join-side-main">
+        {children}
+        <section className="mt-3" aria-labelledby={titleId}>
+          <h2 className="h6" id={titleId}>
+            Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!
+          </h2>
+          <form
+            id={formId}
+            action={send}
+            onSubmit={() => {
+              setMessage("")
+              setPending(true)
+            }}
+          >
+            <label className="visually-hidden" htmlFor={`${titleId}-text`}>
+              Feedback
+            </label>
+            <textarea
+              id={`${titleId}-text`}
+              className="form-control"
+              name="feedback"
+              rows={4}
+              maxLength={2000}
+              required
+            />
+            {message ? (
+              <div className="alert alert-warning mt-2 mb-0" role="alert">
+                {message}
+              </div>
+            ) : null}
+          </form>
+        </section>
+      </div>
+      <div className="join-side-actions d-flex flex-wrap align-items-start gap-2 mt-2 mt-xl-0">
+        <button className="btn btn-primary" type="submit" form={formId} disabled={pending} aria-busy={pending}>
+          {pending ? "Wird gesendet…" : "Feedback senden"}
+        </button>
+        {sent ? (
+          <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
+            Danke, dein Feedback ist unterwegs.
           </div>
         ) : null}
-      </form>
-    </section>
+      </div>
+    </div>
   )
 }

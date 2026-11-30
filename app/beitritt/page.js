@@ -60,15 +60,10 @@ export async function JoinScreen({ searchParams }) {
       {showForm ? (
         <div className="row g-4 join-layout">
           <div className="col-12 col-xl-7 join-form-col">
-            <noscript>
-              <div className="alert alert-warning" role="alert">
-                Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
-              </div>
-            </noscript>
             <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
           <div className="col-12 col-xl-5 join-side-col">
-            <div className="join-side">
+            <JoinFeedback>
               {recent.length > 0 ? (
                 <section className="mb-3" aria-labelledby="schulverein-arbeit">
                   <h2 className="h6 mb-2" id="schulverein-arbeit">Was finanziert der Schulverein?</h2>
@@ -99,10 +94,7 @@ export async function JoinScreen({ searchParams }) {
                   </p>
                 ))}
               </aside>
-              <div className="join-side-feedback">
-                <JoinFeedback />
-              </div>
-            </div>
+            </JoinFeedback>
           </div>
         </div>
       ) : null}

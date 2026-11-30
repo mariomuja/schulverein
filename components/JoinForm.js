@@ -367,6 +367,11 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   return (
     <form action={send} className="card shadow-sm position-relative h-100 d-flex flex-column" autoComplete="on" onSubmit={guard}>
       <div className="card-body flex-grow-1">
+        <noscript>
+          <div className="alert alert-warning" role="alert">
+            Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
+          </div>
+        </noscript>
         <div className="join-honeypot" aria-hidden="true">
           <label htmlFor={`${titleId}-fax`}>Fax</label>
           <input id={`${titleId}-fax`} name="fax" type="text" tabIndex={-1} autoComplete="off" />
@@ -599,13 +604,13 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             ) : null}
           </div>
         </div>
-      </div>
-      <div className="card-footer bg-white">
-        <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
-        <input type="hidden" name="turnstileToken" value={turnstileToken} />
-        <div className="d-flex flex-wrap gap-2 justify-content-end">
-          <SubmitButton ready={ready && complete} busy={sending} />
+        <div className="mt-3">
+          <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
+          <input type="hidden" name="turnstileToken" value={turnstileToken} />
         </div>
+      </div>
+      <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">
+        <SubmitButton ready={ready && complete} busy={sending} />
       </div>
     </form>
   )
