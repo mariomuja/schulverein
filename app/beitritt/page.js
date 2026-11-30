@@ -66,7 +66,7 @@ export async function JoinScreen({ searchParams }) {
           <div className="col-12 col-xl-5">
             {recent.length > 0 ? (
               <section className="mb-3" aria-labelledby="schulverein-arbeit">
-                <h2 className="h6 mb-2" id="schulverein-arbeit">Was macht der Schulverein?</h2>
+                <h2 className="h6 mb-2" id="schulverein-arbeit">Was finanziert der Schulverein?</h2>
                 <table className="table table-sm table-borderless mb-0">
                   <caption className="visually-hidden">Die letzten Förderanträge</caption>
                   <thead className="visually-hidden">
