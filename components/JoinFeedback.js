@@ -33,6 +33,7 @@ export default function JoinFeedback() {
       setSent(true)
       return
     }
+    setSent(false)
     setMessage(messages[result?.error] ?? messages.mail)
   }
 
@@ -41,33 +42,32 @@ export default function JoinFeedback() {
       <h2 className="h6" id={titleId}>
         Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!
       </h2>
-      {sent ? (
-        <div className="alert alert-success mb-0" role="status">
-          Danke, dein Feedback ist unterwegs.
-        </div>
-      ) : (
-        <form action={send}>
-          <label className="visually-hidden" htmlFor={`${titleId}-text`}>
-            Feedback
-          </label>
-          <textarea
-            id={`${titleId}-text`}
-            className="form-control"
-            name="feedback"
-            rows={4}
-            maxLength={2000}
-            required
-          />
-          <div className="mt-2">
-            <FeedbackButton />
-          </div>
-          {message ? (
-            <div className="alert alert-warning mt-2 mb-0" role="alert">
-              {message}
+      <form action={send}>
+        <label className="visually-hidden" htmlFor={`${titleId}-text`}>
+          Feedback
+        </label>
+        <textarea
+          id={`${titleId}-text`}
+          className="form-control"
+          name="feedback"
+          rows={4}
+          maxLength={2000}
+          required
+        />
+        <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
+          <FeedbackButton />
+          {sent ? (
+            <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
+              Danke, dein Feedback ist unterwegs.
             </div>
           ) : null}
-        </form>
-      )}
+        </div>
+        {message ? (
+          <div className="alert alert-warning mt-2 mb-0" role="alert">
+            {message}
+          </div>
+        ) : null}
+      </form>
     </section>
   )
 }
