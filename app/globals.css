@@ -758,6 +758,11 @@ body.is-resizing-columns * {
   text-align: left;
 }
 
+.join-help-end .join-help-bubble {
+  left: auto;
+  right: 0;
+}
+
 .join-help:hover .join-help-bubble,
 .join-help:focus-within .join-help-bubble,
 .join-help.is-open .join-help-bubble {

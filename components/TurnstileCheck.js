@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import FieldHelp from "./FieldHelp"
 
 export default function TurnstileCheck({ siteKey, resetKey, onToken }) {
   const holder = useRef(null)
@@ -56,7 +57,14 @@ export default function TurnstileCheck({ siteKey, resetKey, onToken }) {
 
   return (
     <div className="mb-3">
-      <div ref={holder} />
+      <div className="d-flex align-items-center gap-2">
+        <div ref={holder} />
+        <FieldHelp
+          align="end"
+          label="Erklärung der Cloudflare-Prüfung"
+          text="Das ist eine Prüfung von Cloudflare. Sie erkennt, ob ein Mensch das Formular sendet, und hält automatische Einträge fern."
+        />
+      </div>
       {failed ? (
         <div className="alert alert-warning mt-2 mb-0" role="alert">
           Die Prüfung, ob ein Mensch das Formular sendet, konnte nicht geladen werden. Bitte lade die Seite neu.

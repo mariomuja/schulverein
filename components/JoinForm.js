@@ -9,6 +9,7 @@ import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
 import { splitListedName } from "../lib/names"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import FieldHelp from "./FieldHelp"
 import TurnstileCheck from "./TurnstileCheck"
 
 const messages = {
@@ -39,31 +40,6 @@ function SubmitButton({ ready, busy }) {
     <button className="btn btn-primary" type="submit" disabled={!ready || waiting} aria-busy={waiting}>
       {waiting ? "Wird gesendet…" : "Angaben senden"}
     </button>
-  )
-}
-
-function FieldHelp({ label, text }) {
-  const tipId = useId()
-  const [open, setOpen] = useState(false)
-  return (
-    <span className={`join-help${open ? " is-open" : ""}`}>
-      <button
-        className="join-help-button"
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        aria-describedby={tipId}
-        onClick={(event) => {
-          event.preventDefault()
-          setOpen((current) => !current)
-        }}
-      >
-        ?
-      </button>
-      <span className="join-help-bubble" id={tipId} role="tooltip">
-        {text}
-      </span>
-    </span>
   )
 }
 
