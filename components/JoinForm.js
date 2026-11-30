@@ -8,6 +8,8 @@ import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
 import { splitListedName } from "../lib/names"
+import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import TurnstileCheck from "./TurnstileCheck"
 
 const messages = {
   angaben: "Bitte Name, Vorname, E-Mail-Adresse, Beitrag und IBAN prüfen.",
@@ -21,6 +23,8 @@ const messages = {
   rate: "Es wurden zu viele Anfragen gesendet. Bitte versuche es später erneut.",
   name: "Ein Mitglied mit diesem Vor- und Nachnamen ist bereits eingetragen. Die Angaben können nicht gesendet werden.",
   emailused: "Diese E-Mail-Adresse ist bereits bei einem Mitglied hinterlegt. Die Angaben können nicht gesendet werden.",
+  wegwerf: "Bitte eine dauerhafte E-Mail-Adresse verwenden. Kurzlebige Wegwerfadressen können nicht bestätigt werden.",
+  mensch: "Die Prüfung, ob ein Mensch das Formular sendet, ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.",
   ibanused: "Diese IBAN ist bereits bei einem Mitglied hinterlegt. Die Angaben können nicht gesendet werden.",
 }
 
@@ -58,7 +62,7 @@ function FieldHelp({ label, text }) {
   )
 }
 
-export default function JoinForm({ ticket }) {
+export default function JoinForm({ ticket, siteKey = "" }) {
   const pathname = usePathname()
   const router = useRouter()
   const titleId = useId()
@@ -85,6 +89,8 @@ export default function JoinForm({ ticket }) {
   const [bank, setBank] = useState(null)
   const [choice, setChoice] = useState("")
   const [seal, setSeal] = useState(ticket)
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [humanKey, setHumanKey] = useState(0)
 
   useEffect(() => {
     setReady(true)
@@ -108,6 +114,8 @@ export default function JoinForm({ ticket }) {
   const currentIbanKey = ibanKey(iban)
   const ibanTaken = ibanState.taken && ibanState.key === currentIbanKey
   const ibanPending = Boolean(currentIbanKey) && (ibanLooking || ibanState.key !== currentIbanKey)
+  const disposable = isDisposableEmail(email)
+  const humanReady = !siteKey || turnstileToken !== ""
   const complete = Boolean(listed)
     && validEmail(email)
     && contributionOk
@@ -121,6 +129,8 @@ export default function JoinForm({ ticket }) {
     && !emailPending
     && !ibanTaken
     && !ibanPending
+    && !disposable
+    && humanReady
 
   function nameKey(given, family) {
     const left = String(given ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de")
@@ -250,12 +260,14 @@ export default function JoinForm({ ticket }) {
   }
 
   function guard(event) {
-    if (nameInvalid || nameTaken || namePending || emailTaken || emailPending || ibanTaken || ibanPending) {
+    if (nameInvalid || nameTaken || namePending || disposable || emailTaken || emailPending || ibanTaken || ibanPending || !humanReady) {
       event.preventDefault()
       if (nameInvalid) setMessage(messages.nameform)
       else if (nameTaken) setMessage(messages.name)
+      else if (disposable) setMessage(messages.wegwerf)
       else if (emailTaken) setMessage(messages.emailused)
       else if (ibanTaken) setMessage(messages.ibanused)
+      else if (!humanReady) setMessage(messages.mensch)
       return
     }
     const problem = checkFields(new FormData(event.currentTarget))
@@ -272,6 +284,14 @@ export default function JoinForm({ ticket }) {
     }
     if (nameTaken) {
       setMessage(messages.name)
+      return
+    }
+    if (isDisposableEmail(String(formData.get("email") ?? ""))) {
+      setMessage(messages.wegwerf)
+      return
+    }
+    if (siteKey && !String(formData.get("turnstileToken") ?? "").trim()) {
+      setMessage(messages.mensch)
       return
     }
     if (emailTaken) {
@@ -299,6 +319,10 @@ export default function JoinForm({ ticket }) {
     if (result?.error === "name") setNameState({ key: nameKey(givenName, familyName), taken: true })
     if (result?.error === "emailused") setEmailState({ key: emailKey(email), taken: true })
     if (result?.error === "ibanused") setIbanState({ key: ibanKey(iban), taken: true })
+    if (result?.error === "mensch") {
+      setTurnstileToken("")
+      setHumanKey((value) => value + 1)
+    }
     setMessage(messages[result?.error] ?? messages.angaben)
   }
 
@@ -358,7 +382,7 @@ export default function JoinForm({ ticket }) {
             </label>
             <input
               id={`${titleId}-email`}
-              className={`form-control${emailInvalid || emailTaken ? " is-invalid" : ""}`}
+              className={`form-control${emailInvalid || emailTaken || disposable ? " is-invalid" : ""}`}
               name="email"
               type="email"
               required
@@ -367,8 +391,8 @@ export default function JoinForm({ ticket }) {
               autoCapitalize="none"
               spellCheck={false}
               inputMode="email"
-              aria-invalid={emailInvalid || emailTaken}
-              aria-describedby={emailTaken ? `${titleId}-email-taken` : `${titleId}-email-hint`}
+              aria-invalid={emailInvalid || emailTaken || disposable}
+              aria-describedby={disposable ? `${titleId}-email-temp` : emailTaken ? `${titleId}-email-taken` : `${titleId}-email-hint`}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)
@@ -384,6 +408,11 @@ export default function JoinForm({ ticket }) {
               An diese Adresse schicken wir den Link zur Bestätigung.
             </div>
             {emailInvalid ? <div className="invalid-feedback d-block">{messages.email}</div> : null}
+            {disposable ? (
+              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-email-temp`} role="alert">
+                {messages.wegwerf}
+              </div>
+            ) : null}
             {emailTaken ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-email-taken`} role="alert">
                 {messages.emailused}
@@ -529,8 +558,12 @@ export default function JoinForm({ ticket }) {
           </div>
         </div>
       </div>
-      <div className="card-footer bg-white d-flex flex-wrap gap-2 justify-content-end">
-        <SubmitButton ready={ready && complete} />
+      <div className="card-footer bg-white">
+        <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
+        <input type="hidden" name="turnstileToken" value={turnstileToken} />
+        <div className="d-flex flex-wrap gap-2 justify-content-end">
+          <SubmitButton ready={ready && complete} />
+        </div>
       </div>
     </form>
   )

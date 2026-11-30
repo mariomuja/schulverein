@@ -4,6 +4,7 @@ import { isJoinAccount } from "../../lib/access"
 import { getUser } from "../../lib/auth"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { issueJoinForm } from "../../lib/join"
+import { turnstileSiteKey } from "../../lib/turnstile"
 
 function fullDate(isoDate) {
   const [year, month, day] = String(isoDate ?? "").split("T")[0].split("-")
@@ -61,7 +62,7 @@ export async function JoinScreen({ searchParams }) {
                 Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
               </div>
             </noscript>
-            <JoinForm ticket={ticket} />
+            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
           <div className="col-12 col-xl-5">
             {recent.length > 0 ? (
