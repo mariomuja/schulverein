@@ -15,6 +15,7 @@ export default function TurnstileCheck({ siteKey, resetKey, onToken }) {
     if (!node) return undefined
     let widgetId = null
     let cancelled = false
+    let solved = false
 
     function render() {
       if (cancelled || widgetId != null || !window.turnstile || !node.isConnected) return
@@ -23,9 +24,19 @@ export default function TurnstileCheck({ siteKey, resetKey, onToken }) {
         sitekey: siteKey,
         language: "de",
         theme: "light",
-        callback: (token) => onTokenRef.current(token),
-        "expired-callback": () => onTokenRef.current(""),
+        callback: (token) => {
+          if (cancelled || !token) return
+          solved = true
+          setFailed(false)
+          onTokenRef.current(token)
+        },
+        "expired-callback": () => {
+          if (cancelled) return
+          solved = false
+          onTokenRef.current("")
+        },
         "error-callback": () => {
+          if (cancelled || solved) return
           onTokenRef.current("")
           setFailed(true)
         },
