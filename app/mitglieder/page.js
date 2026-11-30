@@ -77,6 +77,11 @@ export default async function MembersPage({ searchParams }) {
   return (
     <>
       <SectionTabs active="mitglieder" />
+      {hinweis === "name" ? (
+        <div className="alert alert-warning" role="status">
+          Dieser Vor- und Nachname ist schon als Mitglied gespeichert.
+        </div>
+      ) : null}
       {hinweis === "mitglied" ? (
         <div className="alert alert-warning" role="status">
           Das Mitglied konnte nicht gespeichert werden. Bitte Name, Vorname und Beitrag prüfen.

@@ -580,6 +580,9 @@ export async function saveMember(formData) {
   if (!canEditMembers(user)) redirect("/mitglieder")
   const parsed = memberFields(formData)
   if (!parsed) redirect(memberRedirect(letter, "mitglied"))
+  if (await memberNameExists(parsed.givenName, parsed.familyName)) {
+    redirect(memberRedirect(letter, "name"))
+  }
   const data = await ensureMemberNumber(parsed)
   const addresses = splitEmails(data.email)
   let notice = ""
@@ -649,6 +652,9 @@ export async function updateMember(formData) {
   if (!parsed) redirect(`${memberRedirect(letter, "mitglied")}&bearbeiten=${id}`)
   const existing = await getMember(id)
   if (!existing) redirect(memberRedirect(letter, "mitglied"))
+  if (await memberNameExists(parsed.givenName, parsed.familyName, id)) {
+    redirect(`${memberRedirect(letter, "name")}&bearbeiten=${id}`)
+  }
   const data = await ensureMemberNumber(preserveBankData(parsed, existing), undefined, id)
   try {
     const saved = await replaceMember(id, data)
