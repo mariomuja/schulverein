@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import ClearOpenAttempt from "../../components/ClearOpenAttempt"
 import EstablishSession from "../../components/EstablishSession"
-import { isJoinAccount } from "../../lib/access"
+import { isJoinAccount, isMembersAdmin } from "../../lib/access"
 import { getUser } from "../../lib/auth"
 import { tokenMatchesSession, tokenPattern } from "../../lib/login"
 import { HomeScreen } from "../page"
@@ -24,6 +24,7 @@ export default async function TokenPage({ params, searchParams }) {
   if (!(await tokenMatchesSession(user, token))) {
     return <EstablishSession token={token} />
   }
+  if (isMembersAdmin(user)) redirect("/mitglieder")
 
   return (
     <>
