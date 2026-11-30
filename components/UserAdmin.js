@@ -43,11 +43,7 @@ function AccessForm({ account }) {
   }
 
   return (
-    <form
-      action={() => save(applicationsValue.current, membersValue.current)}
-      className="row g-2 align-items-end mb-2"
-    >
-      <input type="hidden" name="userId" value={account.id} />
+    <div className="row g-2 align-items-end mb-2">
       <div className="col-12 col-lg-4">
         <label className="form-label small mb-1" htmlFor={`applications-${account.id}`}>
           Förderanträge
@@ -86,12 +82,10 @@ function AccessForm({ account }) {
         </select>
       </div>
       <div className="col-12 col-lg-4 d-flex flex-wrap align-items-center gap-2">
-        <button className="btn btn-outline-primary btn-sm" type="submit" disabled={pending}>
-          {pending ? "Speichert…" : "Rechte speichern"}
-        </button>
-        {saved ? <span className="small text-success">Gespeichert</span> : null}
+        {pending ? <span className="small text-secondary">Speichert…</span> : null}
+        {saved && !pending ? <span className="small text-success">Gespeichert</span> : null}
       </div>
-    </form>
+    </div>
   )
 }
 
