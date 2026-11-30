@@ -781,3 +781,30 @@ body.is-resizing-columns * {
   width: 100%;
   height: auto;
 }
+
+@media (min-width: 1200px) {
+  .join-layout {
+    align-items: stretch;
+  }
+
+  .join-form-col,
+  .join-side-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .join-form-col > .card,
+  .join-side {
+    flex: 1 1 auto;
+  }
+
+  .join-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .join-side-feedback {
+    margin-top: auto;
+  }
+}

@@ -58,8 +58,8 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       {showForm ? (
-        <div className="row g-4 align-items-start">
-          <div className="col-12 col-xl-7">
+        <div className="row g-4 join-layout">
+          <div className="col-12 col-xl-7 join-form-col">
             <noscript>
               <div className="alert alert-warning" role="alert">
                 Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
@@ -67,38 +67,42 @@ export async function JoinScreen({ searchParams }) {
             </noscript>
             <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
-          <div className="col-12 col-xl-5">
-            {recent.length > 0 ? (
-              <section className="mb-3" aria-labelledby="schulverein-arbeit">
-                <h2 className="h6 mb-2" id="schulverein-arbeit">Was finanziert der Schulverein?</h2>
-                <table className="table table-sm table-borderless mb-0">
-                  <caption className="visually-hidden">Die letzten Förderanträge</caption>
-                  <thead className="visually-hidden">
-                    <tr>
-                      <th scope="col">Datum</th>
-                      <th scope="col">Zweck</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.map((entry) => (
-                      <tr key={entry.id}>
-                        <td className="text-nowrap align-top ps-0">{fullDate(entry.application_date)}</td>
-                        <td className="purpose align-top">{entry.purpose}</td>
+          <div className="col-12 col-xl-5 join-side-col">
+            <div className="join-side">
+              {recent.length > 0 ? (
+                <section className="mb-3" aria-labelledby="schulverein-arbeit">
+                  <h2 className="h6 mb-2" id="schulverein-arbeit">Was finanziert der Schulverein?</h2>
+                  <table className="table table-sm table-borderless mb-0">
+                    <caption className="visually-hidden">Die letzten Förderanträge</caption>
+                    <thead className="visually-hidden">
+                      <tr>
+                        <th scope="col">Datum</th>
+                        <th scope="col">Zweck</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            ) : null}
-            <aside className="alert alert-warning mb-0" role="note">
-              <h2 className="alert-heading h6">Rechtliche Grundlagen</h2>
-              {legalBasis.map((text, index) => (
-                <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
-                  {text}
-                </p>
-              ))}
-            </aside>
-            <JoinFeedback />
+                    </thead>
+                    <tbody>
+                      {recent.map((entry) => (
+                        <tr key={entry.id}>
+                          <td className="text-nowrap align-top ps-0">{fullDate(entry.application_date)}</td>
+                          <td className="purpose align-top">{entry.purpose}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              ) : null}
+              <aside className="alert alert-warning mb-0" role="note">
+                <h2 className="alert-heading h6">Rechtliche Grundlagen</h2>
+                {legalBasis.map((text, index) => (
+                  <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
+                    {text}
+                  </p>
+                ))}
+              </aside>
+              <div className="join-side-feedback">
+                <JoinFeedback />
+              </div>
+            </div>
           </div>
         </div>
       ) : null}
