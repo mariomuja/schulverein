@@ -558,6 +558,10 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
                 Bank
               </label>
+              <FieldHelp
+                label="Erklärung der Bank"
+                text="Der Name der Bank wird aus der IBAN ermittelt."
+              />
             </div>
             <input
               id={`${titleId}-bank`}
