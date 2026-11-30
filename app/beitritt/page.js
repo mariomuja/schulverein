@@ -2,7 +2,14 @@ import { redirect } from "next/navigation"
 import JoinForm from "../../components/JoinForm"
 import { isJoinAccount } from "../../lib/access"
 import { getUser } from "../../lib/auth"
+import { listRecentApprovedApplications } from "../../lib/board"
 import { issueJoinForm } from "../../lib/join"
+
+function fullDate(isoDate) {
+  const [year, month, day] = String(isoDate ?? "").split("T")[0].split("-")
+  if (!year || !month || !day) return ""
+  return `${day}.${month}.${year}`
+}
 
 export const dynamic = "force-dynamic"
 
@@ -26,6 +33,7 @@ export async function JoinScreen({ searchParams }) {
   const ticket = sent ? null : await issueJoinForm()
 
   const showForm = !sent && ticket && !ticket.limited
+  const recent = showForm ? await listRecentApprovedApplications(10) : []
 
   return (
     <>
@@ -56,6 +64,28 @@ export async function JoinScreen({ searchParams }) {
             <JoinForm ticket={ticket} />
           </div>
           <div className="col-12 col-xl-5">
+            {recent.length > 0 ? (
+              <section className="mb-3" aria-labelledby="schulverein-arbeit">
+                <h2 className="h6 mb-2" id="schulverein-arbeit">Was macht der Schulverein?</h2>
+                <table className="table table-sm table-borderless mb-0">
+                  <caption className="visually-hidden">Die letzten Förderanträge</caption>
+                  <thead className="visually-hidden">
+                    <tr>
+                      <th scope="col">Datum</th>
+                      <th scope="col">Zweck</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recent.map((entry) => (
+                      <tr key={entry.id}>
+                        <td className="text-nowrap align-top ps-0">{fullDate(entry.application_date)}</td>
+                        <td className="purpose align-top">{entry.purpose}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
             <aside className="alert alert-warning mb-0" role="note">
               <h2 className="alert-heading h6">Rechtliche Grundlagen</h2>
               {legalBasis.map((text, index) => (
