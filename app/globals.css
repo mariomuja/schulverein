@@ -773,6 +773,12 @@ body.is-resizing-columns * {
   background-color: #e9ecef;
 }
 
+table.join-funding {
+  --bs-table-bg: transparent;
+  --bs-table-accent-bg: transparent;
+  --bs-table-color: inherit;
+}
+
 .join-field-label {
   min-height: 1.5rem;
 }
