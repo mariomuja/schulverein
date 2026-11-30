@@ -365,8 +365,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   }
 
   return (
-    <form action={send} className="card shadow-sm position-relative" autoComplete="on" onSubmit={guard}>
-      <div className="card-body">
+    <form action={send} className="card shadow-sm position-relative h-100 d-flex flex-column" autoComplete="on" onSubmit={guard}>
+      <div className="card-body flex-grow-1">
         <div className="join-honeypot" aria-hidden="true">
           <label htmlFor={`${titleId}-fax`}>Fax</label>
           <input id={`${titleId}-fax`} name="fax" type="text" tabIndex={-1} autoComplete="off" />

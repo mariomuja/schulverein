@@ -806,5 +806,6 @@ body.is-resizing-columns * {
 
   .join-side-feedback {
     margin-top: auto;
+    padding-bottom: 0.5rem;
   }
 }
