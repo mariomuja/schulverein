@@ -392,7 +392,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               </label>
               <FieldHelp
                 label="Erklärung der Bank"
-                text="Der Name der Bank wird aus der IBAN ermittelt."
+                text="Bank und BIC werden aus der IBAN ermittelt."
               />
             </div>
             <input
@@ -411,7 +411,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               </label>
               <FieldHelp
                 label="Erklärung der BIC"
-                text="Die BIC ist die Kennung der Bank. Sie wird aus der IBAN ermittelt und steht auch auf der Bankkarte neben der IBAN."
+                text="Bank und BIC werden aus der IBAN ermittelt."
               />
             </div>
             <input
@@ -423,13 +423,12 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               required
             />
           </div>
-          <div className="col-12">
-            {looking ? <div className="form-text">Bank wird ermittelt…</div> : null}
-            {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
-            {!looking && !bankMissing ? (
-              <div className="form-text">Bank und BIC werden aus der IBAN ermittelt.</div>
-            ) : null}
-          </div>
+          {looking || bankMissing ? (
+            <div className="col-12">
+              {looking ? <div className="form-text">Bank wird ermittelt…</div> : null}
+              {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
+            </div>
+          ) : null}
         </div>
         <div className="mt-3">
           <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
