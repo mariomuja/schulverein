@@ -8,6 +8,15 @@ import { formatEuro, parseEuroToCents } from "../lib/money"
 
 const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
+function todayInBerlin() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+
 const empty = {
   memberNumber: "",
   accountHolder: "",
@@ -18,9 +27,9 @@ const empty = {
   iban: "",
 }
 
-function Field({ id, label, name, value, onChange, type = "text", required = false, hint = "" }) {
+function Field({ id, label, name, value, onChange, type = "text", required = false, hint = "", columns = "col-12 col-md-6" }) {
   return (
-    <div className="col-12 col-md-6">
+    <div className={columns}>
       <label className="form-label" htmlFor={id}>
         {label}
       </label>
@@ -31,6 +40,7 @@ function Field({ id, label, name, value, onChange, type = "text", required = fal
         type={type}
         value={value}
         required={required}
+        style={type === "date" ? { minWidth: 0 } : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
       {hint ? <div className="form-text">{hint}</div> : null}
@@ -43,6 +53,7 @@ function fromMember(member, nextNumber = "") {
     return {
       ...empty,
       memberNumber: String(nextNumber ?? "").trim(),
+      joinedOn: todayInBerlin(),
     }
   }
   return {
@@ -102,7 +113,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   function showField(name) {
     if (member && bankFields.has(name)) return false
     if (member || !usedFields) return true
-    if (name === "contribution") return true
+    if (name === "contribution" || name === "memberNumber" || name === "joinedOn") return true
     return Boolean(usedFields[name])
   }
 
@@ -142,8 +153,27 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
-                    {showField("memberNumber") ? <Field id={`${titleId}-number`} label="Nr." name="memberNumber" value={fields.memberNumber} onChange={(value) => setField("memberNumber", value)} /> : null}
-                    {showField("joinedOn") ? <Field id={`${titleId}-joined`} label="Eintritt" name="joinedOn" type="date" value={fields.joinedOn} onChange={(value) => setField("joinedOn", value)} /> : null}
+                    {showField("memberNumber") ? (
+                      <Field
+                        id={`${titleId}-number`}
+                        label="Nr."
+                        name="memberNumber"
+                        value={fields.memberNumber}
+                        columns={member ? "col-12 col-md-6" : "col-4"}
+                        onChange={(value) => setField("memberNumber", value)}
+                      />
+                    ) : null}
+                    {showField("joinedOn") ? (
+                      <Field
+                        id={`${titleId}-joined`}
+                        label="Eintritt"
+                        name="joinedOn"
+                        type="date"
+                        value={fields.joinedOn}
+                        columns={member ? "col-12 col-md-6" : "col-8"}
+                        onChange={(value) => setField("joinedOn", value)}
+                      />
+                    ) : null}
                     <div className="col-12">
                       <label className="form-label" htmlFor={`${titleId}-name`}>
                         Kontoinhaber
