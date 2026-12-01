@@ -23,6 +23,7 @@ const messages = {
   mail: "Die Bestätigungsmail konnte nicht gesendet werden. Bitte versuche es später erneut.",
   rate: "Es wurden zu viele Anfragen gesendet. Bitte versuche es später erneut.",
   wegwerf: "Bitte eine dauerhafte E-Mail-Adresse verwenden. Kurzlebige Wegwerfadressen können nicht bestätigt werden.",
+  mindest: "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht.",
   mensch: "Die Prüfung, ob ein Mensch das Formular sendet, ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.",
   abgelehnt: "Die eingegebenen Daten konnten nicht gespeichert werden. Bitte sende uns unten etwas Feedback und deine E-Mail-Adresse oder Telefonnummer.",
   pruefung: "Die Angaben werden noch geprüft. Bitte einen Moment warten und dann erneut senden.",
@@ -73,6 +74,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   }, [ticket])
 
   const customCents = parseEuroToCents(amount)
+  const belowMinimum = choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500)
   const contributionOk = choice === "25" || (choice === "custom" && customCents != null && customCents >= 2500 && customCents <= 100000)
   const listed = splitListedName(fullName)
   const nameInvalid = fullName.trim() !== "" && !listed
@@ -322,8 +324,10 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                 {choice === "custom" ? (
                   <input
                     id={`${titleId}-amount`}
-                    className="form-control"
+                    className={`form-control${belowMinimum ? " is-invalid" : ""}`}
                     style={{ width: "8rem" }}
+                    aria-invalid={belowMinimum || undefined}
+                    aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
                     name="contribution"
                     aria-label="Betrag in Euro"
                     inputMode="decimal"
@@ -338,8 +342,10 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                 )}
               </div>
             </div>
-            {choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500) ? (
-              <div className="invalid-feedback d-block">Der Mindestbeitrag beträgt 25 €.</div>
+            {belowMinimum ? (
+              <div className="invalid-feedback d-block" id={`${titleId}-minimum`} role="alert">
+                {messages.mindest}
+              </div>
             ) : null}
           </div>
           <div className="col-12">
