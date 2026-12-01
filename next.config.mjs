@@ -15,6 +15,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://challenges.cloudflare.com",
       "connect-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
       "frame-src 'self' blob: https://challenges.cloudflare.com",
+      "object-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

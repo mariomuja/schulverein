@@ -60,10 +60,11 @@ function ReceiptPreview({ file, onClose }) {
     async function load() {
       try {
         const response = await fetch(`/beleg/${file.id}`, { signal: controller.signal })
-        const type = response.headers.get("content-type") ?? ""
+        const type = (response.headers.get("content-type") ?? "").split(";")[0].trim()
         if (!response.ok || type.includes("text/html")) throw new Error("vorschau")
-        const blob = await response.blob()
-        objectUrl = URL.createObjectURL(blob)
+        const bytes = await response.arrayBuffer()
+        const blobType = pdf || type === "application/pdf" ? "application/pdf" : type
+        objectUrl = URL.createObjectURL(new Blob([bytes], { type: blobType || "application/octet-stream" }))
         setUrl(objectUrl)
       } catch (error) {
         if (error?.name === "AbortError") return
@@ -76,7 +77,7 @@ function ReceiptPreview({ file, onClose }) {
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [file.id])
+  }, [file.id, pdf])
 
   return createPortal(
     <>
