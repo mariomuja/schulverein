@@ -1,5 +1,4 @@
 node_modules
-public/pdfjs
 .next
 .env
 .env*.local
