@@ -84,7 +84,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     && validEmail(email)
     && contributionOk
     && validGermanIban(iban)
-    && Boolean(bank?.bic)
     && Boolean(bank?.name)
     && !looking
     && !disposable
@@ -119,7 +118,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   function checkFields(formData) {
     const emailBad = !validEmail(formData.get("email"))
     const ibanBad = !validGermanIban(formData.get("iban"))
-    const bankBad = !ibanBad && (!bank?.bic || !bank?.name)
+    const bankBad = !ibanBad && !bank?.name
     setEmailInvalid(emailBad)
     setIbanInvalid(ibanBad)
     setBankMissing(bankBad)
@@ -385,14 +384,14 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
           </div>
-          <div className="col-12 col-md-6">
+          <div className="col-12">
             <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
               <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
                 Bank
               </label>
               <FieldHelp
                 label="Erklärung der Bank"
-                text="Bank und BIC werden aus der IBAN ermittelt."
+                text="Die Bank wird aus der IBAN ermittelt."
               />
             </div>
             <input
@@ -400,25 +399,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               className="form-control join-readonly"
               name="bankName"
               value={bank?.name ?? ""}
-              readOnly
-              required
-            />
-          </div>
-          <div className="col-12 col-md-6">
-            <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
-              <label className="form-label mb-0" htmlFor={`${titleId}-bic`}>
-                BIC
-              </label>
-              <FieldHelp
-                label="Erklärung der BIC"
-                text="Bank und BIC werden aus der IBAN ermittelt."
-              />
-            </div>
-            <input
-              id={`${titleId}-bic`}
-              className="form-control join-readonly"
-              name="bic"
-              value={bank?.bic ?? ""}
               readOnly
               required
             />
