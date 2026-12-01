@@ -7,14 +7,14 @@ import { lookupBank, submitJoin } from "../app/actions"
 import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
-import { splitListedName } from "../lib/names"
+import { splitAccountHolder } from "../lib/names"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import FieldHelp from "./FieldHelp"
 import TurnstileCheck from "./TurnstileCheck"
 
 const messages = {
-  angaben: "Bitte Name, Vorname, E-Mail-Adresse, Beitrag und IBAN prüfen.",
-  nameform: "Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna.",
+  angaben: "Bitte Kontoinhaber, E-Mail-Adresse, Beitrag und IBAN prüfen.",
+  nameform: "Bitte Vor- und Nachname als Kontoinhaber eintragen, zum Beispiel Anna Müller.",
   email: "Bitte eine gültige E-Mail-Adresse eingeben.",
   iban: "Die IBAN ist keine gültige deutsche IBAN. Sie beginnt mit DE und hat danach 20 Ziffern.",
   bank: "Zu dieser IBAN ist keine Bank im Verzeichnis hinterlegt.",
@@ -55,7 +55,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const [ibanInvalid, setIbanInvalid] = useState(false)
   const [bankMissing, setBankMissing] = useState(false)
   const [looking, setLooking] = useState(false)
-  const [fullName, setFullName] = useState("")
+  const [accountHolder, setAccountHolder] = useState("")
   const [email, setEmail] = useState("")
   const [amount, setAmount] = useState("")
   const [iban, setIban] = useState("")
@@ -76,8 +76,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const customCents = parseEuroToCents(amount)
   const belowMinimum = choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500)
   const contributionOk = choice === "25" || (choice === "custom" && customCents != null && customCents >= 2500 && customCents <= 100000)
-  const listed = splitListedName(fullName)
-  const nameInvalid = fullName.trim() !== "" && !listed
+  const listed = splitAccountHolder(accountHolder)
+  const nameInvalid = accountHolder.trim() !== "" && !listed
   const disposable = isDisposableEmail(email)
   const humanReady = !siteKey || turnstileToken !== ""
   const complete = Boolean(listed)
@@ -159,7 +159,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
 
   async function send(formData) {
     setMessage("")
-    if (!splitListedName(String(formData.get("fullName") ?? ""))) {
+    if (!splitAccountHolder(String(formData.get("accountHolder") ?? ""))) {
       stopSending(messages.nameform)
       return
     }
@@ -233,19 +233,19 @@ export default function JoinForm({ ticket, siteKey = "" }) {
         <div className="row g-3">
           <div className="col-12">
             <label className="form-label" htmlFor={`${titleId}-name`}>
-              Name, Vorname
+              Kontoinhaber
             </label>
             <input
               id={`${titleId}-name`}
               className={`form-control${nameInvalid ? " is-invalid" : ""}`}
-              name="fullName"
+              name="accountHolder"
               required
-              maxLength={162}
+              maxLength={170}
               autoComplete="name"
-              value={fullName}
+              value={accountHolder}
               aria-invalid={nameInvalid || undefined}
               aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
-              onChange={(event) => setFullName(event.target.value)}
+              onChange={(event) => setAccountHolder(event.target.value)}
             />
             {nameInvalid ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
