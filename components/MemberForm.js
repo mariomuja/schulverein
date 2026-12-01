@@ -68,8 +68,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const asksForMail = !member && fields.email.trim() !== ""
   const choice = fields.contribution === "25" ? "25" : "custom"
   const customCents = parseEuroToCents(fields.contribution)
-  const belowMinimum = choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
-  const contributionOk = choice === "25" || (customCents != null && customCents >= 2500 && customCents <= 100000)
+  const belowMinimum = !member && choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
+  const contributionOk = choice === "25" || (customCents != null && customCents > 0 && customCents <= 100000 && (member || customCents >= 2500))
   const holderMissing = fields.accountHolder.trim() === ""
 
   useEffect(() => {

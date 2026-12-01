@@ -79,7 +79,7 @@ export default async function MembersPage({ searchParams }) {
       <SectionTabs active="mitglieder" />
       {hinweis === "mitglied" ? (
         <div className="alert alert-warning" role="status">
-          Das Mitglied konnte nicht gespeichert werden. Bitte Kontoinhaber und Beitrag prüfen. Der Beitrag muss mindestens 25 Euro betragen.
+          Das Mitglied konnte nicht gespeichert werden. Bitte Kontoinhaber und Beitrag prüfen.
         </div>
       ) : null}
       {hinweis === "zustellung" ? (

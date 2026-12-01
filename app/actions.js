@@ -558,7 +558,7 @@ function memberRedirect(letter, notice, editId) {
   return query ? `/mitglieder?${query}` : "/mitglieder"
 }
 
-function memberFields(formData) {
+function memberFields(formData, minimumCents = 2500) {
   const accountHolder = readAccountHolder(formData.get("accountHolder"))
   if (!accountHolder) return null
   return memberFromFields({
@@ -572,6 +572,7 @@ function memberFields(formData) {
     bankName: formData.get("bankName"),
     iban: formData.get("iban"),
     accountHolder,
+    minimumCents,
   })
 }
 
@@ -644,7 +645,7 @@ export async function updateMember(formData) {
   const letter = String(formData.get("letter") ?? "")
   const id = Number(formData.get("memberId"))
   if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect("/mitglieder")
-  const parsed = memberFields(formData)
+  const parsed = memberFields(formData, 1)
   if (!parsed) redirect(memberRedirect(letter, "mitglied", id))
   const existing = await getMember(id)
   if (!existing) redirect(memberRedirect(letter, "mitglied"))
