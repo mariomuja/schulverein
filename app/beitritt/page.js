@@ -119,7 +119,7 @@ export async function JoinScreen({ searchParams }) {
       <p className="text-center mt-4 mb-0">
         <a className="flyer-download" href="/Flyer_2026.pdf?v=3" download="flyer_2026.pdf">
           <img src="/flyer-2026.png?v=2" alt="" width="560" height="396" />
-          <span>Unseren Flyer herunterladen</span>
+          <span>Flyer herunterladen</span>
         </a>
       </p>
     </>
