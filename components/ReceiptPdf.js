@@ -62,9 +62,14 @@ export default function ReceiptPdf({ data }) {
 
     return () => {
       cancelled = true
-      for (const render of renders) render.cancel()
-      pdf?.destroy()
-      documentTask?.destroy()
+      for (const render of renders) {
+        try {
+          render.cancel()
+        } catch {
+          // Eine fertige Seite lässt sich nicht mehr abbrechen.
+        }
+      }
+      documentTask?.destroy().catch(() => {})
     }
   }, [data])
 
