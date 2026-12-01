@@ -159,7 +159,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         label="Nr."
                         name="memberNumber"
                         value={fields.memberNumber}
-                        columns={member ? "col-12 col-md-6" : "col-4"}
+                        columns="col-4"
                         onChange={(value) => setField("memberNumber", value)}
                       />
                     ) : null}
@@ -170,7 +170,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         name="joinedOn"
                         type="date"
                         value={fields.joinedOn}
-                        columns={member ? "col-12 col-md-6" : "col-8"}
+                        columns="col-8"
                         onChange={(value) => setField("joinedOn", value)}
                       />
                     ) : null}
