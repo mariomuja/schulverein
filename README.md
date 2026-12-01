@@ -22,7 +22,7 @@ Die Seite ist nicht für Suchmaschinen bestimmt. Ohne persönliche Anmeldung ers
 ### Mitgliedsdaten
 
 - Mitglieder mit Name, Anschrift, E-Mail, Eintrittsdatum und Beitrag erfassen, ändern und nach dem Nachnamen filtern.
-- Austritte bleiben in der Liste. Liegt eine E-Mail-Adresse vor, geht eine Austrittsbestätigung hinaus.
+- Austritte bleiben in der Liste. Liegt eine E-Mail-Adresse vor, geht die Vorlage „Austritt“ an das Mitglied. Sie bedankt sich für das Vertrauen, bestätigt den Austritt und dass keine weiteren Abbuchungen stattfinden.
 - E-Mail-Adressen exportieren und die Einladung zur Mitgliederversammlung aus einer Vorlage versenden.
 - Betreff und Text der ausgehenden Mails stehen unter E-Mail-Vorlagen. Platzhalter sind `{Vorname}`, `{Name}`, `{Link}`, `{Verein}` und `{Anzahl}`.
 
