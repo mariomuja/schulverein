@@ -7,14 +7,14 @@ import { lookupBank, submitJoin } from "../app/actions"
 import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
-import { splitAccountHolder } from "../lib/names"
+import { readAccountHolder } from "../lib/names"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import FieldHelp from "./FieldHelp"
 import TurnstileCheck from "./TurnstileCheck"
 
 const messages = {
   angaben: "Bitte Kontoinhaber, E-Mail-Adresse, Beitrag und IBAN prüfen.",
-  nameform: "Bitte Vor- und Nachname als Kontoinhaber eintragen, zum Beispiel Anna Müller.",
+  nameform: "Bitte den Kontoinhaber eintragen, genau so, wie ihn die Bank führt.",
   email: "Bitte eine gültige E-Mail-Adresse eingeben.",
   iban: "Die IBAN ist keine gültige deutsche IBAN. Sie beginnt mit DE und hat danach 20 Ziffern.",
   bank: "Zu dieser IBAN ist keine Bank im Verzeichnis hinterlegt.",
@@ -76,11 +76,11 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const customCents = parseEuroToCents(amount)
   const belowMinimum = choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500)
   const contributionOk = choice === "25" || (choice === "custom" && customCents != null && customCents >= 2500 && customCents <= 100000)
-  const listed = splitAccountHolder(accountHolder)
-  const nameInvalid = accountHolder.trim() !== "" && !listed
+  const holder = readAccountHolder(accountHolder)
+  const nameInvalid = accountHolder.trim() !== "" && !holder
   const disposable = isDisposableEmail(email)
   const humanReady = !siteKey || turnstileToken !== ""
-  const complete = Boolean(listed)
+  const complete = Boolean(holder)
     && validEmail(email)
     && contributionOk
     && validGermanIban(iban)
@@ -158,7 +158,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
 
   async function send(formData) {
     setMessage("")
-    if (!splitAccountHolder(String(formData.get("accountHolder") ?? ""))) {
+    if (!readAccountHolder(String(formData.get("accountHolder") ?? ""))) {
       stopSending(messages.nameform)
       return
     }
@@ -246,6 +246,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
               onChange={(event) => setAccountHolder(event.target.value)}
             />
+            <div className="form-text">Genau so schreiben, wie die Bank den Kontoinhaber führt.</div>
             {nameInvalid ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
                 {messages.nameform}

@@ -24,6 +24,7 @@ function listedMember(member) {
     memberNumber: member.memberNumber ?? "",
     familyName: member.familyName ?? "",
     givenName: member.givenName ?? "",
+    accountHolder: member.accountHolder ?? "",
     email: member.email ?? "",
     contributionCents: member.contributionCents ?? null,
     joinedOn: member.joinedOn ?? "",
@@ -44,7 +45,6 @@ function usedMemberFields(members) {
     joinedOn: members.some((member) => filled(member.joinedOn)),
     email: members.some((member) => filled(member.email)),
     contribution: members.some((member) => member.contributionCents),
-    mandateId: members.some((member) => filled(member.mandateId)),
     bic: members.some((member) => member.bicStored),
     bankName: members.some((member) => filled(member.bankName)),
     iban: members.some((member) => member.ibanStored),
@@ -77,19 +77,9 @@ export default async function MembersPage({ searchParams }) {
   return (
     <>
       <SectionTabs active="mitglieder" />
-      {hinweis === "namensform" ? (
-        <div className="alert alert-warning" role="status">
-          Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna. Das Mitglied wurde nicht gespeichert.
-        </div>
-      ) : null}
-      {hinweis === "name" ? (
-        <div className="alert alert-warning" role="status">
-          Dieser Vor- und Nachname ist schon als Mitglied gespeichert.
-        </div>
-      ) : null}
       {hinweis === "mitglied" ? (
         <div className="alert alert-warning" role="status">
-          Das Mitglied konnte nicht gespeichert werden. Bitte Name, Vorname und Beitrag prüfen.
+          Das Mitglied konnte nicht gespeichert werden. Bitte Kontoinhaber und Beitrag prüfen. Der Beitrag muss mindestens 25 Euro betragen.
         </div>
       ) : null}
       {hinweis === "zustellung" ? (

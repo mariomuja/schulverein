@@ -32,7 +32,9 @@ function entryDate(value) {
 
 function person(member) {
   if (member.unreadable) return "Nicht lesbar"
-  return [member.familyName, member.givenName].filter(Boolean).join(", ")
+  const listed = [member.familyName, member.givenName].filter(Boolean).join(", ")
+  if (listed) return listed
+  return String(member.accountHolder ?? "").trim()
 }
 
 function fold(value) {
@@ -83,7 +85,7 @@ function compareRows(left, right, sort) {
   } else if (sort.key === "contribution") {
     result = (left.contributionCents ?? 0) - (right.contributionCents ?? 0)
   } else {
-    result = fold(left.familyName).localeCompare(fold(right.familyName), "de")
+    result = fold(left.familyName || left.accountHolder).localeCompare(fold(right.familyName || right.accountHolder), "de")
     if (!result) result = fold(left.givenName).localeCompare(fold(right.givenName), "de")
   }
   if (sort.key === "joined") return sort.dir === "asc" ? result : -result
@@ -141,7 +143,7 @@ function headerFloor(header) {
 
 function deletedLabel(member) {
   if (member.unreadable) return "Nicht lesbar"
-  return [member.familyName, member.givenName].filter(Boolean).join(", ") || "Ohne Namen"
+  return person(member) || "Ohne Namen"
 }
 
 export default function MembersList({ members, deletedMembers = [], letter, canEdit = false }) {

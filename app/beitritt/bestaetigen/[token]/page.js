@@ -47,8 +47,12 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
           </div>
         ) : null}
         <dl className="row mb-3">
-          <dt className="col-sm-4">Name</dt>
-          <dd className="col-sm-8">{request.givenName} {request.familyName}</dd>
+          {request.givenName || request.familyName ? (
+            <>
+              <dt className="col-sm-4">Name</dt>
+              <dd className="col-sm-8">{request.givenName} {request.familyName}</dd>
+            </>
+          ) : null}
           <dt className="col-sm-4">E-Mail-Adresse</dt>
           <dd className="col-sm-8 text-break">{request.email}</dd>
           <dt className="col-sm-4">Beitrag</dt>

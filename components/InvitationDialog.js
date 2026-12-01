@@ -77,7 +77,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                         onChange={(event) => setDraftBody(event.target.value)}
                       />
                       <div className="form-text">
-                        Platzhalter: {"{Vorname}"} {"{Name}"} {"{Verein}"}. Änderungen gelten für diesen Versand.
+                        Platzhalter: {"{Verein}"}. Die Anrede lautet „Liebes Mitglied“. Änderungen gelten für diesen Versand.
                       </div>
                     </div>
                     <div>

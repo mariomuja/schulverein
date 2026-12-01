@@ -4,19 +4,16 @@ import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
-import { formatEuro } from "../lib/money"
-import { listedName, splitListedName } from "../lib/names"
+import { formatEuro, parseEuroToCents } from "../lib/money"
 
-const nameFormMessage = "Der Vorname konnte nicht gelesen werden. Bitte als Name, Vorname eintragen, zum Beispiel Müller, Anna."
+const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
 const empty = {
   memberNumber: "",
-  fullName: "",
+  accountHolder: "",
   email: "",
-  contribution: "",
+  contribution: "25",
   joinedOn: "",
-  mandateId: "",
-  bic: "",
   bankName: "",
   iban: "",
 }
@@ -50,25 +47,16 @@ function fromMember(member, nextNumber = "") {
   }
   return {
     memberNumber: member.memberNumber ?? "",
-    fullName: listedName(member.familyName, member.givenName),
+    accountHolder: String(member.accountHolder ?? "").trim() || [member.givenName, member.familyName].filter(Boolean).join(" "),
     email: member.email ?? "",
-    contribution:
-      member.contributionCents === 2200
-        ? "22"
-        : member.contributionCents === 2500
-          ? "25"
-          : member.contributionCents
-            ? formatEuro(member.contributionCents)
-            : "",
+    contribution: member.contributionCents === 2500 ? "25" : member.contributionCents ? formatEuro(member.contributionCents) : "25",
     joinedOn: member.joinedOn ?? "",
-    mandateId: member.mandateId ?? "",
-    bic: "",
     bankName: "",
     iban: "",
   }
 }
 
-const bankFields = new Set(["bic", "bankName", "iban"])
+const bankFields = new Set(["bankName", "iban"])
 
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
@@ -78,7 +66,11 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
   const asksForMail = !member && fields.email.trim() !== ""
-  const nameInvalid = fields.fullName.trim() !== "" && !splitListedName(fields.fullName)
+  const choice = fields.contribution === "25" ? "25" : "custom"
+  const customCents = parseEuroToCents(fields.contribution)
+  const belowMinimum = choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
+  const contributionOk = choice === "25" || (customCents != null && customCents >= 2500 && customCents <= 100000)
+  const holderMissing = fields.accountHolder.trim() === ""
 
   useEffect(() => {
     setMounted(true)
@@ -110,7 +102,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   function showField(name) {
     if (member && bankFields.has(name)) return false
     if (member || !usedFields) return true
-    if (name === "familyName" || name === "givenName" || name === "contribution") return true
+    if (name === "contribution") return true
     return Boolean(usedFields[name])
   }
 
@@ -135,7 +127,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                 action={member ? updateMember : saveMember}
                 className="modal-content"
                 onSubmit={(event) => {
-                  if (splitListedName(fields.fullName)) return
+                  if (!holderMissing && contributionOk && mailAsk !== "save") return
+                  if (asksForMail && mailAsk === "save" && !holderMissing && contributionOk) return
                   event.preventDefault()
                 }}
               >
@@ -153,25 +146,19 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                     {showField("joinedOn") ? <Field id={`${titleId}-joined`} label="Eintritt" name="joinedOn" type="date" value={fields.joinedOn} onChange={(value) => setField("joinedOn", value)} /> : null}
                     <div className="col-12">
                       <label className="form-label" htmlFor={`${titleId}-name`}>
-                        Name, Vorname
+                        Kontoinhaber
                       </label>
                       <input
                         id={`${titleId}-name`}
-                        className={`form-control${nameInvalid ? " is-invalid" : ""}`}
-                        name="fullName"
-                        value={fields.fullName}
+                        className="form-control"
+                        name="accountHolder"
+                        value={fields.accountHolder}
                         required
-                        maxLength={162}
-                        autoComplete="name"
-                        aria-invalid={nameInvalid || undefined}
-                        aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
-                        onChange={(event) => setField("fullName", event.target.value)}
+                        maxLength={170}
+                        autoComplete="off"
+                        onChange={(event) => setField("accountHolder", event.target.value)}
                       />
-                      {nameInvalid ? (
-                        <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
-                          {nameFormMessage}
-                        </div>
-                      ) : null}
+                      <div className="form-text">Genau so schreiben, wie die Bank den Kontoinhaber führt.</div>
                     </div>
                     {showField("email") ? (
                       <div className="col-12">
@@ -247,38 +234,63 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                     ) : null}
                     <div className="col-12">
                       <span className="form-label d-block">Beitrag pro Schuljahr</span>
-                      <div className="d-flex flex-wrap gap-3">
-                        {[
-                          ["22", "22 €"],
-                          ["25", "25 €"],
-                          ["custom", "Anderer Betrag"],
-                        ].map(([choice, label]) => (
-                          <div className="form-check" key={choice}>
+                      <div className="d-flex flex-wrap align-items-center gap-3">
+                        <div className="form-check mb-0">
+                          <input
+                            className="form-check-input"
+                            type="radio"
+                            name="contributionChoice"
+                            id={`${titleId}-choice-25`}
+                            checked={choice === "25"}
+                            onChange={() => setField("contribution", "25")}
+                          />
+                          <label className="form-check-label" htmlFor={`${titleId}-choice-25`}>
+                            25 €
+                          </label>
+                        </div>
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="form-check mb-0">
                             <input
                               className="form-check-input"
                               type="radio"
                               name="contributionChoice"
-                              id={`${titleId}-choice-${choice}`}
-                              checked={(fields.contribution === "22" ? "22" : fields.contribution === "25" ? "25" : "custom") === choice}
+                              id={`${titleId}-choice-custom`}
+                              checked={choice === "custom"}
                               onChange={() => {
-                                if (choice === "22" || choice === "25") setField("contribution", choice)
-                                else if (fields.contribution === "22" || fields.contribution === "25") setField("contribution", "")
+                                if (fields.contribution === "25") setField("contribution", "")
                               }}
                             />
-                            <label className="form-check-label" htmlFor={`${titleId}-choice-${choice}`}>
-                              {label}
+                            <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
+                              Anderer Betrag
                             </label>
                           </div>
-                        ))}
+                          {choice === "custom" ? (
+                            <input
+                              id={`${titleId}-amount`}
+                              className={`form-control${belowMinimum ? " is-invalid" : ""}`}
+                              style={{ width: "8rem" }}
+                              name="contribution"
+                              aria-label="Betrag in Euro"
+                              aria-invalid={belowMinimum || undefined}
+                              aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
+                              inputMode="decimal"
+                              required
+                              maxLength={12}
+                              autoComplete="off"
+                              value={fields.contribution}
+                              onChange={(event) => setField("contribution", event.target.value)}
+                            />
+                          ) : (
+                            <input type="hidden" name="contribution" value="25" />
+                          )}
+                        </div>
                       </div>
+                      {belowMinimum ? (
+                        <div className="invalid-feedback d-block" id={`${titleId}-minimum`} role="alert">
+                          {minimumMessage}
+                        </div>
+                      ) : null}
                     </div>
-                    {fields.contribution !== "22" && fields.contribution !== "25" ? (
-                      <Field id={`${titleId}-amount`} label="Betrag in Euro" name="contribution" value={fields.contribution} onChange={(value) => setField("contribution", value)} required />
-                    ) : (
-                      <input type="hidden" name="contribution" value={fields.contribution} />
-                    )}
-                    {showField("mandateId") ? <Field id={`${titleId}-mandate`} label="Mandatsreferenz" name="mandateId" value={fields.mandateId} onChange={(value) => setField("mandateId", value)} /> : null}
-                    {showField("bic") ? <Field id={`${titleId}-bic`} label="BIC" name="bic" value={fields.bic} onChange={(value) => setField("bic", value)} hint="Nur bei der Erfassung. Danach wird die BIC nicht mehr angezeigt." /> : null}
                     {showField("bankName") ? <Field id={`${titleId}-bank`} label="Name der Bank" name="bankName" value={fields.bankName} onChange={(value) => setField("bankName", value)} /> : null}
                     {showField("iban") ? <Field id={`${titleId}-iban`} label="IBAN" name="iban" value={fields.iban} onChange={(value) => setField("iban", value)} hint="Das Konto muss auf den eingetragenen Namen laufen. Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt." /> : null}
                   </div>
@@ -290,7 +302,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <button
                     className="btn btn-primary"
                     type={asksForMail ? "button" : "submit"}
-                    disabled={nameInvalid}
+                    disabled={holderMissing || !contributionOk}
                     onClick={() => {
                       if (asksForMail) setMailAsk("save")
                     }}

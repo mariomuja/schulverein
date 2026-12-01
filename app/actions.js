@@ -9,13 +9,13 @@ import { getUser } from "../lib/auth"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
-import { givenName, hasGivenAndFamilyName, splitListedName } from "../lib/names"
+import { givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
 import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitJoinRequest } from "../lib/join"
-import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberFromFields, memberNameExists, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
+import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
 import { hashSecret } from "../lib/secret"
@@ -559,20 +559,19 @@ function memberRedirect(letter, notice, editId) {
 }
 
 function memberFields(formData) {
-  const listed = splitListedName(formData.get("fullName"))
-  if (!listed) return null
+  const accountHolder = readAccountHolder(formData.get("accountHolder"))
+  if (!accountHolder) return null
   return memberFromFields({
     memberNumber: formData.get("memberNumber"),
-    familyName: listed.familyName,
-    givenName: listed.givenName,
+    familyName: "",
+    givenName: "",
     email: formData.get("email"),
     contribution: formData.get("contribution"),
     joinedOn: formData.get("joinedOn"),
-    mandateId: formData.get("mandateId"),
-    bic: formData.get("bic"),
+    bic: "",
     bankName: formData.get("bankName"),
     iban: formData.get("iban"),
-    accountHolder: `${listed.givenName} ${listed.familyName}`,
+    accountHolder,
   })
 }
 
@@ -581,10 +580,7 @@ export async function saveMember(formData) {
   const letter = String(formData.get("letter") ?? "")
   if (!canEditMembers(user)) redirect("/mitglieder")
   const parsed = memberFields(formData)
-  if (!parsed) redirect(memberRedirect(letter, String(formData.get("fullName") ?? "").trim() ? "namensform" : "mitglied"))
-  if (await memberNameExists(parsed.givenName, parsed.familyName)) {
-    redirect(memberRedirect(letter, "name"))
-  }
+  if (!parsed) redirect(memberRedirect(letter, "mitglied"))
   const data = await ensureMemberNumber(parsed)
   const addresses = splitEmails(data.email)
   let notice = ""
@@ -600,8 +596,7 @@ export async function saveMember(formData) {
       const mailing = await sendConfirmationMail({
         token,
         addresses,
-        givenName: data.givenName,
-        familyName: data.familyName,
+        accountHolder: data.accountHolder,
       })
       if (mailing.note) {
         await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note)
@@ -636,8 +631,7 @@ export async function resendMemberConfirmation(formData) {
   const mailing = await sendConfirmationMail({
     token,
     addresses,
-    givenName: data.givenName,
-    familyName: data.familyName,
+    accountHolder: data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(" "),
   })
   const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note)
   if (!saved) redirect(memberRedirect(letter, "mitglied"))
@@ -651,17 +645,13 @@ export async function updateMember(formData) {
   const id = Number(formData.get("memberId"))
   if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect("/mitglieder")
   const parsed = memberFields(formData)
-  if (!parsed) {
-    const notice = String(formData.get("fullName") ?? "").trim() ? "namensform" : "mitglied"
-    redirect(`${memberRedirect(letter, notice)}&bearbeiten=${id}`)
-  }
+  if (!parsed) redirect(memberRedirect(letter, "mitglied", id))
   const existing = await getMember(id)
   if (!existing) redirect(memberRedirect(letter, "mitglied"))
-  if (await memberNameExists(parsed.givenName, parsed.familyName, id)) {
-    redirect(`${memberRedirect(letter, "name")}&bearbeiten=${id}`)
-  }
   const kept = preserveBankData(parsed, existing)
-  kept.accountHolder = `${parsed.givenName} ${parsed.familyName}`
+  kept.familyName = existing.familyName ?? ""
+  kept.givenName = existing.givenName ?? ""
+  kept.accountHolder = parsed.accountHolder
   const data = await ensureMemberNumber(kept, undefined, id)
   try {
     const saved = await replaceMember(id, data)
@@ -694,8 +684,7 @@ export async function deleteMember(formData) {
           templateId: "austritt",
           addresses,
           values: {
-            Vorname: member?.givenName ?? "",
-            Name: member?.familyName ?? "",
+            Kontoinhaber: member?.accountHolder || [member?.givenName, member?.familyName].filter(Boolean).join(" "),
           },
         })
       } catch {
@@ -837,8 +826,7 @@ export async function confirmJoin(formData) {
   if (result?.ok) {
     await sendWelcomeMail({
       addresses: splitEmails(result.welcome?.email),
-      givenName: result.welcome?.givenName,
-      familyName: result.welcome?.familyName,
+      accountHolder: result.welcome?.accountHolder,
     })
     const jar = await cookies()
     jar.set("sv_join_done", "1", {
