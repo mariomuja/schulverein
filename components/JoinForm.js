@@ -59,7 +59,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const [amount, setAmount] = useState("")
   const [iban, setIban] = useState("")
   const [bank, setBank] = useState(null)
-  const [choice, setChoice] = useState("22")
+  const [choice, setChoice] = useState("25")
   const [seal, setSeal] = useState(ticket)
   const [turnstileToken, setTurnstileToken] = useState("")
   const [humanKey, setHumanKey] = useState(0)
@@ -72,7 +72,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     setSeal(ticket)
   }, [ticket])
 
-  const contributionOk = choice === "22" || (choice === "custom" && parseEuroToCents(amount) != null && parseEuroToCents(amount) <= 100000)
+  const customCents = parseEuroToCents(amount)
+  const contributionOk = choice === "25" || (choice === "custom" && customCents != null && customCents >= 2500 && customCents <= 100000)
   const listed = splitListedName(fullName)
   const nameInvalid = fullName.trim() !== "" && !listed
   const disposable = isDisposableEmail(email)
@@ -294,13 +295,13 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                   className="form-check-input"
                   type="radio"
                   name="contributionChoice"
-                  id={`${titleId}-choice-22`}
-                  checked={choice === "22"}
-                  onChange={() => setChoice("22")}
+                  id={`${titleId}-choice-25`}
+                  checked={choice === "25"}
+                  onChange={() => setChoice("25")}
                   required
                 />
-                <label className="form-check-label" htmlFor={`${titleId}-choice-22`}>
-                  22 €
+                <label className="form-check-label" htmlFor={`${titleId}-choice-25`}>
+                  25 €
                 </label>
               </div>
               <div className="d-flex align-items-center gap-2">
@@ -333,10 +334,13 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                     onChange={(event) => setAmount(event.target.value)}
                   />
                 ) : (
-                  <input type="hidden" name="contribution" value={choice === "22" ? "22" : ""} />
+                  <input type="hidden" name="contribution" value={choice === "25" ? "25" : ""} />
                 )}
               </div>
             </div>
+            {choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500) ? (
+              <div className="invalid-feedback d-block">Der Mindestbeitrag beträgt 25 €.</div>
+            ) : null}
           </div>
           <div className="col-12">
             <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
