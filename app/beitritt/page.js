@@ -117,8 +117,9 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       <p className="text-center mt-4 mb-0">
-        <a href="/Flyer_2026.pdf" download="Flyer_2026.pdf">
-          Unseren Flyer herunterladen
+        <a className="flyer-download" href="/Flyer_2026.pdf" download="Flyer_2026.pdf">
+          <img src="/flyer-2026.png" alt="" width="560" height="396" />
+          <span>Unseren Flyer herunterladen</span>
         </a>
       </p>
     </>
