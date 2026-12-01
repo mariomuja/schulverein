@@ -105,14 +105,9 @@ export async function JoinScreen({ searchParams }) {
       {formQr ? (
         <div className="text-center mt-4">
           <h2 className="h6 mb-3">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
-          <div
-            className="join-qr mx-auto"
-            role="img"
-            aria-label="QR-Code für dieses Formular"
-            dangerouslySetInnerHTML={{ __html: formQr }}
-          />
-          <a className="d-inline-block mt-3" href="/beitritt/plakat" download="werde-mitglied.pdf">
-            PDF herunterladen
+          <a className="qr-download" href="/beitritt/plakat" download="werde-mitglied.pdf">
+            <span className="join-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: formQr }} />
+            <span>PDF herunterladen</span>
           </a>
         </div>
       ) : null}
