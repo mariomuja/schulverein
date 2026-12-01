@@ -47,6 +47,10 @@ export async function JoinScreen({ searchParams }) {
         Link in der Mail bestätigst du deine Mail-Adresse und erlaubst uns, den Mitgliedsbetrag vom
         angegebenen Konto einzuziehen.
       </p>
+      <p className="join-intro">
+        Der Schutz Eurer Daten ist uns sehr wichtig. Alles wird verschlüsselt abgelegt und nur die
+        Mitgliederverwaltung des Schulvereins kann darauf zugreifen.
+      </p>
       {sent ? (
         <div className="alert alert-success" role="status">
           {sentText}
