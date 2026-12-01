@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { addReceipts, removeReceipt } from "../app/actions"
+import ReceiptPdf from "./ReceiptPdf"
 
 function isPdf(name) {
   return String(name).toLowerCase().endsWith(".pdf")
@@ -34,6 +35,7 @@ function ReceiptPreview({ file, onClose }) {
   const lensRef = useRef(null)
   const onCloseRef = useRef(onClose)
   const [url, setUrl] = useState(null)
+  const [pdfBytes, setPdfBytes] = useState(null)
   const [failed, setFailed] = useState(false)
   onCloseRef.current = onClose
   const pdf = isPdf(file.name)
@@ -57,14 +59,21 @@ function ReceiptPreview({ file, onClose }) {
     const controller = new AbortController()
     let objectUrl = ""
 
+    setFailed(false)
+    setUrl(null)
+    setPdfBytes(null)
+
     async function load() {
       try {
         const response = await fetch(`/beleg/${file.id}`, { signal: controller.signal })
         const type = (response.headers.get("content-type") ?? "").split(";")[0].trim()
         if (!response.ok || type.includes("text/html")) throw new Error("vorschau")
         const bytes = await response.arrayBuffer()
-        const blobType = pdf || type === "application/pdf" ? "application/pdf" : type
-        objectUrl = URL.createObjectURL(new Blob([bytes], { type: blobType || "application/octet-stream" }))
+        if (pdf || type === "application/pdf") {
+          setPdfBytes(bytes)
+          return
+        }
+        objectUrl = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }))
         setUrl(objectUrl)
       } catch (error) {
         if (error?.name === "AbortError") return
@@ -112,10 +121,8 @@ function ReceiptPreview({ file, onClose }) {
               {failed ? (
                 <p className="mb-0">Die Vorschau konnte nicht geladen werden.</p>
               ) : null}
-              {!failed && !url ? <p className="mb-0">Vorschau wird geladen.</p> : null}
-              {url && pdf ? (
-                <iframe className="receipt-preview-frame" src={url} title={file.name} />
-              ) : null}
+              {!failed && !url && !pdfBytes ? <p className="mb-0">Vorschau wird geladen.</p> : null}
+              {pdfBytes ? <ReceiptPdf data={pdfBytes} /> : null}
               {url && !pdf && !failed ? (
                 <div className="receipt-preview-stage">
                   <img

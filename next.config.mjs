@@ -11,11 +11,12 @@ const securityHeaders = [
         ? "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com"
         : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-      "font-src 'self' https://cdn.jsdelivr.net",
+      "font-src 'self' blob: data: https://cdn.jsdelivr.net",
       "img-src 'self' data: blob: https://challenges.cloudflare.com",
       "connect-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
       "frame-src 'self' blob: https://challenges.cloudflare.com",
       "object-src 'self' blob:",
+      "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
