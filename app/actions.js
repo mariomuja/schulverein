@@ -9,7 +9,7 @@ import { getUser } from "../lib/auth"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
-import { givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
+import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
 import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
@@ -650,8 +650,8 @@ export async function updateMember(formData) {
   const existing = await getMember(id)
   if (!existing) redirect(memberRedirect(letter, "mitglied"))
   const kept = preserveBankData(parsed, existing)
-  kept.familyName = existing.familyName ?? ""
-  kept.givenName = existing.givenName ?? ""
+  kept.familyName = consistentName(existing.familyName)
+  kept.givenName = consistentName(existing.givenName)
   kept.accountHolder = parsed.accountHolder
   const data = await ensureMemberNumber(kept, undefined, id)
   try {
