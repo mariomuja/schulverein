@@ -111,7 +111,7 @@ export async function JoinScreen({ searchParams }) {
             aria-label="QR-Code für dieses Formular"
             dangerouslySetInnerHTML={{ __html: formQr }}
           />
-          <a className="d-inline-block mt-3" href="/beitritt/plakat">
+          <a className="d-inline-block mt-3" href="/beitritt/plakat" download="werde-mitglied.pdf">
             PDF herunterladen
           </a>
         </div>

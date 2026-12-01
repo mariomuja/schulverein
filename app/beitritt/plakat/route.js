@@ -11,7 +11,7 @@ export async function GET(request) {
   return new Response(pdf, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'attachment; filename="Werde-Mitglied.pdf"',
+      "Content-Disposition": 'attachment; filename="werde-mitglied.pdf"',
       "Cache-Control": "private, no-store",
     },
   })
