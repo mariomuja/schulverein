@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { lookupBank, lookupMemberEmail, lookupMemberIban, lookupMemberName, submitJoin } from "../app/actions"
+import { lookupBank, submitJoin } from "../app/actions"
 import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validEmail } from "../lib/patterns.mjs"
@@ -22,11 +22,9 @@ const messages = {
   alt: "Das Formular war zu lange offen. Bitte lade die Seite neu.",
   mail: "Die Bestätigungsmail konnte nicht gesendet werden. Bitte versuche es später erneut.",
   rate: "Es wurden zu viele Anfragen gesendet. Bitte versuche es später erneut.",
-  name: "Ein Mitglied mit diesem Vor- und Nachnamen ist bereits eingetragen. Die Angaben können nicht gesendet werden.",
-  emailused: "Diese E-Mail-Adresse ist bereits bei einem Mitglied hinterlegt. Die Angaben können nicht gesendet werden.",
   wegwerf: "Bitte eine dauerhafte E-Mail-Adresse verwenden. Kurzlebige Wegwerfadressen können nicht bestätigt werden.",
   mensch: "Die Prüfung, ob ein Mensch das Formular sendet, ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.",
-  ibanused: "Diese IBAN ist bereits bei einem Mitglied hinterlegt. Die Angaben können nicht gesendet werden.",
+  abgelehnt: "Die eingegebenen Daten konnten nicht gespeichert werden. Bitte sende uns unten etwas Feedback und deine E-Mail-Adresse oder Telefonnummer.",
   pruefung: "Die Angaben werden noch geprüft. Bitte einen Moment warten und dann erneut senden.",
 }
 
@@ -48,9 +46,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const router = useRouter()
   const titleId = useId()
   const lookupSeq = useRef(0)
-  const nameSeq = useRef(0)
-  const emailSeq = useRef(0)
-  const ibanSeq = useRef(0)
   const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -60,12 +55,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   const [bankMissing, setBankMissing] = useState(false)
   const [looking, setLooking] = useState(false)
   const [fullName, setFullName] = useState("")
-  const [nameState, setNameState] = useState({ key: "", taken: false })
-  const [nameLooking, setNameLooking] = useState(false)
-  const [emailState, setEmailState] = useState({ key: "", taken: false })
-  const [emailLooking, setEmailLooking] = useState(false)
-  const [ibanState, setIbanState] = useState({ key: "", taken: false })
-  const [ibanLooking, setIbanLooking] = useState(false)
   const [email, setEmail] = useState("")
   const [amount, setAmount] = useState("")
   const [iban, setIban] = useState("")
@@ -85,18 +74,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
 
   const contributionOk = choice === "22" || (choice === "custom" && parseEuroToCents(amount) != null && parseEuroToCents(amount) <= 100000)
   const listed = splitListedName(fullName)
-  const givenName = listed?.givenName ?? ""
-  const familyName = listed?.familyName ?? ""
   const nameInvalid = fullName.trim() !== "" && !listed
-  const currentNameKey = nameKey(givenName, familyName)
-  const nameTaken = nameState.taken && nameState.key === currentNameKey
-  const namePending = Boolean(currentNameKey) && (nameLooking || nameState.key !== currentNameKey)
-  const currentEmailKey = emailKey(email)
-  const emailTaken = emailState.taken && emailState.key === currentEmailKey
-  const emailPending = Boolean(currentEmailKey) && (emailLooking || emailState.key !== currentEmailKey)
-  const currentIbanKey = ibanKey(iban)
-  const ibanTaken = ibanState.taken && ibanState.key === currentIbanKey
-  const ibanPending = Boolean(currentIbanKey) && (ibanLooking || ibanState.key !== currentIbanKey)
   const disposable = isDisposableEmail(email)
   const humanReady = !siteKey || turnstileToken !== ""
   const complete = Boolean(listed)
@@ -106,96 +84,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     && Boolean(bank?.bic)
     && Boolean(bank?.name)
     && !looking
-    && !nameTaken
-    && !namePending
-    && !emailTaken
-    && !emailPending
-    && !ibanTaken
-    && !ibanPending
     && !disposable
     && humanReady
-
-  function nameKey(given, family) {
-    const left = String(given ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de")
-    const right = String(family ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de")
-    if (!left || !right) return ""
-    return `${left}\n${right}`
-  }
-
-  async function reviewName(given, family) {
-    const key = nameKey(given, family)
-    if (!key) {
-      setNameState({ key: "", taken: false })
-      setNameLooking(false)
-      return
-    }
-    const seq = ++nameSeq.current
-    setNameLooking(true)
-    try {
-      const taken = await lookupMemberName(given, family)
-      if (seq !== nameSeq.current) return
-      setNameState({ key, taken: taken === true })
-    } catch {
-      if (seq !== nameSeq.current) return
-      setNameState({ key, taken: false })
-    } finally {
-      if (seq === nameSeq.current) setNameLooking(false)
-    }
-  }
-
-  function emailKey(value) {
-    const address = String(value ?? "").trim().toLocaleLowerCase("de")
-    if (!validEmail(address)) return ""
-    return address
-  }
-
-  async function reviewEmail(value) {
-    const key = emailKey(value)
-    if (!key) {
-      setEmailState({ key: "", taken: false })
-      setEmailLooking(false)
-      return
-    }
-    const seq = ++emailSeq.current
-    setEmailLooking(true)
-    try {
-      const taken = await lookupMemberEmail(value)
-      if (seq !== emailSeq.current) return
-      setEmailState({ key, taken: taken === true })
-    } catch {
-      if (seq !== emailSeq.current) return
-      setEmailState({ key, taken: false })
-    } finally {
-      if (seq === emailSeq.current) setEmailLooking(false)
-    }
-  }
-
-  function ibanKey(value) {
-    const next = cleanIban(value)
-    if (!validGermanIban(next)) return ""
-    return next
-  }
-
-  async function reviewIban(value) {
-    const key = ibanKey(value)
-    if (!key) {
-      setIbanState({ key: "", taken: false })
-      setIbanLooking(false)
-      return
-    }
-    const seq = ++ibanSeq.current
-    setIbanLooking(true)
-    try {
-      const taken = await lookupMemberIban(value)
-      if (seq !== ibanSeq.current) return
-      setIbanState({ key, taken: taken === true })
-    } catch {
-      if (seq !== ibanSeq.current) return
-      setIbanState({ key, taken: false })
-    } finally {
-      if (seq === ibanSeq.current) setIbanLooking(false)
-    }
-  }
 
   async function resolveBank(value) {
     const seq = ++lookupSeq.current
@@ -236,24 +126,15 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     return messages.bank
   }
 
-  function blurNames() {
-    const parsed = splitListedName(fullName)
-    if (!parsed) return
-    reviewName(parsed.givenName, parsed.familyName)
-  }
-
   function guard(event) {
     if (sending || sent) {
       event.preventDefault()
       return
     }
-    if (nameInvalid || nameTaken || namePending || disposable || emailTaken || emailPending || ibanTaken || ibanPending || looking || !humanReady) {
+    if (nameInvalid || disposable || looking || !humanReady) {
       event.preventDefault()
       if (nameInvalid) setMessage(messages.nameform)
-      else if (nameTaken) setMessage(messages.name)
       else if (disposable) setMessage(messages.wegwerf)
-      else if (emailTaken) setMessage(messages.emailused)
-      else if (ibanTaken) setMessage(messages.ibanused)
       else if (!humanReady) setMessage(messages.mensch)
       else setMessage(messages.pruefung)
       return
@@ -279,24 +160,12 @@ export default function JoinForm({ ticket, siteKey = "" }) {
       stopSending(messages.nameform)
       return
     }
-    if (nameTaken) {
-      stopSending(messages.name)
-      return
-    }
     if (isDisposableEmail(String(formData.get("email") ?? ""))) {
       stopSending(messages.wegwerf)
       return
     }
     if (siteKey && !String(formData.get("turnstileToken") ?? "").trim()) {
       stopSending(messages.mensch)
-      return
-    }
-    if (emailTaken) {
-      stopSending(messages.emailused)
-      return
-    }
-    if (ibanTaken) {
-      stopSending(messages.ibanused)
       return
     }
     const problem = checkFields(formData)
@@ -322,9 +191,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     if (result?.error === "email") setEmailInvalid(true)
     if (result?.error === "iban") setIbanInvalid(true)
     if (result?.error === "bank") setBankMissing(true)
-    if (result?.error === "name") setNameState({ key: nameKey(givenName, familyName), taken: true })
-    if (result?.error === "emailused") setEmailState({ key: emailKey(email), taken: true })
-    if (result?.error === "ibanused") setIbanState({ key: ibanKey(iban), taken: true })
     if (result?.error === "mensch") {
       setTurnstileToken("")
       setHumanKey((value) => value + 1)
@@ -368,19 +234,15 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             </label>
             <input
               id={`${titleId}-name`}
-              className={`form-control${nameInvalid || nameTaken ? " is-invalid" : ""}`}
+              className={`form-control${nameInvalid ? " is-invalid" : ""}`}
               name="fullName"
               required
               maxLength={162}
               autoComplete="name"
               value={fullName}
-              aria-invalid={nameInvalid || nameTaken || undefined}
-              aria-describedby={nameInvalid ? `${titleId}-name-form` : nameTaken ? `${titleId}-name-taken` : undefined}
-              onChange={(event) => {
-                setFullName(event.target.value)
-                setNameState({ key: "", taken: false })
-              }}
-              onBlur={blurNames}
+              aria-invalid={nameInvalid || undefined}
+              aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
+              onChange={(event) => setFullName(event.target.value)}
             />
             {nameInvalid ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
@@ -388,20 +250,13 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               </div>
             ) : null}
           </div>
-          {nameTaken ? (
-            <div className="col-12">
-              <div className="alert alert-warning mb-0" id={`${titleId}-name-taken`} role="alert">
-                {messages.name}
-              </div>
-            </div>
-          ) : null}
           <div className="col-12">
             <label className="form-label" htmlFor={`${titleId}-email`}>
               E-Mail-Adresse
             </label>
             <input
               id={`${titleId}-email`}
-              className={`form-control${emailInvalid || emailTaken || disposable ? " is-invalid" : ""}`}
+              className={`form-control${emailInvalid || disposable ? " is-invalid" : ""}`}
               name="email"
               type="email"
               required
@@ -410,17 +265,15 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               autoCapitalize="none"
               spellCheck={false}
               inputMode="email"
-              aria-invalid={emailInvalid || emailTaken || disposable}
-              aria-describedby={disposable ? `${titleId}-email-temp` : emailTaken ? `${titleId}-email-taken` : `${titleId}-email-hint`}
+              aria-invalid={emailInvalid || disposable}
+              aria-describedby={disposable ? `${titleId}-email-temp` : `${titleId}-email-hint`}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)
                 setEmailInvalid(false)
-                setEmailState({ key: "", taken: false })
               }}
               onBlur={(event) => {
                 setEmailInvalid(event.target.value.trim() !== "" && !validEmail(event.target.value))
-                reviewEmail(event.target.value)
               }}
             />
             <div className="form-text" id={`${titleId}-email-hint`}>
@@ -430,11 +283,6 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             {disposable ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-email-temp`} role="alert">
                 {messages.wegwerf}
-              </div>
-            ) : null}
-            {emailTaken ? (
-              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-email-taken`} role="alert">
-                {messages.emailused}
               </div>
             ) : null}
           </div>
@@ -502,37 +350,30 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             </div>
             <input
               id={`${titleId}-iban`}
-              className={`form-control${ibanInvalid || ibanTaken ? " is-invalid" : ""}`}
+              className={`form-control${ibanInvalid ? " is-invalid" : ""}`}
               name="iban"
               required
               maxLength={42}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              aria-invalid={ibanInvalid || ibanTaken}
-              aria-describedby={ibanTaken ? `${titleId}-iban-taken` : `${titleId}-iban-hint`}
+              aria-invalid={ibanInvalid || undefined}
+              aria-describedby={`${titleId}-iban-hint`}
               value={iban}
               onChange={(event) => {
                 const next = event.target.value
                 setIban(next)
                 setIbanInvalid(false)
-                setIbanState({ key: "", taken: false })
                 resolveBank(next)
               }}
               onBlur={(event) => {
                 setIbanInvalid(event.target.value.trim() !== "" && !validGermanIban(event.target.value))
-                reviewIban(event.target.value)
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
               Das Konto muss auf den eingetragenen Namen laufen. Bitte Zeichen für Zeichen mit der Bankkarte vergleichen. Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
-            {ibanTaken ? (
-              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-iban-taken`} role="alert">
-                {messages.ibanused}
-              </div>
-            ) : null}
           </div>
           <div className="col-12 col-md-6">
             <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
