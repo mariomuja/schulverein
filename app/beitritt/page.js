@@ -115,9 +115,6 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       <div className="join-downloads mt-4">
-        {formQr ? (
-          <h2 className="h6 mb-3 text-center">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
-        ) : null}
         <div className="join-downloads-row">
           {formQr ? (
             <a className="qr-download" href="/beitritt/plakat" download="werde-mitglied.pdf">
