@@ -71,7 +71,7 @@ export async function JoinScreen({ searchParams }) {
               Du unterstützt den Schulverein mit einem kleinen finanziellen Beitrag, den du selbst
               festlegst und den wir jährlich von deinem Konto abbuchen. Alle Kinder profitieren von
               diesem Geld, von dem z.B. Workshops, Bastel-Materialien oder Instrumente bezahlt werden.
-              Weitere Beispiele findest du, wenn du dem QR Code folgst. Die Mitgliedschaft im
+              Die Mitgliedschaft im
               Schulverein verpflichtet nicht zur Teilnahme an unseren Versammlungen oder zur Übernahme
               irgendwelcher Aufgaben.
             </p>
