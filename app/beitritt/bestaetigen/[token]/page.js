@@ -41,6 +41,11 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
             Der Mandatstext wurde aktualisiert. Bitte lies ihn und bestätige erneut.
           </div>
         ) : null}
+        {hint === "belegt" ? (
+          <div className="alert alert-warning" role="alert">
+            Diese Mitgliedschaft ist bereits erfasst. Eine zweite Eintragung ist nicht möglich.
+          </div>
+        ) : null}
         {hint === "ungueltig" ? (
           <div className="alert alert-warning" role="alert">
             Die Bestätigung konnte nicht gespeichert werden. Bitte den Link erneut öffnen.

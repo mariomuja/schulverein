@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { requestOrigin } from "../lib/account-links"
-import { getUser } from "../lib/auth"
+import { getJoinUser, getUser } from "../lib/auth"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
@@ -18,11 +18,23 @@ import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcome
 import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
-import { hashSecret } from "../lib/secret"
+import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
 import { deliverInvitation, readAgenda } from "../lib/invitation"
 
+function cookieOptions(maxAge) {
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  }
+}
+
 async function boardActor() {
+  const jar = await cookies()
+  if (jar.get("sv_join")?.value) return null
   const user = await getUser()
   if (isJoinAccount(user)) return null
   return user
@@ -745,17 +757,11 @@ export async function restoreMember(formData) {
 
 export async function logout() {
   const jar = await cookies()
-  const sessionId = jar.get("sv_session")?.value
-  if (sessionId) {
-    await query(`DELETE FROM sessions WHERE id = $1`, [hashSecret(sessionId)])
+  for (const name of ["sv_session", "sv_join"]) {
+    const sessionId = jar.get(name)?.value
+    if (sessionId) await query(`DELETE FROM sessions WHERE id = $1`, [hashSecret(sessionId)])
+    jar.set(name, "", cookieOptions(0))
   }
-  jar.set("sv_session", "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  })
   redirect("/")
 }
 
@@ -777,19 +783,19 @@ export async function establishSession(token) {
   const opened = await createLoginSession(token)
   if (!opened) return { ok: false }
   const jar = await cookies()
-  const secure = process.env.NODE_ENV === "production"
-  jar.set("sv_session", opened.sessionId, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    maxAge: 60 * 60 * 24 * opened.sessionDays,
-  })
+  const maxAge = 60 * 60 * 24 * opened.sessionDays
+  if (opened.join) {
+    jar.set("sv_join", opened.sessionId, cookieOptions(maxAge))
+    jar.set("sv_session", "", cookieOptions(0))
+  } else {
+    jar.set("sv_session", opened.sessionId, cookieOptions(maxAge))
+    jar.set("sv_join", "", cookieOptions(0))
+  }
   if (!opened.join && opened.showTokenHint) {
     jar.set("sv_token_hint", "1", {
       httpOnly: false,
       sameSite: "lax",
-      secure,
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 120,
     })
@@ -797,14 +803,27 @@ export async function establishSession(token) {
   return { ok: true }
 }
 
+export async function lockJoinSession() {
+  const jar = await cookies()
+  const current = jar.get("sv_join")?.value
+  if (current && isJoinAccount(await getJoinUser())) return { ok: true }
+  const legacy = jar.get("sv_session")?.value
+  if (!legacy) return { ok: false }
+  const user = await getJoinUser()
+  if (!isJoinAccount(user)) return { ok: false }
+  jar.set("sv_join", legacy, cookieOptions(60 * 60 * 24 * sessionDays))
+  jar.set("sv_session", "", cookieOptions(0))
+  return { ok: true, moved: true }
+}
+
 export async function lookupBank(blz) {
-  const user = await getUser()
+  const user = await getJoinUser()
   if (!isJoinAccount(user)) return null
   return findBankByBlz(blz)
 }
 
 export async function submitJoinFeedback(formData) {
-  const user = await getUser()
+  const user = await getJoinUser()
   if (!isJoinAccount(user)) return { error: "recht" }
   try {
     return await sendJoinFeedback(user, formData.get("feedback"))
@@ -814,7 +833,7 @@ export async function submitJoinFeedback(formData) {
 }
 
 export async function submitJoin(formData) {
-  const user = await getUser()
+  const user = await getJoinUser()
   if (!isJoinAccount(user)) redirect("/")
   const result = await submitJoinRequest(user, formData)
   if (result?.ok) return { ok: true }
@@ -842,7 +861,7 @@ export async function confirmJoin(formData) {
     redirect("/beitritt/bestaetigt")
   }
   if (!/^[A-Za-z0-9_-]{20,128}$/.test(token)) redirect("/beitritt/bestaetigt")
-  const notice = result?.error === "neu" ? "neu" : "ungueltig"
+  const notice = result?.error === "neu" ? "neu" : result?.error === "belegt" ? "belegt" : "ungueltig"
   redirect(`/beitritt/bestaetigen/${token}?hinweis=${notice}`)
 }
 

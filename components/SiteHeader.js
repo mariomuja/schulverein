@@ -2,14 +2,14 @@ import { Suspense } from "react"
 import { cookies } from "next/headers"
 import { logout } from "../app/actions"
 import { canAdministerUsers, isJoinAccount } from "../lib/access"
-import { getUser } from "../lib/auth"
+import { getJoinUser, getUser } from "../lib/auth"
 import { accountLinks } from "../lib/account-links"
 import TokenReminder from "./TokenReminder"
 import UserAdmin from "./UserAdmin"
 
 export default async function SiteHeader() {
-  const user = await getUser()
-  if (isJoinAccount(user)) {
+  const joinUser = await getJoinUser()
+  if (isJoinAccount(joinUser)) {
     return (
       <header className="bg-white border-bottom">
         <div className="container-fluid px-3 py-2 py-md-3">
@@ -18,6 +18,7 @@ export default async function SiteHeader() {
       </header>
     )
   }
+  const user = await getUser()
   const jar = await cookies()
   const showTokenHint = jar.get("sv_token_hint")?.value === "1"
   const accounts = user ? await accountLinks() : []

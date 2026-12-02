@@ -3,8 +3,9 @@ import { redirect } from "next/navigation"
 import JoinFeedback from "../../components/JoinFeedback"
 import JoinForm from "../../components/JoinForm"
 import JoinLanguage from "../../components/JoinLanguage"
+import JoinScope from "../../components/JoinScope"
 import { isJoinAccount } from "../../lib/access"
-import { getUser } from "../../lib/auth"
+import { getJoinUser } from "../../lib/auth"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
 import { joinCopy, joinLanguage, joinLanguages } from "../../lib/join-i18n.mjs"
@@ -41,6 +42,7 @@ export async function JoinScreen({ searchParams }) {
 
   return (
     <div lang={lang} dir={copy.dir}>
+      <JoinScope />
       <div className="join-title-row mb-3">
         <h1 className="h4 mb-0" dir={copy.dir}>{copy.title}</h1>
         <Suspense fallback={null}>
@@ -129,7 +131,7 @@ export async function JoinScreen({ searchParams }) {
 }
 
 export default async function JoinPage({ searchParams }) {
-  const user = await getUser()
+  const user = await getJoinUser()
   if (!isJoinAccount(user)) redirect("/")
   return <JoinScreen searchParams={searchParams} />
 }
