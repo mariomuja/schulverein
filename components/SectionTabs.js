@@ -1,4 +1,4 @@
-import Link from "next/link"
+import SectionTabLink from "./SectionTabLink"
 import { canReadMembers } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
@@ -24,13 +24,13 @@ export default async function SectionTabs({ active }) {
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => (tab.id !== "mitglieder" && tab.id !== "vorlagen") || canReadMembers(user)).map((tab) => (
           <li className="nav-item" key={tab.id}>
-            <Link
+            <SectionTabLink
               className={`nav-link${active === tab.id ? " active" : ""}`}
               href={tab.href}
-              aria-current={active === tab.id ? "page" : undefined}
+              current={active === tab.id}
             >
               {tab.label}
-            </Link>
+            </SectionTabLink>
           </li>
         ))}
       </ul>

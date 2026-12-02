@@ -24,7 +24,7 @@ import { deliverInvitation, readAgenda } from "../lib/invitation"
 
 async function boardActor() {
   const user = await getUser()
-  if (isJoinAccount(user)) redirect("/beitritt")
+  if (isJoinAccount(user)) return null
   return user
 }
 
