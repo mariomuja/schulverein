@@ -21,10 +21,10 @@ export default function JoinLanguage({ label, languages }) {
   return (
     <label className="join-language">
       <span className="visually-hidden">{label}</span>
-      <select className="form-select form-select-sm" value={selected} onChange={change} aria-label={label}>
+      <select className="form-select" value={selected} onChange={change} aria-label={label}>
         {languages.map((language) => (
           <option key={language.id} value={language.id}>
-            {language.label}
+            {`${language.flag} ${language.label}`}
           </option>
         ))}
       </select>

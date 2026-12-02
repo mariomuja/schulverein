@@ -909,7 +909,13 @@ table.join-funding {
 
 .join-language .form-select {
   width: auto;
-  min-width: 9rem;
+  min-width: 11rem;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.join-language .form-select option {
+  font-size: 1.125rem;
 }
 
 .flyer-card {
