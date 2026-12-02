@@ -381,7 +381,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
-              Das Konto muss auf den eingetragenen Namen laufen. Bitte Zeichen für Zeichen mit der Bankkarte vergleichen. Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
+              Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
           </div>
