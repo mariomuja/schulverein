@@ -62,25 +62,24 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       {showForm ? (
-        <>
-          <details className="join-disclosure join-intro border rounded bg-white p-3 mb-3">
-            <summary className="h6 mb-0">Was bedeutet die Mitgliedschaft im Schulverein?</summary>
-            <p className="mb-0 mt-3">
-              Du unterstützt den Schulverein mit einem kleinen finanziellen Beitrag, den du selbst
-              festlegst und den wir jährlich von deinem Konto abbuchen. Alle Kinder profitieren von
-              diesem Geld, von dem z.B. Workshops, Bastel-Materialien oder Instrumente bezahlt werden.
-              Die Mitgliedschaft im Schulverein verpflichtet nicht zur Teilnahme an unseren
-              Versammlungen oder zur Übernahme irgendwelcher Aufgaben.
-            </p>
-          </details>
-          <div className="row g-4 join-layout">
+        <div className="row g-4 join-layout">
           <div className="col-12 col-xl-7 join-form-col">
             <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
           <div className="col-12 col-xl-5 join-side-col">
             <JoinFeedback>
+              <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
+                <summary className="h6 mb-0">Was bedeutet die Mitgliedschaft im Schulverein?</summary>
+                <p className="mb-0 mt-3">
+                  Du unterstützt den Schulverein mit einem kleinen finanziellen Beitrag, den du selbst
+                  festlegst und den wir jährlich von deinem Konto abbuchen. Alle Kinder profitieren von
+                  diesem Geld, von dem z.B. Workshops, Bastel-Materialien oder Instrumente bezahlt werden.
+                  Die Mitgliedschaft im Schulverein verpflichtet nicht zur Teilnahme an unseren
+                  Versammlungen oder zur Übernahme irgendwelcher Aufgaben.
+                </p>
+              </details>
               {recent.length > 0 ? (
-                <details className="join-disclosure border rounded bg-white p-3 mb-3">
+                <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
                   <summary className="h6 mb-0">Was finanziert der Schulverein?</summary>
                   <table className="table table-sm table-borderless join-funding mb-0 mt-3">
                     <caption className="visually-hidden">Die letzten Förderanträge</caption>
@@ -101,22 +100,19 @@ export async function JoinScreen({ searchParams }) {
                   </table>
                 </details>
               ) : null}
-              <aside className="mb-0">
-                <details className="join-disclosure legal-basis alert alert-warning mb-0">
-                  <summary className="h6 mb-0">Rechtliche Grundlagen</summary>
-                  <div className="mt-3">
-                    {legalBasis.map((text, index) => (
-                      <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
-                        {text}
-                      </p>
-                    ))}
-                  </div>
-                </details>
-              </aside>
+              <details className="join-disclosure legal-basis alert alert-warning mb-0 w-100">
+                <summary className="h6 mb-0">Rechtliche Grundlagen</summary>
+                <div className="mt-3">
+                  {legalBasis.map((text, index) => (
+                    <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
+                      {text}
+                    </p>
+                  ))}
+                </div>
+              </details>
             </JoinFeedback>
           </div>
-          </div>
-        </>
+        </div>
       ) : null}
       {formQr ? (
         <div className="text-center mt-4">

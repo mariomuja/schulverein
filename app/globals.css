@@ -782,6 +782,11 @@ body.is-resizing-columns * {
   background-color: #e9ecef;
 }
 
+.join-disclosure {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .join-disclosure > summary {
   display: flex;
   align-items: center;
