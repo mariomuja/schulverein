@@ -890,6 +890,35 @@ table.join-funding {
   border-color: var(--bs-link-color);
 }
 
+.join-downloads-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .join-downloads-row {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .join-downloads-row .flyer-download {
+    width: 22rem;
+    max-width: 22rem;
+  }
+
+  .join-downloads-row .flyer-download img {
+    width: 22rem;
+    height: auto;
+  }
+
+  .join-downloads-row .join-qr {
+    width: calc(22rem * 396 / 560);
+  }
+}
+
 @media (min-width: 1200px) {
   .join-intro {
     width: calc((100% - 1.5rem) * 7 / 12);

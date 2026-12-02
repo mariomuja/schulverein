@@ -114,21 +114,23 @@ export async function JoinScreen({ searchParams }) {
           </div>
         </div>
       ) : null}
-      {formQr ? (
-        <div className="text-center mt-4">
-          <h2 className="h6 mb-3">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
-          <a className="qr-download" href="/beitritt/plakat" download="werde-mitglied.pdf">
-            <span className="join-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: formQr }} />
-            <span>PDF herunterladen</span>
+      <div className="join-downloads mt-4">
+        {formQr ? (
+          <h2 className="h6 mb-3 text-center">Zum Anzeigen dieses Formulars scanne diesen Code</h2>
+        ) : null}
+        <div className="join-downloads-row">
+          {formQr ? (
+            <a className="qr-download" href="/beitritt/plakat" download="werde-mitglied.pdf">
+              <span className="join-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: formQr }} />
+              <span>PDF herunterladen</span>
+            </a>
+          ) : null}
+          <a className="flyer-download" href="/Flyer_2026.pdf?v=4" download="flyer_2026.pdf">
+            <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
+            <span>Flyer herunterladen</span>
           </a>
         </div>
-      ) : null}
-      <p className="text-center mt-4 mb-0">
-        <a className="flyer-download" href="/Flyer_2026.pdf?v=4" download="flyer_2026.pdf">
-          <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
-          <span>Flyer herunterladen</span>
-        </a>
-      </p>
+      </div>
     </>
   )
 }
