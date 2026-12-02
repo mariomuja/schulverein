@@ -66,18 +66,18 @@ export default function JoinFeedback({ children }) {
                 {message}
               </div>
             ) : null}
+            <div className="d-flex flex-wrap align-items-start gap-2 mt-2">
+              <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
+                {pending ? "Wird gesendet…" : "Feedback senden"}
+              </button>
+              {sent ? (
+                <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
+                  Danke, dein Feedback ist unterwegs.
+                </div>
+              ) : null}
+            </div>
           </form>
         </section>
-      </div>
-      <div className="join-side-actions d-flex flex-wrap align-items-start gap-2 mt-2 mt-xl-0">
-        <button className="btn btn-primary" type="submit" form={formId} disabled={pending} aria-busy={pending}>
-          {pending ? "Wird gesendet…" : "Feedback senden"}
-        </button>
-        {sent ? (
-          <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
-            Danke, dein Feedback ist unterwegs.
-          </div>
-        ) : null}
       </div>
     </div>
   )

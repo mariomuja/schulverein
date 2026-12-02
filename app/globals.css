@@ -782,7 +782,7 @@ body.is-resizing-columns * {
   background-color: #e9ecef;
 }
 
-.legal-basis > summary {
+.join-disclosure > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -791,22 +791,22 @@ body.is-resizing-columns * {
   list-style: none;
 }
 
-.legal-basis > summary::-webkit-details-marker {
+.join-disclosure > summary::-webkit-details-marker {
   display: none;
 }
 
-.legal-basis > summary::after {
+.join-disclosure > summary::after {
   font-family: bootstrap-icons;
   content: "\f282";
   font-size: 0.9rem;
   line-height: 1;
 }
 
-.legal-basis[open] > summary::after {
+.join-disclosure[open] > summary::after {
   content: "\f286";
 }
 
-.legal-basis > summary:focus-visible {
+.join-disclosure > summary:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
@@ -893,9 +893,8 @@ table.join-funding {
   .join-layout.row {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto auto;
     column-gap: 1.5rem;
-    row-gap: 0;
+    align-items: start;
     margin: 0;
   }
 
@@ -906,11 +905,7 @@ table.join-funding {
 
   .join-form-col > .card,
   .join-side {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: 1 / span 2;
     min-width: 0;
-    height: auto;
   }
 
   .join-form-col > .card {
@@ -919,10 +914,5 @@ table.join-funding {
 
   .join-side {
     grid-column: 2;
-  }
-
-  .join-side-actions {
-    padding: 0.5rem 0;
-    border-top: 1px solid transparent;
   }
 }
