@@ -62,7 +62,21 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       {showForm ? (
-        <div className="row g-4 join-layout">
+        <>
+          <section className="join-intro mb-3" aria-labelledby="mitgliedschaft-bedeutung">
+            <h2 className="h6 mb-2" id="mitgliedschaft-bedeutung">
+              Was bedeutet die Mitgliedschaft im Schulverein?
+            </h2>
+            <p className="mb-0">
+              Du unterstützt den Schulverein mit einem kleinen finanziellen Beitrag, den du selbst
+              festlegst und den wir jährlich von deinem Konto abbuchen. Alle Kinder profitieren von
+              diesem Geld, von dem z.B. Workshops, Bastel-Materialien oder Instrumente bezahlt werden.
+              Weitere Beispiele findest du, wenn du dem QR Code folgst. Die Mitgliedschaft im
+              Schulverein verpflichtet nicht zur Teilnahme an unseren Versammlungen oder zur Übernahme
+              irgendwelcher Aufgaben.
+            </p>
+          </section>
+          <div className="row g-4 join-layout">
           <div className="col-12 col-xl-7 join-form-col">
             <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
           </div>
@@ -100,7 +114,8 @@ export async function JoinScreen({ searchParams }) {
               </aside>
             </JoinFeedback>
           </div>
-        </div>
+          </div>
+        </>
       ) : null}
       {formQr ? (
         <div className="text-center mt-4">
