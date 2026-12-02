@@ -104,13 +104,17 @@ export async function JoinScreen({ searchParams }) {
                   </table>
                 </section>
               ) : null}
-              <aside className="alert alert-warning mb-0" role="note">
-                <h2 className="alert-heading h6">Rechtliche Grundlagen</h2>
-                {legalBasis.map((text, index) => (
-                  <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
-                    {text}
-                  </p>
-                ))}
+              <aside className="mb-0">
+                <details className="legal-basis alert alert-warning mb-0">
+                  <summary className="h6 mb-0">Rechtliche Grundlagen</summary>
+                  <div className="mt-3">
+                    {legalBasis.map((text, index) => (
+                      <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
+                        {text}
+                      </p>
+                    ))}
+                  </div>
+                </details>
               </aside>
             </JoinFeedback>
           </div>

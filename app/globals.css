@@ -782,6 +782,35 @@ body.is-resizing-columns * {
   background-color: #e9ecef;
 }
 
+.legal-basis > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.legal-basis > summary::-webkit-details-marker {
+  display: none;
+}
+
+.legal-basis > summary::after {
+  font-family: bootstrap-icons;
+  content: "\f282";
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.legal-basis[open] > summary::after {
+  content: "\f286";
+}
+
+.legal-basis > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 table.join-funding {
   --bs-table-bg: transparent;
   --bs-table-accent-bg: transparent;
