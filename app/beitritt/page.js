@@ -26,7 +26,7 @@ const sentText =
 const legalBasis = [
   "§ 675j Abs. 1 BGB: Eine Zahlung ist nur wirksam, wenn der Zahler zugestimmt hat.",
   "§ 675f Abs. 3 Satz 2 BGB: Diese Zustimmung kann gegenüber der eigenen Bank oder gegenüber dem Zahlungsempfänger erklärt werden. Beim SEPA-Lastschriftverfahren wird sie dem Verein erteilt. Der Verein gibt den Einzug danach an seine Bank weiter.",
-  "Artikel 5 der Verordnung (EU) Nr. 260/2012: Der Zahler muss dem Zahlungsempfänger die Erlaubnis zur Abbuchung erteilen. Der Verein bewahrt das Mandat auf, solange es gebraucht wird, und danach noch so lange, wie Rückgaben möglich sind.",
+  "Artikel 5 der Verordnung (EU) Nr. 260/2012: Der Zahler muss dem Zahlungsempfänger die Erlaubnis zur Abbuchung erteilen.",
 ]
 
 export async function JoinScreen({ searchParams }) {
