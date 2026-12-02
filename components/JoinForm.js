@@ -12,37 +12,31 @@ import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import FieldHelp from "./FieldHelp"
 import TurnstileCheck from "./TurnstileCheck"
 
-const messages = {
-  angaben: "Bitte Kontoinhaber, E-Mail-Adresse, Beitrag und IBAN prüfen.",
-  nameform: "Bitte den Kontoinhaber eintragen, genau so, wie ihn die Bank führt.",
-  email: "Bitte eine gültige E-Mail-Adresse eingeben.",
-  iban: "Die IBAN ist keine gültige deutsche IBAN. Sie beginnt mit DE und hat danach 20 Ziffern.",
-  bank: "Zu dieser IBAN ist keine Bank im Verzeichnis hinterlegt.",
-  warte: "Bitte lies den Hinweis zur IBAN und sende das Formular danach erneut.",
-  alt: "Das Formular war zu lange offen. Bitte lade die Seite neu.",
-  mail: "Die Bestätigungsmail konnte nicht gesendet werden. Bitte versuche es später erneut.",
-  rate: "Es wurden zu viele Anfragen gesendet. Bitte versuche es später erneut.",
-  wegwerf: "Bitte eine dauerhafte E-Mail-Adresse verwenden. Kurzlebige Wegwerfadressen können nicht bestätigt werden.",
-  mindest: "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht.",
-  mensch: "Die Prüfung, ob ein Mensch das Formular sendet, ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.",
-  abgelehnt: "Die eingegebenen Daten konnten nicht gespeichert werden. Bitte sende uns unten etwas Feedback und deine E-Mail-Adresse oder Telefonnummer.",
-  pruefung: "Die Angaben werden noch geprüft. Bitte einen Moment warten und dann erneut senden.",
-}
-
-const sentText =
-  "Wir haben eine E-Mail an die angegebene Adresse geschickt. Öffne den Link darin. Dort bestätigst du die Adresse und das Lastschriftmandat und siehst deine Rechte. Der Link gilt 48 Stunden. Schau auch im Spam-Ordner nach."
-
-function SubmitButton({ ready, busy }) {
+function SubmitButton({ ready, busy, idle, waitingLabel }) {
   const { pending } = useFormStatus()
   const waiting = busy || pending
   return (
     <button className="btn btn-primary" type="submit" disabled={!ready || waiting} aria-busy={waiting}>
-      {waiting ? "Wird gesendet…" : "Angaben senden"}
+      {waiting ? waitingLabel : idle}
     </button>
   )
 }
 
-export default function JoinForm({ ticket, siteKey = "" }) {
+export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
+  const messages = {
+    angaben: copy.angaben,
+    nameform: copy.nameform,
+    email: copy.emailInvalid,
+    iban: copy.ibanInvalid,
+    bank: copy.bankMissing,
+    mail: copy.mailFail,
+    rate: copy.rate,
+    wegwerf: copy.disposable,
+    mindest: copy.minimum,
+    mensch: copy.human,
+    abgelehnt: copy.rejected,
+    pruefung: copy.checking,
+  }
   const pathname = usePathname()
   const router = useRouter()
   const titleId = useId()
@@ -185,7 +179,10 @@ export default function JoinForm({ ticket, siteKey = "" }) {
     if (result?.ok) {
       setSent(true)
       setSending(false)
-      router.replace(`${pathname}?hinweis=gesendet`)
+      const next = new URLSearchParams()
+      next.set("hinweis", "gesendet")
+      if (lang !== "de") next.set("sprache", lang)
+      router.replace(`${pathname}?${next}`)
       return
     }
     setSending(false)
@@ -203,7 +200,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
   if (sent) {
     return (
       <div className="alert alert-success" role="status">
-        {sentText}
+        {copy.sent}
       </div>
     )
   }
@@ -213,7 +210,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
       <div className="card-body flex-grow-1">
         <noscript>
           <div className="alert alert-warning" role="alert">
-            Bitte JavaScript aktivieren, damit das Formular gesendet werden kann.
+            {copy.javascript}
           </div>
         </noscript>
         <div className="join-honeypot" aria-hidden="true">
@@ -232,7 +229,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
         <div className="row g-3">
           <div className="col-12">
             <label className="form-label" htmlFor={`${titleId}-name`}>
-              Kontoinhaber
+              {copy.accountHolder}
             </label>
             <input
               id={`${titleId}-name`}
@@ -246,7 +243,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
               onChange={(event) => setAccountHolder(event.target.value)}
             />
-            <div className="form-text">Genau so schreiben, wie die Bank den Kontoinhaber führt.</div>
+            <div className="form-text">{copy.accountHolderHint}</div>
             {nameInvalid ? (
               <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
                 {messages.nameform}
@@ -255,7 +252,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
           </div>
           <div className="col-12">
             <label className="form-label" htmlFor={`${titleId}-email`}>
-              E-Mail-Adresse
+              {copy.email}
             </label>
             <input
               id={`${titleId}-email`}
@@ -280,7 +277,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               }}
             />
             <div className="form-text" id={`${titleId}-email-hint`}>
-              An diese Adresse schicken wir den Link zur Bestätigung.
+              {copy.emailHint}
             </div>
             {emailInvalid ? <div className="invalid-feedback d-block">{messages.email}</div> : null}
             {disposable ? (
@@ -290,7 +287,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
             ) : null}
           </div>
           <div className="col-12">
-            <span className="form-label d-block">Beitrag pro Schuljahr</span>
+            <span className="form-label d-block">{copy.contribution}</span>
             <div className="d-flex flex-wrap align-items-center gap-3">
               <div className="form-check mb-0">
                 <input
@@ -318,7 +315,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                     required
                   />
                   <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
-                    Anderer Betrag
+                    {copy.otherAmount}
                   </label>
                 </div>
                 {choice === "custom" ? (
@@ -329,7 +326,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                     aria-invalid={belowMinimum || undefined}
                     aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
                     name="contribution"
-                    aria-label="Betrag in Euro"
+                    aria-label={copy.amountLabel}
                     inputMode="decimal"
                     required
                     maxLength={12}
@@ -354,8 +351,8 @@ export default function JoinForm({ ticket, siteKey = "" }) {
                 IBAN
               </label>
               <FieldHelp
-                label="Erklärung der IBAN"
-                text="Die IBAN ist die internationale Kontonummer. In Deutschland beginnt sie mit DE. Sie steht auf der Bankkarte, auf dem Kontoauszug und im Online-Banking."
+                label={copy.ibanHelpLabel}
+                text={copy.ibanHelp}
               />
             </div>
             <input
@@ -381,18 +378,18 @@ export default function JoinForm({ ticket, siteKey = "" }) {
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
-              Eine deutsche IBAN beginnt mit DE und hat danach 20 Ziffern.
+              {copy.ibanHint}
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
           </div>
           <div className="col-12">
             <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
               <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
-                Bank
+                {copy.bank}
               </label>
               <FieldHelp
-                label="Erklärung der Bank"
-                text="Die Bank wird aus der IBAN ermittelt."
+                label={copy.bankHelpLabel}
+                text={copy.bankHelp}
               />
             </div>
             <input
@@ -406,7 +403,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
           </div>
           {looking || bankMissing ? (
             <div className="col-12">
-              {looking ? <div className="form-text">Bank wird ermittelt…</div> : null}
+              {looking ? <div className="form-text">{copy.bankLooking}</div> : null}
               {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
             </div>
           ) : null}
@@ -417,7 +414,7 @@ export default function JoinForm({ ticket, siteKey = "" }) {
         </div>
       </div>
       <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">
-        <SubmitButton ready={ready && complete} busy={sending} />
+        <SubmitButton ready={ready && complete} busy={sending} idle={copy.submit} waitingLabel={copy.submitting} />
       </div>
     </form>
   )

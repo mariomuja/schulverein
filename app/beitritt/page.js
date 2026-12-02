@@ -1,10 +1,13 @@
+import { Suspense } from "react"
 import { redirect } from "next/navigation"
 import JoinFeedback from "../../components/JoinFeedback"
 import JoinForm from "../../components/JoinForm"
+import JoinLanguage from "../../components/JoinLanguage"
 import { isJoinAccount } from "../../lib/access"
 import { getUser } from "../../lib/auth"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
+import { joinCopy, joinLanguage, joinLanguages } from "../../lib/join-i18n.mjs"
 import { issueJoinForm } from "../../lib/join"
 import { turnstileSiteKey } from "../../lib/turnstile"
 
@@ -20,73 +23,62 @@ export const metadata = {
   title: "Mitglied werden · Schulverein Gymnasium Heidberg",
 }
 
-const sentText =
-  "Wir haben eine E-Mail an die angegebene Adresse geschickt. Öffne den Link darin. Dort bestätigst du die Adresse und das Lastschriftmandat und siehst deine Rechte. Der Link gilt 48 Stunden. Schau auch im Spam-Ordner nach."
-
-const legalBasis = [
-  "§ 675j Abs. 1 BGB: Eine Zahlung ist nur wirksam, wenn der Zahler zugestimmt hat.",
-  "§ 675f Abs. 3 Satz 2 BGB: Diese Zustimmung kann gegenüber der eigenen Bank oder gegenüber dem Zahlungsempfänger erklärt werden. Beim SEPA-Lastschriftverfahren wird sie dem Verein erteilt. Der Verein gibt den Einzug danach an seine Bank weiter.",
-  "Artikel 5 der Verordnung (EU) Nr. 260/2012: Der Zahler muss dem Zahlungsempfänger die Erlaubnis zur Abbuchung erteilen.",
-]
-
 export async function JoinScreen({ searchParams }) {
   const params = await searchParams
   const hint = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis
   const sent = hint === "gesendet"
+  const lang = joinLanguage(params.sprache)
+  const copy = joinCopy(lang)
+  const legalBasis = [copy.legal1, copy.legal2, copy.legal3]
   const ticket = sent ? null : await issueJoinForm()
 
   const showForm = !sent && ticket && !ticket.limited
   const recent = showForm ? await listRecentApprovedApplications(10) : []
   const formQr = showForm ? await joinFormQrSvg() : ""
+  const posterHref = lang === "de" ? "/beitritt/plakat" : `/beitritt/plakat?sprache=${lang}`
+  const flyerHref = lang === "de" ? "/Flyer_2026.pdf?v=4" : `/join/flyer-${lang}.pdf`
+  const flyerName = lang === "de" ? "flyer_2026.pdf" : `flyer-${lang}.pdf`
 
   return (
-    <>
-      <h1 className="h4 mb-3">Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. in Hamburg werden.</h1>
-      <p className="join-intro">
-        Fülle das Formular aus. Danach schicken wir dir eine E-Mail. Mit dem
-        Link in der Mail bestätigst du deine Mail-Adresse und erlaubst uns, den Mitgliedsbetrag vom
-        angegebenen Konto einzuziehen.
-      </p>
-      <p className="join-intro">
-        Der Schutz Eurer Daten ist uns sehr wichtig. Alles wird verschlüsselt abgelegt und nur die
-        Mitgliederverwaltung des Schulvereins kann darauf zugreifen.
-      </p>
+    <div lang={lang} dir={copy.dir}>
+      <div className="join-title-row mb-3">
+        <h1 className="h4 mb-0" dir={copy.dir}>{copy.title}</h1>
+        <Suspense fallback={null}>
+          <JoinLanguage label={copy.languageLabel} languages={joinLanguages} />
+        </Suspense>
+      </div>
+      <p className="join-intro">{copy.intro1}</p>
+      <p className="join-intro">{copy.intro2}</p>
       {sent ? (
         <div className="alert alert-success" role="status">
-          {sentText}
+          {copy.sent}
         </div>
       ) : null}
       {!sent && ticket?.limited ? (
         <div className="alert alert-warning" role="alert">
-          Es wurden zu viele Anfragen gesendet. Bitte versuche es später erneut.
+          {copy.limited}
         </div>
       ) : null}
       {showForm ? (
-        <div className="row g-4 join-layout">
-          <div className="col-12 col-xl-7 join-form-col">
-            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} />
+        <div className="row g-4 join-layout" dir="ltr">
+          <div className="col-12 col-xl-7 join-form-col" dir={copy.dir}>
+            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} copy={copy} lang={lang} />
           </div>
-          <div className="col-12 col-xl-5 join-side-col">
-            <JoinFeedback>
+          <div className="col-12 col-xl-5 join-side-col" dir={copy.dir}>
+            <JoinFeedback copy={copy}>
               <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
-                <summary className="h6 mb-0">Was bedeutet die Mitgliedschaft im Schulverein?</summary>
-                <p className="mb-0 mt-3">
-                  Du unterstützt den Schulverein mit einem kleinen finanziellen Beitrag, den du selbst
-                  festlegst und den wir jährlich von deinem Konto abbuchen. Alle Kinder profitieren von
-                  diesem Geld, von dem z.B. Workshops, Bastel-Materialien oder Instrumente bezahlt werden.
-                  Die Mitgliedschaft im Schulverein verpflichtet nicht zur Teilnahme an unseren
-                  Versammlungen oder zur Übernahme irgendwelcher Aufgaben.
-                </p>
+                <summary className="h6 mb-0">{copy.membershipTitle}</summary>
+                <p className="mb-0 mt-3">{copy.membershipBody}</p>
               </details>
               {recent.length > 0 ? (
                 <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
-                  <summary className="h6 mb-0">Was finanziert der Schulverein?</summary>
+                  <summary className="h6 mb-0">{copy.fundingTitle}</summary>
                   <table className="table table-sm table-borderless join-funding mb-0 mt-3">
-                    <caption className="visually-hidden">Die letzten Förderanträge</caption>
+                    <caption className="visually-hidden">{copy.fundingCaption}</caption>
                     <thead className="visually-hidden">
                       <tr>
-                        <th scope="col">Datum</th>
-                        <th scope="col">Zweck</th>
+                        <th scope="col">{copy.date}</th>
+                        <th scope="col">{copy.purpose}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -101,7 +93,7 @@ export async function JoinScreen({ searchParams }) {
                 </details>
               ) : null}
               <details className="join-disclosure legal-basis alert alert-warning mb-0 w-100">
-                <summary className="h6 mb-0">Rechtliche Grundlagen</summary>
+                <summary className="h6 mb-0">{copy.legalTitle}</summary>
                 <div className="mt-3">
                   {legalBasis.map((text, index) => (
                     <p className={index === legalBasis.length - 1 ? "mb-0" : "mb-2"} key={text}>
@@ -115,20 +107,24 @@ export async function JoinScreen({ searchParams }) {
         </div>
       ) : null}
       <div className="join-downloads mt-4">
-        <div className="join-downloads-row">
+        <div className="join-downloads-row" dir="ltr">
           {formQr ? (
-            <a className="qr-download" href="/beitritt/plakat" download="werde-mitglied.pdf">
+            <a className="qr-download" href={posterHref} download={`werde-mitglied${lang === "de" ? "" : `-${lang}`}.pdf`}>
               <span className="join-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: formQr }} />
-              <span>PDF herunterladen</span>
+              <span dir={copy.dir}>{copy.pdf}</span>
             </a>
           ) : null}
-          <a className="flyer-download" href="/Flyer_2026.pdf?v=4" download="flyer_2026.pdf">
-            <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
-            <span>Flyer herunterladen</span>
+          <a className="flyer-download" href={flyerHref} download={flyerName}>
+            {lang === "de" ? (
+              <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
+            ) : (
+              <span className="flyer-card" dir={copy.dir}>{copy.flyerWelcomeTitle}</span>
+            )}
+            <span dir={copy.dir}>{copy.flyer}</span>
           </a>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 

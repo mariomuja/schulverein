@@ -890,6 +890,43 @@ table.join-funding {
   border-color: var(--bs-link-color);
 }
 
+.join-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  direction: ltr;
+}
+
+.join-title-row h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.join-language {
+  flex: 0 0 auto;
+}
+
+.join-language .form-select {
+  width: auto;
+  min-width: 9rem;
+}
+
+.flyer-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 560 / 396;
+  padding: 1rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  color: #212529;
+  text-decoration: none;
+}
+
 .join-downloads-row {
   display: flex;
   flex-direction: column;
@@ -909,7 +946,8 @@ table.join-funding {
     max-width: 22rem;
   }
 
-  .join-downloads-row .flyer-download img {
+  .join-downloads-row .flyer-download img,
+  .join-downloads-row .flyer-card {
     width: 22rem;
     height: auto;
   }

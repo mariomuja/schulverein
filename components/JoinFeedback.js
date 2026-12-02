@@ -3,15 +3,14 @@
 import { useId, useState } from "react"
 import { submitJoinFeedback } from "../app/actions"
 
-const messages = {
-  leer: "Bitte einen kurzen Hinweis schreiben.",
-  lang: "Bitte den Hinweis auf 2000 Zeichen kürzen.",
-  rate: "Es wurden zu viele Hinweise gesendet. Bitte versuche es später erneut.",
-  mail: "Das Feedback konnte nicht gesendet werden. Bitte versuche es später erneut.",
-  recht: "Das Feedback konnte nicht gesendet werden. Bitte versuche es später erneut.",
-}
-
-export default function JoinFeedback({ children }) {
+export default function JoinFeedback({ children, copy }) {
+  const messages = {
+    leer: copy.feedbackEmpty,
+    lang: copy.feedbackLong,
+    rate: copy.feedbackRate,
+    mail: copy.feedbackMail,
+    recht: copy.feedbackMail,
+  }
   const titleId = useId()
   const formId = `join-feedback-${titleId.replace(/:/g, "")}`
   const [message, setMessage] = useState("")
@@ -40,7 +39,7 @@ export default function JoinFeedback({ children }) {
         {children}
         <section className="mt-3" aria-labelledby={titleId}>
           <h2 className="h6" id={titleId}>
-            Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!
+            {copy.feedbackTitle}
           </h2>
           <form
             id={formId}
@@ -51,7 +50,7 @@ export default function JoinFeedback({ children }) {
             }}
           >
             <label className="visually-hidden" htmlFor={`${titleId}-text`}>
-              Feedback
+              {copy.feedbackLabel}
             </label>
             <textarea
               id={`${titleId}-text`}
@@ -68,11 +67,11 @@ export default function JoinFeedback({ children }) {
             ) : null}
             <div className="d-flex flex-wrap align-items-start gap-2 mt-2">
               <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
-                {pending ? "Wird gesendet…" : "Feedback senden"}
+                {pending ? copy.feedbackSending : copy.feedbackSend}
               </button>
               {sent ? (
                 <div className="alert alert-warning d-flex align-items-center mb-0 py-2" role="status">
-                  Danke, dein Feedback ist unterwegs.
+                  {copy.feedbackThanks}
                 </div>
               ) : null}
             </div>
