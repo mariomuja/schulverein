@@ -568,7 +568,7 @@ function memberFields(formData, minimumCents = 2500) {
     email: formData.get("email"),
     contribution: formData.get("contribution"),
     joinedOn: formData.get("joinedOn"),
-    bic: "",
+    bic: formData.get("bic"),
     bankName: formData.get("bankName"),
     iban: formData.get("iban"),
     accountHolder,

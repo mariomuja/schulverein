@@ -4,7 +4,9 @@ import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
+import { sepaIbanParts } from "../lib/iban.mjs"
 import { formatEuro, parseEuroToCents } from "../lib/money"
+import { validBic } from "../lib/patterns.mjs"
 
 const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
@@ -25,6 +27,7 @@ const empty = {
   joinedOn: "",
   bankName: "",
   iban: "",
+  bic: "",
 }
 
 function Field({ id, label, name, value, onChange, type = "text", required = false, hint = "", columns = "col-12 col-md-6" }) {
@@ -67,7 +70,7 @@ function fromMember(member, nextNumber = "") {
   }
 }
 
-const bankFields = new Set(["bankName", "iban"])
+const bankFields = new Set(["bankName", "iban", "bic"])
 
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
@@ -82,6 +85,11 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const belowMinimum = !member && choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
   const contributionOk = choice === "25" || (customCents != null && customCents > 0 && customCents <= 100000 && (member || customCents >= 2500))
   const holderMissing = fields.accountHolder.trim() === ""
+  const ibanInfo = sepaIbanParts(fields.iban)
+  const ibanBad = fields.iban.trim() !== "" && !ibanInfo
+  const needsBic = Boolean(ibanInfo && !ibanInfo.eea)
+  const bicBad = needsBic && !validBic(fields.bic)
+  const accountOk = !ibanBad && !bicBad
 
   useEffect(() => {
     setMounted(true)
@@ -138,8 +146,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                 action={member ? updateMember : saveMember}
                 className="modal-content"
                 onSubmit={(event) => {
-                  if (!holderMissing && contributionOk && mailAsk !== "save") return
-                  if (asksForMail && mailAsk === "save" && !holderMissing && contributionOk) return
+                  if (!holderMissing && contributionOk && accountOk && mailAsk !== "save") return
+                  if (asksForMail && mailAsk === "save" && !holderMissing && contributionOk && accountOk) return
                   event.preventDefault()
                 }}
               >
@@ -322,7 +330,34 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                       ) : null}
                     </div>
                     {showField("bankName") ? <Field id={`${titleId}-bank`} label="Name der Bank" name="bankName" value={fields.bankName} onChange={(value) => setField("bankName", value)} /> : null}
-                    {showField("iban") ? <Field id={`${titleId}-iban`} label="IBAN" name="iban" value={fields.iban} onChange={(value) => setField("iban", value)} hint="Das Konto muss auf den eingetragenen Namen laufen. Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt." /> : null}
+                    {showField("iban") ? (
+                      <Field
+                        id={`${titleId}-iban`}
+                        label="IBAN"
+                        name="iban"
+                        value={fields.iban}
+                        onChange={(value) => setField("iban", value)}
+                        hint="SEPA-Konten, die die VR Bank in Holstein per Lastschrift einzieht. Das Konto muss auf den eingetragenen Namen laufen. Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt."
+                      />
+                    ) : null}
+                    {showField("iban") && ibanBad ? (
+                      <div className="col-12">
+                        <div className="alert alert-warning mb-0" role="alert">
+                          Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet.
+                        </div>
+                      </div>
+                    ) : null}
+                    {showField("iban") && needsBic ? (
+                      <Field
+                        id={`${titleId}-bic`}
+                        label="BIC"
+                        name="bic"
+                        value={fields.bic}
+                        onChange={(value) => setField("bic", value)}
+                        required
+                        hint="Für dieses Land braucht die Bank neben der IBAN den BIC. 8 oder 11 Zeichen."
+                      />
+                    ) : null}
                   </div>
                 </div>
                 <div className="modal-footer">
@@ -332,7 +367,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <button
                     className="btn btn-primary"
                     type={asksForMail ? "button" : "submit"}
-                    disabled={holderMissing || !contributionOk}
+                    disabled={holderMissing || !contributionOk || !accountOk}
                     onClick={() => {
                       if (asksForMail) setMailAsk("save")
                     }}

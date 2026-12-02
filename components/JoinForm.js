@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { lookupBank, submitJoin } from "../app/actions"
-import { cleanIban, germanIbanParts, validGermanIban } from "../lib/iban.mjs"
+import { germanIbanParts, sepaIbanParts, validSepaIban } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
-import { validEmail } from "../lib/patterns.mjs"
+import { validBic, validEmail } from "../lib/patterns.mjs"
 import { readAccountHolder } from "../lib/names"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import FieldHelp from "./FieldHelp"
@@ -29,6 +29,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
     email: copy.emailInvalid,
     iban: copy.ibanInvalid,
     bank: copy.bankMissing,
+    bic: copy.bicInvalid,
     mail: copy.mailFail,
     rate: copy.rate,
     wegwerf: copy.disposable,
@@ -53,6 +54,8 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
   const [email, setEmail] = useState("")
   const [amount, setAmount] = useState("")
   const [iban, setIban] = useState("")
+  const [bic, setBic] = useState("")
+  const [bicInvalid, setBicInvalid] = useState(false)
   const [bank, setBank] = useState(null)
   const [choice, setChoice] = useState("25")
   const [seal, setSeal] = useState(ticket)
@@ -74,11 +77,14 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
   const nameInvalid = accountHolder.trim() !== "" && !holder
   const disposable = isDisposableEmail(email)
   const humanReady = !siteKey || turnstileToken !== ""
+  const ibanInfo = sepaIbanParts(iban)
+  const needsBic = Boolean(ibanInfo && !ibanInfo.eea)
   const complete = Boolean(holder)
     && validEmail(email)
     && contributionOk
-    && validGermanIban(iban)
-    && Boolean(bank?.name)
+    && Boolean(ibanInfo)
+    && (ibanInfo?.country === "DE" ? Boolean(bank?.name) : true)
+    && (!needsBic || validBic(bic))
     && !looking
     && !disposable
     && humanReady
@@ -111,14 +117,18 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
 
   function checkFields(formData) {
     const emailBad = !validEmail(formData.get("email"))
-    const ibanBad = !validGermanIban(formData.get("iban"))
-    const bankBad = !ibanBad && !bank?.name
+    const info = sepaIbanParts(formData.get("iban"))
+    const ibanBad = !info
+    const bankBad = info?.country === "DE" && !bank?.name
+    const bicBad = Boolean(info && !info.eea && !validBic(formData.get("bic")))
     setEmailInvalid(emailBad)
     setIbanInvalid(ibanBad)
     setBankMissing(bankBad)
-    if (!emailBad && !ibanBad && !bankBad) return ""
+    setBicInvalid(bicBad)
+    if (!emailBad && !ibanBad && !bankBad && !bicBad) return ""
     if (emailBad) return messages.email
     if (ibanBad) return messages.iban
+    if (bicBad) return messages.bic
     return messages.bank
   }
 
@@ -189,6 +199,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
     if (result?.reload) router.refresh()
     if (result?.error === "email") setEmailInvalid(true)
     if (result?.error === "iban") setIbanInvalid(true)
+    if (result?.error === "bic") setBicInvalid(true)
     if (result?.error === "bank") setBankMissing(true)
     if (result?.error === "mensch") {
       setTurnstileToken("")
@@ -374,7 +385,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
                 resolveBank(next)
               }}
               onBlur={(event) => {
-                setIbanInvalid(event.target.value.trim() !== "" && !validGermanIban(event.target.value))
+                setIbanInvalid(event.target.value.trim() !== "" && !validSepaIban(event.target.value))
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
@@ -382,30 +393,65 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
           </div>
-          <div className="col-12">
-            <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
-              <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
-                {copy.bank}
-              </label>
-              <FieldHelp
-                label={copy.bankHelpLabel}
-                text={copy.bankHelp}
-              />
-            </div>
-            <input
-              id={`${titleId}-bank`}
-              className="form-control join-readonly"
-              name="bankName"
-              value={bank?.name ?? ""}
-              readOnly
-              required
-            />
-          </div>
-          {looking || bankMissing ? (
+          {needsBic ? (
             <div className="col-12">
-              {looking ? <div className="form-text">{copy.bankLooking}</div> : null}
-              {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
+              <label className="form-label" htmlFor={`${titleId}-bic`}>
+                {copy.bicLabel}
+              </label>
+              <input
+                id={`${titleId}-bic`}
+                className={`form-control${bicInvalid ? " is-invalid" : ""}`}
+                name="bic"
+                required
+                maxLength={11}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-invalid={bicInvalid || undefined}
+                aria-describedby={`${titleId}-bic-hint`}
+                value={bic}
+                onChange={(event) => {
+                  setBic(event.target.value)
+                  setBicInvalid(false)
+                }}
+                onBlur={(event) => {
+                  setBicInvalid(event.target.value.trim() !== "" && !validBic(event.target.value))
+                }}
+              />
+              <div className="form-text" id={`${titleId}-bic-hint`}>
+                {copy.bicHint}
+              </div>
+              {bicInvalid ? <div className="invalid-feedback d-block">{messages.bic}</div> : null}
             </div>
+          ) : null}
+          {ibanInfo?.country === "DE" ? (
+            <>
+              <div className="col-12">
+                <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
+                  <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
+                    {copy.bank}
+                  </label>
+                  <FieldHelp
+                    label={copy.bankHelpLabel}
+                    text={copy.bankHelp}
+                  />
+                </div>
+                <input
+                  id={`${titleId}-bank`}
+                  className="form-control join-readonly"
+                  name="bankName"
+                  value={bank?.name ?? ""}
+                  readOnly
+                  required
+                />
+              </div>
+              {looking || bankMissing ? (
+                <div className="col-12">
+                  {looking ? <div className="form-text">{copy.bankLooking}</div> : null}
+                  {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
         <div className="mt-3">
