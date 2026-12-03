@@ -446,7 +446,7 @@ export async function renewUserToken(formData) {
   if (!canAdministerUsers(actor) && id !== actor.id) redirect("/?hinweis=recht")
   const target = await query(`SELECT join_link FROM users WHERE id = $1`, [id])
   if (!target.rows[0]) redirect("/?hinweis=benutzer")
-  if (target.rows[0].join_link && !canAdministerUsers(actor)) redirect("/?hinweis=recht")
+  if (target.rows[0].join_link) redirect("/?hinweis=recht")
   const user = actor
 
   const token = randomBytes(32).toString("base64url")

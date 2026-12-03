@@ -201,11 +201,6 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
                         Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
                       </li>
-                      <li>
-                        <span className="fw-semibold">Neues Mitglied:</span> das ist der Beitrittslink
-                        für neue Mitglieder. Dieser Nutzer kann nicht entfernt und nicht verändert
-                        werden. Neues Token erzeugt den Link, der an die Klassen verteilt wird.
-                      </li>
                     </ul>
                   </div>
                   ) : (
@@ -258,7 +253,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                               </button>
                             </form>
                           ) : null}
-                          {canAdminister || account.id === currentUserId ? (
+                          {(canAdminister || account.id === currentUserId) && !account.joinLink ? (
                             <form
                               action={async (formData) => {
                                 const renewed = await renewUserToken(formData)
