@@ -1,3 +1,4 @@
+import { cookies, headers } from "next/headers"
 import SiteHeader from "../components/SiteHeader"
 import "./globals.css"
 
@@ -24,7 +25,11 @@ export const viewport = {
   themeColor: "#ffffff",
 }
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const onJoinPage = (await headers()).get("x-join-page") === "1"
+  const joinSession = Boolean((await cookies()).get("sv_join")?.value)
+  const joinFooter = onJoinPage || joinSession
+
   return (
     <html lang="de">
       <head>
@@ -43,14 +48,20 @@ export default function RootLayout({ children }) {
           {children}
         </main>
         <footer className="site-footer text-center text-secondary bg-white border-top">
-          <div className="d-none d-md-block">
-            Schulverein des Gymnasiums Heidberg e.V. | Fritz-Schumacher-Allee
-            200 | 22417 Hamburg
-          </div>
-          <div className="d-md-none">
+          {joinFooter ? (
             <div>Schulverein des Gymnasiums Heidberg e.V.</div>
-            <div>Fritz-Schumacher-Allee 200, 22417 Hamburg</div>
-          </div>
+          ) : (
+            <>
+              <div className="d-none d-md-block">
+                Schulverein des Gymnasiums Heidberg e.V. | Fritz-Schumacher-Allee
+                200 | 22417 Hamburg
+              </div>
+              <div className="d-md-none">
+                <div>Schulverein des Gymnasiums Heidberg e.V.</div>
+                <div>Fritz-Schumacher-Allee 200, 22417 Hamburg</div>
+              </div>
+            </>
+          )}
           <div>
             <a
               className="link-secondary"
