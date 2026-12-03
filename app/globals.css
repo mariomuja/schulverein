@@ -189,12 +189,22 @@ body {
 }
 
 .join-impressum-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
   padding: 0.35rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
   margin-top: calc(-1 * env(safe-area-inset-bottom));
   background: #fff;
   text-align: center;
   font-size: 0.85rem;
   line-height: 1.45;
+}
+
+.join-impressum-dot {
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 .join-impressum-link {

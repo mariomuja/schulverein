@@ -5,10 +5,11 @@ import { createPortal } from "react-dom"
 
 export default function JoinImpressum({ copy, lang }) {
   const titleId = useId()
-  const buttonRef = useRef(null)
+  const impressumRef = useRef(null)
+  const privacyRef = useRef(null)
   const dialogRef = useRef(null)
   const [mounted, setMounted] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(null)
 
   useEffect(() => {
     setMounted(true)
@@ -25,7 +26,7 @@ export default function JoinImpressum({ copy, lang }) {
     return () => {
       document.body.classList.remove("modal-open")
       document.removeEventListener("keydown", onKeyDown)
-      buttonRef.current?.focus()
+      (open === "privacy" ? privacyRef : impressumRef).current?.focus()
     }
   }, [open])
 
@@ -35,12 +36,21 @@ export default function JoinImpressum({ copy, lang }) {
     <>
       <div className="join-impressum-bar" dir={copy.dir} lang={lang}>
         <button
-          ref={buttonRef}
+          ref={impressumRef}
           type="button"
           className="join-impressum-link"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen("impressum")}
         >
           {copy.impressum}
+        </button>
+        <span className="join-impressum-dot" aria-hidden="true">•</span>
+        <button
+          ref={privacyRef}
+          type="button"
+          className="join-impressum-link"
+          onClick={() => setOpen("privacy")}
+        >
+          {copy.privacy}
         </button>
       </div>
       {open ? (
@@ -60,25 +70,36 @@ export default function JoinImpressum({ copy, lang }) {
             >
               <div className="modal-content">
                 <div className="modal-header">
-                  <h2 className="modal-title h5" id={titleId}>{copy.impressum}</h2>
+                  <h2 className="modal-title h5" id={titleId}>{open === "privacy" ? copy.privacy : copy.impressum}</h2>
                   <button className="btn-close" type="button" aria-label={copy.impressumClose} onClick={() => setOpen(false)} />
                 </div>
                 <div className="modal-body">
-                  <p className="small text-secondary">{copy.impressumLaw}</p>
-                  <p className="mb-2">
-                    {copy.impressumName}
-                    <br />
-                    {copy.impressumStreet}
-                    <br />
-                    {copy.impressumCity}
-                  </p>
-                  <p className="mb-2">
-                    {copy.impressumEmailLabel}:{" "}
-                    <a href={`mailto:${copy.impressumEmail}`}>{copy.impressumEmail}</a>
-                  </p>
-                  <p className="mb-2">{copy.impressumRegister}</p>
-                  <p className="mb-2">{copy.impressumRepresentative}</p>
-                  <p className="mb-0">{copy.impressumResponsible}</p>
+                  {open === "privacy" ? (
+                    <>
+                      <p>{copy.privacy1}</p>
+                      <p>{copy.privacy2}</p>
+                      <p>{copy.privacy3}</p>
+                      <p className="mb-0">{copy.privacy4}</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="small text-secondary">{copy.impressumLaw}</p>
+                      <p className="mb-2">
+                        {copy.impressumName}
+                        <br />
+                        {copy.impressumStreet}
+                        <br />
+                        {copy.impressumCity}
+                      </p>
+                      <p className="mb-2">
+                        {copy.impressumEmailLabel}:{" "}
+                        <a href={`mailto:${copy.impressumEmail}`}>{copy.impressumEmail}</a>
+                      </p>
+                      <p className="mb-2">{copy.impressumRegister}</p>
+                      <p className="mb-2">{copy.impressumRepresentative}</p>
+                      <p className="mb-0">{copy.impressumResponsible}</p>
+                    </>
+                  )}
                 </div>
                 <div className="modal-footer">
                   <button className="btn btn-outline-secondary" type="button" onClick={() => setOpen(false)}>
