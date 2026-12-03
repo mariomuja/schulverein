@@ -8,10 +8,9 @@ import TokenReminder from "./TokenReminder"
 import UserAdmin from "./UserAdmin"
 
 export default async function SiteHeader() {
-  const joinUser = await getJoinUser()
-  const boardUser = isJoinAccount(joinUser) ? null : await getUser()
   const onJoinPage = (await headers()).get("x-join-page") === "1"
-  if (isJoinAccount(joinUser) || (onJoinPage && !boardUser)) {
+  const joinUser = await getJoinUser()
+  if (onJoinPage || isJoinAccount(joinUser)) {
     return (
       <header className="bg-white border-bottom">
         <div className="container-fluid px-3 py-2 py-md-3">
@@ -20,7 +19,7 @@ export default async function SiteHeader() {
       </header>
     )
   }
-  const user = boardUser
+  const user = await getUser()
   const jar = await cookies()
   const showTokenHint = jar.get("sv_token_hint")?.value === "1"
   const accounts = user ? await accountLinks() : []

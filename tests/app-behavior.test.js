@@ -431,7 +431,8 @@ describe("seiten und routen", () => {
     globalThis.__next.headers.set("x-join-page", "1")
     expect(JSON.stringify(await header.default())).toContain("logo")
     signIn()
-    expect(JSON.stringify(await header.default())).toContain("Abmelden")
+    expect(JSON.stringify(await header.default())).not.toContain("Abmelden")
+    expect(JSON.stringify(await header.default())).not.toContain("Benutzerverwaltung")
     globalThis.__next.headers.delete("x-join-page")
     state.accounts = [
       { id: 1, name: "Ada", role_label: "Vorsitzende", can_write: true, members_access: "write", token_active: true, join_link: false, has_voted: false },

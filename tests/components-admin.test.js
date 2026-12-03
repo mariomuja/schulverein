@@ -122,6 +122,12 @@ describe("SiteHeader", () => {
     sessionRows = [dbUser()]
     userRows = [dbUser(), dbUser({ id: 4, name: "Ida Beispiel", role_label: "Beisitzer", can_write: false, members_access: "read" }), dbUser({ id: 5, join_link: true, name: "Beitritt" })]
     view = render(await SiteHeader())
+    expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Benutzerverwaltung" })).toBeNull()
+    view.unmount()
+
+    globalThis.__next.headers.delete("x-join-page")
+    view = render(await SiteHeader())
     expect(screen.getByRole("button", { name: "Abmelden" })).toBeTruthy()
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
