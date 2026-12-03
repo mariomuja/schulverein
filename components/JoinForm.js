@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { lookupBank, submitJoin } from "../app/actions"
-import { germanIbanParts, sepaIbanParts, validSepaIban } from "../lib/iban.mjs"
+import { germanIbanParts, ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { parseEuroToCents } from "../lib/money"
 import { validBic, validEmail } from "../lib/patterns.mjs"
 import { readAccountHolder } from "../lib/names"
@@ -376,22 +376,23 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
               autoCapitalize="characters"
               spellCheck={false}
               aria-invalid={ibanInvalid || undefined}
-              aria-describedby={[`${titleId}-iban-hint`, bank?.name ? `${titleId}-bank` : ""].filter(Boolean).join(" ")}
+              aria-describedby={[`${titleId}-iban-hint`, ibanInvalid ? `${titleId}-iban-error` : "", bank?.name ? `${titleId}-bank` : ""].filter(Boolean).join(" ")}
               value={iban}
               onChange={(event) => {
                 const next = event.target.value
                 setIban(next)
-                setIbanInvalid(false)
+                setIbanInvalid(ibanEntryState(next) === "invalid")
                 resolveBank(next)
               }}
               onBlur={(event) => {
-                setIbanInvalid(event.target.value.trim() !== "" && !validSepaIban(event.target.value))
+                const state = ibanEntryState(event.target.value)
+                setIbanInvalid(state === "invalid" || state === "partial")
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
               {copy.ibanHint}
             </div>
-            {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
+            {ibanInvalid ? <div className="invalid-feedback d-block" id={`${titleId}-iban-error`} role="alert">{messages.iban}</div> : null}
             {ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
               <div className="mt-2" aria-live="polite">
                 {looking ? <div className="form-text mb-0">{copy.bankLooking}</div> : null}
