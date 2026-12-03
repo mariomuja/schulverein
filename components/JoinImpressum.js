@@ -26,7 +26,8 @@ export default function JoinImpressum({ copy, lang }) {
     return () => {
       document.body.classList.remove("modal-open")
       document.removeEventListener("keydown", onKeyDown)
-      (open === "privacy" ? privacyRef : impressumRef).current?.focus()
+      const returnFocus = open === "privacy" ? privacyRef : impressumRef
+      returnFocus.current?.focus()
     }
   }, [open])
 
