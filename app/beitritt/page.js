@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import JoinFeedback from "../../components/JoinFeedback"
+import JoinImpressum from "../../components/JoinImpressum"
 import JoinForm from "../../components/JoinForm"
 import JoinLanguage from "../../components/JoinLanguage"
 import JoinScope from "../../components/JoinScope"
@@ -123,6 +124,7 @@ export async function JoinScreen({ searchParams }) {
           </a>
         </div>
       </div>
+      <JoinImpressum copy={copy} lang={lang} />
     </div>
   )
 }
