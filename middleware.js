@@ -19,10 +19,16 @@ function joinPathAllowed(pathname) {
 }
 
 export function middleware(request) {
-  const joinSession = request.cookies.get("sv_join")?.value
-  if (!joinSession) return NextResponse.next()
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete("x-join-page")
   const { pathname } = request.nextUrl
-  if (joinPathAllowed(pathname)) return NextResponse.next()
+  if (pathname === "/beitritt" || pathname.startsWith("/beitritt/")) {
+    requestHeaders.set("x-join-page", "1")
+  }
+  const forward = () => NextResponse.next({ request: { headers: requestHeaders } })
+  const joinSession = request.cookies.get("sv_join")?.value
+  if (!joinSession) return forward()
+  if (joinPathAllowed(pathname)) return forward()
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new NextResponse(null, { status: 403 })
   }

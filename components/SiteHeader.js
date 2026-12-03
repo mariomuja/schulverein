@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { logout } from "../app/actions"
 import { canAdministerUsers, isJoinAccount } from "../lib/access"
 import { getJoinUser, getUser } from "../lib/auth"
@@ -9,7 +9,9 @@ import UserAdmin from "./UserAdmin"
 
 export default async function SiteHeader() {
   const joinUser = await getJoinUser()
-  if (isJoinAccount(joinUser)) {
+  const boardUser = isJoinAccount(joinUser) ? null : await getUser()
+  const onJoinPage = (await headers()).get("x-join-page") === "1"
+  if (isJoinAccount(joinUser) || (onJoinPage && !boardUser)) {
     return (
       <header className="bg-white border-bottom">
         <div className="container-fluid px-3 py-2 py-md-3">
@@ -18,7 +20,7 @@ export default async function SiteHeader() {
       </header>
     )
   }
-  const user = await getUser()
+  const user = boardUser
   const jar = await cookies()
   const showTokenHint = jar.get("sv_token_hint")?.value === "1"
   const accounts = user ? await accountLinks() : []

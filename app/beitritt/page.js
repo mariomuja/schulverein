@@ -1,11 +1,8 @@
 import { Suspense } from "react"
-import { redirect } from "next/navigation"
 import JoinFeedback from "../../components/JoinFeedback"
 import JoinForm from "../../components/JoinForm"
 import JoinLanguage from "../../components/JoinLanguage"
 import JoinScope from "../../components/JoinScope"
-import { isJoinAccount } from "../../lib/access"
-import { getJoinUser } from "../../lib/auth"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
 import { joinCopy, joinLanguage, joinLanguages } from "../../lib/join-i18n.mjs"
@@ -131,7 +128,5 @@ export async function JoinScreen({ searchParams }) {
 }
 
 export default async function JoinPage({ searchParams }) {
-  const user = await getJoinUser()
-  if (!isJoinAccount(user)) redirect("/")
   return <JoinScreen searchParams={searchParams} />
 }

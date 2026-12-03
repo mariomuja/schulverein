@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { requestOrigin } from "../lib/account-links"
-import { getJoinUser, getUser } from "../lib/auth"
+import { getJoinUser, getUser, joinRecorder } from "../lib/auth"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
@@ -817,14 +817,12 @@ export async function lockJoinSession() {
 }
 
 export async function lookupBank(blz) {
-  const user = await getJoinUser()
-  if (!isJoinAccount(user)) return null
   return findBankByBlz(blz)
 }
 
 export async function submitJoinFeedback(formData) {
-  const user = await getJoinUser()
-  if (!isJoinAccount(user)) return { error: "recht" }
+  const user = await joinRecorder()
+  if (!user) return { error: "recht" }
   try {
     return await sendJoinFeedback(user, formData.get("feedback"))
   } catch {
@@ -833,8 +831,8 @@ export async function submitJoinFeedback(formData) {
 }
 
 export async function submitJoin(formData) {
-  const user = await getJoinUser()
-  if (!isJoinAccount(user)) redirect("/")
+  const user = await joinRecorder()
+  if (!user) return { error: "angaben" }
   const result = await submitJoinRequest(user, formData)
   if (result?.ok) return { ok: true }
   return result
