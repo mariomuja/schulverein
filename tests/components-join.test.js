@@ -316,6 +316,10 @@ describe("JoinImpressum", () => {
     fireEvent.click(privacy)
     fireEvent.click(document.querySelector(".join-impressum-modal"))
     expect(screen.queryByRole("dialog")).toBeNull()
+    const withDispute = render(h(JoinImpressum, { copy: { ...copy, impressumDispute: "Keine Schlichtung" }, lang: "de" }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Impressum" }).at(-1))
+    expect(screen.getByText("Keine Schlichtung")).toBeTruthy()
+    withDispute.unmount()
   })
 })
 

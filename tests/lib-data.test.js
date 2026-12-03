@@ -252,6 +252,11 @@ describe("turnstile, origin and mail templates", () => {
     globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
     const updated = await listMailTemplates()
     expect(updated.find((item) => item.id === "beitritt").subject).toBe("Liebes Mitglied,")
+    expect(updated.find((item) => item.id === "beitritt").body).toContain("zahlungspflichtig bestellen")
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [{ id: "beitritt", subject: "Liebes Mitglied,", body: "Der Button heißt „zahlungspflichtig bestellen“." }],
+    })
+    expect((await listMailTemplates()).find((item) => item.id === "beitritt").body).toContain("zahlungspflichtig bestellen")
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [{ id: "willkommen", subject: "Bleibt", body: "Bleibt" }],
     })

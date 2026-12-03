@@ -253,7 +253,7 @@ describe("ConfirmJoinButton", () => {
     const gate = deferred()
     render(h("form", { action: () => gate.promise }, h(ConfirmJoinButton)))
     const button = screen.getByRole("button")
-    expect(button.textContent).toContain("bestätigen")
+    expect(button.textContent).toContain("zahlungspflichtig bestellen")
     expect(button.disabled).toBe(false)
     await act(async () => {
       fireEvent.click(button)

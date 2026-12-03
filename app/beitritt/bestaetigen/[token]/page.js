@@ -1,8 +1,11 @@
-import { redirect } from "next/navigation"
 import ConfirmJoinButton from "../../../../components/ConfirmJoinButton"
+import JoinImpressum from "../../../../components/JoinImpressum"
 import { confirmJoin } from "../../../actions"
 import { mandateHash, readJoinRequest } from "../../../../lib/join"
+import { joinCopy } from "../../../../lib/join-i18n.mjs"
 import { formatEuro } from "../../../../lib/money"
+
+const copy = joinCopy("de")
 
 export const dynamic = "force-dynamic"
 
@@ -17,24 +20,28 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
   const request = await readJoinRequest(token)
   if (!request) {
     return (
-      <div className="row justify-content-center">
-        <div className="col-12 col-lg-8 col-xl-7">
-          <h1 className="h4">Bestätigung</h1>
-          <div className="alert alert-warning" role="alert">
-            Dieser Bestätigungslink ist nicht gültig oder abgelaufen.
+      <>
+        <div className="row justify-content-center">
+          <div className="col-12 col-lg-8 col-xl-7">
+            <h1 className="h4">Bestätigung</h1>
+            <div className="alert alert-warning" role="alert">
+              Dieser Bestätigungslink ist nicht gültig oder abgelaufen.
+            </div>
           </div>
         </div>
-      </div>
+        <JoinImpressum copy={copy} lang="de" />
+      </>
     )
   }
 
   return (
+    <>
     <div className="row justify-content-center">
       <div className="col-12 col-lg-8 col-xl-7">
         <h1 className="h4 mb-3">E-Mail-Adresse und Lastschriftmandat bestätigen</h1>
         <p>
-          Mit dem Button bestätigst du die E-Mail-Adresse und das Lastschriftmandat. Erst damit wird
-          die Mitgliedschaft eingetragen.
+          Mit dem Button „zahlungspflichtig bestellen“ bestätigst du die E-Mail-Adresse, das
+          Lastschriftmandat und die jährliche Zahlung. Erst damit wird die Mitgliedschaft eingetragen.
         </p>
         {hint === "neu" ? (
           <div className="alert alert-warning" role="alert">
@@ -82,5 +89,7 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
         </form>
       </div>
     </div>
+    <JoinImpressum copy={copy} lang="de" />
+    </>
   )
 }

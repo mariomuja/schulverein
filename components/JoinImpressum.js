@@ -98,7 +98,8 @@ export default function JoinImpressum({ copy, lang }) {
                       </p>
                       <p className="mb-2">{copy.impressumRegister}</p>
                       <p className="mb-2">{copy.impressumRepresentative}</p>
-                      <p className="mb-0">{copy.impressumResponsible}</p>
+                      <p className={copy.impressumDispute ? "mb-2" : "mb-0"}>{copy.impressumResponsible}</p>
+                      {copy.impressumDispute ? <p className="mb-0">{copy.impressumDispute}</p> : null}
                     </>
                   )}
                 </div>
