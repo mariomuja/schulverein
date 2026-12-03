@@ -115,6 +115,9 @@ function answer(sql) {
   if (sql.includes("SELECT join_link FROM users")) return rows(state.userLookup.found ? [{ join_link: state.userLookup.join_link }] : [])
   if (sql.includes("SELECT id FROM users WHERE id")) return rows(state.userLookup.found ? [{ id: 2 }] : [])
   if (sql.includes("FROM users u")) return rows(state.accounts)
+  if (sql.includes("current_amount")) {
+    return rows([state.currentAmount ?? { current_amount: 1000000, yes_count: 0, eligible_count: 1 }])
+  }
   if (sql.includes("FROM users") && sql.includes("can_write")) return rows(state.writers)
   if (sql.includes("SELECT payload, deleted_at FROM members")) return rows(state.eventRows)
   if (sql.includes("confirmed_at IS NOT NULL")) return rows(state.confirmedRows)

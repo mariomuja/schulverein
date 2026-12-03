@@ -121,8 +121,10 @@ export default function EditApplication({ application, sort, filter, onClose }) 
                     required
                   />
                   <div className="form-text">
-                    Der tatsächlich überwiesene Betrag aus der Rechnung kann
-                    niedriger sein.
+                    Ist der Antrag genehmigt und noch nicht abgeschlossen, kann
+                    der Höchstbetrag nur auf einen geringeren Betrag geändert
+                    werden. Der tatsächlich überwiesene Betrag aus der Rechnung
+                    kann niedriger sein.
                   </div>
                 </div>
               </div>

@@ -120,6 +120,10 @@ function route(sql) {
     return ok([{ name: "Bea" }])
   }
   if (sql.includes("set can_write")) return ok(state.accessMissing ? [] : [state.accessRow ?? { name: "Bea" }])
+  if (sql.includes("current_amount")) {
+    if (state.currentMissing) return ok()
+    return ok([state.currentAmount ?? { current_amount: 1000000, yes_count: 0, eligible_count: 1 }])
+  }
   if (sql.includes("from users") && sql.includes("can_write")) return ok(state.writers ?? [])
   if (sql.includes("last_audit_date")) {
     if (!Object.prototype.hasOwnProperty.call(state, "auditDate")) return ok()
@@ -422,6 +426,17 @@ describe("applications", () => {
     state.applicationUpdate = null
     await updateApplication(formData({ ...validApplication, applicationId: "3", sort: "asc", filter: "offen" }))
     expect(globalThis.__next.revalidated).toContain("/")
+    state.currentMissing = true
+    await expectGo(() => updateApplication(formData({ ...validApplication, applicationId: "3" })), "/?hinweis=geaendert&edit=3")
+    state.currentMissing = false
+    state.currentAmount = { current_amount: 500, yes_count: 1, eligible_count: 1 }
+    await expectGo(() => updateApplication(formData({ ...validApplication, applicationId: "3" })), "/?hinweis=betrag&edit=3")
+    state.currentAmount = { current_amount: 2000, yes_count: 1, eligible_count: 1 }
+    await updateApplication(formData({ ...validApplication, applicationId: "3" }))
+    state.currentAmount = { current_amount: 1250, yes_count: 1, eligible_count: 1 }
+    await updateApplication(formData({ ...validApplication, applicationId: "3" }))
+    state.currentAmount = { current_amount: 100, yes_count: 0, eligible_count: 1 }
+    await updateApplication(formData({ ...validApplication, applicationId: "3" }))
   })
 })
 

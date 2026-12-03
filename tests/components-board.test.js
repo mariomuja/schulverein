@@ -113,6 +113,7 @@ describe("Board", () => {
     "stimme",
     "stimmen",
     "geaendert",
+    "betrag",
     "versiegelt",
     "ohnebeleg",
     "zeitraum",

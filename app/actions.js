@@ -6,6 +6,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { requestOrigin } from "../lib/account-links"
 import { getJoinUser, getUser, joinRecorder } from "../lib/auth"
+import { isApproved } from "../lib/decision"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
@@ -188,6 +189,25 @@ export async function updateApplication(formData) {
   }
 
   const updated = await withTransaction(async (q) => {
+    const current = await q(
+      `SELECT a.amount_cents AS current_amount,
+              (SELECT COUNT(*)::int FROM users WHERE can_write) AS eligible_count,
+              (SELECT COUNT(*)::int
+                 FROM votes v
+                 JOIN users u ON u.id = v.user_id AND u.can_write
+                WHERE v.application_id = a.id AND v.decision = 'yes') AS yes_count
+       FROM applications a
+       WHERE a.id = $1
+         AND a.voting_closed = FALSE
+         AND NOT EXISTS (SELECT 1 FROM vote_records r WHERE r.application_id = a.id)
+       FOR UPDATE OF a`,
+      [id],
+    )
+    if (current.rowCount === 0) return { rowCount: 0 }
+    const row = current.rows[0]
+    if (isApproved(Number(row.yes_count), Number(row.eligible_count)) && amountCents > row.current_amount) {
+      return { error: "betrag" }
+    }
     const result = await q(
       `UPDATE applications
        SET application_date = $2, applicant = $3, purpose = $4, amount_cents = $5

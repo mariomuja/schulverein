@@ -17,6 +17,8 @@ const hints = {
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
   stimmen: "Dieser Förderantrag hat bereits Stimmen und kann nicht entfernt werden.",
   geaendert: "Eine abgeschlossene Abstimmung kann nicht mehr geändert werden.",
+  betrag:
+    "Ein genehmigter Antrag kann nur auf einen geringeren Höchstbetrag geändert werden, solange die Abstimmung nicht abgeschlossen ist.",
   versiegelt:
     "Eine abgeschlossene Abstimmung bleibt festgeschrieben und kann nicht wieder geöffnet werden.",
   ohnebeleg: "Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist.",
