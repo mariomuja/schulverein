@@ -334,14 +334,18 @@ describe("seiten und routen", () => {
     expect((await tokenPage.generateMetadata({ params: params({ token }) })).title).toBeTruthy()
     state.joinToken = true
     expect((await tokenPage.generateMetadata({ params: params({ token }) })).title.absolute).toContain("Neues Mitglied")
+    state.user = null
+    state.tokenMatch = false
+    expect((await redirected(() => tokenPage.default({ params: params({ token }), searchParams: params({}) }))).url).toBe("/beitritt")
+    state.joinToken = false
     state.user = joinUser
     globalThis.__next.cookies.set("sv_join", "join")
     state.tokenMatch = true
-    expect(await tokenPage.default({ params: params({ token }), searchParams: params({}) })).toBeTruthy()
-    globalThis.__next.cookies.delete("sv_join")
-    state.user = null
+    expect((await redirected(() => tokenPage.default({ params: params({ token }), searchParams: params({}) }))).url).toBe("/beitritt")
     state.tokenMatch = false
     expect((await tokenPage.default({ params: params({ token }), searchParams: params({}) })).type.name).toBe("EstablishSession")
+    globalThis.__next.cookies.delete("sv_join")
+    state.user = null
     signIn({ ...writer, role_label: "Mitgliederverwaltung", can_write: false, is_treasurer: false })
     state.tokenMatch = true
     expect((await redirected(() => tokenPage.default({ params: params({ token }), searchParams: params({}) }))).url).toBe("/mitglieder")

@@ -425,11 +425,16 @@ describe("token page", () => {
     await expectMissing(() => TokenPage({ params: params({ token: "short" }), searchParams: params({}) }))
     await expectMissing(() => TokenPage({ params: params({}), searchParams: params({}) }))
 
+    state.loginLookup = { join_link: true }
+    const joinLink = await redirected(() => TokenPage({ params: params({ token }), searchParams: params({}) }))
+    expect(joinLink.url).toBe("/beitritt")
+    state.loginLookup = { join_link: false }
+
     globalThis.__next.cookies.set("sv_join", "join")
     state.user = { ...writer, id: 2, join_link: true, can_write: false, members_access: "none" }
     state.tokenMatch = true
-    await show(await TokenPage({ params: params({ token }), searchParams: params({ hinweis: "gesendet" }) }))
-    expect(screen.getByText(/Spam-Ordner/)).toBeTruthy()
+    const joinSession = await redirected(() => TokenPage({ params: params({ token }), searchParams: params({ hinweis: "gesendet" }) }))
+    expect(joinSession.url).toBe("/beitritt")
 
     state.tokenMatch = false
     await show(await TokenPage({ params: params({ token }), searchParams: params({}) }))

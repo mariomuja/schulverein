@@ -5,7 +5,6 @@ import { isJoinAccount, isMembersAdmin } from "../../lib/access"
 import { getJoinUser, getUser } from "../../lib/auth"
 import { isJoinLoginToken, tokenMatchesSession, tokenPattern } from "../../lib/login"
 import { HomeScreen } from "../page"
-import { JoinScreen } from "../beitritt/page"
 
 export const dynamic = "force-dynamic"
 
@@ -27,14 +26,10 @@ export async function generateMetadata({ params }) {
 export default async function TokenPage({ params, searchParams }) {
   const { token } = await params
   if (!tokenPattern.test(token ?? "")) notFound()
+  if (await isJoinLoginToken(token)) redirect("/beitritt")
   const joinUser = await getJoinUser()
   if (isJoinAccount(joinUser) && (await tokenMatchesSession(joinUser, token))) {
-    return (
-      <>
-        <ClearOpenAttempt />
-        <JoinScreen searchParams={searchParams} />
-      </>
-    )
+    redirect("/beitritt")
   }
   const user = await getUser()
   if (!(await tokenMatchesSession(user, token))) {

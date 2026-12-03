@@ -6,7 +6,7 @@ Web-App für Förderanträge, Mitgliedsdaten, neue Mitgliedschaften und Statisti
 
 Produktion: [schulverein.vercel.app](https://schulverein.vercel.app)
 
-Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslink zeigt die Startseite nur den Hinweis, den zugesendeten Link zu nutzen. Die Beitrittsseite ist öffentlich unter [/beitritt](https://schulverein.vercel.app/beitritt) erreichbar. Der bisherige Beitrittslink bleibt gültig. QR-Code und Plakat verwenden weiter diesen Link.
+Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslink zeigt die Startseite nur den Hinweis, den zugesendeten Link zu nutzen. Die Beitrittsseite ist öffentlich unter [/beitritt](https://schulverein.vercel.app/beitritt) erreichbar. QR-Code und Plakat verwenden weiter den bisherigen Beitrittslink. Ein Aufruf dieses Links führt auf /beitritt.
 
 ## Funktionen
 
