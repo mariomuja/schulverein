@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+const originalNodeEnv = process.env.NODE_ENV
+
+afterEach(() => {
+  process.env.NODE_ENV = originalNodeEnv
+  vi.resetModules()
+})
+
+async function loadConfig(nodeEnv) {
+  process.env.NODE_ENV = nodeEnv
+  vi.resetModules()
+  return import("../next.config.mjs")
+}
+
+function headerMap(rules) {
+  const page = rules.find((rule) => rule.source === "/:path*")
+  return Object.fromEntries(page.headers.map((header) => [header.key, header.value]))
+}
+
+describe("next.config", () => {
+  it("sends HSTS and a production script policy", async () => {
+    const loaded = await loadConfig("production")
+    expect(loaded.default.poweredByHeader).toBe(false)
+    expect(loaded.default.reactStrictMode).toBe(true)
+    const rules = await loaded.default.headers()
+    const headers = headerMap(rules)
+    expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains")
+    expect(headers["Content-Security-Policy"]).toContain(
+      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
+    )
+    expect(headers["Content-Security-Policy"]).not.toContain("unsafe-eval")
+    expect(headers["X-Content-Type-Options"]).toBe("nosniff")
+    expect(headers["X-Frame-Options"]).toBe("DENY")
+    expect(headers["Referrer-Policy"]).toBe("no-referrer")
+    expect(headers["Permissions-Policy"]).toContain("camera=()")
+    expect(rules.find((rule) => rule.source === "/:token").headers).toEqual([
+      { key: "Cache-Control", value: "private, no-store" },
+    ])
+    expect(rules.find((rule) => rule.source === "/beitritt/:path*").headers).toEqual([
+      { key: "Cache-Control", value: "private, no-store" },
+    ])
+  })
+
+  it("allows unsafe-eval in development and omits HSTS", async () => {
+    const loaded = await loadConfig("development")
+    const rules = await loaded.default.headers()
+    const headers = headerMap(rules)
+    expect(headers["Strict-Transport-Security"]).toBeUndefined()
+    expect(headers["Content-Security-Policy"]).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+    expect(headers["Cache-Control"]).toBeUndefined()
+    expect(rules.find((rule) => rule.source === "/:token").headers[0]).toEqual({
+      key: "Cache-Control",
+      value: "private, no-store",
+    })
+    expect(rules.find((rule) => rule.source === "/beitritt/:path*").headers[0].value).toBe("private, no-store")
+  })
+})

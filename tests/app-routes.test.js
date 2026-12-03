@@ -1,0 +1,691 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, render, screen } from "@testing-library/react"
+import { cloneElement, createElement, isValidElement } from "react"
+import { redirected, useTestState } from "./helpers.js"
+import { encryptMember } from "../lib/member-secret.js"
+import { canEditMembers, canReadMembers } from "../lib/access.js"
+import { listMembers } from "../lib/members.js"
+import { issueJoinForm } from "../lib/join.js"
+import { listMailTemplates } from "../lib/outgoing-mail.js"
+import { redirect } from "next/navigation"
+import { currentYear } from "../lib/membership-stats.js"
+import RootLayout from "../app/layout.js"
+import Page, { HomeScreen } from "../app/page.js"
+import JoinPage, { JoinScreen } from "../app/beitritt/page.js"
+import TokenPage, { generateMetadata } from "../app/[token]/page.js"
+import ConfirmJoinPage from "../app/beitritt/bestaetigen/[token]/page.js"
+import JoinDonePage from "../app/beitritt/bestaetigt/page.js"
+import MembersPage from "../app/mitglieder/page.js"
+import StatisticsPage from "../app/statistik/page.js"
+import MailTemplatesPage from "../app/vorlagen/page.js"
+import { GET as posterGet } from "../app/beitritt/plakat/route.js"
+import { GET as loginGet } from "../app/anmelden/[token]/route.js"
+import { GET as receiptGet } from "../app/beleg/[id]/route.js"
+import { GET as exportGet } from "../app/export/route.js"
+import { GET as exportPdfGet } from "../app/export/pdf/route.js"
+import { GET as archiveCsvGet } from "../app/export/archiv/[id]/csv/route.js"
+import { GET as archivePdfGet } from "../app/export/archiv/[id]/pdf/route.js"
+import { GET as emailsGet } from "../app/mitglieder/emails/route.js"
+import { GET as sepaGet } from "../app/mitglieder/sepa/route.js"
+import { GET as applicationsGet } from "../app/api/antraege/route.js"
+vi.mock("../components/SiteHeader.js", () => ({
+  default: function SiteHeader() {
+    return null
+  },
+}))
+
+vi.mock("../components/SectionTabs.js", () => ({
+  default: function SectionTabs() {
+    return null
+  },
+}))
+
+vi.mock("../lib/mail.mjs", () => ({
+  sendPlainMail: vi.fn(async () => true),
+  sendPlainMails: vi.fn(async (messages) => messages.map(() => true)),
+}))
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url) => {
+    const error = new Error("redirect")
+    error.url = url
+    error.digest = "NEXT_REDIRECT"
+    throw error
+  }),
+  notFound: vi.fn(() => {
+    const error = new Error("not found")
+    error.digest = "NEXT_NOT_FOUND"
+    throw error
+  }),
+  useRouter: () => globalThis.__next.router,
+  usePathname: () => globalThis.__next.pathname,
+  useSearchParams: () => globalThis.__next.searchParams,
+}))
+
+vi.mock("../lib/members.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__membersActual = actual
+  return {
+    ...actual,
+    listMembers: vi.fn((...args) => actual.listMembers(...args)),
+  }
+})
+
+vi.mock("../lib/access.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__accessActual = actual
+  return {
+    ...actual,
+    canEditMembers: vi.fn((user) => actual.canEditMembers(user)),
+    canReadMembers: vi.fn((user) => actual.canReadMembers(user)),
+  }
+})
+
+vi.mock("../lib/join.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__joinActual = actual
+  return {
+    ...actual,
+    issueJoinForm: vi.fn((...args) => actual.issueJoinForm(...args)),
+  }
+})
+
+vi.mock("../lib/outgoing-mail.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__mailActual = actual
+  return {
+    ...actual,
+    listMailTemplates: vi.fn((...args) => actual.listMailTemplates(...args)),
+  }
+})
+
+useTestState()
+
+const writer = {
+  id: 7,
+  name: "Ada Vorsitz",
+  role_label: "Vorsitz",
+  can_write: true,
+  is_treasurer: true,
+  members_access: "write",
+  join_link: false,
+}
+const state = {}
+const token = "d".repeat(24)
+
+function ok(rows = [], rowCount = rows.length) {
+  return { rows, rowCount }
+}
+
+function route(sql) {
+  if (sql.includes("from sessions s")) return ok(state.user ? [state.user] : [])
+  if (sql.includes("select join_link from users where login_token")) return ok(state.loginLookup ? [state.loginLookup] : [])
+  if (sql.includes("and login_token")) return ok(state.tokenMatch ? [{ id: state.user?.id ?? 1 }] : [])
+  if (sql.includes("sealed_approved") || sql.includes("as writers")) return ok(state.recent ?? [])
+  if (sql.includes("join_nonces where ip_hash")) return ok([{ count: state.ownLoads ?? 0 }])
+  if (sql.includes("from join_nonces")) return ok([{ count: state.allLoads ?? 0 }])
+  if (sql.includes("insert into join_nonces") || sql.includes("delete from join_")) return ok()
+  if (sql.includes("where id = $1") && sql.includes("from members")) return ok(state.member ? [state.member] : [])
+  if (sql.includes("deleted_at is not null")) return ok(state.deleted ?? [])
+  if (sql.includes("confirmed_at is not null") && sql.includes("deleted_at is null")) return ok(state.records ?? [])
+  if (sql.includes("confirmed_at is not null")) return ok(state.events ?? [])
+  if (sql.includes("deleted_at is null") && sql.includes("from members")) return ok(state.members ?? [])
+  if (sql.includes("select id, payload from members")) return ok(state.numberRows ?? [])
+  if (sql.includes("from audit_periods") && sql.includes("where id")) return ok(state.period ? [state.period] : [])
+  if (sql.includes("from audit_period_items")) return ok(state.items ?? [])
+  if (sql.includes("from audit_period_ballots") || sql.includes("from audit_period_files")) return ok([])
+  if (sql.includes("file_name, content_type, content")) return ok(state.file ? [state.file] : [])
+  if (sql.includes("select id from applications")) return ok(state.ids ?? [])
+  if (sql.includes("from mail_templates")) return ok([])
+  if (sql.includes("confirm_hash") && sql.includes("from members")) return ok(state.draft ? [state.draft] : [])
+  if (sql.includes("from join_requests")) return ok(state.joinRequest ? [state.joinRequest] : [])
+  if (sql.includes("count(*)")) return ok([{ count: 0 }])
+  return null
+}
+
+beforeEach(() => {
+  for (const key of Object.keys(state)) delete state[key]
+  globalThis.__pg.query.mockImplementation(async (text) => {
+    const sql = String(text).replace(/\s+/g, " ").toLowerCase()
+    return route(sql) ?? ok()
+  })
+  listMembers.mockImplementation((...args) => globalThis.__membersActual.listMembers(...args))
+  canEditMembers.mockImplementation((user) => globalThis.__accessActual.canEditMembers(user))
+  canReadMembers.mockImplementation((user) => globalThis.__accessActual.canReadMembers(user))
+  issueJoinForm.mockImplementation((...args) => globalThis.__joinActual.issueJoinForm(...args))
+  listMailTemplates.mockImplementation((...args) => globalThis.__mailActual.listMailTemplates(...args))
+  redirect.mockImplementation((url) => {
+    const error = new Error("redirect")
+    error.url = url
+    error.digest = "NEXT_REDIRECT"
+    throw error
+  })
+  globalThis.__next.headers.set("host", "example.test")
+  globalThis.__next.headers.set("x-forwarded-proto", "https")
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+function login(user = writer) {
+  globalThis.__next.cookies.set("sv_session", "board-session")
+  state.user = user
+}
+
+function params(value) {
+  return Promise.resolve(value)
+}
+
+function isAsyncFunction(value) {
+  return typeof value === "function" && value.constructor?.name === "AsyncFunction"
+}
+
+async function resolveServer(node) {
+  if (!isValidElement(node)) return node
+  if (isAsyncFunction(node.type)) return resolveServer(await node.type(node.props))
+  const children = node.props?.children
+  if (children == null) return node
+  if (Array.isArray(children)) {
+    const next = []
+    for (const child of children) next.push(await resolveServer(child))
+    return cloneElement(node, null, next)
+  }
+  return cloneElement(node, null, await resolveServer(children))
+}
+
+function stripLinks(node) {
+  if (!isValidElement(node)) return node
+  if (node.type === "link") return null
+  const children = node.props?.children
+  if (children == null) return node
+  const next = Array.isArray(children) ? children.map(stripLinks) : stripLinks(children)
+  return cloneElement(node, null, next)
+}
+
+async function draw(element) {
+  cleanup()
+  const resolved = stripLinks(await resolveServer(element))
+  let view
+  await act(async () => {
+    view = render(resolved)
+  })
+  return view
+}
+
+async function show(element) {
+  await draw(element)
+}
+
+async function expectMissing(run) {
+  try {
+    await run()
+    throw new Error("expected not found")
+  } catch (error) {
+    if (error?.digest !== "NEXT_NOT_FOUND") throw error
+  }
+}
+
+function payload(overrides = {}) {
+  return encryptMember({
+    memberNumber: "12",
+    familyName: "Adler",
+    givenName: "Ada",
+    email: "ada@example.com",
+    contributionCents: 2500,
+    joinedOn: "2020-01-02",
+    bic: "COBADEFFXXX",
+    bankName: "Commerzbank",
+    iban: "DE89370400440532013000",
+    accountHolder: "Ada Lovelace",
+    ...overrides,
+  })
+}
+
+function memberRow(overrides = {}, row = {}) {
+  return {
+    id: row.id ?? 4,
+    payload: row.payload ?? payload(overrides),
+    confirmed_at: Object.prototype.hasOwnProperty.call(row, "confirmed_at") ? row.confirmed_at : "2024-01-01T00:00:00.000Z",
+    confirmation_note: row.confirmation_note ?? "",
+  }
+}
+
+function requestFor(path, query = "") {
+  return new Request(`https://example.test${path}${query}`)
+}
+
+describe("layout and home", () => {
+  it("renders the short footer on the join page and during a join session", async () => {
+    globalThis.__next.headers.set("x-join-page", "1")
+    globalThis.__next.cookies.set("sv_join", "join")
+    const both = await RootLayout({ children: createElement("p", null, "Kind") })
+    await show(both)
+    expect(screen.getByText("Kind")).toBeTruthy()
+    expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+
+    globalThis.__next.headers.delete("x-join-page")
+    const sessionOnly = await RootLayout({ children: createElement("p", null, "Kind") })
+    await show(sessionOnly)
+    expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+
+    globalThis.__next.cookies.delete("sv_join")
+    globalThis.__next.headers.set("x-join-page", "1")
+    const pageOnly = await RootLayout({ children: createElement("span", null, "Nur Seite") })
+    await show(pageOnly)
+    expect(screen.getByText("Nur Seite")).toBeTruthy()
+    expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+  })
+
+  it("renders the full footer for the board", async () => {
+    const ui = await RootLayout({ children: createElement("p", null, "Board") })
+    await show(ui)
+    expect(screen.getAllByText(/Fritz-Schumacher-Allee/).length).toBeGreaterThan(0)
+    expect(screen.getByText("schulverein@gymnasium-heidberg.de")).toBeTruthy()
+  })
+
+  it("renders the home screen for guests and members", async () => {
+    const guest = await HomeScreen({ searchParams: params({}) })
+    await show(guest)
+    expect(screen.getByText(/persönlichen Link/)).toBeTruthy()
+
+    login()
+    const element = Page({ searchParams: params({ hinweis: "recht", sort: "asc", filter: "offen", edit: "3" }) })
+    const home = await element.type(element.props)
+    await show(home)
+    expect(screen.getByText("Dafür fehlt die Berechtigung.")).toBeTruthy()
+    expect(screen.getAllByText("CSV").length).toBeGreaterThan(0)
+
+    const listed = await HomeScreen({
+      searchParams: params({ hinweis: ["antrag"], sort: "desc", filter: ["genehmigt"], edit: ["8"] }),
+    })
+    await show(listed)
+    expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
+
+    const invalid = await HomeScreen({
+      searchParams: params({ hinweis: "unbekannt", filter: "nein", edit: ["0"] }),
+    })
+    await show(invalid)
+    expect(screen.queryByRole("alert")).toBeNull()
+    await HomeScreen({ searchParams: params({ edit: "abc" }) })
+  })
+})
+
+describe("join pages", () => {
+  const approved = (id, applicationDate, purpose) => ({
+    id,
+    application_date: applicationDate,
+    purpose,
+    sealed: false,
+    sealed_approved: false,
+    writers: 1,
+    yes_count: 1,
+  })
+
+  it("shows the form, a sent notice, a limit, and another language", async () => {
+    state.recent = [
+      approved(1, "2024-03-15", "Instrumente"),
+      approved(2, "2024", "Werkstatt"),
+      approved(3, "2024-03", "Ausflug"),
+      approved(4, "", "Chor"),
+      approved(5, null, "Ohne Datum"),
+    ]
+    const element = await JoinPage({ searchParams: params({}) })
+    await show(await element.type(element.props))
+    expect(screen.getByText(/Ich möchte Mitglied/)).toBeTruthy()
+    expect(screen.getByText("15.03.2024")).toBeTruthy()
+    expect(screen.getByText("Instrumente")).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat']")).toBeTruthy()
+    expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
+
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.getByText(/Spam-Ordner/)).toBeTruthy()
+
+    state.ownLoads = 80
+    await show(await JoinScreen({ searchParams: params({ hinweis: ["sonst"] }) }))
+    expect(screen.getByText(/zu viele Anfragen/)).toBeTruthy()
+
+    state.ownLoads = 0
+    issueJoinForm.mockResolvedValueOnce(null)
+    await show(await JoinScreen({ searchParams: params({ sprache: "en" }) }))
+    expect(screen.getByText(/I would like/)).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat?sprache=en']")).toBeNull()
+
+    state.recent = []
+    await show(await JoinScreen({ searchParams: params({ sprache: ["en"] }) }))
+    expect(screen.getByText("Download PDF")).toBeTruthy()
+    expect(document.querySelector("a[href='/join/flyer-en.pdf']")).toBeTruthy()
+    expect(screen.queryByText("What does the Schulverein pay for?")).toBeNull()
+  })
+
+  it("confirms a mandate and shows an invalid link", async () => {
+    await show(await ConfirmJoinPage({ params: params({ token: "short" }), searchParams: params({}) }))
+    expect(screen.getByText(/nicht gültig oder abgelaufen/)).toBeTruthy()
+
+    const base = {
+      email: "ada@example.com",
+      contributionCents: 3000,
+      accountHolder: "Ada Lovelace",
+      iban: "DE89370400440532013000",
+    }
+    async function open(overrides, query) {
+      state.joinRequest = {
+        payload: encryptMember({ givenName: "", familyName: "", ...base, ...overrides }),
+        expires_at: new Date(Date.now() + 86400000).toISOString(),
+      }
+      await show(await ConfirmJoinPage({
+        params: params({ token }),
+        searchParams: params(query),
+      }))
+    }
+    await open({ givenName: "Ada", familyName: "Lovelace" }, {})
+    expect(screen.getAllByText("Ada Lovelace").length).toBeGreaterThan(0)
+    expect(screen.getByText("Name")).toBeTruthy()
+    expect(screen.getByText(/Gläubiger-Identifikationsnummer/)).toBeTruthy()
+    await open({ givenName: "Ada" }, { hinweis: "neu" })
+    expect(screen.getByText(/Mandatstext wurde aktualisiert/)).toBeTruthy()
+    await open({ familyName: "Lovelace" }, { hinweis: ["belegt"] })
+    expect(screen.getByText(/bereits erfasst/)).toBeTruthy()
+    await open({}, { hinweis: "ungueltig" })
+    expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
+    expect(screen.queryByText("Name")).toBeNull()
+    await open({}, { hinweis: "sonst" })
+    expect(screen.queryByText(/Mandatstext wurde aktualisiert/)).toBeNull()
+  })
+
+  it("shows the confirmation result only with the done cookie", async () => {
+    await show(await JoinDonePage())
+    expect(screen.getByText(/keine offene Bestätigung/)).toBeTruthy()
+    globalThis.__next.cookies.set("sv_join_done", "0")
+    await show(await JoinDonePage())
+    expect(screen.getByText(/keine offene Bestätigung/)).toBeTruthy()
+    globalThis.__next.cookies.set("sv_join_done", "1")
+    await show(await JoinDonePage())
+    expect(screen.getByText(/Die E-Mail-Adresse ist bestätigt/)).toBeTruthy()
+  })
+})
+
+describe("token page", () => {
+  it("builds join metadata only for a join token", async () => {
+    expect((await generateMetadata({ params: params({ token: "short" }) })).title).toBe(
+      "Förderanträge · Schulverein Gymnasium Heidberg",
+    )
+    state.loginLookup = { join_link: false }
+    expect((await generateMetadata({ params: params({ token }) })).title).toBe(
+      "Förderanträge · Schulverein Gymnasium Heidberg",
+    )
+    state.loginLookup = { join_link: true }
+    const metadata = await generateMetadata({ params: params({ token }) })
+    expect(metadata.title.absolute).toContain("Neues Mitglied")
+    expect(metadata.openGraph.description.length).toBeGreaterThan(0)
+  })
+
+  it("rejects a malformed token and opens the matching screen", async () => {
+    await expectMissing(() => TokenPage({ params: params({ token: "short" }), searchParams: params({}) }))
+    await expectMissing(() => TokenPage({ params: params({}), searchParams: params({}) }))
+
+    globalThis.__next.cookies.set("sv_join", "join")
+    state.user = { ...writer, id: 2, join_link: true, can_write: false, members_access: "none" }
+    state.tokenMatch = true
+    await show(await TokenPage({ params: params({ token }), searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.getByText(/Spam-Ordner/)).toBeTruthy()
+
+    state.tokenMatch = false
+    await show(await TokenPage({ params: params({ token }), searchParams: params({}) }))
+    expect(screen.getByText(/Anmeldung/)).toBeTruthy()
+
+    globalThis.__next.cookies.delete("sv_join")
+    login({ ...writer, role_label: "Mitgliederverwaltung", can_write: false })
+    state.tokenMatch = true
+    const admin = await redirected(() => TokenPage({ params: params({ token }), searchParams: params({}) }))
+    expect(admin.url).toBe("/mitglieder")
+
+    login()
+    await show(await TokenPage({ params: params({ token }), searchParams: params({ sort: "asc" }) }))
+    expect(screen.getAllByText("CSV").length).toBeGreaterThan(0)
+  })
+})
+
+describe("member, statistics, and template pages", () => {
+  it("guards the member page and renders every notice", async () => {
+    const guest = await redirected(() => MembersPage({ searchParams: params({}) }))
+    expect(guest.url).toBe("/")
+    login({ ...writer, members_access: "none", role_label: "Beisitz", can_write: true })
+    const denied = await redirected(() => MembersPage({ searchParams: params({}) }))
+    expect(denied.url).toBe("/statistik")
+
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
+    state.members = [memberRow()]
+    await show(await MembersPage({ searchParams: params({ buchstabe: ["A"], hinweis: ["mitglied"] }) }))
+    expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
+    expect(screen.getByRole("link", { name: "eMails" })).toBeTruthy()
+    expect(screen.queryByText("Neues Mitglied")).toBeNull()
+    expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
+
+    login()
+    state.members = [
+      memberRow(),
+      memberRow({ familyName: "Berg", givenName: "Bea", accountHolder: "Bea Berg" }, { id: 5 }),
+      { id: 8, payload: "not-encrypted", confirmed_at: null, confirmation_note: "" },
+    ]
+    state.deleted = [{ id: 9, payload: payload({ familyName: "Berg", givenName: "Bea" }) }]
+    state.member = memberRow({}, { id: 4, confirmed_at: null })
+    await show(await MembersPage({
+      searchParams: params({ buchstabe: "A", bearbeiten: ["4"], hinweis: "zustellung" }),
+    }))
+    expect(screen.getByText(/Bestätigungsmail konnte nicht zugestellt werden/)).toBeTruthy()
+    expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.getByText("Einladung zur Mitgliederversammlung")).toBeTruthy()
+    expect(screen.getByText("Mitglied ändern")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "B" }).className).toContain("btn-outline-secondary")
+    expect(screen.getByRole("link", { name: "A" }).getAttribute("aria-current")).toBe("page")
+
+    state.members = [{ id: 8, payload: "not-encrypted", confirmed_at: null, confirmation_note: "" }]
+    state.member = null
+    const notices = [
+      ["austritt-mail", /Austrittsbestätigung/],
+      ["keine-mail", /keine E-Mail-Adresse/],
+      ["schluessel", /nicht verschlüsselt/],
+    ]
+    for (const [hinweis, pattern] of notices) {
+      await show(await MembersPage({ searchParams: params({ hinweis, bearbeiten: "0" }) }))
+      expect(screen.getByText(pattern)).toBeTruthy()
+      expect(screen.getAllByText("Nicht lesbar").length).toBeGreaterThan(0)
+    }
+    await show(await MembersPage({ searchParams: params({ hinweis: "sonst", bearbeiten: "abc" }) }))
+    expect(screen.queryByText(/nicht verschlüsselt/)).toBeNull()
+
+    listMembers.mockResolvedValueOnce([{ id: 3, givenName: "Ada", memberNumber: "3" }])
+    await show(await MembersPage({ searchParams: params({}) }))
+    expect(screen.getAllByText("Ada").length).toBeGreaterThan(0)
+  })
+
+  it("renders the unreachable member-tool branches when the guards do not stop", async () => {
+    redirect.mockImplementation(() => {})
+    canReadMembers.mockReturnValue(false)
+    canEditMembers.mockReturnValue(false)
+    await show(await MembersPage({ searchParams: params({}) }))
+    expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
+    expect(screen.queryByText("Neues Mitglied")).toBeNull()
+
+    canEditMembers.mockReturnValue(true)
+    await show(await MembersPage({ searchParams: params({}) }))
+    expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
+  })
+
+  it("renders membership periods and undated members", async () => {
+    const guest = await redirected(() => StatisticsPage())
+    expect(guest.url).toBe("/")
+    login()
+    state.events = [{ payload: payload({ joinedOn: "2020-01-02" }), deleted_at: null }]
+    await show(await StatisticsPage())
+    expect(screen.getByText("Seit Beginn")).toBeTruthy()
+    expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
+
+    state.events = [{ payload: payload({ joinedOn: "" }), deleted_at: null }]
+    await show(await StatisticsPage())
+    expect(screen.getByText(/Mitglied hat/)).toBeTruthy()
+
+    state.events = [
+      { payload: payload({ joinedOn: "nope" }), deleted_at: null },
+      { payload: "broken", deleted_at: "2024-02-02" },
+    ]
+    await show(await StatisticsPage())
+    expect(screen.getByText(/Mitglieder haben/)).toBeTruthy()
+  })
+
+  it("renders mail templates for readers and editors", async () => {
+    const guest = await redirected(() => MailTemplatesPage({ searchParams: params({}) }))
+    expect(guest.url).toBe("/")
+    login({ ...writer, members_access: "none", role_label: "Beisitz" })
+    const denied = await redirected(() => MailTemplatesPage({ searchParams: params({}) }))
+    expect(denied.url).toBe("/statistik")
+
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
+    await show(await MailTemplatesPage({ searchParams: params({ hinweis: "vorlage", vorlage: "unbekannt" }) }))
+    expect(screen.getByText(/werden zum Speichern benötigt/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Speichern" })).toBeNull()
+
+    login()
+    await show(await MailTemplatesPage({ searchParams: params({ hinweis: ["gespeichert"], vorlage: ["willkommen"] }) }))
+    expect(screen.getByText("Die Vorlage ist gespeichert.")).toBeTruthy()
+    expect(screen.getByLabelText("E-Mail-Vorlage").value).toBe("willkommen")
+
+    listMailTemplates.mockResolvedValueOnce([])
+    await show(await MailTemplatesPage({ searchParams: params({}) }))
+    expect(screen.queryByLabelText("E-Mail-Vorlage")).toBeNull()
+  })
+})
+
+describe("route handlers", () => {
+  it("redirects the legacy login path", async () => {
+    const response = await loginGet(requestFor("/anmelden/start"), { params: params({ token: "start" }) })
+    expect(response.status).toBeGreaterThanOrEqual(300)
+    expect(response.headers.get("location")).toBe("https://example.test/start")
+  })
+
+  it("downloads the German poster and a translated poster", async () => {
+    const german = await posterGet(requestFor("/beitritt/plakat"))
+    expect(german.headers.get("Content-Type")).toBe("application/pdf")
+    expect(german.headers.get("Content-Disposition")).toContain("werde-mitglied.pdf")
+    expect((await german.arrayBuffer()).byteLength).toBeGreaterThan(100)
+
+    const english = await posterGet(requestFor("/beitritt/plakat", "?sprache=en"))
+    expect(english.headers.get("Content-Disposition")).toContain("werde-mitglied-en.pdf")
+    expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
+  })
+
+  it("serves a receipt to a board user and hides it otherwise", async () => {
+    const guest = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
+    expect(guest.status).toBeGreaterThanOrEqual(300)
+    expect(guest.headers.get("location")).toBe("https://example.test/")
+
+    login()
+    const missingId = await receiptGet(requestFor("/beleg/0"), { params: params({ id: "0" }) })
+    expect(missingId.status).toBe(404)
+    const badId = await receiptGet(requestFor("/beleg/x"), { params: params({ id: "x" }) })
+    expect(badId.status).toBe(404)
+    const absent = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
+    expect(absent.status).toBe(404)
+
+    state.file = { file_name: "beleg.png", content_type: "image/png", content: Uint8Array.from([1, 2, 3]) }
+    const image = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
+    expect(image.headers.get("Content-Type")).toBe("image/png")
+    expect(image.headers.get("Content-Disposition")).toContain("beleg.png")
+    expect((await image.arrayBuffer()).byteLength).toBe(3)
+
+    state.file = { file_name: "beleg.bin", content_type: "text/plain", content: Uint8Array.from([4]) }
+    const binary = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
+    expect(binary.headers.get("Content-Type")).toBe("application/octet-stream")
+  })
+
+  it("exports the current board and an archive", async () => {
+    const guest = await exportGet(requestFor("/export"))
+    expect(guest.headers.get("location")).toBe("https://example.test/")
+    const guestPdf = await exportPdfGet(requestFor("/export/pdf"))
+    expect(guestPdf.status).toBeGreaterThanOrEqual(300)
+
+    login()
+    const csv = await exportGet(requestFor("/export", "?sort=asc"))
+    expect(csv.headers.get("Content-Type")).toContain("text/csv")
+    expect(await csv.text()).toContain("Datum")
+    const fallback = await exportGet(requestFor("/export"))
+    expect(fallback.headers.get("Content-Disposition")).toContain("Foerderantraege.csv")
+    const pdf = await exportPdfGet(requestFor("/export/pdf"))
+    expect(pdf.headers.get("Content-Type")).toBe("application/pdf")
+    expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
+
+    globalThis.__next.cookies.delete("sv_session")
+    state.user = null
+    const guestArchive = await archiveCsvGet(requestFor("/export/archiv/3/csv"), { params: params({ id: "3" }) })
+    expect(guestArchive.headers.get("location")).toBe("https://example.test/")
+    const guestArchivePdf = await archivePdfGet(requestFor("/export/archiv/3/pdf"), { params: params({ id: "3" }) })
+    expect(guestArchivePdf.status).toBeGreaterThanOrEqual(300)
+
+    login()
+    for (const id of ["abc", "0", "-1"]) {
+      const csvMissing = await archiveCsvGet(requestFor(`/export/archiv/${id}/csv`), { params: params({ id }) })
+      const pdfMissing = await archivePdfGet(requestFor(`/export/archiv/${id}/pdf`), { params: params({ id }) })
+      expect(csvMissing.status).toBe(404)
+      expect(pdfMissing.status).toBe(404)
+    }
+    const unknown = await archiveCsvGet(requestFor("/export/archiv/5/csv"), { params: params({ id: "5" }) })
+    expect(await unknown.text()).toBe("Nicht gefunden")
+    const unknownPdf = await archivePdfGet(requestFor("/export/archiv/5/pdf"), { params: params({ id: "5" }) })
+    expect(unknownPdf.status).toBe(404)
+    expect(await unknownPdf.text()).toBe("Nicht gefunden")
+    state.period = {
+      id: 5,
+      period_start: "2024-01-01",
+      period_end: "2025-01-01",
+      archived_at: "2025-01-02T10:00:00.000Z",
+      archived_by_name: "Ada",
+      approved_sum_cents: 0,
+    }
+    const archivedCsv = await archiveCsvGet(requestFor("/export/archiv/5/csv"), { params: params({ id: "5" }) })
+    expect(archivedCsv.headers.get("Content-Disposition")).toContain("2024-01-01-bis-2024-12-31.csv")
+    expect(await archivedCsv.text()).toContain("Datum")
+    const archivedPdf = await archivePdfGet(requestFor("/export/archiv/5/pdf"), { params: params({ id: "5" }) })
+    expect(archivedPdf.headers.get("Content-Type")).toBe("application/pdf")
+    expect((await archivedPdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
+  })
+
+  it("downloads member emails and a SEPA file", async () => {
+    login({ ...writer, members_access: "none", role_label: "Beisitz" })
+    const denied = await emailsGet(requestFor("/mitglieder/emails"))
+    expect(denied.headers.get("location")).toBe("https://example.test/statistik")
+    const deniedSepa = await sepaGet(requestFor("/mitglieder/sepa"))
+    expect(deniedSepa.status).toBeGreaterThanOrEqual(300)
+
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
+    const empty = await emailsGet(requestFor("/mitglieder/emails"))
+    const emptyText = await empty.text()
+    expect(emptyText).toContain("Tranchen")
+    expect(emptyText.includes("Tranche 1")).toBe(false)
+    state.records = [memberRow({ email: "ada@example.com, ada@example.com" })]
+    const listed = await emailsGet(requestFor("/mitglieder/emails"))
+    const text = await listed.text()
+    expect(text).toContain("Tranche 1")
+    expect(text).toContain("ada@example.com")
+    expect(listed.headers.get("Content-Disposition")).toContain("Mitglieder-E-Mail.txt")
+
+    const sepa = await sepaGet(requestFor("/mitglieder/sepa"))
+    expect(sepa.headers.get("Content-Type")).toContain("windows-1252")
+    expect(sepa.headers.get("Content-Disposition")).toContain(`SEPA-Einzug-${currentYear()}.csv`)
+    expect((await sepa.arrayBuffer()).byteLength).toBeGreaterThan(10)
+  })
+
+  it("lists application ids for a signed-in board user", async () => {
+    const guest = await applicationsGet()
+    expect(guest.status).toBe(401)
+    expect(await guest.json()).toEqual({ ids: [] })
+    login()
+    state.ids = [{ id: 3 }, { id: 8 }]
+    const response = await applicationsGet()
+    expect(response.status).toBe(200)
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+    expect(await response.json()).toEqual({ ids: [3, 8] })
+  })
+})

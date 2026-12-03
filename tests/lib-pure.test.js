@@ -1,0 +1,459 @@
+import { describe, expect, it } from "vitest"
+import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
+import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
+import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import { cleanIban, germanIbanParts, ibanEntryState, maskIban, sepaIbanParts, validGermanIban, validSepaIban } from "../lib/iban.mjs"
+import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
+import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
+import { boardHref, cleanFilter } from "../lib/list-query.js"
+import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
+import { mandateText } from "../lib/mandate.mjs"
+import { decryptMember, encryptMember } from "../lib/member-secret.js"
+import { currentYear, membershipStats } from "../lib/membership-stats.js"
+import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
+import { consistentName, givenName, hasGivenAndFamilyName, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
+import { cleanBic, validBic, validEmail } from "../lib/patterns.mjs"
+import { acceptReceipt, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
+import { appendLog, canonicalInstant, proofMatches, sealApplication, sealProof } from "../lib/seal.js"
+import { hashSecret, sessionDays } from "../lib/secret.js"
+import { isVoteParticipant, voterColumns } from "../lib/voters.js"
+
+function iban(country, bban) {
+  const expanded = `${bban}${country}00`.replace(/[A-Z]/g, (char) => String(char.charCodeAt(0) - 55))
+  let remainder = 0
+  for (const digit of expanded) remainder = (remainder * 10 + Number(digit)) % 97
+  return `${country}${String(98 - remainder).padStart(2, "0")}${bban}`
+}
+
+describe("money", () => {
+  it("parst und formatiert Betraege und Daten", () => {
+    expect(parseEuroToCents()).toBeNull()
+    expect(parseEuroToCents("")).toBeNull()
+    expect(parseEuroToCents("  1.234,5 € ")).toBe(123450)
+    expect(parseEuroToCents("12,5")).toBe(1250)
+    expect(parseEuroToCents("12.5")).toBe(1250)
+    expect(parseEuroToCents("0")).toBeNull()
+    expect(parseEuroToCents("-1")).toBeNull()
+    expect(parseEuroToCents("abc")).toBeNull()
+    expect(formatEuro(1250)).toBe("12,50")
+    expect(formatGermanDate("")).toBe("")
+    expect(formatGermanDate("2026-03-09T10:00:00")).toBe("09.03.26")
+    expect(formatGermanDate("kein-datum")).toBe("")
+    expect(formatGermanDateTime("")).toBe("")
+    expect(formatGermanDateTime("2026-03-09T09:00:00Z")).toMatch(/09\.03\.2026/)
+  })
+})
+
+describe("names", () => {
+  it("liest Namen und Kontoinhaber", () => {
+    expect(splitListedName("  Mueller,  Anna   Maria ")).toEqual({ familyName: "Mueller", givenName: "Anna Maria" })
+    expect(splitListedName("ohne komma")).toBeNull()
+    expect(splitListedName(", Anna")).toBeNull()
+    expect(splitListedName(`${"A".repeat(81)}, Ben`)).toBeNull()
+    expect(splitListedName()).toBeNull()
+    expect(consistentName()).toBe("")
+    expect(consistentName("")).toBe("")
+    expect(readAccountHolder()).toBe("")
+    expect(listedName()).toBe("")
+    expect(listedName("Zed")).toBe("Zed")
+    expect(listedName(undefined, "Ada")).toBe("Ada")
+    expect(givenName()).toBe("")
+    expect(givenName("Ada")).toBe("Ada")
+    expect(hasGivenAndFamilyName()).toBe(false)
+    expect(consistentName("anna-maria")).toBe("Anna-Maria")
+    expect(consistentName("hans von mueller")).toBe("Hans von Mueller")
+    expect(consistentName("von")).toBe("Von")
+    expect(consistentName("a+b/c&d")).toBe("A+B/C&D")
+    expect(readAccountHolder("")).toBe("")
+    expect(readAccountHolder("  Ada  ")).toBe("Ada")
+    expect(readAccountHolder("A".repeat(171))).toBe("")
+    expect(listedName("Mueller", "Ada")).toBe("Mueller, Ada")
+    expect(listedName("Mueller", "")).toBe("Mueller")
+    expect(listedName("", "Ada")).toBe("Ada")
+    expect(givenName("Ada Lovelace")).toBe("Ada")
+    expect(givenName("Ada")).toBe("Ada")
+    expect(givenName("")).toBe("")
+    expect(hasGivenAndFamilyName("Ada Lovelace")).toBe(true)
+    expect(hasGivenAndFamilyName("Ada")).toBe(false)
+  })
+})
+
+describe("patterns", () => {
+  it("prueft E-Mail und BIC", () => {
+    expect(validEmail()).toBe(false)
+    expect(validEmail("a@b.c")).toBe(false)
+    expect(validEmail(`${"a".repeat(230)}@example.com`)).toBe(false)
+    expect(validEmail("a..b@example.com")).toBe(false)
+    expect(validEmail("ada@example.com")).toBe(true)
+    expect(validEmail("nicht")).toBe(false)
+    expect(cleanBic(" de ut de ff ")).toBe("DEUTDEFF")
+    expect(validBic("")).toBe(false)
+    expect(validBic("DEUTDEFF")).toBe(true)
+    expect(validBic("DEUTDEFF500")).toBe(true)
+    expect(validBic("DEUT")).toBe(false)
+  })
+})
+
+describe("decision and access", () => {
+  it("bewertet Mehrheiten und Rechte", async () => {
+    expect(isApproved(2, 3)).toBe(true)
+    expect(isApproved(1, 3)).toBe(false)
+    expect(isApproved(1, 0)).toBe(false)
+    expect(isRejected(2, 3)).toBe(true)
+    expect(isRejected(1, 0)).toBe(false)
+    expect(statusSentence({ approved: true })).toMatch(/angenommen/)
+    expect(statusSentence({ approved: false, voters: [{ id: 1 }, { id: 2 }], votes: { 1: "no", 2: "no" } })).toMatch(/abgelehnt/)
+    expect(statusSentence({ approved: false, voters: [{ id: 1 }], votes: { 1: "yes" } })).toMatch(/läuft noch/)
+    expect(statusSentence({ approved: false })).toMatch(/läuft noch/)
+    expect(canEditMembers(null)).toBe(false)
+    expect(canEditMembers({ join_link: true, members_access: "write" })).toBe(false)
+    expect(canEditMembers({ members_access: "write" })).toBe(true)
+    expect(canEditMembers({ members_access: "read" })).toBe(false)
+    expect(canEditMembers({ members_access: "other" })).toBe(false)
+    expect(canReadMembers({ members_access: "read" })).toBe(true)
+    expect(canReadMembers({ members_access: "write" })).toBe(true)
+    expect(canReadMembers({})).toBe(false)
+    expect(canAdministerUsers({})).toBe(false)
+    expect(isMembersAdmin(null)).toBe(false)
+    expect(isMembersAdmin({})).toBe(false)
+    expect(canAdministerUsers(null)).toBe(false)
+    expect(canAdministerUsers({ join_link: true, role_label: "Vorsitz" })).toBe(false)
+    expect(canAdministerUsers({ role_label: "  Vorsitzende " })).toBe(true)
+    expect(canAdministerUsers({ role_label: "Kasse" })).toBe(false)
+    expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
+    expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
+    expect(isMembersAdmin({ join_link: true })).toBe(false)
+    expect(isJoinAccount({ join_link: true })).toBe(true)
+    expect(isJoinAccount(null)).toBe(false)
+    await expect(ensureAccess()).resolves.toBeUndefined()
+  })
+})
+
+describe("list query, mandate, mail text", () => {
+  it("baut Adressen und Texte", () => {
+    expect(cleanFilter("offen")).toBe("offen")
+    expect(cleanFilter("anders")).toBe("")
+    expect(boardHref()).toBe("/")
+    expect(boardHref({ sort: "asc", filter: "genehmigt", hinweis: "ok", edit: 4 })).toBe("/?sort=asc&filter=genehmigt&hinweis=ok&edit=4")
+    expect(boardHref({ filter: "nein" })).toBe("/")
+    expect(mandateText({ amount: "25 EUR", accountHolder: "Ada" })).toMatch(/Ada/)
+    expect(mandateText({})).toMatch(/Kontoinhaber ist \./)
+    expect(renderMail("Hallo {Vorname}\n{Unbekannt}", { Vorname: "Ada\nLovelace", Unbekannt: "x" })).toBe("Hallo Ada Lovelace\n{Unbekannt}")
+    expect(renderMail(null, {})).toBe("")
+    expect(renderMail("{Name}", {})).toBe("")
+    expect(templateDefaults.map((item) => item.id)).toContain("beitritt")
+  })
+})
+
+describe("iban", () => {
+  const german = iban("DE", "200505500000000001")
+  const british = iban("GB", "WEST12345698765432")
+
+  it("unterscheidet leere, unfertige und ungueltige Eingaben", () => {
+    expect(cleanIban()).toBe("")
+    expect(ibanEntryState()).toBe("empty")
+    expect(ibanEntryState("GB001")).toBe("invalid")
+    expect(ibanEntryState("FR1420041010050500013M02606")).toBe("valid")
+    expect(ibanEntryState("")).toBe("empty")
+    expect(ibanEntryState("   ")).toBe("empty")
+    expect(ibanEntryState("1")).toBe("invalid")
+    expect(ibanEntryState("!!!")).toBe("invalid")
+    expect(ibanEntryState("D")).toBe("partial")
+    expect(ibanEntryState("D1")).toBe("invalid")
+    expect(ibanEntryState("TR")).toBe("invalid")
+    expect(ibanEntryState("DE8")).toBe("partial")
+    expect(ibanEntryState("DEA")).toBe("invalid")
+    expect(ibanEntryState("DE89A")).toBe("invalid")
+    expect(ibanEntryState(`${german}1`)).toBe("invalid")
+    expect(ibanEntryState(`${german.slice(0, -1)}${german.endsWith("0") ? "1" : "0"}`)).toBe("invalid")
+    expect(ibanEntryState(german)).toBe("valid")
+    expect(ibanEntryState(`  ${german.toLowerCase()} `)).toBe("valid")
+    expect(validSepaIban(german)).toBe(true)
+    expect(validGermanIban(german)).toBe(true)
+    expect(validGermanIban(british)).toBe(false)
+    expect(sepaIbanParts(british)).toMatchObject({ country: "GB", eea: false })
+    expect(germanIbanParts(german).bankCode).toBe("20050550")
+    expect(germanIbanParts(british)).toBeNull()
+    expect(cleanIban("de89 3704")).toBe("DE893704")
+    expect(maskIban("DE89")).toBe("")
+    expect(maskIban(german)).toBe(`${german.slice(0, 4)} •••• ${german.slice(-4)}`)
+  })
+})
+
+describe("receipts and voters", () => {
+  it("nimmt nur erlaubte Belege an", () => {
+    expect(safeReceiptName("C:\\ordner\\mein beleg.pdf")).toBe("mein beleg.pdf")
+    expect(safeReceiptName("a/b\n\"x.png")).toBe("bx.png")
+    expect(safeReceiptName("***")).toBe("___")
+    expect(safeReceiptName("")).toBe("beleg")
+    for (const extension of ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "pdf"]) {
+      expect(acceptReceipt({ name: `bild.${extension}`, size: 10 })?.type).toBeTruthy()
+    }
+    expect(acceptReceipt({ name: "note.txt", size: 10 })).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: 0 })).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: maxReceiptBytes + 1 })).toBeNull()
+    expect(acceptReceipt(null)).toBeNull()
+    expect(receiptDisposition("Ärger.pdf")).toContain("filename=\"_rger.pdf\"")
+    expect(receiptDisposition("a\\b\".pdf")).toContain("filename=\"b.pdf\"")
+  })
+
+  it("ordnet Abstimmende", () => {
+    const applications = [{ voters: [{ id: 2, name: "Bea" }, { id: 3, name: "Cleo" }] }]
+    expect(voterColumns(applications, [{ id: 1, name: "Ada" }, { id: 2, name: "Bea" }])).toEqual([
+      { id: 2, name: "Bea" },
+      { id: 3, name: "Cleo" },
+    ])
+    expect(voterColumns([{ voters: null }], [])).toEqual([])
+    expect(isVoteParticipant({ voters: [{ id: 2 }] }, 2)).toBe(true)
+    expect(isVoteParticipant({}, 2)).toBe(false)
+  })
+})
+
+describe("membership stats and disposable mail", () => {
+  it("zaehlt Ein- und Austritte", () => {
+    const stats = membershipStats([
+      { joinedOn: "2018-01-01", leftOn: "2020-01-01" },
+      { joinedOn: "2024-05-01", leftOn: "" },
+      { joinedOn: "kein", leftOn: "2019-01-01" },
+      { joinedOn: "1980-01-01", leftOn: "2019-01-01" },
+      { joinedOn: null, leftOn: "2022-01-01" },
+      { joinedOn: "2021-01-01", leftOn: "2020-01-01" },
+    ], 2026)
+    expect(stats.undated).toBe(3)
+    expect(stats.years[0].year).toBe(2018)
+    expect(stats.periods[0].label).toBe("2026")
+    expect(stats.periods[3].label).toBe("Seit Beginn")
+    const empty = membershipStats([], 2026)
+    expect(empty.years.map((row) => row.year)).toEqual([2026])
+    expect(currentYear(new Date("2026-01-15T12:00:00Z"))).toBe(2026)
+  })
+
+  it("erkennt Wegwerfadressen", () => {
+    expect(isDisposableEmail("ada@yopmail.com")).toBe(true)
+    expect(isDisposableEmail("ada@mail.yopmail.com")).toBe(true)
+    expect(isDisposableEmail("ada@example.com")).toBe(false)
+    expect(isDisposableEmail("ada")).toBe(false)
+    expect(isDisposableEmail("ada@")).toBe(false)
+    expect(isDisposableEmail("@yopmail.com")).toBe(false)
+    expect(isDisposableEmail("ada@localhost")).toBe(false)
+    expect(isDisposableEmail("ada@yopmail.com.")).toBe(true)
+    expect(isDisposableEmail()).toBe(false)
+  })
+})
+
+describe("secrets and join seal", () => {
+  it("hasht, ver- und entschluesselt", () => {
+    expect(sessionDays).toBe(30)
+    expect(hashSecret("abc")).toHaveLength(64)
+    const hidden = encryptMember({ name: "Ada" })
+    expect(decryptMember(hidden)).toEqual({ name: "Ada" })
+    expect(() => decryptMember("kurz")).toThrow()
+    const saved = process.env.MEMBER_DATA_KEY
+    delete process.env.MEMBER_DATA_KEY
+    expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
+    expect(() => decryptMember()).toThrow()
+    process.env.MEMBER_DATA_KEY = "zu-kurz"
+    expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
+    process.env.MEMBER_DATA_KEY = saved
+  })
+
+  it("gibt ein Siegel aus und bewertet das Alter", () => {
+    const now = 1_700_000_000_000
+    const ticket = issueJoinSeal(now - 5000)
+    expect(assessJoinSeal(ticket, now)).toBe("")
+    expect(assessJoinSeal({ ...ticket, seal: "anders" }, now)).toBe("angaben")
+    expect(assessJoinSeal({ issued: "123", nonce: ticket.nonce, seal: ticket.seal }, now)).toBe("angaben")
+    expect(assessJoinSeal({ issued: ticket.issued, nonce: "kurz", seal: ticket.seal }, now)).toBe("angaben")
+    expect(assessJoinSeal({}, now)).toBe("angaben")
+    expect(assessJoinSeal(issueJoinSeal(now), now)).toBe("warte")
+    expect(assessJoinSeal(issueJoinSeal(now - (2 * 60 * 60 * 1000) - 1), now)).toBe("alt")
+    const saved = process.env.MEMBER_DATA_KEY
+    delete process.env.MEMBER_DATA_KEY
+    expect(() => issueJoinSeal()).toThrow(/MEMBER_DATA_KEY/)
+    process.env.MEMBER_DATA_KEY = saved
+  })
+})
+
+describe("csv and seal", () => {
+  const german = iban("DE", "200505500000000001")
+  const british = iban("GB", "WEST12345698765432")
+
+  it("schreibt Antraege und SEPA", () => {
+    const csv = applicationsToCsv({
+      writers: [{ id: 1, name: "Ada", role_label: "Vorsitz" }, { id: 2, name: "Bea", role_label: "" }],
+      applications: [
+        {
+          application_date: "2026-01-02",
+          applicant: "Ada; \"Verein\"",
+          purpose: "Werkstatt",
+          amount_cents: 2500,
+          files: [{ name: "a.pdf" }, { name: "b.pdf" }],
+          votes: { 1: "yes", 2: "no" },
+          voters: [{ id: 1 }, { id: 2 }],
+          approved: true,
+          voting_closed: true,
+          sealedAt: "2026-02-02T10:00:00Z",
+          sealedByName: "Ada",
+          proof: "abc",
+        },
+        {
+          application_date: "2026-01-03",
+          applicant: "Bea",
+          purpose: "ohne",
+          amount_cents: 100,
+          files: null,
+          votes: {},
+          voters: [{ id: 1 }],
+          approved: false,
+          voting_closed: true,
+          sealedAt: "",
+          sealedByName: null,
+        },
+        {
+          application_date: "2026-01-04",
+          applicant: "Cleo",
+          purpose: undefined,
+          amount_cents: 100,
+          files: [],
+          votes: {},
+          voters: [{ id: 2 }],
+          approved: false,
+          voting_closed: false,
+          sealedAt: "",
+          sealedByName: null,
+          proof: "",
+        },
+      ],
+    })
+    expect(csv.startsWith("\uFEFF")).toBe(true)
+    expect(csv).toContain("\"Ada; \"\"Verein\"\"\"")
+    expect(csv).toContain("Ja")
+    expect(csv).toContain("Nein")
+    expect(csv).toContain("—")
+    const sepa = membersToSepaCsv([
+      { iban: german, memberNumber: 3, accountHolder: "Cleo", givenName: "Cleo", familyName: "Ahl", contributionCents: 100, joinedOn: "2026-01-01", bic: "" },
+      { iban: german, memberNumber: "a", accountHolder: "", givenName: "Ada", familyName: "Zed", contributionCents: 2500, joinedOn: "2026-01-02", bic: "" },
+      { iban: german, memberNumber: "b", familyName: "Zed", contributionCents: 2500, joinedOn: "2026-01-02", bic: "HASPDEHHXXX" },
+      { iban: british, memberNumber: 1, accountHolder: "Bea", familyName: "Ahl", givenName: "Bea", contributionCents: 0, joinedOn: "kein", bic: "DEUTDEFF" },
+      { iban: british, memberNumber: 2, accountHolder: "Cleo", familyName: "Ahl", givenName: "Cleo", contributionCents: 100, joinedOn: "2026-01-01", bic: "" },
+      { iban: "DE89370400440532013000" },
+      { iban: german, memberNumber: "c" },
+      { iban: german, memberNumber: "d", givenName: "Ann" },
+      { iban: german, memberNumber: "" },
+      { iban: "ungueltig", memberNumber: 1, accountHolder: "Nein", familyName: "Ahl", givenName: "Nein" },
+    ], 2026, new Map([[german, "HASPDEHH"]]))
+    expect(sepa).toContain("HASPDEHH")
+    expect(sepa).toContain("1Schulverein")
+    expect(sepa).toContain("3Schulverein")
+    expect(sepa).toContain("aSchulverein")
+    expect(sepa).not.toContain("ungueltig")
+    expect(encodeWindows1252("A€").equals(Buffer.from([65, 63]))).toBe(true)
+  })
+
+  it("versiegelt eine Abstimmung", async () => {
+    const record = {
+      applicationId: 7,
+      applicationDate: "2026-01-01",
+      applicant: "Ada",
+      purpose: "Werkstatt",
+      amountCents: 100,
+      eligibleCount: 1,
+      yesCount: 1,
+      noCount: 0,
+      approved: true,
+      closedAt: "2026-02-01T10:00:00Z",
+      closedByName: "Ada",
+      closedByRole: "Vorsitz",
+      ballots: [{ userId: 2, name: "Bea", role: null, decision: "no" }, { userId: 1, name: "Ada", role: "Vorsitz", decision: "yes" }],
+    }
+    expect(canonicalInstant("2026-02-01T10:00:00.123Z")).toBe("2026-02-01T10:00:00Z")
+    expect(sealProof({ ...record, closedByRole: undefined, approved: false })).toHaveLength(64)
+    expect(sealProof(record)).toHaveLength(64)
+    const stored = {
+      application_id: 7,
+      application_date: "2026-01-01",
+      applicant: "Ada",
+      purpose: "Werkstatt",
+      amount_cents: 100,
+      eligible_count: 1,
+      yes_count: 1,
+      no_count: 0,
+      approved: true,
+      closed_at: "2026-02-01T10:00:00.000Z",
+      closed_by_name: "Ada",
+      closed_by_role: "Vorsitz",
+      proof: sealProof(record),
+    }
+    const ballots = [
+      { user_id: 2, voter_name: "Bea", voter_role: null, decision: "no" },
+      { user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" },
+    ]
+    expect(proofMatches(stored, ballots)).toBe(true)
+    expect(proofMatches({ ...stored, proof: "anders" }, ballots)).toBe(false)
+    const log = []
+    await appendLog((text, params) => log.push({ text, params }), { action: "x", detail: "d" })
+    expect(log[0].params[1]).toBe("System")
+    await appendLog((text, params) => log.push({ text, params }), { user: { id: 1, name: "Ada" }, action: "x", applicationId: 4, detail: "d" })
+    expect(log[1].params[0]).toBe(1)
+
+    async function sealWith(responder) {
+      return sealApplication(responder, 7, { id: 1, name: "Ada", role_label: "Vorsitz" })
+    }
+    expect(await sealWith(async () => ({ rows: [] }))).toEqual({ error: "antrag" })
+    expect(await sealWith(async (text) => {
+      if (text.includes("FROM applications")) return { rows: [{ voting_closed: false }] }
+      return { rows: [{ id: 1 }], rowCount: 1 }
+    })).toEqual({ error: "versiegelt" })
+    expect(await sealWith(async (text) => {
+      if (text.includes("FROM applications")) return { rows: [{ voting_closed: true }] }
+      return { rows: [], rowCount: 0 }
+    })).toEqual({ error: "versiegelt" })
+    expect(await sealWith(async (text) => {
+      if (text.includes("FROM applications")) return { rows: [{ voting_closed: false, application_date: "2026-01-01", applicant: "A", purpose: "P", amount_cents: 1 }] }
+      if (text.includes("vote_records")) return { rows: [], rowCount: 0 }
+      return { rows: [], rowCount: 0 }
+    })).toEqual({ error: "ohnebeleg" })
+    const inserted = []
+    const ok = await sealWith(async (text) => {
+      inserted.push(text)
+      if (text.includes("FROM applications")) return { rows: [{ voting_closed: false, application_date: "2026-01-01", applicant: "A", purpose: "P", amount_cents: 1 }] }
+      if (text.includes("FROM vote_records")) return { rows: [], rowCount: 0 }
+      if (text.includes("application_files")) return { rows: [{}], rowCount: 1 }
+      if (text.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: "Vorsitz" }, { id: 2, name: "Bea", role_label: null }] }
+      if (text.includes("FROM votes")) return { rows: [{ user_id: 1, decision: "yes" }, { user_id: 2, decision: "yes" }] }
+      if (text.includes("INSERT INTO vote_records")) return { rows: [{ id: 9 }] }
+      return { rows: [], rowCount: 0 }
+    })
+    expect(ok).toEqual({ ok: true })
+    expect(inserted.some((text) => text.includes("Genehmigt") || text.includes("audit_log"))).toBe(true)
+    const denied = await sealWith(async (text) => {
+      if (text.includes("FROM applications")) return { rows: [{ voting_closed: false, application_date: "2026-01-01", applicant: "A", purpose: "P", amount_cents: 1 }] }
+      if (text.includes("FROM vote_records")) return { rows: [], rowCount: 0 }
+      if (text.includes("application_files")) return { rows: [{}], rowCount: 1 }
+      if (text.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: null }] }
+      if (text.includes("FROM votes")) return { rows: [] }
+      if (text.includes("INSERT INTO vote_records")) return { rows: [{ id: 9 }] }
+      return { rows: [], rowCount: 0 }
+    })
+    expect(denied).toEqual({ ok: true })
+  })
+})
+
+describe("languages", () => {
+  it("liefert jede Sprache und die passende Schrift", () => {
+    expect(joinLanguages).toHaveLength(11)
+    expect(joinLanguage(["en"])).toBe("en")
+    expect(joinLanguage(null)).toBe("de")
+    expect(joinLanguage("xx")).toBe("de")
+    for (const language of joinLanguages) {
+      expect(joinCopy(language.id).title).toBeTruthy()
+      expect(joinCopy(language.id).privacy1).toMatch(/schulverein@gymnasium-heidberg.de/)
+    }
+    expect(joinFont("hi").text).toBe("Nirmala UI")
+    expect(joinFont("bn").bold).toBe("Nirmala UI Bold")
+    expect(joinFont("zh").text).toBe("Microsoft YaHei")
+    expect(joinFont("th").text).toBe("Leelawadee UI")
+    expect(joinFont("ar").text).toBe("Segoe UI")
+  })
+})

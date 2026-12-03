@@ -5,3 +5,6 @@ node_modules
 tokens.local.txt
 .vercel
 .neon
+coverage
+coverage-out
+coverage-final-run

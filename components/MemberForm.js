@@ -121,7 +121,6 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   function showField(name) {
     if (member && bankFields.has(name)) return false
     if (member || !usedFields) return true
-    if (name === "contribution" || name === "memberNumber" || name === "joinedOn") return true
     return Boolean(usedFields[name])
   }
 
@@ -161,27 +160,23 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
-                    {showField("memberNumber") ? (
-                      <Field
-                        id={`${titleId}-number`}
-                        label="Nr."
-                        name="memberNumber"
-                        value={fields.memberNumber}
-                        columns="col-4"
-                        onChange={(value) => setField("memberNumber", value)}
-                      />
-                    ) : null}
-                    {showField("joinedOn") ? (
-                      <Field
-                        id={`${titleId}-joined`}
-                        label="Eintritt"
-                        name="joinedOn"
-                        type="date"
-                        value={fields.joinedOn}
-                        columns="col-8"
-                        onChange={(value) => setField("joinedOn", value)}
-                      />
-                    ) : null}
+                    <Field
+                      id={`${titleId}-number`}
+                      label="Nr."
+                      name="memberNumber"
+                      value={fields.memberNumber}
+                      columns="col-4"
+                      onChange={(value) => setField("memberNumber", value)}
+                    />
+                    <Field
+                      id={`${titleId}-joined`}
+                      label="Eintritt"
+                      name="joinedOn"
+                      type="date"
+                      value={fields.joinedOn}
+                      columns="col-8"
+                      onChange={(value) => setField("joinedOn", value)}
+                    />
                     <div className="col-12">
                       <label className="form-label" htmlFor={`${titleId}-name`}>
                         Kontoinhaber
@@ -294,9 +289,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                               name="contributionChoice"
                               id={`${titleId}-choice-custom`}
                               checked={choice === "custom"}
-                              onChange={() => {
-                                if (fields.contribution === "25") setField("contribution", "")
-                              }}
+                              onChange={() => setField("contribution", "")}
                             />
                             <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
                               Anderer Betrag

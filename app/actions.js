@@ -109,7 +109,7 @@ export async function addApplication(formData) {
     )
   }
 
-  const saved = await withTransaction(async (q) => {
+  await withTransaction(async (q) => {
     const inserted = await q(
       `INSERT INTO applications (application_date, applicant, purpose, amount_cents)
        VALUES ($1, $2, $3, $4)
@@ -124,15 +124,6 @@ export async function addApplication(formData) {
     })
     return { ok: true }
   })
-  if (saved.error) {
-    redirect(
-      boardHref({
-        sort: String(formData.get("sort") ?? ""),
-        filter: String(formData.get("filter") ?? ""),
-        hinweis: saved.error,
-      }),
-    )
-  }
   revalidatePath("/")
 }
 
@@ -530,10 +521,6 @@ export async function removeUser(formData) {
   revalidatePath("/")
 }
 
-function limited(value, max) {
-  return String(value ?? "").trim().slice(0, max)
-}
-
 export async function updateUserAccess(formData) {
   const user = await boardActor()
   if (!canAdministerUsers(user)) redirect("/?hinweis=recht")
@@ -669,7 +656,9 @@ export async function updateMember(formData) {
   try {
     const saved = await replaceMember(id, data)
     if (!saved) redirect(memberRedirect(letter, "mitglied"))
-  } catch {
+  } catch (error) {
+    const digest = typeof error.digest === "string" ? error.digest : ""
+    if (digest.split(";")[0] === "NEXT_REDIRECT") throw error
     redirect(memberRedirect(letter, "schluessel"))
   }
   revalidatePath("/mitglieder")

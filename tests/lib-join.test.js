@@ -1,0 +1,307 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { issueJoinSeal } from "../lib/join-seal.mjs"
+import {
+  cleanupJoin,
+  confirmJoinRequest,
+  issueJoinForm,
+  joinMandate,
+  mandateHash,
+  readJoinRequest,
+  sendConfirmationMail,
+  sendJoinFeedback,
+  sendWelcomeMail,
+  submitJoinRequest,
+} from "../lib/join.js"
+import { sendPlainMail } from "../lib/mail.mjs"
+import { encryptMember } from "../lib/member-secret.js"
+import { sendTemplateMail } from "../lib/outgoing-mail.js"
+import { formData, resetAppState } from "./helpers.js"
+
+vi.mock("../lib/mail.mjs", () => ({
+  sendPlainMail: vi.fn(async () => true),
+  sendPlainMails: vi.fn(async () => [true]),
+}))
+
+vi.mock("../lib/outgoing-mail.js", () => ({
+  sendTemplateMail: vi.fn(async () => true),
+}))
+
+const germanIban = "DE89370400440532013000"
+const britishIban = "GB82WEST12345698765432"
+const user = { id: 4, name: "Neu" }
+
+function installQuery(state) {
+  globalThis.__pg.query.mockImplementation(async (text) => {
+    const sql = String(text)
+    if (sql.includes("COUNT(*)")) return { rows: [{ count: state.counts.shift() ?? 0 }], rowCount: 1 }
+    if (sql.includes("UPDATE join_nonces")) return { rowCount: state.nonce }
+    if (sql.includes("bank_codes")) return { rows: state.bank }
+    if (sql.includes("FROM members WHERE deleted_at IS NULL") || sql.includes("FROM members WHERE id")) {
+      return { rows: state.members }
+    }
+    if (sql.includes("SELECT id, payload FROM members")) return { rows: state.numbers }
+    if (sql.includes("confirm_hash") && sql.includes("FROM members")) return { rows: state.drafts }
+    if (sql.includes("FROM join_requests j")) return { rows: state.requests }
+    if (sql.includes("FROM join_requests WHERE confirm_hash")) return { rows: state.requests }
+    if (sql.includes("INSERT INTO join_requests")) {
+      if (state.insertError) throw new Error("db")
+      return { rowCount: 1, rows: [] }
+    }
+    if (sql.includes("COUNT(*)::int AS count FROM members")) return { rows: [{ count: 3 }] }
+    return { rows: [], rowCount: state.rowCount }
+  })
+}
+
+function fresh(extra = {}) {
+  return {
+    counts: [],
+    nonce: 1,
+    bank: [{ bic: "COBADEFFXXX", name: "Commerzbank" }],
+    members: [],
+    numbers: [],
+    drafts: [],
+    requests: [],
+    insertError: false,
+    rowCount: 1,
+    ...extra,
+  }
+}
+
+function ticketFields() {
+  return issueJoinSeal(Date.now() - 5000)
+}
+
+function joinForm(extra = {}) {
+  return formData({
+    ...ticketFields(),
+    fax: "",
+    client: "1",
+    accountHolder: "Ada Zed",
+    email: "ada@example.de",
+    iban: germanIban,
+    contribution: "25",
+    turnstileToken: "",
+    ...extra,
+  })
+}
+
+beforeEach(() => {
+  resetAppState()
+  sendPlainMail.mockReset()
+  sendPlainMail.mockResolvedValue(true)
+  sendTemplateMail.mockReset()
+  sendTemplateMail.mockResolvedValue(true)
+  delete process.env.TURNSTILE_SITE_KEY
+  delete process.env.TURNSTILE_SECRET_KEY
+  delete process.env.TURNSTILE_SECRET
+  globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
+  globalThis.__next.headers.set("x-forwarded-proto", "https")
+})
+
+describe("join helpers", () => {
+  it("baut Mandate und raeumt Anfragen auf", async () => {
+    expect(mandateHash("abc")).toHaveLength(20)
+    expect(joinMandate({ contributionCents: 2500, accountHolder: "" , givenName: "Ada", familyName: "Zed" })).toMatch(/Ada Zed/)
+    expect(joinMandate({ contributionCents: 2500, accountHolder: "Ada" })).toMatch(/Ada/)
+    globalThis.__pg.query.mockResolvedValue({ rows: [] })
+    expect((await issueJoinForm()).limited).toBe(false)
+    installQuery(fresh())
+    await cleanupJoin()
+    expect(globalThis.__pg.query).toHaveBeenCalled()
+  })
+
+  it("begrenzt das Formular und liest die Adresse", async () => {
+    installQuery(fresh({ counts: [80, 0] }))
+    expect(await issueJoinForm()).toEqual({ limited: true })
+    installQuery(fresh({ counts: [1, 500] }))
+    expect(await issueJoinForm()).toEqual({ limited: true })
+    globalThis.__next.headers.clear()
+    installQuery(fresh({ counts: [1, 1] }))
+    const issued = await issueJoinForm()
+    expect(issued.limited).toBe(false)
+    expect(issued.seal).toBeTruthy()
+    globalThis.__next.headers.set("x-real-ip", "203.0.113.9")
+    installQuery(fresh({ counts: [1, 1] }))
+    expect((await issueJoinForm()).limited).toBe(false)
+  })
+})
+
+describe("join mail", () => {
+  it("meldet Zustellprobleme", async () => {
+    globalThis.__next.headers.set("x-forwarded-host", "bad host")
+    expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toMatch(/nicht zugestellt/)
+    globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
+    sendTemplateMail.mockResolvedValueOnce(false)
+    expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toMatch(/nicht zugestellt/)
+    sendTemplateMail.mockResolvedValueOnce("partial")
+    expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toMatch(/nicht an alle/)
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toBe("")
+
+    expect(await sendJoinFeedback(user, "  ")).toEqual({ error: "leer" })
+    expect(await sendJoinFeedback(user, "a".repeat(2001))).toEqual({ error: "lang" })
+    installQuery(fresh({ counts: [20] }))
+    expect(await sendJoinFeedback(user, "Danke")).toEqual({ error: "rate" })
+    installQuery(fresh({ counts: [] }))
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect(await sendJoinFeedback(null, "Danke")).toEqual({ error: "mail" })
+    sendPlainMail.mockResolvedValueOnce(true)
+    expect(await sendJoinFeedback(user, "Danke\r\nnochmal")).toEqual({ ok: true })
+    globalThis.__pg.query.mockResolvedValue({ rows: [] })
+    sendPlainMail.mockResolvedValueOnce(true)
+    expect(await sendJoinFeedback(null, "Danke")).toEqual({ ok: true })
+    expect(await sendJoinFeedback(user)).toEqual({ error: "leer" })
+    expect(await sendWelcomeMail({ addresses: null })).toBe(false)
+
+    expect(await sendWelcomeMail({ addresses: [""] })).toBe(false)
+    sendTemplateMail.mockRejectedValueOnce(new Error("smtp"))
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe(false)
+    sendTemplateMail.mockResolvedValueOnce(false)
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe(false)
+    sendTemplateMail.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error("smtp"))
+    installQuery(fresh())
+    expect(await sendWelcomeMail({ addresses: ["a@b.de", null], accountHolder: "Ada" })).toBe(true)
+    sendTemplateMail.mockResolvedValueOnce("partial").mockResolvedValueOnce(true)
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe("partial")
+  })
+})
+
+describe("submit join", () => {
+  it("weist fehlerhafte Antraege ab und speichert gueltige", async () => {
+    installQuery(fresh())
+    expect((await submitJoinRequest(user, formData({ issued: "1" }))).error).toBe("angaben")
+    const open = ticketFields()
+    expect((await submitJoinRequest(user, formData({ ...open, fax: "x", client: "1", accountHolder: "Ada" }))).error).toBe("angaben")
+    expect((await submitJoinRequest(user, formData({ ...ticketFields(), client: "1" }))).error).toBe("nameform")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: null, fullName: "Ada Zed", email: null, fax: null }))).error).toBe("email")
+    expect((await submitJoinRequest(user, joinForm({ email: "a..b@yopmail.com" }))).error).toBe("wegwerf")
+    expect((await submitJoinRequest(user, joinForm({ email: "a@yopmail.com" }))).error).toBe("wegwerf")
+    installQuery(fresh({
+      members: [{ payload: encryptMember({ accountHolder: "Ada Zed", givenName: "", familyName: "", email: "", iban: "" }) }],
+    }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("abgelehnt")
+
+    process.env.TURNSTILE_SITE_KEY = "site"
+    process.env.TURNSTILE_SECRET_KEY = "secret"
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("netz") }))
+    installQuery(fresh())
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("mensch")
+    delete process.env.TURNSTILE_SITE_KEY
+    delete process.env.TURNSTILE_SECRET_KEY
+    vi.unstubAllGlobals()
+
+    installQuery(fresh({ nonce: 0 }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("angaben")
+    installQuery(fresh())
+    expect((await submitJoinRequest(user, joinForm({ email: "nein" }))).error).toBe("email")
+    expect((await submitJoinRequest(user, joinForm({ iban: "DE00" }))).error).toBe("iban")
+    expect((await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "NEIN" }))).error).toBe("bic")
+    expect((await submitJoinRequest(user, joinForm({ contribution: "10" }))).error).toBe("angaben")
+    installQuery(fresh({ bank: [{ bic: "NEIN", name: "Ohne" }] }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("bank")
+    installQuery(fresh({ counts: [40, 0, 0] }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("rate")
+    installQuery(fresh({ counts: [0, 150, 0] }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("rate")
+    installQuery(fresh({ counts: [0, 0, 5] }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("rate")
+    installQuery(fresh({ insertError: true, counts: [0, 0, 0] }))
+    expect((await submitJoinRequest(user, joinForm())).error).toBe("angaben")
+
+    installQuery(fresh({ counts: [0, 0, 0] }))
+    sendTemplateMail.mockResolvedValueOnce(false)
+    expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "mail", reload: true })
+    installQuery(fresh({ counts: [0, 0, 0] }))
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
+    installQuery(fresh({
+      counts: [0, 0, 0],
+      members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
+    }))
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).error).toBe("abgelehnt")
+    installQuery(fresh({
+      counts: [0, 0, 0],
+      members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "anders@example.de", iban: germanIban }) }],
+    }))
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu", email: "neu@example.de" }))).error).toBe("abgelehnt")
+  })
+})
+
+describe("confirm join", () => {
+  it("liest und bestaetigt Entwuerfe und Anfragen", async () => {
+    expect(await readJoinRequest("kurz")).toBeNull()
+    const data = { accountHolder: "", givenName: "Ada", familyName: "Zed", email: "ada@example.de", contributionCents: 2500, iban: germanIban }
+    const token = "c".repeat(32)
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() - 1000).toISOString() }],
+    }))
+    expect(await readJoinRequest(token)).toBeNull()
+    installQuery(fresh({ drafts: [{ id: 3, payload: "kaputt", confirm_expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect(await readJoinRequest(token)).toBeNull()
+    installQuery(fresh({ drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect((await readJoinRequest(token)).accountHolder).toBe("Ada Zed")
+    installQuery(fresh({ requests: [{ payload: encryptMember(data), expires_at: new Date(Date.now() - 1000).toISOString() }] }))
+    expect(await readJoinRequest(token)).toBeNull()
+    installQuery(fresh({ requests: [{ payload: "kaputt", expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect(await readJoinRequest(token)).toBeNull()
+    installQuery(fresh({ requests: [] }))
+    expect(await readJoinRequest(token)).toBeNull()
+    installQuery(fresh({ requests: [{ payload: encryptMember({ ...data, accountHolder: "Ada Zed" }), expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect((await readJoinRequest(token)).ibanMasked).toContain("••••")
+    installQuery(fresh({ requests: [{ payload: encryptMember({}), expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect((await readJoinRequest(token)).accountHolder).toBe("")
+
+    expect(await readJoinRequest()).toBeNull()
+    expect(await confirmJoinRequest()).toEqual({ error: "ungueltig" })
+    expect(await confirmJoinRequest("kurz", "x")).toEqual({ error: "ungueltig" })
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() - 1000).toISOString() }],
+    }))
+    expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })
+    const text = joinMandate({ ...data, accountHolder: "Ada Zed" })
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
+    }))
+    expect(await confirmJoinRequest(token, "falsch")).toEqual({ error: "neu" })
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+
+    installQuery(fresh())
+    expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "ungueltig" })
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() - 1000).toISOString(), user_id: 4, user_name: "Neu" }],
+    }))
+    expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "ungueltig" })
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+    }))
+    expect(await confirmJoinRequest(token, "falsch")).toEqual({ error: "neu" })
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
+    }))
+    expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "belegt" })
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember({ ...data, email: "" }), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      numbers: [],
+    }))
+    const saved = joinMandate({ ...data, email: "", accountHolder: "Ada Zed" })
+    expect((await confirmJoinRequest(token, mandateHash(saved))).welcome.accountHolder).toBe("")
+    const bare = { contributionCents: 2500 }
+    const bareText = joinMandate(bare)
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(bare), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(bareText))).welcome).toEqual({ email: "", accountHolder: "" })
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(bare), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      numbers: [],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(bareText))).welcome).toEqual({ email: "", accountHolder: "" })
+    installQuery(fresh())
+    globalThis.__pg.query.mockRejectedValue(new Error("db"))
+    expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })
+  })
+})

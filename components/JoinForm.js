@@ -346,7 +346,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
                     onChange={(event) => setAmount(event.target.value)}
                   />
                 ) : (
-                  <input type="hidden" name="contribution" value={choice === "25" ? "25" : ""} />
+                  <input type="hidden" name="contribution" value="25" />
                 )}
               </div>
             </div>

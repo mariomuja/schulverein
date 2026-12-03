@@ -1,0 +1,503 @@
+// @vitest-environment happy-dom
+import { createElement as h } from "react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("react", async () => {
+  const actual = await vi.importActual("react")
+  const { applyReactFlags } = await import("./components-react-flags.js")
+  return applyReactFlags(actual)
+})
+import { useTestState } from "./helpers.js"
+import {
+  act,
+  CH_IBAN,
+  DE_IBAN,
+  deferred,
+  freezeNullRefs,
+  hooks,
+  installBrowser,
+  layout,
+  resizeObservers,
+  submitForm,
+} from "./components-support.js"
+import MemberForm from "../components/MemberForm.js"
+import MembersList from "../components/MembersList.js"
+
+const actions = vi.hoisted(() => ({
+  deleteMember: vi.fn(),
+  restoreMember: vi.fn(),
+  saveMember: vi.fn(),
+  updateMember: vi.fn(),
+  resendMemberConfirmation: vi.fn(),
+}))
+
+vi.mock("../app/actions", () => actions)
+
+useTestState()
+
+let restoreBrowser = () => {}
+
+const members = [
+  {
+    id: 1,
+    memberNumber: "2",
+    familyName: "Zander",
+    givenName: "Ada",
+    joinedOn: "2020-01-02",
+    email: "ada@example.com",
+    contributionCents: 2500,
+    draft: false,
+    confirmationNote: "",
+    accountHolder: "Ada Zander",
+  },
+  {
+    id: 2,
+    memberNumber: "10",
+    familyName: "Adler",
+    givenName: "Bea",
+    joinedOn: "2021-05-03",
+    email: "bea@example.com",
+    contributionCents: 5000,
+    draft: true,
+    confirmationNote: "offen",
+    accountHolder: "Bea Adler",
+  },
+  {
+    id: 6,
+    memberNumber: "11",
+    familyName: "Adler",
+    givenName: "Anna",
+    joinedOn: "2021-05-03",
+    email: "anna@example.com",
+    contributionCents: 2500,
+    accountHolder: "Anna Adler",
+  },
+  {
+    id: 3,
+    memberNumber: "",
+    familyName: "",
+    givenName: "",
+    joinedOn: "",
+    email: "   ",
+    contributionCents: 0,
+    accountHolder: "",
+  },
+  {
+    id: 4,
+    memberNumber: "x",
+    familyName: "Müller",
+    givenName: "Özgür",
+    joinedOn: "bad",
+    email: "oz@example.com",
+    contributionCents: null,
+    accountHolder: "Backup",
+  },
+  {
+    id: 5,
+    unreadable: true,
+    memberNumber: "1",
+    familyName: "Nope",
+    givenName: "Nope",
+    joinedOn: "2022-01-01",
+    email: null,
+    contributionCents: 2500,
+    accountHolder: "Nope",
+  },
+]
+
+beforeEach(() => {
+  restoreBrowser = installBrowser()
+  for (const fn of Object.values(actions)) fn.mockReset()
+  actions.deleteMember.mockResolvedValue(undefined)
+  actions.restoreMember.mockResolvedValue(undefined)
+  actions.saveMember.mockResolvedValue(undefined)
+  actions.updateMember.mockResolvedValue(undefined)
+  actions.resendMemberConfirmation.mockResolvedValue(undefined)
+})
+
+afterEach(() => {
+  cleanup()
+  restoreBrowser()
+})
+
+function renderList(props = {}) {
+  return render(h(MembersList, { members, deletedMembers: [], letter: "A", canEdit: true, ...props }))
+}
+
+function tableRows() {
+  return [...document.querySelectorAll("tbody tr")].map((row) => row.textContent)
+}
+
+describe("MembersList", () => {
+  it("filters, sorts, and opens a member from both layouts", () => {
+    const view = renderList()
+    fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "   " } })
+    fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "ozgur" } })
+    expect(screen.getAllByText("Müller, Özgür").length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "zzz" } })
+    expect(screen.getByText("Keine Mitglieder für diese Suche.")).toBeTruthy()
+    fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "" } })
+
+    fireEvent.click(screen.getByRole("button", { name: "Nr. aufsteigend sortieren" }))
+    let rows = tableRows()
+    expect(rows[0]).toContain("Zander")
+    expect(rows.at(-1)).toContain("Nicht lesbar")
+    fireEvent.click(screen.getByRole("button", { name: "Nr. absteigend sortieren" }))
+    expect(tableRows().some((row) => row.includes("Nicht lesbar"))).toBe(true)
+
+    fireEvent.click(screen.getByRole("button", { name: "Eintritt aufsteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "Eintritt absteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "E-Mail aufsteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "E-Mail absteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "Beitrag aufsteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "Beitrag absteigend sortieren" }))
+    fireEvent.click(screen.getByRole("button", { name: "Name aufsteigend sortieren" }))
+    const named = tableRows().filter((row) => row.includes("Adler"))
+    expect(named[0]).toContain("Anna")
+    fireEvent.click(screen.getByRole("button", { name: "Name absteigend sortieren" }))
+
+    const card = screen.getAllByRole("button", { name: "Zander, Ada ändern" })[0]
+    fireEvent.click(card)
+    expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?buchstabe=A&bearbeiten=1", { scroll: false })
+    const row = screen.getAllByRole("button", { name: "Zander, Ada ändern" })[1]
+    fireEvent.keyDown(row, { key: "Escape" })
+    fireEvent.keyDown(row, { key: "Enter" })
+    fireEvent.keyDown(card, { key: " " })
+    expect(globalThis.__next.router.push).toHaveBeenCalled()
+
+    const original = Element.prototype.closest
+    hooks.closest = (node, sel, fallback) => (sel === ".member-delete" ? node : undefined)
+    fireEvent.click(card)
+    fireEvent.keyDown(row, { key: "Enter" })
+    hooks.closest = null
+    Element.prototype.closest = original
+
+    view.rerender(h(MembersList, { members, letter: "", canEdit: false }))
+    expect(screen.queryByRole("button", { name: /löschen/ })).toBeNull()
+    fireEvent.click(view.container.querySelector("article"))
+    fireEvent.keyDown(view.container.querySelector("article"), { key: "Enter" })
+    fireEvent.click(view.container.querySelector("tbody tr"))
+    fireEvent.keyDown(view.container.querySelector("tbody tr"), { key: "a" })
+    view.rerender(h(MembersList, { members: [], letter: "Q", canEdit: false }))
+    expect(screen.getByText("Keine Mitglieder für diesen Anfangsbuchstaben.")).toBeTruthy()
+  })
+
+  it("asks before deleting and restoring", async () => {
+    const deleted = [
+      { id: 9, familyName: "Alt", givenName: "Ute", email: "ute@example.com" },
+      { id: 10, unreadable: true, email: null },
+      { id: 11, familyName: "", givenName: "", accountHolder: "  ", email: "" },
+    ]
+    renderList({ deletedMembers: deleted, letter: "B" })
+    fireEvent.change(screen.getByLabelText("Gelöschte Mitglieder"), { target: { value: "999" } })
+    expect(screen.getByLabelText("Gelöschte Mitglieder").value).toBe("")
+    fireEvent.change(screen.getByLabelText("Gelöschte Mitglieder"), { target: { value: "9" } })
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    expect(screen.getByRole("dialog").textContent).toContain("Alt, Ute")
+    fireEvent.click(screen.getByRole("dialog"))
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    fireEvent.click(document.querySelector(".member-delete-backdrop"))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    fireEvent.click(document.querySelector(".member-delete-modal"))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen rückgängig" }))
+    await submitForm(document.querySelector("form"))
+    expect(actions.restoreMember).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    const unreadCard = [...document.querySelectorAll("article")].find((card) => card.textContent.includes("Nicht lesbar"))
+    const unreadRow = [...document.querySelectorAll("tbody tr")].find((row) => row.textContent.includes("Nicht lesbar"))
+    fireEvent.click(unreadCard)
+    fireEvent.keyDown(unreadCard, { key: "Enter" })
+    fireEvent.click(unreadRow)
+    fireEvent.keyDown(unreadRow, { key: "Enter" })
+    fireEvent.click(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[0])
+    fireEvent.click(document.querySelector(".member-delete-modal"))
+    fireEvent.click(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[0])
+    fireEvent.click(document.querySelector(".member-delete-modal .btn-close"))
+    fireEvent.click(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[0])
+    expect(screen.getByRole("switch")).toBeTruthy()
+    expect(screen.getByRole("switch").disabled).toBe(false)
+    fireEvent.click(screen.getByRole("dialog"))
+    fireEvent.keyDown(document, { key: "a" })
+    fireEvent.keyDown(document, { key: "Escape" })
+    fireEvent.click(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[1])
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[0], { key: "Enter" })
+    fireEvent.click(document.querySelector(".modal-backdrop"))
+    fireEvent.click(document.querySelector("tbody tr"))
+    const quiet = renderList({ canEdit: false })
+    fireEvent.click(quiet.container.querySelector("article"))
+    fireEvent.click(quiet.container.querySelector("tbody tr"))
+    quiet.unmount()
+    renderList()
+    fireEvent.click(screen.getAllByRole("button", { name: "Nicht lesbar ändern" })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: "Nicht lesbar löschen" })[0])
+    expect(screen.getByText(/keine E-Mail/)).toBeTruthy()
+    expect(screen.getByRole("switch").disabled).toBe(true)
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Zander, Ada löschen" })[0])
+    await submitForm(document.querySelector(".member-delete-modal form"))
+    expect(actions.deleteMember).toHaveBeenCalled()
+  })
+
+  it("compares missing values in both orders", () => {
+    const original = Array.prototype.sort
+    Array.prototype.sort = function patched(compare) {
+      if (typeof compare === "function" && this.length >= 2) {
+        compare(this[0], this[1])
+        compare(this[1], this[0])
+      }
+      return original.call(this, compare)
+    }
+    const rows = [
+      {
+        id: 1,
+        memberNumber: null,
+        familyName: null,
+        givenName: null,
+        joinedOn: null,
+        email: null,
+        contributionCents: null,
+        accountHolder: null,
+      },
+      {
+        id: 2,
+        memberNumber: "4",
+        familyName: "B",
+        givenName: "B",
+        joinedOn: "2020-01-01",
+        email: "b@example.com",
+        contributionCents: 100,
+        accountHolder: "B",
+      },
+    ]
+    const view = renderList({ members: rows, letter: "" })
+    for (const label of ["Nr.", "Eintritt", "E-Mail", "Beitrag", "Name"]) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }))
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }))
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }))
+    }
+    view.unmount()
+    Array.prototype.sort = original
+  })
+
+  it("shows an empty deleted list", () => {
+    renderList({ deletedMembers: [], canEdit: true })
+    expect(screen.getByRole("option", { name: "Keine gelöschten Mitglieder" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Löschen rückgängig" })).toBeNull()
+  })
+
+  it("reads saved widths and ignores broken values", () => {
+    const cases = [
+      "not-json",
+      JSON.stringify({ a: 1 }),
+      JSON.stringify([1, 2]),
+      JSON.stringify([0, 1, 2, 3, 4, 5]),
+      JSON.stringify(["a", 1, 2, 3, 4, 5]),
+      JSON.stringify([10, 20, 30, 40, 50, 60]),
+    ]
+    for (const saved of cases) {
+      localStorage.setItem("schulverein-member-column-widths", saved)
+      const view = renderList()
+      view.unmount()
+    }
+    localStorage.setItem("schulverein-member-column-widths-read", JSON.stringify([10, 10, 10, 10, 10]))
+    const quiet = renderList({ canEdit: false })
+    quiet.unmount()
+    localStorage.setItem("schulverein-member-column-widths", JSON.stringify([10, 20, 30, 40, 50, 60]))
+    hooks.querySelectorAll = (node, sel, orig) => (sel === "col" ? [...orig.call(node, sel)].slice(0, 1) : undefined)
+    const short = renderList()
+    hooks.querySelectorAll = null
+    short.unmount()
+  })
+
+  it("resizes columns and tolerates missing lines", () => {
+    layout.thWidth = 120
+    layout.wordWidth = 10
+    const view = renderList()
+    const line = document.querySelector(".col-line")
+    fireEvent.pointerDown(line, { button: 2, pointerId: 1, clientX: 100 })
+    layout.captureThrows = true
+    fireEvent.pointerDown(line, { button: 0, pointerId: 1, clientX: 100 })
+    layout.captureThrows = false
+    fireEvent.pointerDown(line, { button: 0, pointerId: 1, clientX: 100 })
+    resizeObservers.at(-1).callback()
+    fireEvent.pointerMove(line, { pointerId: 9, clientX: 40 })
+    fireEvent.pointerMove(line, { pointerId: 1, clientX: 10 })
+    fireEvent.pointerMove(line, { pointerId: 1, clientX: 400 })
+    fireEvent.pointerMove(line, { pointerId: 1, clientX: 110 })
+    fireEvent.pointerUp(line, { pointerId: 9, clientX: 110 })
+    fireEvent.pointerCancel(line, { pointerId: 1, clientX: 110 })
+    expect(localStorage.getItem("schulverein-member-column-widths")).toBeTruthy()
+    document.querySelector("colgroup").appendChild(document.createElement("col"))
+    const headerRow = document.querySelector("thead tr")
+    headerRow.appendChild(document.createElement("th"))
+    resizeObservers.at(-1).callback()
+    fireEvent.pointerDown(line, { button: 0, pointerId: 2, clientX: 80 })
+    fireEvent.pointerUp(line, { pointerId: 2, clientX: 90 })
+    resizeObservers.at(-1).callback()
+    view.unmount()
+    resizeObservers.at(-1).callback()
+  })
+
+  it("returns early when the table refs are empty", async () => {
+    const release = await freezeNullRefs(2)
+    renderList()
+    const line = document.querySelector(".col-line")
+    fireEvent.pointerDown(line, { button: 0, pointerId: 1, clientX: 20 })
+    release()
+  })
+})
+
+function member(overrides = {}) {
+  return {
+    id: 4,
+    memberNumber: "8",
+    givenName: "Ada",
+    familyName: "Lovelace",
+    accountHolder: "",
+    email: "ada@example.com",
+    contributionCents: 2500,
+    joinedOn: "2024-01-02",
+    draft: true,
+    confirmationNote: "Bitte bestaetigen",
+    ...overrides,
+  }
+}
+
+async function submitMember() {
+  const form = document.querySelector("form")
+  form.noValidate = true
+  await submitForm(form)
+}
+
+describe("MemberForm", () => {
+  it("creates a member and asks before sending mail", async () => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date())
+    const view = render(h(MemberForm, { letter: "L", nextNumber: " 12 ", startOpen: false }))
+    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
+    fireEvent.keyDown(document, { key: "a" })
+    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
+    expect(screen.getByLabelText("Nr.").value).toBe("12")
+    expect(screen.getByLabelText("Eintritt").value).toBe(today)
+    fireEvent.change(screen.getByLabelText("Nr."), { target: { value: "9" } })
+    fireEvent.change(screen.getByLabelText("Eintritt"), { target: { value: "2024-02-02" } })
+    fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "Ada Lovelace" } })
+    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
+    fireEvent.change(screen.getByLabelText("E-Mail-Adresse"), { target: { value: "ada@example.com" } })
+    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
+    expect(screen.getByText(/Bestätigungsmail an ada@example.com/)).toBeTruthy()
+    fireEvent.click(screen.getAllByRole("button", { name: "Abbrechen" })[0])
+    expect(screen.queryByText(/Bestätigungsmail an ada@example.com/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
+    await submitMember()
+    expect(actions.saveMember).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "10" } })
+    expect(screen.getByRole("alert").textContent).toContain("25 EUR")
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "30" } })
+    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
+    fireEvent.click(screen.getByLabelText("25 €"))
+    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "2000" } })
+    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: "DE00" } })
+    expect(screen.getByText(/ungültig/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: CH_IBAN } })
+    fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "NOPE" } })
+    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "DEUTDEFF" } })
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "40" } })
+    fireEvent.change(screen.getByLabelText("Name der Bank"), { target: { value: "VR" } })
+    fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "" } })
+    await submitMember()
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
+    fireEvent.keyDown(document, { key: "a" })
+    fireEvent.keyDown(document, { key: "Escape" })
+    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
+    fireEvent.click(screen.getByRole("dialog"))
+    fireEvent.click(document.querySelector(".modal-backdrop"))
+    view.unmount()
+    render(h(MemberForm, { letter: "", nextNumber: "", startOpen: true, usedFields: { email: false, iban: 0, bankName: 1 } }))
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+    expect(screen.getByLabelText("Name der Bank")).toBeTruthy()
+    expect(screen.queryByLabelText("IBAN")).toBeNull()
+  })
+
+  it("updates a member, resends mail, and cleans the address", async () => {
+    window.location.search = "?buchstabe=A&bearbeiten=4"
+    const view = render(h(MemberForm, { member: member(), letter: "A" }))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByText("Bitte bestaetigen")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "E-Mail zur Bestätigung" }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Abbrechen" })[0])
+    fireEvent.click(screen.getByRole("button", { name: "E-Mail zur Bestätigung" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+      await Promise.resolve()
+    })
+    expect(actions.resendMemberConfirmation).toHaveBeenCalled()
+    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "10" } })
+    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(false)
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "" } })
+    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
+    await submitMember()
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "30" } })
+    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
+    await submitMember()
+    expect(actions.updateMember).toHaveBeenCalled()
+    window.location.search = "?buchstabe=A&bearbeiten=4"
+    view.rerender(h(MemberForm, { member: member({ email: "", confirmationNote: "", draft: false, contributionCents: 3000, accountHolder: "Ada Lovelace" }), letter: "A" }))
+    expect(screen.queryByLabelText("IBAN")).toBeNull()
+    fireEvent.click(document.querySelector(".modal-footer .btn-outline-secondary"))
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/mitglieder?buchstabe=A", { scroll: false })
+    window.location.search = "?bearbeiten=4"
+    render(h(MemberForm, { member: member({ email: "", confirmationNote: "", draft: false, contributionCents: 3000, accountHolder: "Ada Lovelace" }), letter: "" }))
+    fireEvent.click(document.querySelectorAll(".modal-footer .btn-outline-secondary")[document.querySelectorAll(".modal-footer .btn-outline-secondary").length - 1])
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/mitglieder", { scroll: false })
+    window.location.search = ""
+    render(h(MemberForm, { member: member({ contributionCents: 0, accountHolder: "", givenName: "", familyName: "Nur" }), letter: "A" }))
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    expect(screen.queryByLabelText("IBAN")).toBeNull()
+  })
+
+  it("fills empty member fields", () => {
+    render(h(MemberForm, { nextNumber: null, startOpen: true, letter: "" }))
+    expect(screen.getByLabelText("Nr.").value).toBe("")
+    cleanup()
+    render(h(MemberForm, {
+      member: member({
+        memberNumber: null,
+        accountHolder: null,
+        email: null,
+        joinedOn: null,
+        contributionCents: null,
+        givenName: null,
+        familyName: null,
+      }),
+      letter: "",
+    }))
+    expect(screen.getByLabelText("Kontoinhaber").value).toBe("")
+  })
+
+  it("uses the given name when the holder is empty", () => {
+    render(h(MemberForm, { member: member({ accountHolder: "  ", givenName: "Ada", familyName: "", contributionCents: null }), letter: "" }))
+    expect(screen.getByLabelText("Kontoinhaber").value).toBe("Ada")
+  })
+})

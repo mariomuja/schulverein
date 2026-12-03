@@ -1,0 +1,795 @@
+import { readdirSync } from "node:fs"
+import path from "node:path"
+import { pathToFileURL } from "node:url"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import * as invitation from "../lib/invitation.js"
+import * as joinLib from "../lib/join.js"
+import { encryptMember } from "../lib/member-secret.js"
+import { middleware } from "../middleware.js"
+import "../lib/db.js"
+import { formData, redirected, resetAppState } from "./helpers.js"
+
+vi.mock("../lib/mail.mjs", () => ({
+  sendPlainMail: vi.fn(async () => true),
+  sendPlainMails: vi.fn(async (list) => list.map(() => true)),
+}))
+
+const writer = {
+  id: 1,
+  name: "Ada",
+  role_label: "Vorsitzende",
+  can_write: true,
+  is_treasurer: true,
+  members_access: "write",
+  join_link: false,
+}
+const reader = { ...writer, id: 2, role_label: "Beisitz", can_write: false, is_treasurer: false, members_access: "read" }
+const guest = { ...writer, role_label: "Kasse", can_write: false, is_treasurer: false, members_access: "none" }
+const joinUser = {
+  id: 10,
+  name: "Neues Mitglied",
+  role_label: "Beitrittslink",
+  can_write: false,
+  is_treasurer: false,
+  members_access: "none",
+  join_link: true,
+}
+
+const state = {}
+
+function blank() {
+  Object.assign(state, {
+    user: null,
+    settingsDate: null,
+    nonceCount: 0,
+    memberRows: [],
+    deletedRows: [],
+    confirmedRows: [],
+    eventRows: [],
+    oneMember: [],
+    archive: null,
+    file: null,
+    recent: [],
+    joinToken: false,
+    tokenMatch: false,
+    loginUser: null,
+    loginCount: 1,
+    tokenHint: false,
+    joinRecorder: true,
+    userLookup: { found: true, join_link: false, has_voted: false },
+    updateRowCount: 1,
+    deleteRowCount: 1,
+    updateError: null,
+    openApplication: true,
+    voteClosed: false,
+    sealed: false,
+    previousDecision: null,
+    fileCount: 0,
+    receiptFile: true,
+    sealApplication: true,
+    failSql: "",
+    failError: null,
+    bank: null,
+    accounts: [],
+    writers: [{ id: 1, name: "Ada", role_label: "Vorsitzende" }],
+  })
+}
+
+function rows(list, rowCount = list.length) {
+  return { rows: list, rowCount }
+}
+
+function mutation(sql) {
+  if (sql.includes("DELETE FROM application_files")) {
+    return rows(state.deleteRowCount ? [{ application_id: 1, file_name: "beleg.pdf" }] : [], state.deleteRowCount)
+  }
+  if (sql.includes("DELETE FROM applications")) return rows([], state.deleteRowCount)
+  if (sql.includes("DELETE FROM users")) return rows(state.deleteRowCount ? [{ name: "Bea" }] : [], state.deleteRowCount)
+  if (sql.includes("login_token = NULL")) return rows(state.updateRowCount ? [{ name: "Bea" }] : [], state.updateRowCount)
+  if (sql.includes("login_token = $2")) return rows(state.updateRowCount ? [{ name: "Bea", join_link: false }] : [], state.updateRowCount)
+  if (sql.includes("SET can_write")) return rows(state.updateRowCount ? [{ name: "Bea" }] : [], state.updateRowCount)
+  if (sql.includes("UPDATE applications")) {
+    return state.updateError ? { error: state.updateError, rows: [], rowCount: 0 } : rows([], state.updateRowCount)
+  }
+  if (sql.includes("deleted_at = NOW()")) return rows([], state.deleteRowCount)
+  if (sql.includes("deleted_at = NULL")) return rows([], state.updateRowCount)
+  if (sql.includes("SET payload = $2 WHERE id")) return rows([], state.updateRowCount)
+  if (sql.includes("INSERT INTO members")) return rows([{ id: 4 }])
+  if (sql.includes("confirmation_note")) return rows([], state.updateRowCount)
+  if (sql.includes("token_hint_pending")) return rows([{ login_count: state.loginCount, token_hint_pending: state.tokenHint }])
+  if (sql.includes("INSERT INTO users")) return rows([{ id: 4 }])
+  return rows([{ id: 4, name: "Ada" }], 1)
+}
+
+function answer(sql) {
+  if (state.failSql && sql.includes(state.failSql)) {
+    throw Object.assign(new Error("db"), state.failError || {})
+  }
+  const lead = sql.trimStart()
+  if (lead.startsWith("INSERT") || lead.startsWith("UPDATE") || lead.startsWith("DELETE")) return mutation(sql)
+  if (sql.includes("FROM sessions")) return rows(state.user ? [state.user] : [])
+  if (sql.includes("SELECT id, join_link FROM users WHERE login_token")) return rows(state.loginUser ? [state.loginUser] : [])
+  if (sql.includes("SELECT join_link FROM users WHERE login_token")) return rows(state.joinToken ? [{ join_link: true }] : [])
+  if (sql.includes("login_token = $2")) return rows(state.tokenMatch ? [{ id: state.user?.id ?? 1 }] : [])
+  if (sql.includes("WHERE join_link = TRUE")) return rows(state.joinRecorder ? [joinUser] : [])
+  if (sql.includes("has_voted")) return rows(state.userLookup.found ? [state.userLookup] : [])
+  if (sql.includes("SELECT join_link FROM users")) return rows(state.userLookup.found ? [{ join_link: state.userLookup.join_link }] : [])
+  if (sql.includes("SELECT id FROM users WHERE id")) return rows(state.userLookup.found ? [{ id: 2 }] : [])
+  if (sql.includes("FROM users u")) return rows(state.accounts)
+  if (sql.includes("FROM users") && sql.includes("can_write")) return rows(state.writers)
+  if (sql.includes("SELECT payload, deleted_at FROM members")) return rows(state.eventRows)
+  if (sql.includes("confirmed_at IS NOT NULL")) return rows(state.confirmedRows)
+  if (sql.includes("deleted_at IS NOT NULL")) return rows(state.deletedRows)
+  if (sql.includes("WHERE id = $1 AND deleted_at IS NULL")) return rows(state.oneMember)
+  if (sql.includes("FROM members")) return rows(state.memberRows)
+  if (sql.includes("vr.approved") || sql.includes("sealed_approved")) return rows(state.recent)
+  if (sql.includes("FROM audit_periods") && sql.includes("WHERE id")) return rows(state.archive ? [state.archive] : [])
+  if (sql.includes("content_type, content")) return rows(state.file ? [state.file] : [])
+  if (sql.includes("AS n")) return rows([{ n: state.fileCount }])
+  if (sql.includes("COUNT(*)") || sql.includes("count(*)")) return rows([{ count: state.nonceCount }])
+  if (sql.includes("FROM settings")) return rows([{ last_audit_date: state.settingsDate }])
+  if (sql.includes("FROM mail_templates")) return rows([])
+  if (sql.includes("FROM bank_codes")) return rows(state.bank ? [state.bank] : [])
+  if (sql.includes("voting_closed FROM applications")) return rows(state.openApplication ? [{ voting_closed: state.voteClosed }] : [])
+  if (sql.includes("FROM applications") && sql.includes("purpose") && sql.includes("FOR UPDATE")) {
+    return rows(state.sealApplication ? [{ id: 1, application_date: "2024-01-02", applicant: "Ada Ahl", purpose: "Werkstatt", amount_cents: 100, voting_closed: false }] : [])
+  }
+  if (sql.includes("application_files") && sql.includes("SELECT 1")) return rows(state.receiptFile ? [{}] : [], state.receiptFile ? 1 : 0)
+  if (/FROM vote_records\s+WHERE/.test(sql)) return rows(state.sealed ? [{ id: 1 }] : [], state.sealed ? 1 : 0)
+  if (sql.includes("SELECT decision FROM votes")) return rows(state.previousDecision ? [{ decision: state.previousDecision }] : [])
+  if (sql.includes("SELECT 1") && sql.includes("applications")) return rows(state.openApplication ? [{}] : [], state.openApplication ? 1 : 0)
+  return rows([])
+}
+
+function signIn(user = writer) {
+  state.user = user
+  globalThis.__next.cookies.set("sv_session", "session")
+}
+
+function member(extra = {}) {
+  return encryptMember({
+    memberNumber: "1",
+    familyName: "Ahl",
+    givenName: "Ada",
+    email: "ada@example.de",
+    contributionCents: 2500,
+    joinedOn: "2020-01-02",
+    bankName: "VR Bank",
+    accountHolder: "Ada Ahl",
+    bic: "GENODEF1NMS",
+    iban: "DE89370400440532013000",
+    ...extra,
+  })
+}
+
+function storedMember(extra = {}, row = {}) {
+  return { id: 4, payload: member(extra), confirmed_at: "2020-01-02", confirmation_note: "", ...row }
+}
+
+function pdf(name = "beleg.pdf") {
+  return new File([Uint8Array.from([1, 2, 3])], name, { type: "application/pdf" })
+}
+
+function request(pathname, { cookie = "", method = "GET" } = {}) {
+  return {
+    headers: new Headers(),
+    nextUrl: new URL(`http://localhost${pathname}`),
+    url: `http://localhost${pathname}`,
+    method,
+    cookies: { get: (name) => (cookie && name === "sv_join" ? { value: cookie } : undefined) },
+  }
+}
+
+async function missing(run) {
+  try {
+    await run()
+    return false
+  } catch (error) {
+    if (error?.digest === "NEXT_NOT_FOUND") return true
+    throw error
+  }
+}
+
+beforeAll(async () => {
+  const files = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) return files(full)
+      return entry.name.endsWith(".js") ? [full] : []
+    })
+  for (const file of [...files("app"), ...files("components")]) {
+    if (file.includes("NewApplicationNotice")) continue
+    await import(pathToFileURL(path.resolve(file)).href)
+  }
+})
+
+beforeEach(async () => {
+  vi.restoreAllMocks()
+  resetAppState()
+  blank()
+  globalThis.__pg.query.mockImplementation(async (text) => answer(String(text)))
+  globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
+  globalThis.__next.headers.set("x-forwarded-proto", "https")
+  const mail = await import("../lib/mail.mjs")
+  mail.sendPlainMail.mockReset()
+  mail.sendPlainMail.mockResolvedValue(true)
+  mail.sendPlainMails.mockReset()
+  mail.sendPlainMails.mockImplementation(async (list) => list.map(() => true))
+})
+
+describe("seiten und routen", () => {
+  it("liefert dateien und lehnt gaeste ab", async () => {
+    const login = await import("../app/anmelden/[token]/route.js")
+    const ids = await import("../app/api/antraege/route.js")
+    const csv = await import("../app/export/route.js")
+    const pdfRoute = await import("../app/export/pdf/route.js")
+    const archiveCsv = await import("../app/export/archiv/[id]/csv/route.js")
+    const archivePdf = await import("../app/export/archiv/[id]/pdf/route.js")
+    const receipt = await import("../app/beleg/[id]/route.js")
+    const emails = await import("../app/mitglieder/emails/route.js")
+    const sepa = await import("../app/mitglieder/sepa/route.js")
+    const poster = await import("../app/beitritt/plakat/route.js")
+    const context = (id) => ({ params: Promise.resolve({ id }) })
+    const call = (handler, url, id) => handler(new Request(url), context(id))
+
+    expect((await login.GET(new Request("http://localhost/anmelden/abc"), { params: Promise.resolve({ token: "abc" }) })).headers.get("location")).toContain("/abc")
+    expect((await ids.GET()).status).toBe(401)
+    expect((await call(csv.GET, "http://localhost/export")).status).toBe(302)
+    expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).status).toBe(302)
+    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/1/csv", "1")).status).toBe(302)
+    expect((await call(emails.GET, "http://localhost/mitglieder/emails")).status).toBe(302)
+    expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
+    expect((await call(receipt.GET, "http://localhost/beleg/1", "1")).status).toBe(302)
+
+    signIn(guest)
+    expect((await call(emails.GET, "http://localhost/mitglieder/emails")).status).toBe(302)
+    expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
+
+    signIn()
+    expect(await (await ids.GET()).json()).toEqual({ ids: [] })
+    expect((await call(csv.GET, "http://localhost/export?sort=desc")).headers.get("content-type")).toContain("csv")
+    expect((await call(csv.GET, "http://localhost/export?sort=asc")).headers.get("content-disposition")).toContain("Foerderantraege.csv")
+    expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).headers.get("content-type")).toContain("pdf")
+
+    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/0/csv", "0")).status).toBe(404)
+    expect((await call(archivePdf.GET, "http://localhost/export/archiv/x/pdf", "x")).status).toBe(404)
+    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/3/csv", "3")).status).toBe(404)
+    state.archive = {
+      period_start: "2020-01-01",
+      period_end: "2021-01-01",
+      archived_at: "2021-01-02T00:00:00.000Z",
+      archived_by_name: "Ada",
+      approved_sum_cents: 0,
+    }
+    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/3/csv", "3")).headers.get("content-disposition")).toContain("2020-01-01")
+    expect((await call(archivePdf.GET, "http://localhost/export/archiv/3/pdf", "3")).headers.get("content-type")).toContain("pdf")
+
+    expect((await call(receipt.GET, "http://localhost/beleg/0", "0")).status).toBe(404)
+    expect((await call(receipt.GET, "http://localhost/beleg/1.5", "1.5")).status).toBe(404)
+    expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).status).toBe(404)
+    state.file = { file_name: "beleg.png", content_type: "image/png", content: Buffer.from("png") }
+    expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).headers.get("content-type")).toBe("image/png")
+    state.file = { file_name: "beleg.bin", content_type: "text/plain", content: Buffer.from("bin") }
+    expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).headers.get("content-type")).toBe("application/octet-stream")
+
+    const many = Array.from({ length: 101 }, (_, index) => `m${index}@example.de`).join(" ")
+    state.confirmedRows = [storedMember({ email: many })]
+    const mailFile = await call(emails.GET, "http://localhost/mitglieder/emails")
+    expect(await mailFile.text()).toContain("Tranche 2")
+    state.confirmedRows = []
+    expect(await (await call(emails.GET, "http://localhost/mitglieder/emails")).text()).toContain("Tranchen")
+    state.confirmedRows = [storedMember()]
+    expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).headers.get("content-type")).toContain("windows-1252")
+
+    const german = await poster.GET(new Request("http://localhost/beitritt/plakat"))
+    expect(german.headers.get("content-disposition")).toContain("werde-mitglied.pdf")
+    const english = await poster.GET(new Request("http://localhost/beitritt/plakat?sprache=en"))
+    expect(english.headers.get("content-disposition")).toContain("werde-mitglied-en.pdf")
+    expect(middleware(request("/export", { cookie: "abc", method: "HEAD" })).status).toBe(307)
+  })
+
+  it("baut die seiten fuer gast, leser und vorstand", async () => {
+    const home = await import("../app/page.js")
+    const layout = await import("../app/layout.js")
+    const join = await import("../app/beitritt/page.js")
+    const tokenPage = await import("../app/[token]/page.js")
+    const done = await import("../app/beitritt/bestaetigt/page.js")
+    const stats = await import("../app/statistik/page.js")
+    const templates = await import("../app/vorlagen/page.js")
+    const members = await import("../app/mitglieder/page.js")
+    const confirm = await import("../app/beitritt/bestaetigen/[token]/page.js")
+    const header = await import("../components/SiteHeader.js")
+    const tabs = await import("../components/SectionTabs.js")
+    const params = (value) => Promise.resolve(value)
+
+    expect((await home.HomeScreen({ searchParams: params({}) })).props.role).toBe("status")
+    expect(home.default({ searchParams: params({}) }).type).toBe(home.HomeScreen)
+    signIn()
+    expect((await home.HomeScreen({ searchParams: params({ hinweis: "recht", sort: "asc", filter: "offen", edit: "2" }) })).type).toBeTruthy()
+    expect((await home.HomeScreen({ searchParams: params({ edit: "0" }) })).type).toBeTruthy()
+
+    const plain = await layout.default({ children: "Inhalt" })
+    expect(JSON.stringify(plain)).toContain("Fritz-Schumacher-Allee")
+    globalThis.__next.headers.set("x-join-page", "1")
+    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("Fritz-Schumacher-Allee")
+    globalThis.__next.headers.delete("x-join-page")
+    globalThis.__next.cookies.set("sv_join", "join")
+    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("Fritz-Schumacher-Allee")
+    globalThis.__next.cookies.delete("sv_join")
+
+    expect(JSON.stringify(await join.JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))).toContain("alert")
+    state.nonceCount = 80
+    expect(JSON.stringify(await join.JoinScreen({ searchParams: params({ hinweis: ["warten"] }) }))).toContain("alert")
+    state.nonceCount = 0
+    state.recent = [
+      { id: 1, application_date: "2024-03-04", purpose: "Werkstatt", sealed: false, sealed_approved: null, writers: 1, yes_count: 1 },
+      { id: 2, application_date: null, purpose: "Buecher", sealed: true, sealed_approved: true, writers: 1, yes_count: 0 },
+    ]
+    expect(JSON.stringify(await join.JoinScreen({ searchParams: params({ sprache: "en" }) }))).toContain("flyer-card")
+    expect((await join.default({ searchParams: params({}) })).type).toBe(join.JoinScreen)
+
+    const token = "a".repeat(24)
+    expect(await missing(() => tokenPage.default({ params: params({}), searchParams: params({}) }))).toBe(true)
+    expect(await missing(() => tokenPage.default({ params: params({ token: "kurz" }), searchParams: params({}) }))).toBe(true)
+    expect((await tokenPage.generateMetadata({ params: params({ token }) })).title).toBeTruthy()
+    state.joinToken = true
+    expect((await tokenPage.generateMetadata({ params: params({ token }) })).title.absolute).toContain("Neues Mitglied")
+    state.user = joinUser
+    globalThis.__next.cookies.set("sv_join", "join")
+    state.tokenMatch = true
+    expect(await tokenPage.default({ params: params({ token }), searchParams: params({}) })).toBeTruthy()
+    globalThis.__next.cookies.delete("sv_join")
+    state.user = null
+    state.tokenMatch = false
+    expect((await tokenPage.default({ params: params({ token }), searchParams: params({}) })).type.name).toBe("EstablishSession")
+    signIn({ ...writer, role_label: "Mitgliederverwaltung", can_write: false, is_treasurer: false })
+    state.tokenMatch = true
+    expect((await redirected(() => tokenPage.default({ params: params({ token }), searchParams: params({}) }))).url).toBe("/mitglieder")
+    signIn()
+    state.tokenMatch = true
+    expect(JSON.stringify(await tokenPage.default({ params: params({ token }), searchParams: params({}) }))).toBeTruthy()
+
+    expect(JSON.stringify(await done.default())).toContain("keine offene")
+    globalThis.__next.cookies.set("sv_join_done", "1")
+    expect(JSON.stringify(await done.default())).toContain("bestätigt")
+
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect((await redirected(() => stats.default())).url).toBe("/")
+    signIn()
+    state.eventRows = [{ payload: member({ joinedOn: "" }), deleted_at: null }]
+    expect(JSON.stringify(await stats.default())).toContain("Mitglied hat")
+    state.eventRows = [
+      { payload: member({ joinedOn: "" }), deleted_at: null },
+      { payload: member({ joinedOn: "" }), deleted_at: "2024-02-02" },
+    ]
+    expect(JSON.stringify(await stats.default())).toContain("Mitglieder haben")
+    state.eventRows = []
+    expect(JSON.stringify(await stats.default())).not.toContain("Eintrittsdatum")
+
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect((await redirected(() => templates.default({ searchParams: params({}) }))).url).toBe("/")
+    signIn(guest)
+    expect((await redirected(() => templates.default({ searchParams: params({}) }))).url).toBe("/statistik")
+    signIn(reader)
+    expect(JSON.stringify(await templates.default({ searchParams: params({ hinweis: ["gespeichert"], vorlage: ["beitritt"] }) }))).toContain("gespeichert")
+    expect(JSON.stringify(await templates.default({ searchParams: params({ hinweis: "vorlage", vorlage: "fehlt" }) }))).toContain("Betreff")
+    signIn()
+    expect(JSON.stringify(await templates.default({ searchParams: params({}) }))).toBeTruthy()
+
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect((await redirected(() => members.default({ searchParams: params({}) }))).url).toBe("/")
+    signIn(guest)
+    expect((await redirected(() => members.default({ searchParams: params({}) }))).url).toBe("/statistik")
+    signIn(reader)
+    state.memberRows = [storedMember(), { id: 5, payload: "unlesbar", confirmed_at: null, confirmation_note: null }]
+    expect(JSON.stringify(await members.default({ searchParams: params({ hinweis: ["mitglied"], buchstabe: ["A"] }) }))).toContain("Kontoinhaber")
+    state.memberRows = [{ id: 5, payload: "unlesbar", confirmed_at: null }]
+    expect(JSON.stringify(await members.default({ searchParams: params({ buchstabe: "1" }) }))).toBeTruthy()
+    signIn()
+    state.memberRows = [storedMember()]
+    state.deletedRows = [storedMember({ familyName: "" })]
+    state.oneMember = [storedMember()]
+    for (const hinweis of ["zustellung", "austritt-mail", "keine-mail", "schluessel", ""]) {
+      expect(JSON.stringify(await members.default({ searchParams: params({ hinweis, bearbeiten: hinweis ? "4" : "0" }) }))).toBeTruthy()
+    }
+    state.oneMember = []
+    expect(JSON.stringify(await members.default({ searchParams: params({ bearbeiten: ["4"], buchstabe: ["a"] }) }))).toBeTruthy()
+
+    expect(JSON.stringify(await confirm.default({ params: params({ token: "kurz" }), searchParams: params({}) }))).toContain("nicht gültig")
+    const read = vi.spyOn(joinLib, "readJoinRequest").mockResolvedValue({
+      givenName: "Ada",
+      familyName: "",
+      email: "ada@example.de",
+      contributionCents: 2500,
+      accountHolder: "Ada Ahl",
+      ibanMasked: "DE89 ****",
+      mandate: "Erste Zeile\n\nZweite Zeile",
+    })
+    for (const hint of ["neu", "belegt", "ungueltig", "sonst"]) {
+      const view = JSON.stringify(await confirm.default({ params: params({ token: "a".repeat(24) }), searchParams: params({ hinweis: hint }) }))
+      expect(view.includes("Lastschriftmandat")).toBe(true)
+    }
+    read.mockResolvedValue({
+      givenName: "",
+      familyName: "Ahl",
+      email: "ada@example.de",
+      contributionCents: 2500,
+      accountHolder: "Ada Ahl",
+      ibanMasked: "DE89",
+      mandate: "Nur ein Absatz",
+    })
+    expect(JSON.stringify(await confirm.default({ params: params({ token: "a".repeat(24) }), searchParams: params({ hinweis: ["neu"] }) }))).toContain("Ahl")
+    read.mockResolvedValue({
+      givenName: "",
+      familyName: "",
+      email: "",
+      contributionCents: null,
+      accountHolder: "",
+      ibanMasked: "",
+      mandate: "Absatz",
+    })
+    expect(JSON.stringify(await confirm.default({ params: params({ token: "a".repeat(24) }), searchParams: params({}) }))).not.toContain(">Name<")
+    read.mockRestore()
+
+    state.user = joinUser
+    globalThis.__next.cookies.set("sv_join", "join")
+    expect(JSON.stringify(await header.default())).toContain("logo")
+    globalThis.__next.cookies.delete("sv_join")
+    state.user = null
+    globalThis.__next.headers.set("x-join-page", "1")
+    expect(JSON.stringify(await header.default())).toContain("logo")
+    signIn()
+    expect(JSON.stringify(await header.default())).toContain("Abmelden")
+    globalThis.__next.headers.delete("x-join-page")
+    state.accounts = [
+      { id: 1, name: "Ada", role_label: "Vorsitzende", can_write: true, members_access: "write", token_active: true, join_link: false, has_voted: false },
+      { id: 9, name: "Link", role_label: "", can_write: false, members_access: "andere", token_active: false, join_link: true, has_voted: true },
+    ]
+    globalThis.__next.cookies.set("sv_token_hint", "1")
+    expect(JSON.stringify(await header.default())).toContain("Abmelden")
+    signIn(reader)
+    expect(JSON.stringify(await header.default())).toContain("Abmelden")
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect(JSON.stringify(await header.default())).toContain("logo")
+
+    expect(JSON.stringify(await tabs.default({ active: "antraege" }))).toContain("Förderanträge")
+    signIn({ ...writer, role_label: "" })
+    expect(JSON.stringify(await tabs.default({ active: "mitglieder" }))).toContain("Ada")
+    signIn(guest)
+    expect(JSON.stringify(await tabs.default({ active: "statistik" }))).not.toContain("Mitglieder")
+  })
+})
+
+describe("aktionen", () => {
+  it("prueft antraege, belege und stimmen", async () => {
+    const actions = await import("../app/actions.js")
+    const denied = await redirected(() => actions.saveAuditDate(formData({})))
+    expect(denied.url).toContain("recht")
+    signIn(reader)
+    expect((await redirected(() => actions.addApplication(formData({})))).url).toContain("recht")
+    signIn()
+    expect((await redirected(() => actions.saveAuditDate(formData({ lastAuditDate: "gestern" })))).url).toContain("datum")
+    await actions.saveAuditDate(formData({ lastAuditDate: "" }))
+    state.settingsDate = "2020-01-01"
+    expect((await redirected(() => actions.saveAuditDate(formData({ lastAuditDate: "2019-01-01" })))).url).toContain("zeitraum")
+    await actions.saveAuditDate(formData({ lastAuditDate: "2020-01-01" }))
+    await actions.saveAuditDate(formData({ lastAuditDate: "2021-01-01" }))
+
+    expect((await redirected(() => actions.addApplication(formData({ applicant: "Ada", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("nachname")
+    expect((await redirected(() => actions.addApplication(formData({ applicant: "", sort: "asc", filter: "offen" })))).url).toContain("antrag")
+    await actions.addApplication(formData({ applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10,50" }))
+    state.failSql = "INSERT INTO applications"
+    state.failError = { digest: "NEXT_REDIRECT", url: "/?hinweis=antrag" }
+    await expect(actions.addApplication(formData({ applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT" })
+    state.failSql = ""
+
+    expect((await redirected(() => actions.removeApplication(formData({})))).url).toContain("antrag")
+    state.deleteRowCount = 0
+    expect((await redirected(() => actions.removeApplication(formData({ applicationId: "4" })))).url).toContain("stimmen")
+    state.deleteRowCount = 1
+    await actions.removeApplication(formData({ applicationId: "4" }))
+
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada" })))).url).toContain("nachname")
+    expect((await redirected(() => actions.updateApplication(formData({})))).url).toContain("antrag")
+    state.updateError = "geaendert"
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("geaendert")
+    state.updateError = null
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10", sort: "asc", filter: "offen" })))).url).toContain("geaendert")
+    state.updateRowCount = 1
+    await actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))
+
+    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4" })))).url).toContain("beleg")
+    const data = new FormData()
+    data.set("applicationId", "4")
+    data.append("files", new File([], "leer.pdf"))
+    data.append("files", new File([Uint8Array.from([1])], "hinweis.txt"))
+    expect((await redirected(() => actions.addReceipts(data))).url).toContain("beleg")
+    state.fileCount = 12
+    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf()] })))).url).toContain("beleg")
+    state.fileCount = 0
+    state.openApplication = false
+    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf(), pdf("zweiter.pdf")] })))).url).toContain("geaendert")
+    state.openApplication = true
+    await actions.addReceipts(formData({ applicationId: "4", files: [pdf()] }))
+
+    expect((await redirected(() => actions.removeReceipt(formData({ fileId: "0" })))).url).toContain("beleg")
+    state.deleteRowCount = 0
+    expect((await redirected(() => actions.removeReceipt(formData({ fileId: "3" })))).url).toContain("geaendert")
+    state.deleteRowCount = 1
+    await actions.removeReceipt(formData({ fileId: "3" }))
+
+    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "later" })))).url).toContain("antrag")
+    state.openApplication = false
+    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })))).url).toContain("antrag")
+    state.openApplication = true
+    state.voteClosed = true
+    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "no" })))).url).toContain("geschlossen")
+    state.voteClosed = false
+    state.sealed = true
+    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })))).url).toContain("geschlossen")
+    state.sealed = false
+    state.previousDecision = "yes"
+    await actions.castVote(formData({ applicationId: "4", decision: "no" }))
+    state.previousDecision = "no"
+    await actions.castVote(formData({ applicationId: "4", decision: "yes" }))
+    state.previousDecision = null
+    await actions.castVote(formData({ applicationId: "4", decision: "yes" }))
+
+    signIn(reader)
+    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("schatzmeister")
+    signIn()
+    expect((await redirected(() => actions.setVotingClosed(formData({})))).url).toContain("antrag")
+    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "false" })))).url).toContain("versiegelt")
+    state.sealApplication = false
+    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("antrag")
+    state.sealApplication = true
+    state.receiptFile = false
+    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("ohnebeleg")
+    state.receiptFile = true
+    await actions.setVotingClosed(formData({ applicationId: "4", closed: "true" }))
+  })
+
+  it("verwaltet benutzer und sitzungen", async () => {
+    const actions = await import("../app/actions.js")
+    const { sendPlainMail } = await import("../lib/mail.mjs")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg" })))).url).toContain("recht")
+    signIn()
+    expect((await redirected(() => actions.addUser(formData({ name: "", roleLabel: "Beisitz" })))).url).toContain("benutzer")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roleLabel: "x".repeat(81) })))).url).toContain("benutzer")
+    state.failSql = "INSERT INTO users"
+    state.failError = { code: "23505" }
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", applicationsAccess: "write", membersAccess: "read" })))).url).toContain("benutzer")
+    state.failError = { code: "other" }
+    await expect(actions.addUser(formData({ name: "Bea Berg" }))).rejects.toThrow("db")
+    state.failSql = ""
+    const created = await actions.addUser(formData({ name: "Bea Berg", canWrite: "on", membersAccess: "write", roleLabel: "" }))
+    expect(created.name).toBe("Bea")
+    expect(created.loginUrl.startsWith("https://schulverein.vercel.app/")).toBe(true)
+    await actions.addUser(formData({ name: "Bea Berg", membersAccess: "anders" }))
+
+    expect((await redirected(() => actions.deactivateUserToken(formData({})))).url).toContain("benutzer")
+    state.userLookup.found = false
+    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    state.userLookup = { found: true, join_link: true, has_voted: false }
+    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    state.userLookup.join_link = false
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    state.userLookup.found = false
+    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    state.userLookup.found = true
+    state.updateRowCount = 1
+    await actions.deactivateUserToken(formData({ userId: "2" }))
+
+    globalThis.__next.cookies.clear()
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "1" })))).url).toBe("/")
+    signIn(reader)
+    expect((await redirected(() => actions.renewUserToken(formData({})))).url).toContain("benutzer")
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "9" })))).url).toContain("recht")
+    state.userLookup.found = false
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    state.userLookup = { found: true, join_link: true, has_voted: false }
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    state.userLookup.join_link = false
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    state.userLookup.found = false
+    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    state.userLookup.found = true
+    state.updateRowCount = 1
+    const renewed = await actions.renewUserToken(formData({ userId: "2" }))
+    expect(renewed.joinLink).toBe(false)
+    signIn()
+    expect((await actions.renewUserToken(formData({ userId: "1" }))).id).toBe(1)
+
+    expect((await redirected(() => actions.removeUser(formData({ userId: "0" })))).url).toContain("benutzer")
+    state.userLookup.found = false
+    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("benutzer")
+    state.userLookup = { found: true, join_link: true, has_voted: false }
+    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("recht")
+    state.userLookup = { found: true, join_link: false, has_voted: true }
+    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("stimme")
+    state.userLookup.has_voted = false
+    state.deleteRowCount = 0
+    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("stimme")
+    state.failSql = "DELETE FROM sessions"
+    state.failError = { message: "andere" }
+    await expect(actions.removeUser(formData({ userId: "2" }))).rejects.toThrow("andere")
+    state.failSql = ""
+    state.deleteRowCount = 1
+    await actions.removeUser(formData({ userId: "2" }))
+
+    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "alles" })))).url).toContain("benutzer")
+    state.userLookup.join_link = true
+    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "read" })))).url).toContain("recht")
+    state.userLookup.join_link = false
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "none" })))).url).toContain("benutzer")
+    state.updateRowCount = 1
+    await actions.updateUserAccess(formData({ userId: "2", applicationsAccess: "write", membersAccess: "write" }))
+
+    expect(await actions.establishSession("kurz")).toEqual({ ok: false })
+    state.loginUser = { id: 10, join_link: true }
+    expect(await actions.establishSession("a".repeat(24))).toEqual({ ok: true })
+    state.loginUser = { id: 1, join_link: false }
+    state.loginCount = 10
+    expect(await actions.establishSession("b".repeat(24))).toEqual({ ok: true })
+    state.loginCount = 1
+    state.tokenHint = true
+    const previous = process.env.NODE_ENV
+    process.env.NODE_ENV = "production"
+    expect(await actions.establishSession("c".repeat(24))).toEqual({ ok: true })
+    expect((await redirected(() => actions.logout())).url).toBe("/")
+    process.env.NODE_ENV = previous
+    globalThis.__next.cookies.set("sv_session", "session")
+    globalThis.__next.cookies.set("sv_join", "join")
+    expect((await redirected(() => actions.logout())).url).toBe("/")
+
+    state.user = joinUser
+    globalThis.__next.cookies.set("sv_join", "join")
+    expect(await actions.lockJoinSession()).toEqual({ ok: true })
+    globalThis.__next.cookies.clear()
+    state.user = null
+    expect(await actions.lockJoinSession()).toEqual({ ok: false })
+    globalThis.__next.cookies.set("sv_session", "session")
+    state.user = writer
+    expect(await actions.lockJoinSession()).toEqual({ ok: false })
+    state.user = joinUser
+    expect(await actions.lockJoinSession()).toEqual({ ok: true, moved: true })
+
+    expect(await actions.lookupBank("")).toBeNull()
+    expect(await actions.lookupBank("20050550")).toBeNull()
+    state.bank = { bic: "GENODEF1NMS", name: "VR Bank" }
+    expect(await actions.lookupBank("20050550")).toEqual({ bic: "GENODEF1NMS", name: "VR Bank" })
+  })
+
+  it("speichert mitglieder, vorlagen und beitritte", async () => {
+    const actions = await import("../app/actions.js")
+    const { sendPlainMail, sendPlainMails } = await import("../lib/mail.mjs")
+    const fields = {
+      accountHolder: "Ada Ahl",
+      contribution: "25",
+      email: "ada@example.de",
+      iban: "DE89370400440532013000",
+      joinedOn: "2020-01-02",
+      letter: "A",
+    }
+    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toBe("/mitglieder")
+    signIn()
+    expect((await redirected(() => actions.saveMember(formData({ letter: "A" })))).url).toContain("mitglied")
+    expect((await redirected(() => actions.saveMember(formData({ ...fields, email: "" })))).url).toBe("/mitglieder?buchstabe=A")
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toContain("zustellung")
+    state.failSql = "INSERT INTO members"
+    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toContain("schluessel")
+    state.failSql = ""
+
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({})))).url).toBe("/mitglieder")
+    state.oneMember = []
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("mitglied")
+    state.oneMember = [storedMember({}, { confirmed_at: null })]
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ungueltig", letter: "A" })))).url).toContain("mitglied")
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de", letter: "A" })))).url).toContain("zustellung")
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("mitglied")
+    state.updateRowCount = 1
+    state.oneMember = [storedMember({ accountHolder: "" }, { confirmed_at: null })]
+    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("bearbeiten=4")
+
+    expect((await redirected(() => actions.updateMember(formData({ memberId: "0" })))).url).toBe("/mitglieder")
+    expect((await redirected(() => actions.updateMember(formData({ memberId: "4", letter: "A" })))).url).toContain("mitglied")
+    state.oneMember = []
+    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toContain("mitglied")
+    state.oneMember = [storedMember()]
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toContain("mitglied")
+    state.updateRowCount = 1
+    state.failSql = "SET payload"
+    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01", letter: "A" })))).url).toContain("schluessel")
+    state.failSql = ""
+    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toBe("/mitglieder?buchstabe=A")
+
+    state.deleteRowCount = 0
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
+    state.deleteRowCount = 1
+    state.oneMember = []
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toContain("keine-mail")
+    state.oneMember = [storedMember()]
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "A" })))).url).toContain("austritt-mail")
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toContain("austritt-mail")
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toBe("/mitglieder")
+    expect((await redirected(() => actions.restoreMember(formData({ memberId: "0" })))).url).toBe("/mitglieder")
+    expect((await redirected(() => actions.restoreMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
+
+    signIn(guest)
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toBe("/statistik")
+    signIn(reader)
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toContain("/vorlagen?vorlage=beitritt")
+    signIn()
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "", body: "Text" })))).url).toContain("vorlage")
+    state.updateRowCount = 0
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff", body: "Text" })))).url).toContain("vorlage")
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "unbekannt", subject: "Betreff", body: "Text" })))).url).toContain("vorlage")
+    state.updateRowCount = 1
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff\nZeile", body: "Text\r\nmehr" })))).url).toContain("gespeichert")
+
+    signIn(reader)
+    expect((await redirected(() => actions.sendAssemblyInvitation(null, formData({})))).url).toBe("/mitglieder")
+    signIn()
+    expect(await actions.sendAssemblyInvitation(null, formData({ mode: "anders" }))).toEqual({ error: "Der Versand konnte nicht gestartet werden." })
+    const deliver = vi.spyOn(invitation, "deliverInvitation")
+    deliver.mockResolvedValue({ message: "gesendet" })
+    expect(await actions.sendAssemblyInvitation(null, formData({ mode: "test", subject: "Hallo", body: "Text" }))).toEqual({ message: "gesendet" })
+    expect(await actions.sendAssemblyInvitation(null, formData({ mode: "all" }))).toEqual({ message: "gesendet" })
+    deliver.mockRejectedValue(new Error("smtp"))
+    expect(await actions.sendAssemblyInvitation(null, formData({ mode: "all" }))).toEqual({ error: "Die Einladung konnte nicht gesendet werden." })
+    deliver.mockRestore()
+
+    state.joinRecorder = false
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Hallo" }))).toEqual({ error: "recht" })
+    expect(await actions.submitJoin(formData({}))).toEqual({ error: "angaben" })
+    state.joinRecorder = true
+    expect(await actions.submitJoinFeedback(formData({}))).toEqual({ error: "leer" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "x".repeat(2001) }))).toEqual({ error: "lang" })
+    state.nonceCount = 20
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "rate" })
+    state.nonceCount = 0
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ ok: true })
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+
+    const submit = vi.spyOn(joinLib, "submitJoinRequest")
+    submit.mockResolvedValue({ ok: true })
+    expect(await actions.submitJoin(formData({}))).toEqual({ ok: true })
+    submit.mockResolvedValue({ error: "email" })
+    expect(await actions.submitJoin(formData({}))).toEqual({ error: "email" })
+    submit.mockResolvedValue(undefined)
+    expect(await actions.submitJoin(formData({}))).toBeUndefined()
+    submit.mockRestore()
+
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "kurz" })))).url).toBe("/beitritt/bestaetigt")
+    const confirm = vi.spyOn(joinLib, "confirmJoinRequest")
+    confirm.mockResolvedValue({ ok: true, welcome: { email: "ada@example.de", accountHolder: "Ada Ahl" } })
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "a".repeat(24), mandateHash: "hash" })))).url).toBe("/beitritt/bestaetigt")
+    confirm.mockResolvedValue({ ok: true })
+    sendPlainMails.mockResolvedValueOnce([])
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "b".repeat(24), mandateHash: "hash" })))).url).toBe("/beitritt/bestaetigt")
+    confirm.mockResolvedValue({ error: "neu" })
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "c".repeat(24) })))).url).toContain("hinweis=neu")
+    confirm.mockResolvedValue({ error: "belegt" })
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "d".repeat(24) })))).url).toContain("hinweis=belegt")
+    confirm.mockResolvedValue({ error: "anders" })
+    expect((await redirected(() => actions.confirmJoin(formData({ token: "e".repeat(24) })))).url).toContain("hinweis=ungueltig")
+    confirm.mockRestore()
+  })
+})

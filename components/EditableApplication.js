@@ -33,7 +33,7 @@ export default function EditableApplication({
     <>
       <Tag
         className={className}
-        onClick={enabled ? onClick : undefined}
+        onClick={onClick}
         title={enabled ? "Förderantrag korrigieren" : undefined}
       >
         {typeof children === "function" ? children(() => setOpen(true)) : children}

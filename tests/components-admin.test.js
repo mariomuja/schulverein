@@ -1,0 +1,293 @@
+// @vitest-environment happy-dom
+import { createElement as h } from "react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("react", async () => {
+  const actual = await vi.importActual("react")
+  const { applyReactFlags } = await import("./components-react-flags.js")
+  return applyReactFlags(actual)
+})
+import { useTestState } from "./helpers.js"
+import { act, deferred, installBrowser, submitForm } from "./components-support.js"
+import SectionTabs from "../components/SectionTabs.js"
+import SiteHeader from "../components/SiteHeader.js"
+import UserAdmin from "../components/UserAdmin.js"
+
+const actions = vi.hoisted(() => ({
+  logout: vi.fn(),
+  addUser: vi.fn(),
+  deactivateUserToken: vi.fn(),
+  removeUser: vi.fn(),
+  renewUserToken: vi.fn(),
+  updateUserAccess: vi.fn(),
+}))
+
+vi.mock("../app/actions", () => actions)
+
+useTestState()
+
+let restoreBrowser = () => {}
+
+beforeEach(() => {
+  restoreBrowser = installBrowser()
+  for (const fn of Object.values(actions)) fn.mockReset()
+  actions.updateUserAccess.mockResolvedValue(undefined)
+  actions.deactivateUserToken.mockResolvedValue(undefined)
+  actions.renewUserToken.mockResolvedValue(undefined)
+  actions.addUser.mockResolvedValue(undefined)
+  actions.removeUser.mockResolvedValue(undefined)
+  globalThis.__next.searchParams = new URLSearchParams()
+  globalThis.__pg.query.mockImplementation(async (text) => {
+    const sql = String(text)
+    if (sql.includes("FROM sessions")) return { rows: sessionRows, rowCount: sessionRows.length }
+    if (sql.includes("FROM users")) return { rows: userRows, rowCount: userRows.length }
+    return { rows: [], rowCount: 0 }
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  restoreBrowser()
+})
+
+let sessionRows = []
+let userRows = []
+
+function dbUser(overrides = {}) {
+  return {
+    id: 3,
+    name: "Max Mustermann",
+    role_label: "Vorsitzender",
+    can_write: true,
+    is_treasurer: true,
+    members_access: "write",
+    join_link: false,
+    token_active: true,
+    has_voted: false,
+    ...overrides,
+  }
+}
+
+describe("SectionTabs", () => {
+  it("hides member tabs without a reader and shows the signed-in name", async () => {
+    sessionRows = []
+    let view = render(await SectionTabs({ active: "antraege" }))
+    expect(screen.queryByText("Mitglieder")).toBeNull()
+    expect(screen.queryByText("eMail Vorlagen")).toBeNull()
+    expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
+    view.unmount()
+
+    globalThis.__next.cookies.set("sv_session", "session")
+    sessionRows = [dbUser({ role_label: "", members_access: "read", can_write: false })]
+    view = render(await SectionTabs({ active: "mitglieder" }))
+    expect(screen.getByText("Max")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Mitglieder" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "Statistik" }).className).not.toContain("active")
+    view.unmount()
+
+    sessionRows = [dbUser({ role_label: "Schatzmeister", members_access: "none" })]
+    view = render(await SectionTabs({ active: "statistik" }))
+    expect(screen.getByText(/Schatzmeister/)).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Mitglieder" })).toBeNull()
+    view.unmount()
+  })
+})
+
+describe("SiteHeader", () => {
+  it("renders the join page, a signed-out board, and the administration", async () => {
+    sessionRows = [dbUser({ join_link: true, name: "Beitritt" })]
+    globalThis.__next.cookies.set("sv_join", "join")
+    let view = render(await SiteHeader())
+    expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(document.querySelector("img").getAttribute("alt")).toContain("Schulverein")
+    view.unmount()
+
+    sessionRows = []
+    globalThis.__next.cookies.clear()
+    globalThis.__next.headers.set("x-join-page", "1")
+    view = render(await SiteHeader())
+    expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    view.unmount()
+
+    globalThis.__next.headers.clear()
+    view = render(await SiteHeader())
+    expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(document.querySelector("header")).toBeTruthy()
+    view.unmount()
+
+    globalThis.__next.cookies.set("sv_session", "session")
+    globalThis.__next.cookies.set("sv_token_hint", "1")
+    globalThis.__next.headers.set("x-join-page", "1")
+    sessionRows = [dbUser()]
+    userRows = [dbUser(), dbUser({ id: 4, name: "Ida Beispiel", role_label: "Beisitzer", can_write: false, members_access: "read" }), dbUser({ id: 5, join_link: true, name: "Beitritt" })]
+    view = render(await SiteHeader())
+    expect(screen.getByRole("button", { name: "Abmelden" })).toBeTruthy()
+    expect(screen.getByText(/Anmeldetoken/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
+    expect(screen.getByText("Ida")).toBeTruthy()
+    view.unmount()
+
+    sessionRows = [dbUser({ role_label: "Beisitzer", members_access: "read" })]
+    userRows = [dbUser({ role_label: "Beisitzer", members_access: "read" }), dbUser({ id: 4, name: "Ida Beispiel", role_label: "Beisitzer" })]
+    globalThis.__next.cookies.delete("sv_token_hint")
+    view = render(await SiteHeader())
+    expect(screen.queryByText(/Anmeldetoken/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
+    expect(screen.queryByText("Ida")).toBeNull()
+    expect(screen.getByText("Max")).toBeTruthy()
+    view.unmount()
+  })
+})
+
+function account(overrides = {}) {
+  return {
+    id: 3,
+    name: "Max Mustermann",
+    roleLabel: "Beisitzer",
+    canWrite: true,
+    membersAccess: "read",
+    hasVoted: false,
+    tokenActive: true,
+    joinLink: false,
+    ...overrides,
+  }
+}
+
+function renderAdmin(props = {}) {
+  return render(
+    h(UserAdmin, {
+      accounts: props.accounts || [account()],
+      canAdminister: props.canAdminister ?? true,
+      currentUserId: props.currentUserId ?? 3,
+    }),
+  )
+}
+
+describe("UserAdmin", () => {
+  it("opens for a hint and manages every kind of account", async () => {
+    globalThis.__next.searchParams = new URLSearchParams("hinweis=benutzer")
+    const accounts = [
+      account(),
+      account({ id: 4, name: "Ida Beispiel", roleLabel: "", canWrite: false, membersAccess: undefined, tokenActive: false, hasVoted: false }),
+      account({ id: 5, name: "Tim Wahl", canWrite: true, hasVoted: true, tokenActive: true, membersAccess: "write" }),
+      account({ id: 6, name: "Beitritt", joinLink: true, tokenActive: false, roleLabel: "Link" }),
+      account({ id: 7, name: "Link aktiv", joinLink: true, tokenActive: true }),
+    ]
+    const view = renderAdmin({ accounts, currentUserId: 4 })
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByText(/konnte nicht gespeichert/)).toBeTruthy()
+    expect(screen.getByText(/Noch kein Token/)).toBeTruthy()
+    expect(screen.getByText("Hat bereits abgestimmt")).toBeTruthy()
+    expect(screen.getByText(/Token deaktiviert/)).toBeTruthy()
+    expect(screen.getAllByText("Leserecht").length).toBeGreaterThan(0)
+
+    fireEvent.change(document.getElementById("applications-3"), { target: { value: "read" } })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByText("Gespeichert")).toBeTruthy()
+    expect(globalThis.__next.router.refresh).toHaveBeenCalled()
+    fireEvent.change(document.getElementById("members-3"), { target: { value: "none" } })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const first = deferred()
+    actions.updateUserAccess.mockImplementationOnce(() => first.promise)
+    actions.updateUserAccess.mockResolvedValueOnce(undefined)
+    fireEvent.change(document.getElementById("applications-3"), { target: { value: "write" } })
+    fireEvent.change(document.getElementById("applications-3"), { target: { value: "read" } })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await act(async () => {
+      first.resolve()
+      await first.promise
+    })
+
+    function tokenForm(label, id) {
+      return screen.getAllByRole("button", { name: label }).find((button) => button.form.querySelector("input").value === String(id)).form
+    }
+    actions.renewUserToken.mockResolvedValueOnce({ id: 4, name: "Ida Beispiel", loginUrl: "https://example.test/ida" })
+    await submitForm(tokenForm("Neues Token", 4))
+    expect(screen.getByText(/Anmeldelink für Ida/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Anmeldelink kopieren" }))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await submitForm(tokenForm("Token deaktivieren", 5))
+    expect(screen.getByText(/Anmeldelink für Ida/)).toBeTruthy()
+    actions.renewUserToken.mockResolvedValueOnce({ id: 3, name: "Max Mustermann", loginUrl: "https://example.test/max", joinLink: false })
+    await submitForm(tokenForm("Neues Token", 3))
+    await submitForm(tokenForm("Token deaktivieren", 3))
+    expect(screen.queryByText(/Anmeldelink für Ida/)).toBeNull()
+
+    actions.addUser.mockResolvedValueOnce({ id: 8, name: "Neu Mitglied", loginUrl: "https://example.test/neu" })
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Neu Mitglied" } })
+    fireEvent.change(screen.getByLabelText("Rolle"), { target: { value: "Kasse" } })
+    await submitForm(screen.getByRole("button", { name: "Benutzer hinzufügen" }).form)
+    expect(screen.getByText(/Anmeldelink für Neu/)).toBeTruthy()
+    fireEvent.click(document.querySelector(".token-link-backdrop"))
+    actions.renewUserToken.mockResolvedValueOnce({ id: 3, name: "Max Mustermann", loginUrl: "https://example.test/beitritt", joinLink: true })
+    await submitForm(tokenForm("Neues Token", 3))
+    expect(screen.getByText("Beitrittslink für neue Mitglieder. Er wird nur dieses eine Mal angezeigt.")).toBeTruthy()
+    fireEvent.click(document.querySelector(".token-link-backdrop"))
+    actions.addUser.mockResolvedValueOnce({ id: 9, name: "Zweite Person", loginUrl: "https://example.test/zwei" })
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Zweite Person" } })
+    await submitForm(screen.getByRole("button", { name: "Benutzer hinzufügen" }).form)
+    const issuedModal = document.querySelector(".token-link-modal")
+    expect(issuedModal).toBeTruthy()
+    fireEvent.click(issuedModal)
+    actions.addUser.mockResolvedValueOnce({})
+    await submitForm(screen.getByRole("button", { name: "Benutzer hinzufügen" }).form)
+    actions.renewUserToken.mockResolvedValue({})
+    await submitForm(screen.getAllByRole("button", { name: "Neues Token" })[0].form)
+    expect(actions.renewUserToken).toHaveBeenCalled()
+    actions.renewUserToken.mockResolvedValueOnce({ id: 4, name: "Ida Beispiel", loginUrl: "https://example.test/beitritt", joinLink: true })
+    await submitForm(tokenForm("Neues Token", 4))
+    expect(screen.getByText("Beitrittslink für neue Mitglieder. Er wird nur dieses eine Mal angezeigt.")).toBeTruthy()
+    fireEvent.click(document.querySelector(".token-link-modal"))
+
+    fireEvent.keyDown(document, { key: "Enter" })
+    const adminBackdrop = document.querySelector(".modal-backdrop")
+    if (adminBackdrop) fireEvent.click(adminBackdrop)
+    fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
+    fireEvent.click(screen.getByRole("dialog"))
+    fireEvent.keyDown(document, { key: "Enter" })
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    globalThis.__next.searchParams = new URLSearchParams("hinweis=stimme")
+    view.rerender(h(UserAdmin, { accounts, canAdminister: true, currentUserId: 3 }))
+    expect(screen.getByText(/kann nicht entfernt werden/)).toBeTruthy()
+    globalThis.__next.searchParams = new URLSearchParams("hinweis=anders")
+    view.rerender(h(UserAdmin, { accounts, canAdminister: true, currentUserId: 3 }))
+    view.unmount()
+  })
+
+  it("lets a member renew only their own token", async () => {
+    globalThis.__next.searchParams = new URLSearchParams()
+    renderAdmin({
+      canAdminister: false,
+      currentUserId: 4,
+      accounts: [account(), account({ id: 4, name: "Ida Beispiel", canWrite: false })],
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
+    expect(screen.getByText(/nur einmal angezeigt/)).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: "Neues Token" })).toHaveLength(1)
+    actions.renewUserToken.mockResolvedValueOnce({ id: 4, name: "Ida Beispiel", loginUrl: "https://example.test/ida" })
+    await submitForm(screen.getByRole("button", { name: "Neues Token" }).form)
+    expect(screen.getByText(/Anmeldelink für Ida/)).toBeTruthy()
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByText(/Anmeldelink für Ida/)).toBeNull()
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    actions.renewUserToken.mockResolvedValueOnce({ id: 4, name: "Ida Beispiel", loginUrl: "https://example.test/ida" })
+    await submitForm(screen.getByRole("button", { name: "Neues Token" }).form)
+    fireEvent.click(screen.getAllByRole("button", { name: "Schließen" }).at(-1))
+    expect(screen.queryByText(/Anmeldelink für Ida/)).toBeNull()
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+})

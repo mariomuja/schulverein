@@ -1,0 +1,970 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { formData, redirected, useTestState } from "./helpers.js"
+import { encryptMember } from "../lib/member-secret.js"
+import { issueJoinSeal } from "../lib/join-seal.mjs"
+import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
+import { getUser } from "../lib/auth.js"
+import { confirmJoinRequest, joinMandate, mandateHash, submitJoinRequest } from "../lib/join.js"
+import {
+  addApplication,
+  addReceipts,
+  addUser,
+  castVote,
+  confirmJoin,
+  deactivateUserToken,
+  deleteMember,
+  establishSession,
+  lockJoinSession,
+  logout,
+  lookupBank,
+  removeApplication,
+  removeReceipt,
+  removeUser,
+  renewUserToken,
+  resendMemberConfirmation,
+  restoreMember,
+  saveAuditDate,
+  saveMailTemplate,
+  saveMember,
+  sendAssemblyInvitation,
+  setVotingClosed,
+  submitJoin,
+  submitJoinFeedback,
+  updateApplication,
+  updateMember,
+  updateUserAccess,
+} from "../app/actions.js"
+
+vi.mock("../lib/mail.mjs", () => ({
+  sendPlainMail: vi.fn(async () => true),
+  sendPlainMails: vi.fn(async (messages) => messages.map(() => true)),
+}))
+
+vi.mock("../lib/auth.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__authActual = actual
+  return {
+    ...actual,
+    getUser: vi.fn((...args) => actual.getUser(...args)),
+  }
+})
+
+vi.mock("../lib/join.js", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__joinActual = actual
+  return {
+    ...actual,
+    confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
+    submitJoinRequest: vi.fn((...args) => actual.submitJoinRequest(...args)),
+  }
+})
+
+useTestState()
+
+const writer = {
+  id: 7,
+  name: "Ada Vorsitz",
+  role_label: "Vorsitz",
+  can_write: true,
+  is_treasurer: true,
+  members_access: "write",
+  join_link: false,
+}
+const token = "c".repeat(24)
+const state = {}
+
+function ok(rows = [], rowCount = rows.length) {
+  return { rows, rowCount }
+}
+
+function resetState() {
+  for (const key of Object.keys(state)) delete state[key]
+}
+
+function when(snippet, result) {
+  state.overrides.push([String(snippet).toLowerCase(), result])
+}
+
+function route(sql) {
+  for (const [snippet, result] of state.overrides) {
+    if (sql.includes(snippet)) return typeof result === "function" ? result() : result
+  }
+  if (sql.includes("from sessions s")) return ok(state.sessionUser ? [state.sessionUser] : [])
+  if (sql.includes("where join_link = true")) return ok(state.joinRecorder ? [state.joinRecorder] : [])
+  if (sql.includes("select id, join_link from users where login_token")) return ok(state.loginUser ? [state.loginUser] : [])
+  if (sql.includes("update users as account")) {
+    return ok([{ login_count: state.loginCount ?? 1, token_hint_pending: state.tokenHint === true }])
+  }
+  if (sql.includes("insert into sessions") || sql.includes("delete from sessions")) return ok()
+  if (sql.includes("has_voted")) return ok(state.removableUser ? [state.removableUser] : [])
+  if (sql.includes("select join_link from users where id")) {
+    if (state.targetMissing) return ok()
+    return ok([state.targetUser ?? { join_link: false }])
+  }
+  if (sql.includes("set login_token = null")) return state.deactivated ?? ok([{ name: "Bea" }])
+  if (sql.includes("set login_token = $2")) return state.renewed ?? ok([{ name: "Bea", join_link: false }])
+  if (sql.includes("select id from users where id")) return ok(state.userExists === false ? [] : [{ id: 4 }])
+  if (sql.includes("insert into users")) {
+    if (state.userInsert === "dup") {
+      const error = new Error("dup")
+      error.code = "23505"
+      throw error
+    }
+    if (state.userInsert === "boom") throw new Error("boom")
+    return ok([{ id: 8 }])
+  }
+  if (sql.includes("delete from users")) {
+    if (state.removeUserMode === "keep") return ok([], 0)
+    if (state.removeUserMode === "boom") throw new Error("db-down")
+    if (state.removeUserMode === "null") throw null
+    return ok([{ name: "Bea" }])
+  }
+  if (sql.includes("set can_write")) return ok(state.accessMissing ? [] : [state.accessRow ?? { name: "Bea" }])
+  if (sql.includes("from users") && sql.includes("can_write")) return ok(state.writers ?? [])
+  if (sql.includes("last_audit_date")) {
+    if (!Object.prototype.hasOwnProperty.call(state, "auditDate")) return ok()
+    return ok([{ last_audit_date: state.auditDate }])
+  }
+  if (sql.includes("update settings")) return ok([], 1)
+  if (sql.includes("left join vote_records")) return ok(state.archiveApps ?? [])
+  if (sql.includes("insert into audit_periods")) return ok([{ id: 9 }])
+  if (sql.includes("insert into audit_period_items")) return ok([{ id: 11 }])
+  if (sql.includes("insert into audit_period_ballots") || sql.includes("insert into audit_period_files")) return ok()
+  if (sql.includes("insert into applications")) return ok([{ id: 3 }])
+  if (sql.includes("delete from applications")) return ok([], state.deleteApplicationCount ?? 1)
+  if (sql.includes("set application_date")) return state.applicationUpdate ?? ok([], 1)
+  if (sql.includes("set voting_closed = true")) return ok([], 1)
+  if (sql.includes("select voting_closed from applications")) return ok(state.votingRow ?? [{ voting_closed: false }])
+  if (sql.includes("voting_closed = false") && sql.includes("for update")) return ok([], state.openCount ?? 1)
+  if (sql.includes("from applications") && sql.includes("for update")) return ok(state.sealApplication ? [state.sealApplication] : [])
+  if (sql.includes("select id from vote_records")) return ok([], state.sealRecordCount ?? 0)
+  if (sql.includes("from vote_records where application_id")) return ok([], state.sealedCount ?? 0)
+  if (sql.includes("select 1 from application_files")) return ok([], state.hasReceipt ? 1 : 0)
+  if (sql.includes("as n from application_files")) return ok([{ n: state.receiptCount ?? 0 }])
+  if (sql.includes("delete from application_files")) {
+    return state.removedReceipt ?? ok([{ application_id: 3, file_name: "beleg.pdf" }])
+  }
+  if (sql.includes("insert into application_files") || sql.includes("insert into votes")) return ok()
+  if (sql.includes("select decision from votes")) return ok(state.previousVote ? [state.previousVote] : [])
+  if (sql.includes("insert into vote_records")) return ok([{ id: 4 }])
+  if (sql.includes("insert into vote_record_ballots")) return ok()
+  if (sql.includes("from bank_codes where blz = $1")) return ok(state.bank ? [state.bank] : [])
+  if (sql.includes("pg_advisory_xact_lock")) {
+    if (state.lockError) throw new Error("lock")
+    return ok()
+  }
+  if (sql.includes("from members") && sql.includes("for update") && sql.includes("confirm_hash")) {
+    return ok(state.pendingMember ? [state.pendingMember] : [])
+  }
+  if (sql.includes("from join_requests j")) return ok(state.joinRequest ? [state.joinRequest] : [])
+  if (sql.includes("confirmed_at is not null") && sql.includes("deleted_at is null") && sql.includes("from members")) {
+    return ok(state.memberRecords ?? [])
+  }
+  if (sql.includes("insert into members")) {
+    if (state.memberInsert === "boom") throw new Error("key")
+    return ok([{ id: 5 }])
+  }
+  if (sql.includes("set payload = $2, confirm_hash")) return ok([], state.draftUpdateCount ?? 1)
+  if (sql.includes("set deleted_at = now()")) return ok([], state.deleteMemberCount ?? 1)
+  if (sql.includes("set deleted_at = null")) return ok([], 1)
+  if (sql.includes("set payload = $2 where id = $1")) {
+    if (state.memberUpdate === "boom") throw new Error("key")
+    return ok([], state.updateMemberCount ?? 1)
+  }
+  if (sql.includes("where id = $1") && sql.includes("from members")) return ok(state.memberRow ? [state.memberRow] : [])
+  if (sql.includes("select id, payload from members")) return ok(state.numberRows ?? [])
+  if (sql.includes("select payload from members")) return ok(state.memberPayloads ?? [])
+  if (sql.includes("update join_nonces")) return ok([{ nonce_hash: "x" }], state.nonceRowCount ?? 1)
+  if (sql.includes("insert into join_requests")) return ok()
+  if (sql.includes("delete from join_requests") || sql.includes("delete from join_nonces") || sql.includes("insert into join_nonces")) {
+    return ok()
+  }
+  if (sql.includes("count(*)")) return ok([{ count: state.count ?? 0 }])
+  if (sql.includes("insert into audit_log")) return ok()
+  if (sql.includes("from invitation_deliveries")) return ok(state.deliveries ?? [])
+  if (sql.includes("insert into invitation_deliveries")) return ok()
+  if (sql.includes("update mail_templates")) return ok([], state.templateUpdateCount ?? 1)
+  if (sql.includes("from mail_templates")) return ok(state.templates ?? [])
+  return null
+}
+
+function installQuery() {
+  state.seen = []
+  globalThis.__pg.query.mockImplementation(async (text, params = []) => {
+    const sql = String(text).replace(/\s+/g, " ").toLowerCase()
+    state.seen.push(sql)
+    const result = await route(sql, params)
+    return result ?? ok()
+  })
+}
+
+function login(user = writer) {
+  globalThis.__next.cookies.set("sv_session", "board-session")
+  state.sessionUser = user
+}
+
+function joinLogin() {
+  globalThis.__next.cookies.set("sv_join", "join-session")
+  state.sessionUser = {
+    id: 2,
+    name: "Neues Mitglied",
+    role_label: "",
+    can_write: false,
+    is_treasurer: false,
+    members_access: "none",
+    join_link: true,
+  }
+}
+
+async function expectGo(run, url) {
+  const outcome = await redirected(run)
+  expect(outcome.url).toBe(url)
+}
+
+async function expectHiddenGo(run, url) {
+  const outcome = await redirected(run)
+  if (outcome.url !== url) throw new Error("unexpected redirect")
+}
+
+function assertHttps(value) {
+  if (typeof value !== "string" || !value.startsWith("https://")) throw new Error("expected an https url")
+}
+
+function assertStored(name) {
+  const value = globalThis.__next.cookies.get(name)
+  if (typeof value !== "string" || value.length < 20) throw new Error(`cookie ${name} was not stored`)
+}
+
+async function withEnv(nodeEnv, run) {
+  const previous = process.env.NODE_ENV
+  process.env.NODE_ENV = nodeEnv
+  try {
+    return await run()
+  } finally {
+    process.env.NODE_ENV = previous
+  }
+}
+
+function receipt(name = "beleg.pdf", bytes = [1, 2, 3]) {
+  const data = Uint8Array.from(bytes)
+  return {
+    name,
+    size: data.byteLength,
+    arrayBuffer: async () => data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+  }
+}
+
+function withFiles(entries, lists) {
+  const data = formData(entries)
+  return {
+    get(name) {
+      if (Object.prototype.hasOwnProperty.call(lists, name)) {
+        const value = lists[name]
+        return Array.isArray(value) ? value[0] ?? null : value
+      }
+      return data.get(name)
+    },
+    getAll(name) {
+      if (Object.prototype.hasOwnProperty.call(lists, name)) {
+        const value = lists[name]
+        if (value == null) return []
+        return Array.isArray(value) ? value : [value]
+      }
+      return [...data.getAll(name)]
+    },
+  }
+}
+
+function memberPayload(overrides = {}) {
+  return encryptMember({
+    memberNumber: "7",
+    familyName: "Lovelace",
+    givenName: "Ada",
+    email: "ada@example.com",
+    contributionCents: 2500,
+    joinedOn: "2020-01-02",
+    bic: "",
+    bankName: "Commerzbank",
+    iban: "DE89370400440532013000",
+    accountHolder: "Ada Lovelace",
+    ...overrides,
+  })
+}
+
+function storedMember(overrides = {}, row = {}) {
+  return {
+    id: row.id ?? 4,
+    payload: memberPayload(overrides),
+    confirmed_at: Object.prototype.hasOwnProperty.call(row, "confirmed_at") ? row.confirmed_at : null,
+    confirmation_note: row.confirmation_note ?? "",
+  }
+}
+
+const validApplication = {
+  applicationDate: "2024-05-06",
+  applicant: "Ada Lovelace",
+  purpose: "Bücher",
+  amount: "12,50",
+}
+
+const bank = { bic: "COBADEFFXXX", name: "Commerzbank" }
+
+beforeEach(() => {
+  resetState()
+  state.overrides = []
+  installQuery()
+  getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args))
+  confirmJoinRequest.mockImplementation((...args) => globalThis.__joinActual.confirmJoinRequest(...args))
+  submitJoinRequest.mockImplementation((...args) => globalThis.__joinActual.submitJoinRequest(...args))
+  sendPlainMail.mockReset()
+  sendPlainMail.mockResolvedValue(true)
+  sendPlainMails.mockReset()
+  sendPlainMails.mockImplementation(async (messages) => messages.map(() => true))
+  globalThis.__next.headers.set("host", "example.test")
+  globalThis.__next.headers.set("x-forwarded-proto", "https")
+})
+
+describe("board actor and audit date", () => {
+  it("rejects a missing user, a join cookie, and a join account", async () => {
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "2024-05-01" })), "/?hinweis=recht")
+    globalThis.__next.cookies.set("sv_join", "join")
+    state.sessionUser = { ...writer, join_link: true }
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "2024-05-01" })), "/?hinweis=recht")
+    globalThis.__next.cookies.delete("sv_join")
+    getUser.mockResolvedValueOnce({ id: 2, name: "Neu", join_link: true, can_write: true })
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "2024-05-01" })), "/?hinweis=recht")
+  })
+
+  it("rejects a bad date and a date that does not move forward", async () => {
+    login()
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "06.05.2024" })), "/?hinweis=datum")
+    state.auditDate = "2024-05-01"
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "" })), "/?hinweis=zeitraum")
+    await expectGo(() => saveAuditDate(formData({ lastAuditDate: "2024-04-01" })), "/?hinweis=zeitraum")
+  })
+
+  it("keeps an unchanged date, archives a later date, and stores the first date", async () => {
+    login()
+    state.auditDate = "2024-05-01"
+    await saveAuditDate(formData({ lastAuditDate: "2024-05-01" }))
+    await saveAuditDate(formData({ lastAuditDate: "2024-06-01" }))
+    state.auditDate = null
+    await saveAuditDate(formData({}))
+    delete state.auditDate
+    await saveAuditDate(formData({ lastAuditDate: "2024-07-01" }))
+    state.auditDate = 0
+    await saveAuditDate(formData({}))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+})
+
+describe("applications", () => {
+  it("rejects writers without permission", async () => {
+    for (const action of [addApplication, removeApplication, updateApplication]) {
+      await expectGo(() => action(formData(validApplication)), "/?hinweis=recht")
+    }
+  })
+
+  it("rejects incomplete applications and a missing family name", async () => {
+    login()
+    await expectGo(
+      () => addApplication(formData({ ...validApplication, applicant: "Ada", sort: "asc", filter: "offen" })),
+      "/?sort=asc&filter=offen&hinweis=nachname",
+    )
+    await expectGo(() => addApplication(formData({ ...validApplication, applicant: "Ada" })), "/?hinweis=nachname")
+    await expectGo(
+      () => addApplication(formData({ applicant: "Ada Lovelace", amount: "12,50" })),
+      "/?hinweis=antrag",
+    )
+    const cases = [
+      [{ ...validApplication, applicationDate: "" }, "antrag"],
+      [{ ...validApplication, applicant: "" }, "antrag"],
+      [{ ...validApplication, applicant: "A".repeat(121) }, "antrag"],
+      [{ ...validApplication, purpose: "" }, "antrag"],
+      [{ ...validApplication, purpose: "B".repeat(501) }, "antrag"],
+      [{ ...validApplication, amount: "" }, "antrag"],
+      [{ ...validApplication, amount: "0" }, "antrag"],
+    ]
+    for (const [fields, notice] of cases) {
+      await expectGo(() => addApplication(formData(fields)), `/?hinweis=${notice}`)
+    }
+  })
+
+  it("stores an application", async () => {
+    login()
+    await addApplication(formData(validApplication))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+
+  it("removes an application only when it has no votes", async () => {
+    login()
+    await expectGo(() => removeApplication(formData({ applicationId: "abc" })), "/?hinweis=antrag")
+    await expectGo(() => removeApplication(formData({ applicationId: "0" })), "/?hinweis=antrag")
+    await expectGo(() => removeApplication(formData({ applicationId: "-2" })), "/?hinweis=antrag")
+    state.deleteApplicationCount = 0
+    await expectGo(() => removeApplication(formData({ applicationId: "3" })), "/?hinweis=stimmen")
+    state.deleteApplicationCount = 1
+    await removeApplication(formData({ applicationId: "3" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+
+  it("updates an open application and reports conflicts", async () => {
+    login()
+    await expectGo(() => updateApplication(formData({ applicationId: "abc" })), "/?hinweis=antrag")
+    await expectGo(
+      () => updateApplication(formData({ ...validApplication, applicationId: "3", applicant: "Ada" })),
+      "/?hinweis=nachname&edit=3",
+    )
+    await expectGo(
+      () => updateApplication(formData({ ...validApplication, applicationId: "3", purpose: "" })),
+      "/?hinweis=antrag&edit=3",
+    )
+    state.applicationUpdate = { error: "kaputt", rowCount: 1 }
+    await expectGo(() => updateApplication(formData({ ...validApplication, applicationId: "3" })), "/?hinweis=kaputt&edit=3")
+    state.applicationUpdate = ok([], 0)
+    await expectGo(() => updateApplication(formData({ ...validApplication, applicationId: "3" })), "/?hinweis=geaendert&edit=3")
+    state.applicationUpdate = null
+    await updateApplication(formData({ ...validApplication, applicationId: "3", sort: "asc", filter: "offen" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+})
+
+describe("receipts and votes", () => {
+  it("rejects receipt changes without permission or a usable file", async () => {
+    await expectGo(() => addReceipts(formData({ applicationId: "3" })), "/?hinweis=recht")
+    await expectGo(() => removeReceipt(formData({ fileId: "4" })), "/?hinweis=recht")
+    login()
+    const good = receipt()
+    await expectGo(() => addReceipts(withFiles({}, { files: [good] })), "/?hinweis=beleg")
+    await expectGo(() => addReceipts(formData({ applicationId: "3" })), "/?hinweis=beleg")
+    await expectGo(
+      () => addReceipts(withFiles({ applicationId: "3" }, { files: [receipt("notiz.txt")] })),
+      "/?hinweis=beleg",
+    )
+    state.openCount = 0
+    await expectGo(
+      () => addReceipts(withFiles({ applicationId: "3" }, { files: [null, { size: 4 }, receipt("leer.pdf", []), good] })),
+      "/?hinweis=geaendert",
+    )
+    state.openCount = 1
+    state.receiptCount = 12
+    await expectGo(() => addReceipts(withFiles({ applicationId: "3" }, { files: [good] })), "/?hinweis=beleg")
+  })
+
+  it("stores and removes a receipt", async () => {
+    login()
+    await addReceipts(withFiles({ applicationId: "3" }, { files: [receipt(), receipt("zweite.png", [9])] }))
+    expect(globalThis.__next.revalidated).toContain("/")
+    await expectGo(() => removeReceipt(formData({ fileId: "x" })), "/?hinweis=beleg")
+    await expectGo(() => removeReceipt(formData({ fileId: "0" })), "/?hinweis=beleg")
+    state.removedReceipt = ok([], 0)
+    await expectGo(() => removeReceipt(formData({ fileId: "4" })), "/?hinweis=geaendert")
+    state.removedReceipt = null
+    await removeReceipt(formData({ fileId: "4" }))
+  })
+
+  it("casts, changes, and refuses votes", async () => {
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "yes" })), "/?hinweis=recht")
+    login()
+    await expectGo(() => castVote(formData({ applicationId: "0", decision: "yes" })), "/?hinweis=antrag")
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "maybe" })), "/?hinweis=antrag")
+    await expectGo(() => castVote(formData({ applicationId: "3" })), "/?hinweis=antrag")
+    state.votingRow = []
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "yes" })), "/?hinweis=antrag")
+    state.votingRow = [{ voting_closed: true }]
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "no" })), "/?hinweis=geschlossen")
+    state.votingRow = [{ voting_closed: false }]
+    state.sealedCount = 1
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "yes" })), "/?hinweis=geschlossen")
+    state.sealedCount = 0
+    await castVote(formData({ applicationId: "3", decision: "yes" }))
+    state.previousVote = { decision: "yes" }
+    await castVote(formData({ applicationId: "3", decision: "no" }))
+    state.previousVote = { decision: "no" }
+    await castVote(formData({ applicationId: "3", decision: "yes" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+
+  it("seals an application only for the treasurer and only with a receipt", async () => {
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
+    login({ ...writer, is_treasurer: false })
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
+    login()
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3" })), "/?hinweis=versiegelt")
+    await expectGo(() => setVotingClosed(formData({ closed: "true" })), "/?hinweis=antrag")
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "false" })), "/?hinweis=versiegelt")
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=antrag")
+    state.sealApplication = {
+      id: 3,
+      application_date: "2024-05-06",
+      applicant: "Ada Lovelace",
+      purpose: "Bücher",
+      amount_cents: 1250,
+      voting_closed: true,
+    }
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=versiegelt")
+    state.sealApplication = { ...state.sealApplication, voting_closed: false }
+    state.sealRecordCount = 1
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=versiegelt")
+    state.sealRecordCount = 0
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=ohnebeleg")
+    state.hasReceipt = true
+    state.writers = [{ id: 7, name: "Ada Vorsitz", role_label: "Vorsitz" }]
+    await setVotingClosed(formData({ applicationId: "3", closed: "true" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+})
+
+describe("users", () => {
+  it("rejects administration without the chair role", async () => {
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=recht")
+    await expectGo(() => deactivateUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=recht")
+    await expectGo(() => updateUserAccess(formData({ userId: "4" })), "/?hinweis=recht")
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/")
+    login({ ...writer, role_label: "Beisitz" })
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=recht")
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+  })
+
+  it("validates and creates users, including duplicate and unexpected errors", async () => {
+    login()
+    await expectGo(() => addUser(formData({ name: "" })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "A".repeat(121) })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel", roleLabel: "R".repeat(81) })), "/?hinweis=benutzer")
+    state.userInsert = "dup"
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
+    state.userInsert = "boom"
+    await expect(addUser(formData({ name: "Bea Beispiel" }))).rejects.toThrow("boom")
+    state.userInsert = "ok"
+    const created = await addUser(formData({
+      name: "Bea Beispiel",
+      roleLabel: "Beisitz",
+      applicationsAccess: "write",
+      membersAccess: "read",
+    }))
+    assertHttps(created.loginUrl)
+    expect(created.name).toBe("Bea")
+    const plain = await addUser(formData({ name: "Cara", canWrite: "on", membersAccess: "write" }))
+    assertHttps(plain.loginUrl)
+    const none = await addUser(formData({ name: "Dora Beispiel", membersAccess: "other" }))
+    expect(none.name).toBe("Dora")
+    assertHttps(none.loginUrl)
+  })
+
+  it("deactivates and renews tokens", async () => {
+    login()
+    await expectGo(() => deactivateUserToken(formData({ userId: "x" })), "/?hinweis=benutzer")
+    await expectGo(() => deactivateUserToken(formData({ userId: "0" })), "/?hinweis=benutzer")
+    state.targetMissing = true
+    await expectGo(() => deactivateUserToken(formData({ userId: "4" })), "/?hinweis=benutzer")
+    state.targetMissing = false
+    state.targetUser = { join_link: true }
+    await expectGo(() => deactivateUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+    state.targetUser = { join_link: false }
+    state.deactivated = ok([], 0)
+    state.userExists = false
+    await expectGo(() => deactivateUserToken(formData({ userId: "4" })), "/?hinweis=benutzer")
+    state.userExists = true
+    await expectGo(() => deactivateUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+    state.deactivated = null
+    await deactivateUserToken(formData({ userId: "4" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+
+    login({ ...writer, id: 4, role_label: "Beisitz" })
+    await renewUserToken(formData({ userId: "4" }))
+    globalThis.__next.cookies.delete("sv_session")
+    getUser.mockResolvedValue({ ...writer, id: 9, role_label: "Vorsitz" })
+    state.renewed = ok([{ name: "Bea", join_link: true }])
+    const renewed = await renewUserToken(formData({ userId: "9" }))
+    expect(renewed.joinLink).toBe(true)
+    assertHttps(renewed.loginUrl)
+    getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args))
+    login()
+    state.renewed = ok([], 0)
+    state.userExists = false
+    await expectGo(() => renewUserToken(formData({ userId: "x" })), "/?hinweis=benutzer")
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/?hinweis=benutzer")
+    state.userExists = true
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+    state.targetMissing = true
+    state.renewed = null
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/?hinweis=benutzer")
+    state.targetMissing = false
+    state.targetUser = { join_link: true }
+    await expectGo(() => renewUserToken(formData({ userId: "4" })), "/?hinweis=recht")
+  })
+
+  it("removes a user who has not voted and keeps protected users", async () => {
+    login()
+    await expectGo(() => removeUser(formData({ userId: "x" })), "/?hinweis=benutzer")
+    await expectGo(() => removeUser(formData({ userId: "0" })), "/?hinweis=benutzer")
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=benutzer")
+    state.removableUser = { join_link: true, has_voted: false }
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=recht")
+    state.removableUser = { join_link: false, has_voted: true }
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=stimme")
+    state.removableUser = { join_link: false, has_voted: false }
+    state.removeUserMode = "keep"
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=stimme")
+    state.removeUserMode = "boom"
+    await expect(removeUser(formData({ userId: "4" }))).rejects.toThrow("db-down")
+    state.removeUserMode = "null"
+    await expect(removeUser(formData({ userId: "4" }))).rejects.toBeNull()
+    state.removeUserMode = "ok"
+    await removeUser(formData({ userId: "4" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+
+  it("updates access rights", async () => {
+    login()
+    await expectGo(() => updateUserAccess(formData({ userId: "x", membersAccess: "read" })), "/?hinweis=benutzer")
+    await expectGo(() => updateUserAccess(formData({ userId: "4", membersAccess: "all" })), "/?hinweis=benutzer")
+    state.targetMissing = true
+    await expectGo(
+      () => updateUserAccess(formData({ userId: "4", applicationsAccess: "write", membersAccess: "read" })),
+      "/?hinweis=recht",
+    )
+    state.targetMissing = false
+    state.targetUser = { join_link: true }
+    await expectGo(() => updateUserAccess(formData({ userId: "4", membersAccess: "none" })), "/?hinweis=recht")
+    state.targetUser = { join_link: false }
+    state.accessMissing = true
+    await expectGo(() => updateUserAccess(formData({ userId: "4", membersAccess: "write" })), "/?hinweis=benutzer")
+    state.accessMissing = false
+    await updateUserAccess(formData({ userId: "4", applicationsAccess: "write", membersAccess: "read" }))
+    await updateUserAccess(formData({ userId: "4", membersAccess: "none" }))
+    await updateUserAccess(formData({ userId: "4" }))
+    expect(globalThis.__next.revalidated).toContain("/")
+  })
+})
+
+describe("members", () => {
+  const memberForm = {
+    accountHolder: "Ada Lovelace",
+    contribution: "25",
+    email: "ada@example.com",
+    joinedOn: "2020-01-02",
+    letter: "L",
+  }
+
+  it("saves a member with and without a confirmation mail", async () => {
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder")
+    login({ ...writer, members_access: "read", role_label: "Beisitz" })
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder")
+    login()
+    await expectGo(() => saveMember(formData({ ...memberForm, accountHolder: "" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    await expectGo(() => saveMember(formData({ ...memberForm, contribution: "1" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    state.memberInsert = "boom"
+    await expectGo(() => saveMember(formData({ ...memberForm, email: "" })), "/mitglieder?buchstabe=L&hinweis=schluessel")
+    state.memberInsert = "ok"
+    await expectGo(() => saveMember(formData({ accountHolder: "Ada Lovelace", contribution: "30" })), "/mitglieder")
+    sendPlainMail.mockResolvedValue(false)
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder?buchstabe=L&hinweis=zustellung")
+    sendPlainMail.mockResolvedValue(true)
+    await expectGo(() => saveMember(formData({ ...memberForm, letter: "" })), "/mitglieder")
+    expect(globalThis.__next.revalidated).toContain("/mitglieder")
+    expect(globalThis.__next.revalidated).toContain("/statistik")
+  })
+
+  it("resends a draft confirmation", async () => {
+    await expectGo(() => resendMemberConfirmation(formData({ memberId: "4" })), "/mitglieder")
+    login()
+    await expectGo(() => resendMemberConfirmation(formData({ memberId: "abc" })), "/mitglieder")
+    await expectGo(() => resendMemberConfirmation(formData({ memberId: "0" })), "/mitglieder")
+    await expectGo(() => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com" })), "/mitglieder?hinweis=mitglied&bearbeiten=4")
+    state.memberRow = storedMember({}, { confirmed_at: "2024-01-01" })
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=mitglied&bearbeiten=4",
+    )
+    state.memberRow = storedMember()
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4" })),
+      "/mitglieder?hinweis=mitglied&bearbeiten=4",
+    )
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com, a@b", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=mitglied&bearbeiten=4",
+    )
+    state.draftUpdateCount = 0
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com" })),
+      "/mitglieder?hinweis=mitglied",
+    )
+    state.draftUpdateCount = 1
+    sendPlainMail.mockResolvedValue(false)
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=zustellung&bearbeiten=4",
+    )
+    sendPlainMail.mockResolvedValue(true)
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com", letter: "L" })),
+      "/mitglieder?buchstabe=L&bearbeiten=4",
+    )
+    state.memberRow = storedMember({ accountHolder: "" })
+    await expectGo(
+      () => resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.com" })),
+      "/mitglieder?bearbeiten=4",
+    )
+  })
+
+  it("updates, deletes, and restores members", async () => {
+    await expectGo(() => updateMember(formData({ memberId: "4" })), "/mitglieder")
+    await expectGo(() => deleteMember(formData({ memberId: "4" })), "/mitglieder")
+    await expectGo(() => restoreMember(formData({ memberId: "4" })), "/mitglieder")
+    login()
+    await expectGo(() => updateMember(formData({ memberId: "x" })), "/mitglieder")
+    await expectGo(() => updateMember(formData({ memberId: "0", accountHolder: "Ada Lovelace", contribution: "0,01" })), "/mitglieder")
+    await expectGo(
+      () => updateMember(formData({ memberId: "4", accountHolder: "", contribution: "0,01", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=mitglied&bearbeiten=4",
+    )
+    await expectGo(
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01" })),
+      "/mitglieder?hinweis=mitglied",
+    )
+    state.memberRow = storedMember()
+    state.updateMemberCount = 0
+    await expectGo(
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=mitglied",
+    )
+    state.updateMemberCount = 1
+    state.memberUpdate = "boom"
+    await expectGo(
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01" })),
+      "/mitglieder?hinweis=schluessel",
+    )
+    state.memberUpdate = "ok"
+    await expectGo(
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", letter: "L" })),
+      "/mitglieder?buchstabe=L",
+    )
+
+    await expectGo(() => deleteMember(formData({ memberId: "abc" })), "/mitglieder")
+    state.deleteMemberCount = 0
+    await expectGo(() => deleteMember(formData({ memberId: "4", letter: "L" })), "/mitglieder?buchstabe=L")
+    state.deleteMemberCount = 1
+    state.memberRow = null
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=keine-mail")
+    state.memberRow = storedMember({ email: "" })
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })), "/mitglieder?buchstabe=L&hinweis=keine-mail")
+    state.memberRow = storedMember()
+    sendPlainMail.mockResolvedValue(false)
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=austritt-mail")
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=austritt-mail")
+    sendPlainMail.mockResolvedValue(true)
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })), "/mitglieder?buchstabe=L")
+    state.memberRow = storedMember({ accountHolder: "" })
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder")
+    await expectGo(() => deleteMember(formData({ memberId: "4" })), "/mitglieder")
+
+    await expectGo(() => restoreMember(formData({ memberId: "0" })), "/mitglieder")
+    await expectGo(() => restoreMember(formData({ memberId: "4", letter: "L" })), "/mitglieder?buchstabe=L")
+  })
+})
+
+describe("mail templates and invitations", () => {
+  it("saves a template for member editors", async () => {
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/statistik")
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/vorlagen?vorlage=beitritt")
+    await expectGo(() => saveMailTemplate(formData({ subject: "Hallo", body: "Text" })), "/vorlagen?vorlage=")
+    login()
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt" })), "/vorlagen?vorlage=beitritt&hinweis=vorlage")
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: " \n ", body: "Text" })), "/vorlagen?vorlage=beitritt&hinweis=vorlage")
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: " \n " })), "/vorlagen?vorlage=beitritt&hinweis=vorlage")
+    state.templateUpdateCount = 0
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/vorlagen?vorlage=beitritt&hinweis=vorlage")
+    state.templateUpdateCount = 1
+    await expectGo(
+      () => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo\nWelt", body: "Text\r\nmehr" })),
+      "/vorlagen?vorlage=beitritt&hinweis=gespeichert",
+    )
+    expect(globalThis.__next.revalidated).toContain("/vorlagen")
+  })
+
+  it("sends a test invitation, a full invitation, and reports failure", async () => {
+    await expectGo(() => sendAssemblyInvitation(null, formData({ mode: "test" })), "/mitglieder")
+    login()
+    expect(await sendAssemblyInvitation(null, formData({ mode: "later" }))).toEqual({
+      error: "Der Versand konnte nicht gestartet werden.",
+    })
+    const tested = await sendAssemblyInvitation(null, formData({
+      mode: "test",
+      subject: "Einladung",
+      body: "Bitte kommen.",
+      testAddress: "ada@example.com",
+    }))
+    expect(tested.message).toContain("Testmail")
+    const missing = await sendAssemblyInvitation(null, formData({ mode: "all", subject: "Einladung", body: "Bitte kommen." }))
+    expect(missing.error).toContain("keine Mitglieder")
+    sendPlainMails.mockRejectedValueOnce(new Error("smtp"))
+    expect(await sendAssemblyInvitation(null, formData({
+      mode: "test",
+      subject: "Einladung",
+      body: "Bitte kommen.",
+      testAddress: "ada@example.com",
+    }))).toEqual({ error: "Die Einladung konnte nicht gesendet werden." })
+  })
+})
+
+describe("session, bank, and join actions", () => {
+  it("logs out and clears both session cookies", async () => {
+    globalThis.__next.cookies.set("sv_session", "board-session")
+    globalThis.__next.cookies.set("sv_join", "join-session")
+    await withEnv("production", () => expectGo(() => logout(), "/"))
+    expect(globalThis.__next.cookies.get("sv_session")).toBe("")
+    expect(globalThis.__next.cookies.get("sv_join")).toBe("")
+    await expectGo(() => logout(), "/")
+  })
+
+  it("opens a board session, a join session, and a token hint", async () => {
+    expect(await establishSession("short")).toEqual({ ok: false })
+    expect(await establishSession(token)).toEqual({ ok: false })
+    state.loginUser = { id: 2, join_link: true }
+    expect(await establishSession(token)).toEqual({ ok: true })
+    assertStored("sv_join")
+    expect(globalThis.__next.cookies.get("sv_session")).toBe("")
+
+    state.loginUser = { id: 7, join_link: false }
+    state.loginCount = 1
+    state.tokenHint = false
+    expect(await establishSession(token)).toEqual({ ok: true })
+    assertStored("sv_session")
+    expect(globalThis.__next.cookies.get("sv_join")).toBe("")
+    expect(globalThis.__next.cookies.get("sv_token_hint")).toBeUndefined()
+
+    state.loginCount = 10
+    await withEnv("production", async () => {
+      expect(await establishSession(token)).toEqual({ ok: true })
+    })
+    expect(globalThis.__next.cookies.get("sv_token_hint")).toBe("1")
+    state.loginCount = 3
+    state.tokenHint = true
+    await establishSession(token)
+    expect(globalThis.__next.cookies.get("sv_token_hint")).toBe("1")
+  })
+
+  it("keeps, moves, or refuses a join session", async () => {
+    expect(await lockJoinSession()).toEqual({ ok: false })
+    globalThis.__next.cookies.set("sv_session", "legacy")
+    state.sessionUser = { ...writer }
+    expect(await lockJoinSession()).toEqual({ ok: false })
+    state.sessionUser = { ...writer, id: 2, join_link: true, can_write: false, members_access: "none" }
+    expect(await lockJoinSession()).toEqual({ ok: true, moved: true })
+    expect(globalThis.__next.cookies.get("sv_join")).toBe("legacy")
+    expect(globalThis.__next.cookies.get("sv_session")).toBe("")
+    expect(await lockJoinSession()).toEqual({ ok: true })
+    globalThis.__next.cookies.set("sv_join", "join")
+    state.sessionUser = { ...writer, join_link: false }
+    globalThis.__next.cookies.delete("sv_session")
+    expect(await lockJoinSession()).toEqual({ ok: false })
+  })
+
+  it("looks up a bank code", async () => {
+    expect(await lookupBank("123")).toBeNull()
+    expect(await lookupBank("37040044")).toBeNull()
+    state.bank = { bic: "", name: "Commerzbank" }
+    expect(await lookupBank("37040044")).toBeNull()
+    state.bank = { bic: "COBADEFFXXX", name: "" }
+    expect(await lookupBank("37040044")).toBeNull()
+    state.bank = bank
+    expect(await lookupBank("37040044")).toEqual(bank)
+  })
+
+  it("records join feedback", async () => {
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "recht" })
+    joinLogin()
+    expect(await submitJoinFeedback(formData({ feedback: "  " }))).toEqual({ error: "leer" })
+    expect(await submitJoinFeedback(formData({ feedback: "D".repeat(2001) }))).toEqual({ error: "lang" })
+    state.count = 20
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "rate" })
+    state.count = 0
+    sendPlainMail.mockResolvedValueOnce(false)
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ ok: true })
+  })
+
+  it("submits a join request", async () => {
+    expect(await submitJoin(formData({}))).toEqual({ error: "angaben" })
+    joinLogin()
+    const rejected = await submitJoin(formData({ client: "1" }))
+    expect(rejected.error).toBeTruthy()
+    submitJoinRequest.mockResolvedValueOnce(undefined)
+    expect(await submitJoin(formData({}))).toBeUndefined()
+    const ticket = issueJoinSeal(Date.now() - 5000)
+    state.bank = bank
+    const accepted = await submitJoin(formData({
+      issued: ticket.issued,
+      nonce: ticket.nonce,
+      seal: ticket.seal,
+      client: "1",
+      accountHolder: "Ada Lovelace",
+      email: "ada@example.com",
+      iban: "DE89370400440532013000",
+      contribution: "25",
+    }))
+    expect(accepted).toEqual({ ok: true })
+  })
+
+  it("confirms a join request and maps every notice", async () => {
+    await expectGo(() => confirmJoin(formData({})), "/beitritt/bestaetigt")
+    await expectGo(() => confirmJoin(formData({ token: "short" })), "/beitritt/bestaetigt")
+    const data = {
+      familyName: "",
+      givenName: "",
+      email: "ada@example.com",
+      contributionCents: 2500,
+      accountHolder: "Ada Lovelace",
+      iban: "DE89370400440532013000",
+      bic: "",
+      bankName: "Commerzbank",
+    }
+    const mandate = joinMandate(data)
+    state.joinRequest = {
+      id: 4,
+      payload: encryptMember(data),
+      expires_at: new Date(Date.now() + 86400000).toISOString(),
+      user_id: 2,
+      user_name: "Neues Mitglied",
+    }
+    await expectHiddenGo(
+      () => confirmJoin(formData({ token, mandateHash: "falsch" })),
+      `/beitritt/bestaetigen/${token}?hinweis=neu`,
+    )
+    state.memberPayloads = [storedMember()]
+    await expectHiddenGo(
+      () => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })),
+      `/beitritt/bestaetigen/${token}?hinweis=belegt`,
+    )
+    state.memberPayloads = []
+    state.lockError = true
+    await expectHiddenGo(
+      () => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })),
+      `/beitritt/bestaetigen/${token}?hinweis=ungueltig`,
+    )
+    state.lockError = false
+    await expectGo(() => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })), "/beitritt/bestaetigt")
+    expect(globalThis.__next.cookies.get("sv_join_done")).toBe("1")
+    expect(globalThis.__next.revalidated).toContain("/mitglieder")
+
+    confirmJoinRequest.mockResolvedValueOnce(null)
+    await expectHiddenGo(
+      () => confirmJoin(formData({ token })),
+      `/beitritt/bestaetigen/${token}?hinweis=ungueltig`,
+    )
+    confirmJoinRequest.mockResolvedValueOnce({ ok: true })
+    await withEnv("production", () => expectGo(() => confirmJoin(formData({ token })), "/beitritt/bestaetigt"))
+    confirmJoinRequest.mockResolvedValueOnce({ error: "andere" })
+    await expectHiddenGo(
+      () => confirmJoin(formData({ token })),
+      `/beitritt/bestaetigen/${token}?hinweis=ungueltig`,
+    )
+  })
+})
