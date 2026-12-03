@@ -121,9 +121,7 @@ export default function EditApplication({ application, sort, filter, onClose }) 
                     required
                   />
                   <div className="form-text">
-                    Solange die Abstimmung nicht abgeschlossen ist, kann der
-                    Höchstbetrag geändert werden, auch wenn der Antrag schon
-                    genehmigt ist. Der tatsächliche Betrag aus der Rechnung darf
+                    Der tatsächlich überwiesene Betrag aus der Rechnung kann
                     niedriger sein.
                   </div>
                 </div>
