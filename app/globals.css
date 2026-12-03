@@ -818,10 +818,6 @@ body.is-resizing-columns * {
   display: block;
 }
 
-.form-control.join-readonly[readonly] {
-  background-color: #e9ecef;
-}
-
 .join-disclosure {
   width: 100%;
   box-sizing: border-box;

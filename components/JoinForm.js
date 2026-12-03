@@ -376,7 +376,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
               autoCapitalize="characters"
               spellCheck={false}
               aria-invalid={ibanInvalid || undefined}
-              aria-describedby={`${titleId}-iban-hint`}
+              aria-describedby={[`${titleId}-iban-hint`, bank?.name ? `${titleId}-bank` : ""].filter(Boolean).join(" ")}
               value={iban}
               onChange={(event) => {
                 const next = event.target.value
@@ -392,6 +392,18 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
               {copy.ibanHint}
             </div>
             {ibanInvalid ? <div className="invalid-feedback d-block">{messages.iban}</div> : null}
+            {ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
+              <div className="mt-2" aria-live="polite">
+                {looking ? <div className="form-text mb-0">{copy.bankLooking}</div> : null}
+                {bank?.name ? (
+                  <p className="mb-0" id={`${titleId}-bank`}>
+                    <span className="d-block small text-secondary">{copy.bank}</span>
+                    <span>{bank.name}</span>
+                  </p>
+                ) : null}
+                {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
+              </div>
+            ) : null}
           </div>
           {needsBic ? (
             <div className="col-12">
@@ -423,35 +435,6 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
               </div>
               {bicInvalid ? <div className="invalid-feedback d-block">{messages.bic}</div> : null}
             </div>
-          ) : null}
-          {ibanInfo?.country === "DE" ? (
-            <>
-              <div className="col-12">
-                <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
-                  <label className="form-label mb-0" htmlFor={`${titleId}-bank`}>
-                    {copy.bank}
-                  </label>
-                  <FieldHelp
-                    label={copy.bankHelpLabel}
-                    text={copy.bankHelp}
-                  />
-                </div>
-                <input
-                  id={`${titleId}-bank`}
-                  className="form-control join-readonly"
-                  name="bankName"
-                  value={bank?.name ?? ""}
-                  readOnly
-                  required
-                />
-              </div>
-              {looking || bankMissing ? (
-                <div className="col-12">
-                  {looking ? <div className="form-text">{copy.bankLooking}</div> : null}
-                  {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
-                </div>
-              ) : null}
-            </>
           ) : null}
         </div>
         <div className="mt-3">
