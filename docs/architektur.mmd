@@ -1,13 +1,19 @@
+%%{init: {"theme": "neutral", "flowchart": {"defaultRenderer": "elk", "curve": "basis", "nodeSpacing": 28, "rankSpacing": 40}, "elk": {"considerModelOrder": "NODES_AND_EDGES"}}}%%
 flowchart TB
   Browser["Browser"] --> App
+  Browser --> Turnstile["Cloudflare Turnstile"]
 
   subgraph Vercel["Vercel · Frankfurt"]
-    App["Next.js 16.4 · React 19.3<br/>Sitzung im Cookie"]
-    App --> Bereiche["Förderanträge · Mitglieder · Beitritt<br/>Statistik · Vorlagen"]
+    App["Next.js 16.4 · React 19.3"]
+    App --> Vorstand["Förderanträge · Mitglieder<br/>Statistik · Vorlagen<br/>Cookie sv_session"]
+    App --> Beitritt["Beitritt /beitritt<br/>öffentlich · 11 Sprachen<br/>Cookie sv_join"]
   end
 
-  Bereiche --> Daten
-  Bereiche --> Postfach["SMTP<br/>schulverein@gymnasium-heidberg.de"]
+  Beitritt --> Turnstile
+  Vorstand --> Postfach["SMTP<br/>schulverein@gymnasium-heidberg.de"]
+  Beitritt --> Postfach
+  Vorstand --> Daten
+  Beitritt --> Daten
 
   subgraph Daten["Neon PostgreSQL · AWS eu-central-1"]
     direction LR
