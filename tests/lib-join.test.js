@@ -102,7 +102,7 @@ describe("join helpers", () => {
   it("baut Mandate und raeumt Anfragen auf", async () => {
     expect(mandateHash("abc")).toHaveLength(20)
     expect(joinMandate({ contributionCents: 2500, accountHolder: "" , givenName: "Ada", familyName: "Zed" })).toMatch(/Ada Zed/)
-    expect(joinMandate({ contributionCents: 2500, accountHolder: "Ada" })).toMatch(/Ada/)
+    expect(joinMandate({ contributionCents: 2500, accountHolder: "Ada", memberNumber: "4" })).toMatch(/4Schulverein/)
     globalThis.__pg.query.mockResolvedValue({ rows: [] })
     expect((await issueJoinForm()).limited).toBe(false)
     installQuery(fresh())
@@ -247,7 +247,12 @@ describe("confirm join", () => {
     installQuery(fresh({ requests: [] }))
     expect(await readJoinRequest(token)).toBeNull()
     installQuery(fresh({ requests: [{ payload: encryptMember({ ...data, accountHolder: "Ada Zed" }), expires_at: new Date(Date.now() + 60000).toISOString() }] }))
-    expect((await readJoinRequest(token)).ibanMasked).toContain("••••")
+    const shown = await readJoinRequest(token)
+    expect(shown.ibanMasked).toContain("••••")
+    expect(shown.mandate).toMatch(/1Schulverein/)
+    expect(shown.mandate).toMatch(/DE64ZZZ00000104062/)
+    installQuery(fresh({ requests: [{ payload: encryptMember({ ...data, accountHolder: "Ada Zed", memberNumber: "8" }), expires_at: new Date(Date.now() + 60000).toISOString() }] }))
+    expect((await readJoinRequest(token)).mandate).toMatch(/8Schulverein/)
     installQuery(fresh({ requests: [{ payload: encryptMember({}), expires_at: new Date(Date.now() + 60000).toISOString() }] }))
     expect((await readJoinRequest(token)).accountHolder).toBe("")
 
@@ -258,7 +263,7 @@ describe("confirm join", () => {
       drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() - 1000).toISOString() }],
     }))
     expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })
-    const text = joinMandate({ ...data, accountHolder: "Ada Zed" })
+    const text = joinMandate({ ...data, accountHolder: "Ada Zed", memberNumber: "1" })
     installQuery(fresh({
       drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
     }))
@@ -287,10 +292,10 @@ describe("confirm join", () => {
       requests: [{ id: 9, payload: encryptMember({ ...data, email: "" }), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       numbers: [],
     }))
-    const saved = joinMandate({ ...data, email: "", accountHolder: "Ada Zed" })
+    const saved = joinMandate({ ...data, email: "", accountHolder: "Ada Zed", memberNumber: "1" })
     expect((await confirmJoinRequest(token, mandateHash(saved))).welcome.accountHolder).toBe("")
     const bare = { contributionCents: 2500 }
-    const bareText = joinMandate(bare)
+    const bareText = joinMandate({ ...bare, memberNumber: "1" })
     installQuery(fresh({
       drafts: [{ id: 3, payload: encryptMember(bare), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
     }))

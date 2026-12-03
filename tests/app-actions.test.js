@@ -937,7 +937,7 @@ describe("session, bank, and join actions", () => {
       bic: "",
       bankName: "Commerzbank",
     }
-    const mandate = joinMandate(data)
+    const mandate = joinMandate({ ...data, memberNumber: "1" })
     state.joinRequest = {
       id: 4,
       payload: encryptMember(data),

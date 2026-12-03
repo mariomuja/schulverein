@@ -327,15 +327,26 @@ describe("members and board", () => {
 
     const ada = payload({ memberNumber: "2", givenName: "Ada", familyName: "Zed", email: "ada@example.de", iban: germanIban, accountHolder: "Ada Zed", joinedOn: "2024-01-01" })
     const bad = "kein-schluesseltext"
-    globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 1, payload: ada }, { id: 2, payload: bad }] })
+    function memberQuery(rows) {
+      globalThis.__pg.query.mockImplementation(async (text) => {
+        if (String(text).includes("join_requests")) return { rows: [] }
+        return { rows }
+      })
+    }
+    memberQuery([{ id: 1, payload: ada }, { id: 2, payload: bad }])
     const kept = await ensureMemberNumber({ memberNumber: "2" }, globalThis.__pg.query, 1)
     expect(kept.memberNumber).toBe("2")
     const next = await ensureMemberNumber({ memberNumber: "2" })
     expect(next.memberNumber).toBe("3")
-    globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 4, payload: payload({}) }] })
+    memberQuery([{ id: 4, payload: payload({}) }])
     expect((await ensureMemberNumber({})).memberNumber).toBe("1")
-    globalThis.__pg.query.mockResolvedValue({ rows: [] })
+    memberQuery([])
     expect(await nextMemberNumber()).toBe("1")
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("join_requests")) return { rows: [{ payload: bad }, { payload: ada }] }
+      return { rows: [] }
+    })
+    expect((await ensureMemberNumber({})).memberNumber).toBe("3")
     expect(await memberNameExists("", "Zed")).toBe(false)
     globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 1, payload: ada }, { id: 2, payload: bad }] })
     expect(await memberNameExists("Ada", "Zed", 1)).toBe(false)
