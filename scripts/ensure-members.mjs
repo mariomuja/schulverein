@@ -1,6 +1,6 @@
 import fs from "fs"
 import pg from "pg"
-import { roleFromDatabaseUrl } from "./archive-schema.mjs"
+import { roleFromDatabaseUrl } from "./db-role.mjs"
 import { templateDefaults } from "../lib/mail-templates.mjs"
 
 for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {

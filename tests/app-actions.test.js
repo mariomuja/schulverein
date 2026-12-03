@@ -126,10 +126,6 @@ function route(sql) {
     return ok([{ last_audit_date: state.auditDate }])
   }
   if (sql.includes("update settings")) return ok([], 1)
-  if (sql.includes("left join vote_records")) return ok(state.archiveApps ?? [])
-  if (sql.includes("insert into audit_periods")) return ok([{ id: 9 }])
-  if (sql.includes("insert into audit_period_items")) return ok([{ id: 11 }])
-  if (sql.includes("insert into audit_period_ballots") || sql.includes("insert into audit_period_files")) return ok()
   if (sql.includes("insert into applications")) return ok([{ id: 3 }])
   if (sql.includes("delete from applications")) return ok([], state.deleteApplicationCount ?? 1)
   if (sql.includes("set application_date")) return state.applicationUpdate ?? ok([], 1)
@@ -343,7 +339,7 @@ describe("board actor and audit date", () => {
     await expectGo(() => saveAuditDate(formData({ lastAuditDate: "2024-04-01" })), "/?hinweis=zeitraum")
   })
 
-  it("keeps an unchanged date, archives a later date, and stores the first date", async () => {
+  it("keeps an unchanged date, stores a later date, and stores the first date", async () => {
     login()
     state.auditDate = "2024-05-01"
     await saveAuditDate(formData({ lastAuditDate: "2024-05-01" }))

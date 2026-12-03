@@ -47,7 +47,6 @@ function blank() {
     confirmedRows: [],
     eventRows: [],
     oneMember: [],
-    archive: null,
     file: null,
     recent: [],
     joinToken: false,
@@ -123,7 +122,6 @@ function answer(sql) {
   if (sql.includes("WHERE id = $1 AND deleted_at IS NULL")) return rows(state.oneMember)
   if (sql.includes("FROM members")) return rows(state.memberRows)
   if (sql.includes("vr.approved") || sql.includes("sealed_approved")) return rows(state.recent)
-  if (sql.includes("FROM audit_periods") && sql.includes("WHERE id")) return rows(state.archive ? [state.archive] : [])
   if (sql.includes("content_type, content")) return rows(state.file ? [state.file] : [])
   if (sql.includes("AS n")) return rows([{ n: state.fileCount }])
   if (sql.includes("COUNT(*)") || sql.includes("count(*)")) return rows([{ count: state.nonceCount }])
@@ -223,8 +221,6 @@ describe("seiten und routen", () => {
     const ids = await import("../app/api/antraege/route.js")
     const csv = await import("../app/export/route.js")
     const pdfRoute = await import("../app/export/pdf/route.js")
-    const archiveCsv = await import("../app/export/archiv/[id]/csv/route.js")
-    const archivePdf = await import("../app/export/archiv/[id]/pdf/route.js")
     const receipt = await import("../app/beleg/[id]/route.js")
     const emails = await import("../app/mitglieder/emails/route.js")
     const sepa = await import("../app/mitglieder/sepa/route.js")
@@ -236,7 +232,6 @@ describe("seiten und routen", () => {
     expect((await ids.GET()).status).toBe(401)
     expect((await call(csv.GET, "http://localhost/export")).status).toBe(302)
     expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).status).toBe(302)
-    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/1/csv", "1")).status).toBe(302)
     expect((await call(emails.GET, "http://localhost/mitglieder/emails")).status).toBe(302)
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
     expect((await call(receipt.GET, "http://localhost/beleg/1", "1")).status).toBe(302)
@@ -250,19 +245,6 @@ describe("seiten und routen", () => {
     expect((await call(csv.GET, "http://localhost/export?sort=desc")).headers.get("content-type")).toContain("csv")
     expect((await call(csv.GET, "http://localhost/export?sort=asc")).headers.get("content-disposition")).toContain("Foerderantraege.csv")
     expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).headers.get("content-type")).toContain("pdf")
-
-    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/0/csv", "0")).status).toBe(404)
-    expect((await call(archivePdf.GET, "http://localhost/export/archiv/x/pdf", "x")).status).toBe(404)
-    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/3/csv", "3")).status).toBe(404)
-    state.archive = {
-      period_start: "2020-01-01",
-      period_end: "2021-01-01",
-      archived_at: "2021-01-02T00:00:00.000Z",
-      archived_by_name: "Ada",
-      approved_sum_cents: 0,
-    }
-    expect((await call(archiveCsv.GET, "http://localhost/export/archiv/3/csv", "3")).headers.get("content-disposition")).toContain("2020-01-01")
-    expect((await call(archivePdf.GET, "http://localhost/export/archiv/3/pdf", "3")).headers.get("content-type")).toContain("pdf")
 
     expect((await call(receipt.GET, "http://localhost/beleg/0", "0")).status).toBe(404)
     expect((await call(receipt.GET, "http://localhost/beleg/1.5", "1.5")).status).toBe(404)

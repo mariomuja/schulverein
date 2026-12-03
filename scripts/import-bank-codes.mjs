@@ -1,5 +1,5 @@
 import { readFileSync } from "fs"
-import { roleFromDatabaseUrl } from "./archive-schema.mjs"
+import { roleFromDatabaseUrl } from "./db-role.mjs"
 import pg from "pg"
 
 // Quelle: Bankleitzahlendatei der Deutschen Bundesbank (TXT).

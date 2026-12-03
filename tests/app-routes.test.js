@@ -24,8 +24,6 @@ import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
 import { GET as exportGet } from "../app/export/route.js"
 import { GET as exportPdfGet } from "../app/export/pdf/route.js"
-import { GET as archiveCsvGet } from "../app/export/archiv/[id]/csv/route.js"
-import { GET as archivePdfGet } from "../app/export/archiv/[id]/pdf/route.js"
 import { GET as emailsGet } from "../app/mitglieder/emails/route.js"
 import { GET as sepaGet } from "../app/mitglieder/sepa/route.js"
 import { GET as applicationsGet } from "../app/api/antraege/route.js"
@@ -132,9 +130,6 @@ function route(sql) {
   if (sql.includes("confirmed_at is not null")) return ok(state.events ?? [])
   if (sql.includes("deleted_at is null") && sql.includes("from members")) return ok(state.members ?? [])
   if (sql.includes("select id, payload from members")) return ok(state.numberRows ?? [])
-  if (sql.includes("from audit_periods") && sql.includes("where id")) return ok(state.period ? [state.period] : [])
-  if (sql.includes("from audit_period_items")) return ok(state.items ?? [])
-  if (sql.includes("from audit_period_ballots") || sql.includes("from audit_period_files")) return ok([])
   if (sql.includes("file_name, content_type, content")) return ok(state.file ? [state.file] : [])
   if (sql.includes("select id from applications")) return ok(state.ids ?? [])
   if (sql.includes("from mail_templates")) return ok([])
@@ -606,7 +601,7 @@ describe("route handlers", () => {
     expect(binary.headers.get("Content-Type")).toBe("application/octet-stream")
   })
 
-  it("exports the current board and an archive", async () => {
+  it("exports the current board", async () => {
     const guest = await exportGet(requestFor("/export"))
     expect(guest.headers.get("location")).toBe("https://example.test/")
     const guestPdf = await exportPdfGet(requestFor("/export/pdf"))
@@ -621,40 +616,6 @@ describe("route handlers", () => {
     const pdf = await exportPdfGet(requestFor("/export/pdf"))
     expect(pdf.headers.get("Content-Type")).toBe("application/pdf")
     expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
-
-    globalThis.__next.cookies.delete("sv_session")
-    state.user = null
-    const guestArchive = await archiveCsvGet(requestFor("/export/archiv/3/csv"), { params: params({ id: "3" }) })
-    expect(guestArchive.headers.get("location")).toBe("https://example.test/")
-    const guestArchivePdf = await archivePdfGet(requestFor("/export/archiv/3/pdf"), { params: params({ id: "3" }) })
-    expect(guestArchivePdf.status).toBeGreaterThanOrEqual(300)
-
-    login()
-    for (const id of ["abc", "0", "-1"]) {
-      const csvMissing = await archiveCsvGet(requestFor(`/export/archiv/${id}/csv`), { params: params({ id }) })
-      const pdfMissing = await archivePdfGet(requestFor(`/export/archiv/${id}/pdf`), { params: params({ id }) })
-      expect(csvMissing.status).toBe(404)
-      expect(pdfMissing.status).toBe(404)
-    }
-    const unknown = await archiveCsvGet(requestFor("/export/archiv/5/csv"), { params: params({ id: "5" }) })
-    expect(await unknown.text()).toBe("Nicht gefunden")
-    const unknownPdf = await archivePdfGet(requestFor("/export/archiv/5/pdf"), { params: params({ id: "5" }) })
-    expect(unknownPdf.status).toBe(404)
-    expect(await unknownPdf.text()).toBe("Nicht gefunden")
-    state.period = {
-      id: 5,
-      period_start: "2024-01-01",
-      period_end: "2025-01-01",
-      archived_at: "2025-01-02T10:00:00.000Z",
-      archived_by_name: "Ada",
-      approved_sum_cents: 0,
-    }
-    const archivedCsv = await archiveCsvGet(requestFor("/export/archiv/5/csv"), { params: params({ id: "5" }) })
-    expect(archivedCsv.headers.get("Content-Disposition")).toContain("2024-01-01-bis-2024-12-31.csv")
-    expect(await archivedCsv.text()).toContain("Datum")
-    const archivedPdf = await archivePdfGet(requestFor("/export/archiv/5/pdf"), { params: params({ id: "5" }) })
-    expect(archivedPdf.headers.get("Content-Type")).toBe("application/pdf")
-    expect((await archivedPdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
   })
 
   it("downloads member emails and a SEPA file", async () => {

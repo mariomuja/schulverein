@@ -21,7 +21,7 @@ const hints = {
     "Eine abgeschlossene Abstimmung bleibt festgeschrieben und kann nicht wieder geöffnet werden.",
   ohnebeleg: "Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist.",
   zeitraum:
-    "Das Datum der Kassenprüfung kann nur auf einen späteren Tag gesetzt werden. Der bisherige Zeitraum wird dabei archiviert.",
+    "Das Datum der Kassenprüfung kann nur auf einen späteren Tag gesetzt werden.",
   beleg:
     "Der Beleg konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens 12 Dateien je Antrag.",
 }

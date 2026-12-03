@@ -272,13 +272,11 @@ describe("AuditDateForm", () => {
   it("submits on change when writing is allowed", () => {
     const requestSubmit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit").mockImplementation(() => {})
     const view = render(h(AuditDateForm, { canWrite: true, defaultValue: "2024-01-02", min: "2020-01-01" }))
-    expect(screen.getByText(/archiviert/)).toBeTruthy()
     expect(screen.getByLabelText(/Kassenprüfung/).disabled).toBe(false)
     fireEvent.change(screen.getByLabelText(/Kassenprüfung/), { target: { value: "2024-02-02" } })
     expect(requestSubmit).toHaveBeenCalled()
     view.rerender(h(AuditDateForm, { canWrite: false, defaultValue: "", min: "" }))
     expect(screen.getByLabelText(/Kassenprüfung/).disabled).toBe(true)
-    expect(screen.queryByText(/archiviert/)).toBeNull()
     expect(screen.getByLabelText(/Kassenprüfung/).getAttribute("min")).toBeNull()
     requestSubmit.mockRestore()
   })

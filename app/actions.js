@@ -10,7 +10,6 @@ import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
-import { archivePeriod } from "../lib/archive"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
@@ -60,7 +59,6 @@ export async function saveAuditDate(formData) {
     const previous = current.rows[0]?.last_audit_date ?? ""
     if (date === previous) return { ok: true }
     if (previous && (!date || date < previous)) return { error: "zeitraum" }
-    if (previous && date > previous) await archivePeriod(q, user, previous, date)
     await q(`UPDATE settings SET last_audit_date = $1 WHERE id = 1`, [date || null])
     await appendLog(q, {
       user,

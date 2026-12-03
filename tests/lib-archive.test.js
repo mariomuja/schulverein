@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { archiveId, archivePeriod, dayBefore, loadArchive, loadArchiveList, periodLabel } from "../lib/archive.js"
 import { buildTreasurerPdf } from "../lib/treasurer-pdf.js"
 import { joinPosterPdf } from "../lib/join-poster.js"
 import { encryptMember } from "../lib/member-secret.js"
@@ -25,78 +24,6 @@ beforeEach(() => {
   resetAppState()
   sendPlainMails.mockReset()
   sendPlainMails.mockImplementation(async (messages) => messages.map(() => true))
-})
-
-describe("archive", () => {
-  it("rechnet Zeitraeume und laedt Archive", async () => {
-    expect(dayBefore("2024-01-01T10:00:00")).toBe("2023-12-31")
-    expect(periodLabel("2024-01-01", "2024-02-01")).toContain("01.01.24")
-    expect(archiveId("0")).toBeNull()
-    expect(archiveId("2")).toBe(2)
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ id: 1 }] })
-    expect(await loadArchiveList()).toEqual([{ id: 1 }])
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [] })
-    expect(await loadArchive(4)).toBeNull()
-    globalThis.__pg.query.mockImplementation(async (text) => {
-      const sql = String(text)
-      if (sql.includes("FROM audit_periods")) {
-        return { rows: [{ id: 4, period_start: "2024-01-01", period_end: "2024-02-01", archived_at: "2024-03-01", archived_by_name: "Ada", approved_sum_cents: 100 }] }
-      }
-      if (sql.includes("audit_period_ballots")) {
-        return { rows: [{ item_id: 8, user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" }, { item_id: 8, user_id: 1, voter_name: "Ada", voter_role: null, decision: "later" }] }
-      }
-      if (sql.includes("audit_period_files")) return { rows: [{ item_id: 8, file_name: "a.pdf" }] }
-      if (sql.includes("audit_period_items")) {
-        return { rows: [{ id: 8, application_id: 3, application_date: "2024-01-02", applicant: "Ada", purpose: "Werkstatt", amount_cents: 100, voting_closed: true, approved: true, sealed_at: "2024-01-03", sealed_by_name: "Ada", proof: "abc", adopted: false }] }
-      }
-      return { rows: [] }
-    })
-    const loaded = await loadArchive(4)
-    expect(loaded.board.writers).toHaveLength(1)
-    expect(loaded.board.applications[0].votes[1]).toBe("yes")
-    expect(loaded.board.applications[0].sealedAt).toBeTruthy()
-    globalThis.__pg.query.mockImplementation(async (text) => {
-      if (String(text).includes("FROM audit_periods")) return { rows: [{ period_start: "2024-01-01", period_end: "2024-02-01", archived_at: "", archived_by_name: "", approved_sum_cents: 0 }] }
-      if (String(text).includes("audit_period_items")) return { rows: [{ id: 8, application_id: 3, application_date: "2024-01-02", applicant: "Ada", purpose: "Werkstatt", amount_cents: 100, voting_closed: true, approved: false, sealed_at: "2024-01-03", sealed_by_name: "Ada", proof: "abc", adopted: true }] }
-      return { rows: [] }
-    })
-    expect((await loadArchive(4)).board.applications[0].sealedAt).toBeNull()
-  })
-
-  it("archiviert leere und gefuellte Zeitraeume", async () => {
-    const calls = []
-    async function q(text) {
-      calls.push(String(text))
-      const sql = String(text)
-      if (sql.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: "Vorsitz" }] }
-      if (sql.includes("FROM applications")) return { rows: [] }
-      if (sql.includes("INSERT INTO audit_periods")) return { rows: [{ id: 6 }] }
-      return { rows: [], rowCount: 1 }
-    }
-    expect(await archivePeriod(q, { id: 1, name: "Ada" }, "2024-01-01", "2024-02-01")).toBe(6)
-    expect(calls.some((sql) => sql.includes("FROM votes"))).toBe(false)
-
-    async function full(text) {
-      const sql = String(text)
-      if (sql.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: null }, { id: 2, name: "Bea", role_label: "Kasse" }] }
-      if (sql.includes("FROM applications")) {
-        return {
-          rows: [
-            { id: 1, application_date: "2024-01-02", applicant: "Ada", purpose: "A", amount_cents: 100, closed_at: "2024-01-03", closed_by_name: "Ada", sealed_applicant: "Ada", sealed_purpose: "A", sealed_amount: 80, sealed_date: "2024-01-02", eligible_count: 1, yes_count: 1, no_count: 0, sealed_approved: true, proof: "p", adopted: 1 },
-            { id: 2, application_date: "2024-01-04", applicant: "Bea", purpose: "B", amount_cents: 50, closed_at: null, sealed_approved: false },
-            { id: 3, application_date: "2024-01-05", applicant: "Cleo", purpose: "C", amount_cents: 20, closed_at: "2024-01-06", closed_by_name: "Ada", sealed_applicant: "Cleo", sealed_purpose: "C", sealed_amount: 20, sealed_date: "2024-01-05", eligible_count: 0, yes_count: 0, no_count: 0, sealed_approved: false, proof: "", adopted: false },
-          ],
-        }
-      }
-      if (sql.includes("FROM votes")) return { rows: [{ application_id: 2, user_id: 1, decision: "yes" }] }
-      if (sql.includes("vote_record_ballots")) return { rows: [{ application_id: 1, user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" }] }
-      if (sql.includes("application_files")) return { rows: [{ application_id: 1, file_name: "a.pdf", content_type: "application/pdf", content: Buffer.from("x") }] }
-      if (sql.includes("INSERT INTO audit_periods")) return { rows: [{ id: 7 }] }
-      if (sql.includes("INSERT INTO audit_period_items")) return { rows: [{ id: 11 }] }
-      return { rows: [], rowCount: 1 }
-    }
-    expect(await archivePeriod(full, { id: 1, name: "Ada" }, "2024-01-01", "2024-02-01")).toBe(7)
-  })
 })
 
 describe("pdf", () => {
@@ -127,32 +54,27 @@ describe("pdf", () => {
     fs.existsSync.mockReturnValueOnce(false)
     const empty = Buffer.from(await buildTreasurerPdf({ writers, applications: [] }))
     expect(empty.subarray(0, 4).toString()).toBe("%PDF")
-    const archivedEmpty = Buffer.from(await buildTreasurerPdf(
-      { writers, applications: [] },
-      { archived: true, periodStart: "2024-01-01", periodEnd: "2024-02-01", archivedAt: "2024-03-01T10:00:00Z", archivedByName: "Ada" },
-    ))
-    expect(archivedEmpty.byteLength).toBeGreaterThan(100)
     const rows = [
       application(1),
       application(2, { votes: { 1: "later" }, approved: false, voting_closed: true, sealed: true, sealedAt: "", sealedByName: "", files: null, voters: [{ id: 1 }] }),
       application(20, { voting_closed: true, sealed: true, sealedAt: "2026-02-01T10:00:00Z", sealedByName: "" }),
       ...Array.from({ length: 12 }, (_, index) => application(index + 3, { purpose: "Zeile ".repeat(40), approved: false, sealed: false, voting_closed: false })),
     ]
-    const full = Buffer.from(await buildTreasurerPdf({ writers, applications: rows }, { archived: true, periodStart: "2024-01-01", periodEnd: "2024-02-01", archivedAt: "2024-03-01T10:00:00Z", archivedByName: "Ada" }))
+    const full = Buffer.from(await buildTreasurerPdf({ writers, applications: rows }))
     expect(full.subarray(0, 4).toString()).toBe("%PDF")
-    const archivedMany = Buffer.from(await buildTreasurerPdf({
+    const severalOpen = Buffer.from(await buildTreasurerPdf({
       writers: [{ id: 1, name: "Ada", role_label: "Vorsitz" }],
       applications: [
         application(1, { voting_closed: false, sealed: false, approved: false }),
         application(2, { voting_closed: false, sealed: false, approved: false }),
       ],
-    }, { archived: true, periodStart: "2024-01-01", periodEnd: "2024-02-01", archivedAt: "2024-03-01T10:00:00Z", archivedByName: "Ada" }))
-    expect(archivedMany.subarray(0, 4).toString()).toBe("%PDF")
-    const archivedOne = Buffer.from(await buildTreasurerPdf({
+    }))
+    expect(severalOpen.subarray(0, 4).toString()).toBe("%PDF")
+    const sparse = Buffer.from(await buildTreasurerPdf({
       writers: [{ id: 1, name: "Ada" }],
       applications: [application(1, { purpose: undefined, voting_closed: false, sealed: false, approved: false, files: [], voters: [] })],
-    }, { archived: true, periodStart: "2024-01-01", periodEnd: "2024-02-01", archivedAt: "2024-03-01T10:00:00Z", archivedByName: "Ada" }))
-    expect(archivedOne.subarray(0, 4).toString()).toBe("%PDF")
+    }))
+    expect(sparse.subarray(0, 4).toString()).toBe("%PDF")
     const severalClosed = Buffer.from(await buildTreasurerPdf({
       writers,
       applications: [application(1), application(2)],

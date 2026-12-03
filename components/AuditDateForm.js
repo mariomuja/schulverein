@@ -21,11 +21,6 @@ export default function AuditDateForm({ canWrite, defaultValue, min = "" }) {
         disabled={!canWrite}
         onChange={() => formRef.current?.requestSubmit()}
       />
-      {canWrite ? (
-        <p className="audit-note-hint">
-          Ein neueres Datum archiviert den bisherigen Zeitraum.
-        </p>
-      ) : null}
     </form>
   )
 }
