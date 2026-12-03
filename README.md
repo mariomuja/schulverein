@@ -83,7 +83,7 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 - Bootstrap 5.3.9 und Bootstrap Icons 1.13
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
-- Ausgehende E-Mails über SMTP
+- Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied, die Austrittsbestätigung, die Einladung zur Mitgliederversammlung und das Feedback zum Beitrittsformular.
 - Cloudflare Turnstile am Beitrittsformular
 - Vitest 5 für die Unit-Tests
 - Betrieb auf Vercel

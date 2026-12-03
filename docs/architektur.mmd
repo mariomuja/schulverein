@@ -1,16 +1,16 @@
 %%{init: {"theme": "neutral", "flowchart": {"defaultRenderer": "elk", "curve": "basis", "nodeSpacing": 28, "rankSpacing": 40}, "elk": {"considerModelOrder": "NODES_AND_EDGES"}}}%%
 flowchart TB
   Browser["Browser"] --> App
-  Browser --> Turnstile["Cloudflare Turnstile"]
+  Browser --> Turnstile["Cloudflare Turnstile<br/>prüft vor dem Absenden,<br/>ob ein Mensch das Beitrittsformular sendet<br/>IP geht an challenges.cloudflare.com"]
 
   subgraph Vercel["Vercel · Frankfurt"]
-    App["Next.js 16.4 · React 19.3"]
+    App["Next.js 16.4<br/>App, Routing, Server Actions<br/>React 19.3<br/>Oberflächen und Dialoge"]
     App --> Vorstand["Förderanträge · Mitglieder<br/>Statistik · Vorlagen<br/>Cookie sv_session"]
     App --> Beitritt["Beitritt /beitritt<br/>öffentlich · 11 Sprachen<br/>Cookie sv_join"]
   end
 
   Beitritt --> Turnstile
-  Vorstand --> Postfach["SMTP<br/>schulverein@gymnasium-heidberg.de"]
+  Vorstand --> Postfach["Gmail SMTP · smtp.gmail.com<br/>noreply.schulverein.heidberg@gmail.com<br/>Bestätigungslink · Willkommen<br/>Hinweis neues Mitglied · Austritt<br/>Einladung zur Versammlung<br/>Feedback zum Beitrittsformular"]
   Beitritt --> Postfach
   Vorstand --> Daten
   Beitritt --> Daten
