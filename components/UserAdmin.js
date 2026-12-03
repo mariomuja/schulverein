@@ -387,9 +387,6 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                     </div>
                     <div className="modal-footer">
                       <CopyTokenButton url={issued.loginUrl} />
-                      <button className="btn btn-outline-secondary" type="button" onClick={() => setIssued(null)}>
-                        Schließen
-                      </button>
                     </div>
                   </div>
                 </div>

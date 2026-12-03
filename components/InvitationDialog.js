@@ -99,43 +99,38 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       </div>
                     ) : null}
                   </div>
-                  <div className="modal-footer">
-                    <button className="btn btn-outline-secondary" type="button" onClick={close} disabled={pending}>
-                      Schließen
-                    </button>
-                    {confirmAll ? null : (
-                      <>
-                        <div className="d-flex flex-grow-1 flex-wrap align-items-center gap-2">
-                          <button className="btn btn-outline-primary" type="submit" name="mode" value="test" disabled={pending}>
-                            {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse:"}
-                          </button>
-                          <label className="visually-hidden" htmlFor={testAddressId}>
-                            Mail-Adresse für den Test
-                          </label>
-                          <input
-                            id={testAddressId}
-                            className="form-control"
-                            style={{ width: "16rem" }}
-                            type="email"
-                            name="testAddress"
-                            inputMode="email"
-                            autoComplete="email"
-                            maxLength={200}
-                            spellCheck={false}
-                            disabled={pending}
-                          />
-                        </div>
-                        <button
-                          className="btn btn-primary"
-                          type="button"
-                          disabled={pending || recipientCount < 1}
-                          onClick={() => setConfirmAll(true)}
-                        >
-                          An alle Mitglieder senden
+                  {confirmAll ? null : (
+                    <div className="modal-footer">
+                      <div className="d-flex flex-grow-1 flex-wrap align-items-center gap-2">
+                        <button className="btn btn-outline-primary" type="submit" name="mode" value="test" disabled={pending}>
+                          {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse:"}
                         </button>
-                      </>
-                    )}
-                  </div>
+                        <label className="visually-hidden" htmlFor={testAddressId}>
+                          Mail-Adresse für den Test
+                        </label>
+                        <input
+                          id={testAddressId}
+                          className="form-control"
+                          style={{ width: "16rem" }}
+                          type="email"
+                          name="testAddress"
+                          inputMode="email"
+                          autoComplete="email"
+                          maxLength={200}
+                          spellCheck={false}
+                          disabled={pending}
+                        />
+                      </div>
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        disabled={pending || recipientCount < 1}
+                        onClick={() => setConfirmAll(true)}
+                      >
+                        An alle Mitglieder senden
+                      </button>
+                    </div>
+                  )}
                 </form>
               </div>
             </div>

@@ -101,11 +101,6 @@ export default function JoinImpressum({ copy, lang }) {
                     </>
                   )}
                 </div>
-                <div className="modal-footer">
-                  <button className="btn btn-outline-secondary" type="button" onClick={() => setOpen(false)}>
-                    {copy.impressumClose}
-                  </button>
-                </div>
               </div>
             </div>
           </div>
