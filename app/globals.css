@@ -649,8 +649,13 @@ body.is-resizing-columns * {
   z-index: 1060;
 }
 
-.token-link-modal {
+.token-link-modal,
+.token-confirm-modal {
   z-index: 1065;
+}
+
+.token-confirm-backdrop {
+  z-index: 1060;
 }
 
 .user-admin-btn {

@@ -95,12 +95,15 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   const message = hints[hint] ?? ""
   const titleId = useId()
   const issuedTitleId = useId()
+  const confirmTitleId = useId()
   const dialogRef = useRef(null)
   const issuedDialogRef = useRef(null)
+  const confirmRef = useRef(null)
   const addFormRef = useRef(null)
   const [open, setOpen] = useState(Boolean(message))
   const [mounted, setMounted] = useState(false)
   const [issued, setIssued] = useState(null)
+  const [pending, setPending] = useState(null)
 
   function close() {
     setIssued(null)
@@ -117,12 +120,17 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
 
   useEffect(() => {
     if (!open) return undefined
-    if (issued?.loginUrl) issuedDialogRef.current?.focus()
+    if (pending) confirmRef.current?.focus()
+    else if (issued?.loginUrl) issuedDialogRef.current?.focus()
     else dialogRef.current?.focus()
     document.body.classList.add("modal-open")
 
     function onKeyDown(event) {
       if (event.key !== "Escape") return
+      if (pending) {
+        setPending(null)
+        return
+      }
       if (issued?.loginUrl) {
         setIssued(null)
         return
@@ -135,7 +143,25 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
       document.body.classList.remove("modal-open")
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open, issued])
+  }, [open, issued, pending])
+
+  function askToken(kind, account) {
+    setPending({ kind, id: account.id, name: account.name })
+  }
+
+  async function confirmToken() {
+    const current = pending
+    setPending(null)
+    const formData = new FormData()
+    formData.set("userId", String(current.id))
+    if (current.kind === "deactivate") {
+      await deactivateUserToken(formData)
+      setIssued((shown) => (shown?.id === current.id ? null : shown))
+      return
+    }
+    const renewed = await renewUserToken(formData)
+    if (renewed?.loginUrl) setIssued(renewed)
+  }
 
   return (
     <>
@@ -239,32 +265,24 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         ) : null}
                         <div className="d-flex flex-wrap gap-2">
                           {canAdminister && !account.joinLink && account.canWrite && account.tokenActive ? (
-                            <form
-                              action={async (formData) => {
-                                await deactivateUserToken(formData)
-                                setIssued((current) =>
-                                  current?.id === account.id ? null : current,
-                                )
-                              }}
+                            <button
+                              className="btn btn-outline-primary btn-sm"
+                              type="button"
+                              data-user-id={account.id}
+                              onClick={() => askToken("deactivate", account)}
                             >
-                              <input type="hidden" name="userId" value={account.id} />
-                              <button className="btn btn-outline-primary btn-sm" type="submit">
-                                Token deaktivieren
-                              </button>
-                            </form>
+                              Token deaktivieren
+                            </button>
                           ) : null}
                           {(canAdminister || account.id === currentUserId) && !account.joinLink ? (
-                            <form
-                              action={async (formData) => {
-                                const renewed = await renewUserToken(formData)
-                                if (renewed?.loginUrl) setIssued(renewed)
-                              }}
+                            <button
+                              className="btn btn-outline-primary btn-sm"
+                              type="button"
+                              data-user-id={account.id}
+                              onClick={() => askToken("renew", account)}
                             >
-                              <input type="hidden" name="userId" value={account.id} />
-                              <button className="btn btn-outline-primary btn-sm" type="submit">
-                                Neues Token
-                              </button>
-                            </form>
+                              Neues Token
+                            </button>
                           ) : null}
                           {canAdminister && !account.joinLink && account.canWrite ? (
                             account.hasVoted ? (
@@ -387,6 +405,57 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                     </div>
                     <div className="modal-footer">
                       <CopyTokenButton url={issued.loginUrl} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
+      {mounted && pending
+        ? createPortal(
+            <>
+              <div className="modal-backdrop fade show token-confirm-backdrop" onClick={() => setPending(null)} />
+              <div
+                className="modal fade show d-block token-confirm-modal"
+                role="presentation"
+                onClick={() => setPending(null)}
+              >
+                <div
+                  ref={confirmRef}
+                  className="modal-dialog modal-dialog-centered"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby={confirmTitleId}
+                  tabIndex={-1}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="modal-content">
+                    <div className="modal-header">
+                      <h2 className="modal-title h5" id={confirmTitleId}>
+                        {pending.kind === "deactivate" ? "Token deaktivieren" : "Neues Token"}
+                      </h2>
+                      <button className="btn-close" type="button" aria-label="Schließen" onClick={() => setPending(null)} />
+                    </div>
+                    <div className="modal-body">
+                      <p className="mb-0">
+                        {pending.kind === "deactivate"
+                          ? `Bist du sicher, dass das Token von Benutzer ${pending.name} deaktiviert werden soll? Der Benutzer kann sich dann nicht mehr anmelden.`
+                          : `Bist du sicher, dass du ein neues Anmelde-Token für den Benutzer ${pending.name} erstellen möchtest? Der Benutzer kann sich dann mit dem alten Link nicht mehr anmelden.`}
+                      </p>
+                    </div>
+                    <div className="modal-footer">
+                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPending(null)}>
+                        Abbrechen
+                      </button>
+                      <button
+                        className={pending.kind === "deactivate" ? "btn btn-danger" : "btn btn-primary"}
+                        type="button"
+                        onClick={confirmToken}
+                      >
+                        {pending.kind === "deactivate" ? "Token deaktivieren" : "Neues Token"}
+                      </button>
                     </div>
                   </div>
                 </div>
