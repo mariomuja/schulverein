@@ -270,7 +270,7 @@ body {
 }
 
 @media (max-width: 1199.98px) {
-  a.btn.export-btn {
+  .btn.export-btn {
     --bs-btn-color: #0a3d7a;
     --bs-btn-border-color: #0a3d7a;
     --bs-btn-hover-color: #fff;
@@ -319,6 +319,20 @@ body {
 .date-sort-mobile:hover,
 .date-sort-mobile:focus-visible {
   text-decoration: none;
+}
+
+.pdf-export-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pdf-export-label input[type="date"] {
+  width: 11rem;
+  max-width: 100%;
 }
 
 .board-toolbar {

@@ -632,6 +632,10 @@ describe("route handlers", () => {
     const pdf = await exportPdfGet(requestFor("/export/pdf"))
     expect(pdf.headers.get("Content-Type")).toBe("application/pdf")
     expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
+    const dated = await exportPdfGet(requestFor("/export/pdf", "?ab=2024-01-02"))
+    expect(dated.headers.get("Content-Type")).toBe("application/pdf")
+    const invalidDate = await exportPdfGet(requestFor("/export/pdf", "?ab=kein"))
+    expect(invalidDate.headers.get("Content-Type")).toBe("application/pdf")
   })
 
   it("downloads member emails and a SEPA file", async () => {

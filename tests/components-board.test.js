@@ -136,7 +136,8 @@ describe("Board", () => {
     }
     expect(screen.getByRole("link", { name: "Offen" })).toBeTruthy()
     expect(document.querySelector("a[href='/export?sort=asc']")).toBeTruthy()
-    expect(document.querySelector("a[href='/export/pdf']")).toBeTruthy()
+    expect(screen.getAllByLabelText("Alle Anträge nach dem").length).toBe(2)
+    expect(document.querySelectorAll("form[action='/export/pdf'] input[type='date']").length).toBe(2)
     view.rerender(
       h(Board, {
         user: boardUser(),

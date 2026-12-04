@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { buildTreasurerPdf } from "../lib/treasurer-pdf.js"
+import { buildTreasurerPdf, pdfStart } from "../lib/treasurer-pdf.js"
 import { joinPosterPdf } from "../lib/join-poster.js"
 import { encryptMember } from "../lib/member-secret.js"
 import { deliverInvitation, invitationContext, readAgenda } from "../lib/invitation.js"
@@ -86,6 +86,20 @@ describe("pdf", () => {
       applications: [application(1, { approved: true, sealed: true, voting_closed: false, sealedAt: "", sealedByName: "" })],
     }))
     expect(oneOpen.byteLength).toBeGreaterThan(100)
+    expect(pdfStart()).toBe("")
+    expect(pdfStart("kein")).toBe("")
+    expect(pdfStart("2026-02-31")).toBe("")
+    expect(pdfStart(" 2026-01-02 ")).toBe("2026-01-02")
+    const fromDate = Buffer.from(await buildTreasurerPdf({
+      writers,
+      applications: [
+        application(1, { application_date: "2026-01-01", purpose: "Davor" }),
+        application(2, { application_date: "2026-01-02", purpose: "AmTag" }),
+        application(3, { application_date: null, purpose: "Ohne", approved: true }),
+        application(4, { application_date: "2026-01-03", purpose: "Danach", approved: false }),
+      ],
+    }, "2026-01-02"))
+    expect(fromDate.subarray(0, 4).toString()).toBe("%PDF")
   })
 })
 

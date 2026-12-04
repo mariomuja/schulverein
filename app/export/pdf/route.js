@@ -11,7 +11,7 @@ export async function GET(request) {
   }
 
   const data = await loadBoard("asc")
-  const pdf = await buildTreasurerPdf(data)
+  const pdf = await buildTreasurerPdf(data, new URL(request.url).searchParams.get("ab"))
 
   return new Response(pdf, {
     headers: {
