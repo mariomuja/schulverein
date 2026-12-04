@@ -4,6 +4,15 @@ import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { addApplication } from "../app/actions"
 
+function todayInBerlin() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+
 export default function NewApplication({ sort, filter, openOnError = false, className = "" }) {
   const titleId = useId()
   const dateId = useId()
@@ -95,6 +104,7 @@ export default function NewApplication({ sort, filter, openOnError = false, clas
                             type="date"
                             name="applicationDate"
                             required
+                            defaultValue={todayInBerlin()}
                           />
                         </div>
                         <div className="col-12 col-md-7">

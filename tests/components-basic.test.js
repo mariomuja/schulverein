@@ -603,6 +603,12 @@ describe("NewApplication and EditApplication", () => {
     const view = render(h(NewApplication, { sort: "asc", filter: "offen", className: "extra" }))
     fireEvent.click(screen.getByRole("button", { name: "Neuer Förderantrag" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByLabelText("Datum").value).toBe(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()))
     fireEvent.keyDown(document, { key: "a" })
     fireEvent.click(document.querySelector(".modal"))
     expect(screen.queryByRole("dialog")).toBeNull()
