@@ -134,6 +134,7 @@ function tableRows() {
 describe("MembersList", () => {
   it("filters, sorts, and opens a member from both layouts", () => {
     const view = renderList()
+    expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)
     fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "   " } })
     fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "ozgur" } })
     expect(screen.getAllByText("Müller, Özgür").length).toBeGreaterThan(0)

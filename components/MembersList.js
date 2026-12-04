@@ -54,7 +54,7 @@ function searchText(member) {
     entryDate(member.joinedOn),
     member.joinedOn,
     member.email,
-    member.draft ? "Entwurf" : "",
+    member.draft ? "eMail-Adresse noch nicht bestätigt" : "",
     member.confirmationNote,
     amount,
     amount.replace(/\./g, ""),
@@ -388,10 +388,12 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                     >
                       <div className="card-body member-card-body">
                         {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
-                        <h2 className="h6 mb-3">
+                        <h2 className={`h6 ${member.draft ? "mb-1" : "mb-3"}`}>
                           {person(member)}
-                          {member.draft ? <span className="badge text-bg-warning ms-2">Entwurf</span> : null}
                         </h2>
+                        {member.draft ? (
+                          <p className="small text-warning mb-3">eMail-Adresse noch nicht bestätigt</p>
+                        ) : null}
                         <dl className="row mb-0 small">
                           <dt className="col-5">Nr.</dt>
                           <dd className="col-7">{member.memberNumber || "—"}</dd>
@@ -475,7 +477,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         <td>{member.memberNumber || "—"}</td>
                         <td className="fw-semibold">
                           {person(member)}
-                          {member.draft ? <span className="badge text-bg-warning ms-2">Entwurf</span> : null}
+                          {member.draft ? (
+                            <div className="small fw-normal text-warning">eMail-Adresse noch nicht bestätigt</div>
+                          ) : null}
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
                         <td>
