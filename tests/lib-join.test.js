@@ -15,7 +15,7 @@ import {
   submitJoinRequest,
 } from "../lib/join.js"
 import { sendPlainMail } from "../lib/mail.mjs"
-import { encryptMember } from "../lib/member-secret.js"
+import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
 
@@ -307,6 +307,8 @@ describe("submit join", () => {
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
     expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
+    const pending = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("INSERT INTO join_requests")).at(-1)
+    expect(decryptMember(pending[1][0]).iban).toBe(britishIban)
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
@@ -365,6 +367,9 @@ describe("confirm join", () => {
       drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
     }))
     expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+    const draftSave = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("iban = $5")).at(-1)
+    expect(draftSave[1][4]).toBe(germanIban)
+    expect(decryptMember(draftSave[1][1]).iban).toBe(germanIban)
     expect(JSON.stringify(globalThis.__pg.query.mock.calls)).toContain(
       "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
     )
@@ -390,6 +395,9 @@ describe("confirm join", () => {
     }))
     const saved = joinMandate({ ...data, email: "", accountHolder: "Ada Zed", memberNumber: "1" })
     expect((await confirmJoinRequest(token, mandateHash(saved))).welcome.accountHolder).toBe("")
+    const memberInsert = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("INSERT INTO members")).at(-1)
+    expect(memberInsert[1][4]).toBe(germanIban)
+    expect(decryptMember(memberInsert[1][0]).iban).toBe(germanIban)
     expect(JSON.stringify(globalThis.__pg.query.mock.calls)).toContain(
       "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
     )
