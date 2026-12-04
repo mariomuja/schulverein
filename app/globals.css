@@ -1088,3 +1088,11 @@ table.join-funding {
     grid-column: 2;
   }
 }
+
+@media (max-width: 767.98px) {
+  .invite-test-address {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}

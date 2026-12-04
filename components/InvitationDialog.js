@@ -139,13 +139,13 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                     ) : null}
                   </div>
                   {confirmAll ? null : (
-                    <div className="modal-footer">
-                      <div className="flex-grow-1">
+                    <div className="modal-footer flex-column align-items-stretch gap-3 flex-md-row align-items-md-center">
+                      <div className="w-100 flex-md-grow-1">
                         <label className="form-label" htmlFor={testAddressId}>E-Mail-Adresse</label>
-                        <div className="d-flex flex-column flex-sm-row gap-2">
+                        <div className="d-grid gap-2 d-md-flex">
                           <input
                             id={testAddressId}
-                            className={`form-control${addressError ? " is-invalid" : ""}`}
+                            className={`form-control invite-test-address${addressError ? " is-invalid" : ""}`}
                             type="email"
                             name="testAddress"
                             placeholder="name@example.de"
