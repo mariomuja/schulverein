@@ -29,9 +29,10 @@ describe("middleware", () => {
   })
 
   it("continues without a join cookie and strips a client join header", () => {
-    const response = call({ pathname: "/mitglieder", headers: { "x-join-page": "1" } })
+    const response = call({ pathname: "/mitglieder", headers: { "x-join-page": "1", "x-join-form": "1" } })
     expect(response.status).toBe(200)
     expect(joinHeader(response)).toBeNull()
+    expect(response.headers.get("x-middleware-request-x-join-form")).toBeNull()
     expect(response.headers.get("location")).toBeNull()
   })
 
@@ -42,13 +43,15 @@ describe("middleware", () => {
   })
 
   it("marks the join page and replaces a client join header", () => {
-    const exact = call({ pathname: "/beitritt", headers: { "x-join-page": "0" } })
+    const exact = call({ pathname: "/beitritt", headers: { "x-join-page": "0", "x-join-form": "0" } })
     expect(exact.status).toBe(200)
     expect(joinHeader(exact)).toBe("1")
+    expect(exact.headers.get("x-middleware-request-x-join-form")).toBe("1")
 
     const nested = call({ pathname: "/beitritt/bestaetigt", cookie: "join-session" })
     expect(nested.status).toBe(200)
     expect(joinHeader(nested)).toBe("1")
+    expect(nested.headers.get("x-middleware-request-x-join-form")).toBeNull()
   })
 
   it("allows a token-shaped path for a join session", () => {

@@ -1,12 +1,11 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import LanguageFlag from "./LanguageFlag"
 
 export default function JoinLanguage({ label, languages }) {
   const router = useRouter()
-  const pathname = usePathname()
   const params = useSearchParams()
   const listId = useId()
   const rootRef = useRef(null)
@@ -42,7 +41,7 @@ export default function JoinLanguage({ label, languages }) {
     const query = next.toString()
     setOpen(false)
     buttonRef.current?.focus()
-    router.replace(query ? `${pathname}?${query}` : pathname)
+    router.replace(query ? `/beitritt?${query}` : "/beitritt")
   }
 
   function openMenu() {

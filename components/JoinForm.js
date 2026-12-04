@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { useFormStatus } from "react-dom"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { submitJoin } from "../app/actions"
 import { ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { validBic, validEmail } from "../lib/patterns.mjs"
@@ -45,7 +45,6 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
     abgelehnt: copy.rejected,
     pruefung: copy.checking,
   }
-  const pathname = usePathname()
   const router = useRouter()
   const titleId = useId()
   const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup()
@@ -168,7 +167,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
       const next = new URLSearchParams()
       next.set("hinweis", "gesendet")
       if (lang !== "de") next.set("sprache", lang)
-      router.replace(`${pathname}?${next}`)
+      router.replace(`/beitritt?${next}`)
       return
     }
     setSending(false)

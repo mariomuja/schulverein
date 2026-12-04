@@ -246,7 +246,7 @@ describe("JoinLanguage", () => {
   })
 
   it("drops the query when German is the only change", () => {
-    globalThis.__next.pathname = "/beitritt"
+    globalThis.__next.pathname = "/accession"
     render(h(JoinLanguage, { label: "Sprache", languages }))
     fireEvent.click(screen.getByRole("button", { name: "Sprache: Deutsch" }))
     fireEvent.click(screen.getByRole("option", { name: "Deutsch" }))
@@ -441,6 +441,7 @@ describe("JoinForm", () => {
   })
 
   it("keeps another language in the address", async () => {
+    globalThis.__next.pathname = "/accession"
     actions.submitJoin.mockResolvedValueOnce({ ok: true })
     renderForm({ lang: "en" })
     await fillBase({ iban: AT_IBAN })

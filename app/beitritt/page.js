@@ -20,6 +20,9 @@ export const dynamic = "force-dynamic"
 
 export const metadata = {
   title: "Mitglied werden · Schulverein Gymnasium Heidberg",
+  other: {
+    google: "notranslate",
+  },
 }
 
 export async function JoinScreen({ searchParams }) {
@@ -39,7 +42,7 @@ export async function JoinScreen({ searchParams }) {
   const flyerName = lang === "de" ? "flyer_2026.pdf" : `flyer-${lang}.pdf`
 
   return (
-    <div lang={lang} dir={copy.dir}>
+    <div lang={lang} dir={copy.dir} translate="no">
       <JoinScope />
       <div className="join-title-row mb-3">
         <h1 className="h4 mb-0" dir={copy.dir}>{copy.title}</h1>
@@ -109,12 +112,12 @@ export async function JoinScreen({ searchParams }) {
       <div className="join-downloads mt-4">
         <div className="join-downloads-row" dir="ltr">
           {formQr ? (
-            <a className="qr-download" href={posterHref} download={`werde-mitglied${lang === "de" ? "" : `-${lang}`}.pdf`}>
+            <a className="qr-download" href={posterHref} translate="no" download={`werde-mitglied${lang === "de" ? "" : `-${lang}`}.pdf`}>
               <span className="join-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: formQr }} />
               <span dir={copy.dir}>{copy.pdf}</span>
             </a>
           ) : null}
-          <a className="flyer-download" href={flyerHref} download={flyerName}>
+          <a className="flyer-download" href={flyerHref} translate="no" download={flyerName}>
             {lang === "de" ? (
               <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
             ) : (

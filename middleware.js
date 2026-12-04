@@ -22,9 +22,13 @@ function joinPathAllowed(pathname) {
 export function middleware(request) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete("x-join-page")
+  requestHeaders.delete("x-join-form")
   const { pathname } = request.nextUrl
   if (pathname === "/beitritt" || pathname.startsWith("/beitritt/")) {
     requestHeaders.set("x-join-page", "1")
+  }
+  if (pathname === "/beitritt") {
+    requestHeaders.set("x-join-form", "1")
   }
   const forward = () => NextResponse.next({ request: { headers: requestHeaders } })
   const joinSession = request.cookies.get("sv_join")?.value

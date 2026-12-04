@@ -27,11 +27,12 @@ export const viewport = {
 
 export default async function RootLayout({ children }) {
   const onJoinPage = (await headers()).get("x-join-page") === "1"
+  const joinForm = (await headers()).get("x-join-form") === "1"
   const joinSession = Boolean((await cookies()).get("sv_join")?.value)
   const joinFooter = onJoinPage || joinSession
 
   return (
-    <html lang="de">
+    <html lang="de" translate={joinForm ? "no" : undefined}>
       <head>
         <link
           rel="stylesheet"

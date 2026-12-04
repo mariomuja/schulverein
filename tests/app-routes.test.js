@@ -270,10 +270,13 @@ describe("layout and home", () => {
 
     globalThis.__next.cookies.delete("sv_join")
     globalThis.__next.headers.set("x-join-page", "1")
+    globalThis.__next.headers.set("x-join-form", "1")
     const pageOnly = await RootLayout({ children: createElement("span", null, "Nur Seite") })
     await show(pageOnly)
     expect(screen.getByText("Nur Seite")).toBeTruthy()
+    expect(document.body.querySelector("html").getAttribute("translate")).toBe("no")
     expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+    globalThis.__next.headers.delete("x-join-form")
   })
 
   it("renders the full footer for the board", async () => {
@@ -334,7 +337,8 @@ describe("join pages", () => {
     expect(screen.getByText(/Ich möchte Mitglied/)).toBeTruthy()
     expect(screen.getByText("15.03.2024")).toBeTruthy()
     expect(screen.getByText("Instrumente")).toBeTruthy()
-    expect(document.querySelector("a[href='/beitritt/plakat']")).toBeTruthy()
+    expect(document.querySelector("[translate='no']")).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat']").getAttribute("translate")).toBe("no")
     expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
