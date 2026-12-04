@@ -734,6 +734,8 @@ describe("aktionen", () => {
 
     signIn(reader)
     expect((await redirected(() => actions.sendAssemblyInvitation(null, formData({})))).url).toBe("/mitglieder")
+    signIn({ ...writer, role_label: "Kasse" })
+    expect((await redirected(() => actions.sendAssemblyInvitation(null, formData({ mode: "test" })))).url).toBe("/mitglieder")
     signIn()
     expect(await actions.sendAssemblyInvitation(null, formData({ mode: "anders" }))).toEqual({ error: "Der Versand konnte nicht gestartet werden." })
     const deliver = vi.spyOn(invitation, "deliverInvitation")

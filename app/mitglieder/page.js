@@ -4,7 +4,7 @@ import MemberForm from "../../components/MemberForm"
 import MembersList from "../../components/MembersList"
 import SectionTabs from "../../components/SectionTabs"
 import SepaDownload from "../../components/SepaDownload"
-import { canEditMembers, canReadMembers } from "../../lib/access"
+import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { familyLetter, getMember, listDeletedMembers, listMembers, nextMemberNumber, withoutBankData } from "../../lib/members"
 import { invitationContext } from "../../lib/invitation"
@@ -70,7 +70,7 @@ export default async function MembersPage({ searchParams }) {
     const editId = Number(Array.isArray(params.bearbeiten) ? params.bearbeiten[0] : params.bearbeiten)
     if (Number.isInteger(editId) && editId > 0) editing = withoutBankData(await getMember(editId))
   }
-  const invitation = editor ? await invitationContext() : null
+  const invitation = canInviteAssembly(user) ? await invitationContext() : null
   const present = new Set(members.map((member) => member.letter).filter(Boolean))
   const shown = letter ? members.filter((member) => member.letter === letter) : members
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -128,6 +128,12 @@ describe("decision and access", () => {
     expect(canAdministerUsers({ join_link: true, role_label: "Vorsitz" })).toBe(false)
     expect(canAdministerUsers({ role_label: "  Vorsitzende " })).toBe(true)
     expect(canAdministerUsers({ role_label: "Kasse" })).toBe(false)
+    expect(canInviteAssembly(null)).toBe(false)
+    expect(canInviteAssembly({ join_link: true, role_label: "Vorsitzender" })).toBe(false)
+    expect(canInviteAssembly({ role_label: "Vorsitzender und Schatzmeister" })).toBe(true)
+    expect(canInviteAssembly({ role_label: "Stellvertretende Vorsitzende" })).toBe(true)
+    expect(canInviteAssembly({ role_label: "Stellvertretender Vorsitzender" })).toBe(true)
+    expect(canInviteAssembly({ role_label: "Beisitz", members_access: "write" })).toBe(false)
     expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
     expect(isMembersAdmin({ join_link: true })).toBe(false)

@@ -824,6 +824,8 @@ describe("mail templates and invitations", () => {
 
   it("sends a test invitation, a full invitation, and reports failure", async () => {
     await expectGo(() => sendAssemblyInvitation(null, formData({ mode: "test" })), "/mitglieder")
+    login({ ...writer, role_label: "Beisitz" })
+    await expectGo(() => sendAssemblyInvitation(null, formData({ mode: "test" })), "/mitglieder")
     login()
     expect(await sendAssemblyInvitation(null, formData({ mode: "later" }))).toEqual({
       error: "Der Versand konnte nicht gestartet werden.",

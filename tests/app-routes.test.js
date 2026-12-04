@@ -461,7 +461,13 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
     expect(screen.getByRole("link", { name: "eMails" })).toBeTruthy()
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
+    expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
     expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
+
+    login({ ...writer, role_label: "Beisitz", members_access: "write" })
+    await show(await MembersPage({ searchParams: params({}) }))
+    expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
 
     login()
     state.members = [

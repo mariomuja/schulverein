@@ -13,7 +13,7 @@ import { boardHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
-import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
+import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { findBankByBlz } from "../lib/banks.mjs"
@@ -711,7 +711,7 @@ export async function saveMailTemplate(formData) {
 
 export async function sendAssemblyInvitation(_previous, formData) {
   const user = await boardActor()
-  if (!canEditMembers(user)) redirect("/mitglieder")
+  if (!canInviteAssembly(user)) redirect("/mitglieder")
   const mode = formData.get("mode") === "all" ? "all" : formData.get("mode") === "test" ? "test" : ""
   if (!mode) return { error: "Der Versand konnte nicht gestartet werden." }
   try {
