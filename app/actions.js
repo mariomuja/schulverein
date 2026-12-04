@@ -9,7 +9,7 @@ import { getJoinUser, getUser, joinRecorder } from "../lib/auth"
 import { isApproved } from "../lib/decision"
 import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
-import { boardHref } from "../lib/list-query"
+import { boardHref, documentsHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
 import {
   applicationCreatedText,
@@ -343,12 +343,19 @@ export async function removeReceipt(formData) {
   revalidatePath("/")
 }
 
+function documentPage(formData, hinweis) {
+  return documentsHref({
+    sort: String(formData.get("sort") ?? ""),
+    hinweis,
+  })
+}
+
 export async function addProtocols(formData) {
   const user = await boardActor()
-  if (!canWriteProtocols(user)) redirect("/dokumente?hinweis=recht")
+  if (!canWriteProtocols(user)) redirect(documentPage(formData, "recht"))
 
   const prepared = await acceptedUploads(formData)
-  if (!prepared) redirect("/dokumente?hinweis=datei")
+  if (!prepared) redirect(documentPage(formData, "datei"))
 
   const stored = await withTransaction(async (q) => {
     const count = await q(`SELECT count(*)::int AS n FROM meeting_protocols`)
@@ -367,16 +374,16 @@ export async function addProtocols(formData) {
     }
     return true
   })
-  if (!stored) redirect("/dokumente?hinweis=datei")
+  if (!stored) redirect(documentPage(formData, "datei"))
   revalidatePath("/dokumente")
 }
 
 export async function removeProtocol(formData) {
   const user = await boardActor()
-  if (!canWriteProtocols(user)) redirect("/dokumente?hinweis=recht")
+  if (!canWriteProtocols(user)) redirect(documentPage(formData, "recht"))
 
   const id = Number(formData.get("fileId"))
-  if (!Number.isInteger(id) || id <= 0) redirect("/dokumente?hinweis=datei")
+  if (!Number.isInteger(id) || id <= 0) redirect(documentPage(formData, "datei"))
 
   const removed = await withTransaction(async (q) => {
     const result = await q(
@@ -391,7 +398,7 @@ export async function removeProtocol(formData) {
     })
     return result
   })
-  if (removed.rowCount === 0) redirect("/dokumente?hinweis=datei")
+  if (removed.rowCount === 0) redirect(documentPage(formData, "datei"))
   revalidatePath("/dokumente")
 }
 

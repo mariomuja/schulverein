@@ -489,6 +489,7 @@ describe("receipts and votes", () => {
     await addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] }))
     expect(globalThis.__next.revalidated).toContain("/dokumente")
     await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/dokumente?hinweis=datei")
+    await expectGo(() => removeProtocol(formData({ fileId: "0", sort: "desc" })), "/dokumente?sort=desc&hinweis=datei")
   })
 
   it("casts, changes, and refuses votes", async () => {

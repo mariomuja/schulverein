@@ -71,6 +71,7 @@ function blank() {
     bank: null,
     accounts: [],
     writers: [{ id: 1, name: "Ada", role_label: "Vorsitzende" }],
+    protocols: [],
   })
 }
 
@@ -126,6 +127,7 @@ function answer(sql) {
   if (sql.includes("FROM members")) return rows(state.memberRows)
   if (sql.includes("vr.approved") || sql.includes("sealed_approved")) return rows(state.recent)
   if (sql.includes("content_type, content")) return rows(state.file ? [state.file] : [])
+  if (sql.includes("FROM meeting_protocols") && sql.includes("file_name")) return rows(state.protocols)
   if (sql.includes("AS n")) return rows([{ n: state.fileCount }])
   if (sql.includes("COUNT(*)") || sql.includes("count(*)")) return rows([{ count: state.nonceCount }])
   if (sql.includes("FROM settings")) return rows([{ last_audit_date: state.settingsDate }])
@@ -452,6 +454,36 @@ describe("seiten und routen", () => {
     expect(JSON.stringify(await tabs.default({ active: "mitglieder" }))).toContain("Ada")
     signIn(guest)
     expect(JSON.stringify(await tabs.default({ active: "statistik" }))).not.toContain("Mitglieder")
+  })
+
+  it("sortiert die Dokumente aufsteigend und absteigend", async () => {
+    const page = await import("../app/dokumente/page.js")
+    const legacy = await import("../app/protokolle/page.js")
+    const names = (view) => view.props.children.find((child) => child?.type?.name === "Protocols").props.files.map((file) => `${file.id}:${file.name}`)
+
+    expect((await redirected(() => page.default({ searchParams: Promise.resolve({}) }))).url).toBe("/")
+    signIn()
+    const empty = await page.default({ searchParams: Promise.resolve({ hinweis: "anders" }) })
+    expect(empty.props.children.some((child) => child?.props?.children === "Noch kein Protokoll.")).toBe(true)
+    expect(empty.props.children.some((child) => child?.props?.role === "alert")).toBe(false)
+
+    state.protocols = [
+      { id: 2, file_name: "Sitzung 10.pdf" },
+      { id: 3, file_name: "Sitzung 2.pdf" },
+      { id: 1, file_name: "Sitzung 2.pdf" },
+    ]
+    const rising = await page.default({ searchParams: Promise.resolve({ hinweis: ["datei"] }) })
+    expect(names(rising)).toEqual(["1:Sitzung 2.pdf", "3:Sitzung 2.pdf", "2:Sitzung 10.pdf"])
+    expect(rising.props.children.some((child) => String(child?.props?.children ?? "").includes("nicht gespeichert"))).toBe(true)
+    expect(rising.props.children.find((child) => child?.type?.name === "Protocols").props.sort).toBe("asc")
+
+    const falling = await page.default({ searchParams: Promise.resolve({ sort: ["desc"] }) })
+    expect(names(falling)).toEqual(["2:Sitzung 10.pdf", "3:Sitzung 2.pdf", "1:Sitzung 2.pdf"])
+    expect(falling.props.children.find((child) => child?.type?.name === "Protocols").props.canChange).toBe(true)
+
+    expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({}) }))).url).toBe("/dokumente")
+    expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({ hinweis: "recht" }) }))).url).toBe("/dokumente?hinweis=recht")
+    expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({ sort: ["desc"], hinweis: ["datei"] }) }))).url).toBe("/dokumente?sort=desc&hinweis=datei")
   })
 })
 

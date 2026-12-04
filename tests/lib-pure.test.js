@@ -13,7 +13,7 @@ import {
 } from "../lib/join-form.mjs"
 import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
-import { boardHref, cleanFilter } from "../lib/list-query.js"
+import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
@@ -196,6 +196,20 @@ describe("list query, mandate, mail text", () => {
     expect(boardHref()).toBe("/")
     expect(boardHref({ sort: "asc", filter: "genehmigt", hinweis: "ok", edit: 4 })).toBe("/?sort=asc&filter=genehmigt&hinweis=ok&edit=4")
     expect(boardHref({ filter: "nein" })).toBe("/")
+    expect(documentSort("desc")).toBe("desc")
+    expect(documentSort(["desc"])).toBe("desc")
+    expect(documentSort("auf")).toBe("asc")
+    expect(documentsHref()).toBe("/dokumente")
+    expect(documentsHref({ sort: "desc", hinweis: "datei" })).toBe("/dokumente?sort=desc&hinweis=datei")
+    expect(documentsHref({ hinweis: "recht" })).toBe("/dokumente?hinweis=recht")
+    const older = { id: 1, name: "Sitzung 2.pdf" }
+    const newer = { id: 3, name: "Sitzung 2.pdf" }
+    const later = { id: 2, name: "Sitzung 10.pdf" }
+    expect(compareDocuments(older, later, "asc")).toBeLessThan(0)
+    expect(compareDocuments(later, older, "desc")).toBeLessThan(0)
+    expect(compareDocuments(older, newer, "asc")).toBeLessThan(0)
+    expect(compareDocuments(newer, older, "desc")).toBeLessThan(0)
+    expect(compareDocuments({ id: 4 }, { id: 4, name: null }, "asc")).toBe(0)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Ada/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/DE64ZZZ00000104062/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Mandatsreferenz lautet 7Schulverein/)

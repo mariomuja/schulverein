@@ -770,8 +770,9 @@ describe("Protocols", () => {
     expect(screen.queryByRole("button", { name: "sitzung.pdf entfernen" })).toBeNull()
     hidden.unmount()
 
-    render(h(Protocols, { files, canChange: true }))
+    render(h(Protocols, { files, canChange: true, sort: "desc" }))
     expect(screen.getByLabelText("Protokoll hinzufügen")).toBeTruthy()
     expect(screen.getByRole("button", { name: "sitzung.pdf entfernen" })).toBeTruthy()
+    expect(document.querySelector("input[name=sort]").value).toBe("desc")
   })
 })

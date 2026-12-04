@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation"
+import DocumentSort from "../../components/DocumentSort"
 import Protocols from "../../components/Protocols"
 import SectionTabs from "../../components/SectionTabs"
 import { canWriteProtocols } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { query } from "../../lib/db"
+import { compareDocuments, documentSort } from "../../lib/list-query"
 import { maxProtocols } from "../../lib/receipts"
 
 export const dynamic = "force-dynamic"
@@ -23,12 +25,14 @@ export default async function DocumentsPage({ searchParams }) {
   const params = await searchParams
   const hintKey = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis
   const hint = hints[hintKey] ?? ""
+  const sort = documentSort(params?.sort)
   const { rows } = await query(
     `SELECT id, file_name
-     FROM meeting_protocols
-     ORDER BY uploaded_at DESC, id DESC`,
+     FROM meeting_protocols`,
   )
-  const files = rows.map((row) => ({ id: row.id, name: row.file_name }))
+  const files = rows
+    .map((row) => ({ id: row.id, name: row.file_name }))
+    .sort((left, right) => compareDocuments(left, right, sort))
 
   return (
     <>
@@ -40,8 +44,11 @@ export default async function DocumentsPage({ searchParams }) {
           {hint}
         </div>
       ) : null}
+      <div className="mb-2">
+        <DocumentSort sort={sort} />
+      </div>
       {files.length === 0 ? <p className="text-secondary">Noch kein Protokoll.</p> : null}
-      <Protocols files={files} canChange={canWriteProtocols(user)} />
+      <Protocols files={files} sort={sort} canChange={canWriteProtocols(user)} />
     </>
   )
 }

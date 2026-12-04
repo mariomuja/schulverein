@@ -16,6 +16,7 @@ import CloseControl from "../components/CloseControl.js"
 import ConfirmJoinButton from "../components/ConfirmJoinButton.js"
 import CopyTokenButton from "../components/CopyTokenButton.js"
 import DateSort from "../components/DateSort.js"
+import DocumentSort from "../components/DocumentSort.js"
 import EditApplication from "../components/EditApplication.js"
 import EditableApplication from "../components/EditableApplication.js"
 import EstablishSession from "../components/EstablishSession.js"
@@ -114,6 +115,19 @@ describe("DateSort", () => {
     expect(down.getAttribute("href")).toContain("sort=asc")
     expect(down.textContent).toContain("↓")
     expect(down.className.trim()).toBe("date-sort")
+  })
+})
+
+describe("DocumentSort", () => {
+  it("starts ascending and links to descending", () => {
+    const view = render(h(DocumentSort, { sort: "asc" }))
+    const up = screen.getByRole("link", { name: /aufsteigend/ })
+    expect(up.getAttribute("href")).toBe("/dokumente?sort=desc")
+    expect(up.textContent).toContain("↑")
+    view.rerender(h(DocumentSort, { sort: "desc" }))
+    const down = screen.getByRole("link", { name: /absteigend/ })
+    expect(down.getAttribute("href")).toBe("/dokumente")
+    expect(down.textContent).toContain("↓")
   })
 })
 

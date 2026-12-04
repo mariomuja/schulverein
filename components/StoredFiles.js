@@ -162,7 +162,7 @@ export default function StoredFiles({
   canChange,
   addAction,
   removeAction,
-  fields = [],
+  fields,
   removeField,
   previewPath,
   addLabel,
@@ -205,6 +205,9 @@ export default function StoredFiles({
           </button>
           {canChange ? (
             <form action={removeAction}>
+              {fields.map((field) => (
+                <input key={field.name} type="hidden" name={field.name} value={field.value} />
+              ))}
               <input type="hidden" name={removeField} value={file.id} />
               <button
                 className="btn btn-link btn-sm receipt-remove p-0"
