@@ -13,15 +13,35 @@ const hints = {
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
 }
 
-function storedArea(value) {
+const readOrNone = new Set(["changesAccess", "statsAccess"])
+
+function storedArea(name, value) {
+  if (readOrNone.has(name)) return value === "none" ? "none" : "read"
   return value === "write" ? "write" : "read"
+}
+
+function AreaOptions({ name }) {
+  if (readOrNone.has(name)) {
+    return (
+      <>
+        <option value="none">Kein Zugang</option>
+        <option value="read">Leserecht</option>
+      </>
+    )
+  }
+  return (
+    <>
+      <option value="read">Leserecht</option>
+      <option value="write">Schreibrecht</option>
+    </>
+  )
 }
 
 function AccessForm({ account }) {
   const router = useRouter()
   const initialApplications = account.canWrite ? "write" : "read"
   const initialMembers = account.membersAccess ?? "none"
-  const initialAreas = Object.fromEntries(boardAreas.map(([name]) => [name, storedArea(account[name])]))
+  const initialAreas = Object.fromEntries(boardAreas.map(([name]) => [name, storedArea(name, account[name])]))
   const applicationsValue = useRef(initialApplications)
   const membersValue = useRef(initialMembers)
   const areasValue = useRef(initialAreas)
@@ -106,8 +126,7 @@ function AccessForm({ account }) {
               save(applicationsValue.current, membersValue.current, next)
             }}
           >
-            <option value="read">Leserecht</option>
-            <option value="write">Schreibrecht</option>
+            <AreaOptions name={name} />
           </select>
         </div>
       ))}
@@ -257,8 +276,9 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       <li>
                         <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
                         Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
-                        Dokumente, Änderungen, eMails und Statistik haben Leserecht für alle und
-                        Schreibrecht für Vorsitz und stellvertretenden Vorsitz.
+                        Dokumente und eMails haben Leserecht für alle und Schreibrecht für Vorsitz
+                        und stellvertretenden Vorsitz. Änderungen und Statistik haben Leserecht
+                        oder keinen Zugang.
                       </li>
                     </ul>
                   </div>
@@ -407,8 +427,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           value={newAreas[name]}
                           onChange={(event) => setNewAreas((current) => ({ ...current, [name]: event.target.value }))}
                         >
-                          <option value="read">Leserecht</option>
-                          <option value="write">Schreibrecht</option>
+                          <AreaOptions name={name} />
                         </select>
                       </div>
                     ))}

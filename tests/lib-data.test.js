@@ -245,7 +245,7 @@ describe("turnstile, origin and mail templates", () => {
       if (String(text).includes("FROM users")) {
         return {
           rows: [
-            { id: 1, name: "Ada", role_label: "Vorsitz", can_write: true, members_access: "write", has_voted: true, token_active: true, join_link: false },
+            { id: 1, name: "Ada", role_label: "Vorsitz", can_write: true, members_access: "write", has_voted: true, token_active: true, join_link: false, changes_access: "write", stats_access: "none" },
             { id: 2, name: "Bea", role_label: "Kasse", can_write: false, members_access: "read", has_voted: false, token_active: false, join_link: false },
             { id: 3, name: "Cleo", role_label: "Beirat", can_write: false, members_access: "sonst", has_voted: false, token_active: false, join_link: false },
             { id: 10, name: "Neu", role_label: "Link", can_write: false, members_access: "read", has_voted: false, token_active: true, join_link: true },
@@ -258,6 +258,8 @@ describe("turnstile, origin and mail templates", () => {
     expect(links.map((item) => item.id)).toEqual([1, 2, 3])
     expect(links[0].documentsAccess).toBe("write")
     expect(links[0].mailsAccess).toBe("write")
+    expect(links[0].changesAccess).toBe("read")
+    expect(links[0].statsAccess).toBe("none")
     expect(links[1].membersAccess).toBe("read")
     expect(links[1].changesAccess).toBe("read")
     expect(links[1].statsAccess).toBe("read")

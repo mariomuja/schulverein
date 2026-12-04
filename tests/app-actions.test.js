@@ -600,7 +600,10 @@ describe("users", () => {
     const none = await addUser(formData({ name: "Dora Beispiel", membersAccess: "other" }))
     const chair = await addUser(formData({ name: "Erik Vorsitz", roleLabel: "Stellvertretender Vorsitz" }))
     expect(chair.name).toBe("Erik")
+    const limited = await addUser(formData({ name: "Finn Beispiel", changesAccess: "write", statsAccess: "none" }))
+    expect(limited.name).toBe("Finn")
     await expectGo(() => addUser(formData({ name: "Ida Beispiel", documentsAccess: "nein" })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Gesa Beispiel", documentsAccess: "none" })), "/?hinweis=benutzer")
     expect(none.name).toBe("Dora")
     assertHttps(none.loginUrl)
   })
@@ -686,7 +689,7 @@ describe("users", () => {
     state.accessMissing = true
     await expectGo(() => updateUserAccess(formData({ userId: "4", membersAccess: "write" })), "/?hinweis=benutzer")
     state.accessMissing = false
-    await updateUserAccess(formData({ userId: "4", applicationsAccess: "write", membersAccess: "read" }))
+    await updateUserAccess(formData({ userId: "4", applicationsAccess: "write", membersAccess: "read", documentsAccess: "write", changesAccess: "none", statsAccess: "write" }))
     await updateUserAccess(formData({ userId: "4", membersAccess: "none" }))
     await updateUserAccess(formData({ userId: "4" }))
     expect(globalThis.__next.revalidated).toContain("/")

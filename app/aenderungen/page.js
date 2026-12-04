@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import SectionTabs from "../../components/SectionTabs"
-import { canReadMembers } from "../../lib/access"
+import { canReadChanges, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { listChanges } from "../../lib/changes"
 
@@ -12,7 +12,7 @@ export const metadata = {
 
 export default async function ChangesPage() {
   const user = await boardUser()
-  if (!user) redirect("/")
+  if (!user || !canReadChanges(user)) redirect("/")
   const changes = await listChanges({ includeMembers: canReadMembers(user) })
 
   return (

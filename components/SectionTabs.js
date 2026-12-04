@@ -1,7 +1,7 @@
 import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
 import SectionTabLink from "./SectionTabLink"
-import { canReadMails, canReadMembers } from "../lib/access"
+import { canReadChanges, canReadMails, canReadMembers, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
 
@@ -31,6 +31,8 @@ export default async function SectionTabs({ active }) {
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
           if (tab.id === "vorlagen") return canReadMails(user)
+          if (tab.id === "aenderungen") return canReadChanges(user)
+          if (tab.id === "statistik") return canReadStats(user)
           return true
         }).map((tab) => (
           <li className="nav-item" key={tab.id}>

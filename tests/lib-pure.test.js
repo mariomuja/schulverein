@@ -146,28 +146,37 @@ describe("decision and access", () => {
     expect(chosenArea(null)).toBe("read")
     expect(chosenArea("")).toBe("read")
     expect(chosenArea("write")).toBe("write")
+    expect(chosenArea("none")).toBe("none")
     expect(chosenArea("nein")).toBe("")
     expect(boardAreasForRole("Stellvertretender Vorsitz")).toEqual({
       documentsAccess: "write",
-      changesAccess: "write",
+      changesAccess: "read",
       mailsAccess: "write",
-      statsAccess: "write",
+      statsAccess: "read",
     })
     expect(boardAreasForRole("Kasse").documentsAccess).toBe("read")
     expect(areaLevel(null, "documents_access")).toBe("none")
     expect(areaLevel({ join_link: true, role_label: "Vorsitz" }, "mails_access")).toBe("none")
-    expect(areaLevel({ role_label: "Vorsitz" }, "stats_access")).toBe("write")
+    expect(areaLevel({ role_label: "Vorsitz" }, "stats_access")).toBe("read")
+    expect(areaLevel({ role_label: "Vorsitz" }, "documents_access")).toBe("write")
     expect(areaLevel({ role_label: "Beisitz" }, "changes_access")).toBe("read")
+    expect(areaLevel({ changes_access: "none" }, "changes_access")).toBe("none")
+    expect(areaLevel({ changes_access: "write" }, "changes_access")).toBe("read")
     expect(areaLevel({ changes_access: "sonst" }, "changes_access")).toBe("read")
+    expect(areaLevel({ stats_access: "none" }, "stats_access")).toBe("none")
     expect(canReadDocuments({})).toBe(true)
     expect(canReadChanges(null)).toBe(false)
+    expect(canReadChanges({ changes_access: "none" })).toBe(false)
+    expect(canReadChanges({ changes_access: "write" })).toBe(true)
     expect(canReadMails({ mails_access: "read" })).toBe(true)
     expect(canReadStats({ stats_access: "write" })).toBe(true)
+    expect(canReadStats({ stats_access: "none" })).toBe(false)
     expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
     expect(canWriteChanges({ changes_access: "read" })).toBe(false)
+    expect(canWriteChanges({ changes_access: "write" })).toBe(false)
     expect(canWriteMails({ role_label: "Stellvertretende Vorsitzende" })).toBe(true)
     expect(canWriteMails({ role_label: "Stellvertretende Vorsitzende", mails_access: "read" })).toBe(false)
-    expect(canWriteStats({ stats_access: "write" })).toBe(true)
+    expect(canWriteStats({ stats_access: "write" })).toBe(false)
     expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
     expect(isMembersAdmin({ join_link: true })).toBe(false)

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import MembershipCharts from "../../components/MembershipCharts"
 import SectionTabs from "../../components/SectionTabs"
+import { canReadStats } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { listMembershipEvents } from "../../lib/members"
 import { membershipStats } from "../../lib/membership-stats"
@@ -13,7 +14,7 @@ export const metadata = {
 
 export default async function StatisticsPage() {
   const user = await boardUser()
-  if (!user) redirect("/")
+  if (!user || !canReadStats(user)) redirect("/")
   const stats = membershipStats(await listMembershipEvents())
 
   return (

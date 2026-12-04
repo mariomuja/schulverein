@@ -459,23 +459,33 @@ function cleanName(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ")
 }
 
+const readOrNone = new Set(["changesAccess", "statsAccess"])
+
+function limitArea(name, value) {
+  if (!readOrNone.has(name)) return value
+  return value === "none" ? "none" : "read"
+}
+
 function postedAreas(formData, fallback = null) {
   const values = {}
   for (const [name] of boardAreas) {
     if (!formData.has(name)) {
-      values[name] = fallback ? fallback[name] : "read"
+      values[name] = limitArea(name, fallback ? fallback[name] : "read")
       continue
     }
     const chosen = chosenArea(formData.get(name))
-    if (!chosen) return null
-    values[name] = chosen
+    if (!chosen || (!readOrNone.has(name) && chosen === "none")) return null
+    values[name] = limitArea(name, chosen)
   }
   return values
 }
 
 function areaSentence(values) {
   return boardAreas
-    .map(([name, , label]) => `${label} ${values[name] === "write" ? "Schreibrecht" : "Leserecht"}`)
+    .map(([name, , label]) => {
+      if (readOrNone.has(name)) return `${label} ${values[name] === "none" ? "kein Zugang" : "Leserecht"}`
+      return `${label} ${values[name] === "write" ? "Schreibrecht" : "Leserecht"}`
+    })
     .join(", ")
 }
 

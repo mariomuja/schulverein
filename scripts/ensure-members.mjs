@@ -412,14 +412,24 @@ if (!boardAreas.rows[0]?.board_areas_seeded) {
   await db.query(`
     UPDATE users
     SET documents_access = 'write',
-        changes_access = 'write',
-        mails_access = 'write',
-        stats_access = 'write'
+        mails_access = 'write'
     WHERE join_link = FALSE
       AND role_label ILIKE '%vorsitz%'
   `)
   await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)
 }
+await db.query(`
+  UPDATE users
+  SET changes_access = 'read'
+  WHERE changes_access = 'write'
+    AND COALESCE(join_link, FALSE) = FALSE
+`)
+await db.query(`
+  UPDATE users
+  SET stats_access = 'read'
+  WHERE stats_access = 'write'
+    AND COALESCE(join_link, FALSE) = FALSE
+`)
 
 await db.end()
 console.log("Mitgliedertabelle bereit")

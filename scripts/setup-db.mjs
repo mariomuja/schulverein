@@ -374,9 +374,7 @@ if (!boardAreas.rows[0]?.board_areas_seeded) {
   await db.query(`
     UPDATE users
     SET documents_access = 'write',
-        changes_access = 'write',
-        mails_access = 'write',
-        stats_access = 'write'
+        mails_access = 'write'
     WHERE role_label ILIKE '%vorsitz%'
   `)
   await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)

@@ -114,6 +114,12 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Statistik" }).className).toContain("active")
     view.unmount()
 
+    sessionRows = [dbUser({ role_label: "Beisitz", members_access: "none", changes_access: "none", stats_access: "none" })]
+    view = render(await SectionTabs({ active: "antraege" }))
+    expect(screen.queryByRole("link", { name: "Änderungen" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Statistik" })).toBeNull()
+    view.unmount()
+
     globalThis.__next.headers.set("x-join-page", "1")
     view = render(await SectionTabs({ active: "antraege" }))
     expect(document.querySelector("[data-notice='antrag']")).toBeNull()
@@ -204,7 +210,7 @@ describe("UserAdmin", () => {
     globalThis.__next.searchParams = new URLSearchParams("hinweis=benutzer")
     const accounts = [
       account(),
-      account({ id: 4, name: "Ida Beispiel", roleLabel: "", canWrite: false, membersAccess: undefined, tokenActive: false, hasVoted: false }),
+      account({ id: 4, name: "Ida Beispiel", roleLabel: "", canWrite: false, membersAccess: undefined, tokenActive: false, hasVoted: false, changesAccess: "none", statsAccess: "write" }),
       account({ id: 5, name: "Tim Wahl", canWrite: true, hasVoted: true, tokenActive: true, membersAccess: "write" }),
       account({ id: 6, name: "Beitritt", joinLink: true, tokenActive: false, roleLabel: "Link" }),
       account({ id: 7, name: "Link aktiv", joinLink: true, tokenActive: true }),
@@ -216,6 +222,9 @@ describe("UserAdmin", () => {
     expect(screen.getByText("Hat bereits abgestimmt")).toBeTruthy()
     expect(screen.getByText(/Token deaktiviert/)).toBeTruthy()
     expect(screen.getAllByText("Leserecht").length).toBeGreaterThan(0)
+    expect(document.getElementById("changesAccess-4").value).toBe("none")
+    expect(document.getElementById("statsAccess-4").value).toBe("read")
+    expect([...document.getElementById("changesAccess-3").options].map((option) => option.value)).toEqual(["none", "read"])
 
     fireEvent.change(document.getElementById("applications-3"), { target: { value: "read" } })
     await act(async () => {
@@ -300,9 +309,9 @@ describe("UserAdmin", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Neu Mitglied" } })
     fireEvent.change(screen.getByLabelText("Rolle"), { target: { value: "Stellvertretender Vorsitz" } })
     expect(document.getElementById("documentsAccess").value).toBe("write")
-    expect(document.getElementById("changesAccess").value).toBe("write")
+    expect(document.getElementById("changesAccess").value).toBe("read")
     expect(document.getElementById("mailsAccess").value).toBe("write")
-    expect(document.getElementById("statsAccess").value).toBe("write")
+    expect(document.getElementById("statsAccess").value).toBe("read")
     fireEvent.change(document.getElementById("documentsAccess"), { target: { value: "read" } })
     expect(document.getElementById("documentsAccess").value).toBe("read")
     fireEvent.change(screen.getByLabelText("Rolle"), { target: { value: "Kasse" } })

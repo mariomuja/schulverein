@@ -534,6 +534,8 @@ describe("member, statistics, and template pages", () => {
   it("renders membership periods and undated members", async () => {
     const guest = await redirected(() => StatisticsPage())
     expect(guest.url).toBe("/")
+    login({ ...writer, stats_access: "none" })
+    expect((await redirected(() => StatisticsPage())).url).toBe("/")
     login()
     state.events = [{ payload: payload({ joinedOn: "2020-01-02" }), deleted_at: null }]
     await show(await StatisticsPage())
@@ -666,6 +668,8 @@ describe("route handlers", () => {
   it("lists changes without showing an iban", async () => {
     const guest = await redirected(() => ChangesPage())
     expect(guest.url).toBe("/")
+    login({ ...writer, changes_access: "none" })
+    expect((await redirected(() => ChangesPage())).url).toBe("/")
     login()
     await show(await ChangesPage())
     expect(screen.getByText("Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch aufgeführt.")).toBeTruthy()
