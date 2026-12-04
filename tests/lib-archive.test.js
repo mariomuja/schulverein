@@ -56,9 +56,10 @@ describe("pdf", () => {
     expect(empty.subarray(0, 4).toString()).toBe("%PDF")
     const rows = [
       application(1),
-      application(2, { votes: { 1: "later" }, approved: false, voting_closed: true, sealed: true, sealedAt: "", sealedByName: "", files: null, voters: [{ id: 1 }] }),
+      application(2, { votes: { 1: "later" }, approved: true, voting_closed: true, sealed: true, sealedAt: "", sealedByName: "", files: null, voters: [{ id: 1 }] }),
       application(20, { voting_closed: true, sealed: true, sealedAt: "2026-02-01T10:00:00Z", sealedByName: "" }),
-      ...Array.from({ length: 12 }, (_, index) => application(index + 3, { purpose: "Zeile ".repeat(40), approved: false, sealed: false, voting_closed: false })),
+      application(21, { approved: false, voting_closed: false, sealed: false }),
+      ...Array.from({ length: 12 }, (_, index) => application(index + 3, { purpose: "Zeile ".repeat(40), approved: true, sealed: false, voting_closed: false })),
     ]
     const full = Buffer.from(await buildTreasurerPdf({ writers, applications: rows }))
     expect(full.subarray(0, 4).toString()).toBe("%PDF")
@@ -72,7 +73,7 @@ describe("pdf", () => {
     expect(severalOpen.subarray(0, 4).toString()).toBe("%PDF")
     const sparse = Buffer.from(await buildTreasurerPdf({
       writers: [{ id: 1, name: "Ada" }],
-      applications: [application(1, { purpose: undefined, voting_closed: false, sealed: false, approved: false, files: [], voters: [] })],
+      applications: [application(1, { purpose: undefined, voting_closed: false, sealed: false, approved: true, files: [], voters: [] })],
     }))
     expect(sparse.subarray(0, 4).toString()).toBe("%PDF")
     const severalClosed = Buffer.from(await buildTreasurerPdf({
