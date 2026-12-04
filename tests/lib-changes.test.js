@@ -92,11 +92,29 @@ describe("listChanges", () => {
         action: "antrag_angelegt",
         detail: "Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.",
       },
+      {
+        id: 3,
+        occurred_at: "2026-12-04T11:00:00.000Z",
+        actor_name: "Ada",
+        action: "stimme",
+        detail: "Ja",
+      },
+      {
+        id: 4,
+        occurred_at: "2026-12-04T11:05:00.000Z",
+        actor_name: "Ada",
+        action: "abstimmung_abgeschlossen",
+        detail: "Genehmigt.",
+      },
     ]
-    globalThis.__pg.query.mockImplementation(async (text) => {
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
       const sql = String(text)
       if (sql.includes("aenderungen_bestand")) return { rows: [{ ready: 1 }], rowCount: 1 }
-      if (sql.includes("aenderungsliste")) return { rows, rowCount: rows.length }
+      if (sql.includes("aenderungsliste")) {
+        const actions = params?.[0] ?? []
+        const listed = rows.filter((row) => actions.includes(row.action))
+        return { rows: listed, rowCount: listed.length }
+      }
       return { rows: [], rowCount: 0 }
     })
 
@@ -108,6 +126,7 @@ describe("listChanges", () => {
     expect(visible[0].actor).toBe("Ada")
     expect(visible[1].actor).toBe("nicht erfasst")
     expect(visible[1].text).toContain("Förderantrag")
+    expect(visible.map((entry) => entry.text).join(" ")).not.toMatch(/Stimme|Abstimmung|Genehmigt/)
 
     const applicationsOnly = await listChanges({ includeMembers: false })
     expect(applicationsOnly).toHaveLength(1)
