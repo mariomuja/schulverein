@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "crypto"
 import fs from "fs"
 import pg from "pg"
+import { roleFromDatabaseUrl } from "./db-role.mjs"
 function loadEnv(file) {
   if (!fs.existsSync(file)) return
   for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
@@ -341,6 +342,13 @@ if (inserted.rows[0]) {
     [inserted.rows[0].id],
   )
   console.log("Erstantrag angelegt")
+}
+
+const appRole = roleFromDatabaseUrl(databaseUrl)
+if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
+  const role = `"${appRole}"`
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`)
 }
 
 await db.end()

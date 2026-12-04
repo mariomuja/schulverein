@@ -345,10 +345,10 @@ export async function removeReceipt(formData) {
 
 export async function addProtocols(formData) {
   const user = await boardActor()
-  if (!canWriteProtocols(user)) redirect("/protokolle?hinweis=recht")
+  if (!canWriteProtocols(user)) redirect("/dokumente?hinweis=recht")
 
   const prepared = await acceptedUploads(formData)
-  if (!prepared) redirect("/protokolle?hinweis=datei")
+  if (!prepared) redirect("/dokumente?hinweis=datei")
 
   const stored = await withTransaction(async (q) => {
     const count = await q(`SELECT count(*)::int AS n FROM meeting_protocols`)
@@ -367,16 +367,16 @@ export async function addProtocols(formData) {
     }
     return true
   })
-  if (!stored) redirect("/protokolle?hinweis=datei")
-  revalidatePath("/protokolle")
+  if (!stored) redirect("/dokumente?hinweis=datei")
+  revalidatePath("/dokumente")
 }
 
 export async function removeProtocol(formData) {
   const user = await boardActor()
-  if (!canWriteProtocols(user)) redirect("/protokolle?hinweis=recht")
+  if (!canWriteProtocols(user)) redirect("/dokumente?hinweis=recht")
 
   const id = Number(formData.get("fileId"))
-  if (!Number.isInteger(id) || id <= 0) redirect("/protokolle?hinweis=datei")
+  if (!Number.isInteger(id) || id <= 0) redirect("/dokumente?hinweis=datei")
 
   const removed = await withTransaction(async (q) => {
     const result = await q(
@@ -391,8 +391,8 @@ export async function removeProtocol(formData) {
     })
     return result
   })
-  if (removed.rowCount === 0) redirect("/protokolle?hinweis=datei")
-  revalidatePath("/protokolle")
+  if (removed.rowCount === 0) redirect("/dokumente?hinweis=datei")
+  revalidatePath("/dokumente")
 }
 
 export async function castVote(formData) {

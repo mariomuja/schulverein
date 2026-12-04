@@ -477,18 +477,18 @@ describe("receipts and votes", () => {
   })
 
   it("stores a protocol only for the chair or deputy", async () => {
-    await expectGo(() => addProtocols(formData({})), "/protokolle?hinweis=recht")
+    await expectGo(() => addProtocols(formData({})), "/dokumente?hinweis=recht")
     login({ ...writer, role_label: "Beisitzer", can_write: true })
     await expectGo(
       () => addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] })),
-      "/protokolle?hinweis=recht",
+      "/dokumente?hinweis=recht",
     )
-    await expectGo(() => removeProtocol(formData({ fileId: "4" })), "/protokolle?hinweis=recht")
+    await expectGo(() => removeProtocol(formData({ fileId: "4" })), "/dokumente?hinweis=recht")
     login({ ...writer, role_label: "Stellvertretende Vorsitzende" })
-    await expectGo(() => addProtocols(formData({})), "/protokolle?hinweis=datei")
+    await expectGo(() => addProtocols(formData({})), "/dokumente?hinweis=datei")
     await addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] }))
-    expect(globalThis.__next.revalidated).toContain("/protokolle")
-    await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/protokolle?hinweis=datei")
+    expect(globalThis.__next.revalidated).toContain("/dokumente")
+    await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/dokumente?hinweis=datei")
   })
 
   it("casts, changes, and refuses votes", async () => {
