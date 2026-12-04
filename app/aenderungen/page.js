@@ -29,7 +29,6 @@ export default async function ChangesPage() {
                 <time dateTime={change.at}>{change.when}</time>
               </div>
               <div>{change.text}</div>
-              <div>Nutzer: {change.actor}</div>
             </li>
           ))}
         </ul>

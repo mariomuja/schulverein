@@ -127,14 +127,17 @@ describe("listChanges", () => {
     expect(visible[0].when).toContain("11:33")
     expect(visible[0].when).toContain("Uhr")
     expect(visible[0].actor).toBe("Ada")
-    expect(visible[1].actor).toBe("nicht erfasst")
+    expect(visible[0].text).toMatch(/^Ada: /)
+    expect(visible[1].actor).toBe("")
     expect(visible[1].text).toContain("Förderantrag")
+    expect(visible[1].text).not.toMatch(/^Ada: /)
+    expect(visible.map((entry) => entry.text).join(" ")).not.toContain("nicht erfasst")
     expect(visible.map((entry) => entry.text).join(" ")).not.toMatch(/Stimme|Abstimmung|Genehmigt/)
 
     const applicationsOnly = await listChanges({ includeMembers: false })
     expect(applicationsOnly).toHaveLength(1)
     expect(applicationsOnly[0].action).toBeUndefined()
-    expect(applicationsOnly[0].actor).toBe("nicht erfasst")
+    expect(applicationsOnly[0].actor).toBe("")
     expect(applicationsOnly[0].text).toContain("Förderantrag")
   })
 
@@ -182,8 +185,8 @@ describe("listChanges", () => {
 
     const visible = await listChanges({ includeMembers: true })
     expect(visible.map((entry) => entry.text)).toEqual([
-      "Neuer Förderantrag von Bea Berg vom 15.01.26 über 25,00 € für Werkstatt.",
-      "Neues Mitglied: Ada Ahl.",
+      "Max: Neuer Förderantrag von Bea Berg vom 15.01.26 über 25,00 € für Werkstatt.",
+      "Max: Neues Mitglied: Ada Ahl.",
     ])
     expect(visible[1].when).toBe("06.05.2020")
     expect(visible[1].at).toBe("2020-05-06")
