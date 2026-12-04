@@ -105,11 +105,14 @@ describe("listChanges", () => {
     expect(visible.map((entry) => entry.text).join(" ")).not.toMatch(/DE89|3704/)
     expect(visible[0].when).toContain("11:33")
     expect(visible[0].when).toContain("Uhr")
+    expect(visible[0].actor).toBe("Ada")
+    expect(visible[1].actor).toBe("nicht erfasst")
     expect(visible[1].text).toContain("Förderantrag")
 
     const applicationsOnly = await listChanges({ includeMembers: false })
     expect(applicationsOnly).toHaveLength(1)
     expect(applicationsOnly[0].action).toBeUndefined()
+    expect(applicationsOnly[0].actor).toBe("nicht erfasst")
     expect(applicationsOnly[0].text).toContain("Förderantrag")
   })
 

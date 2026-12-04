@@ -27,9 +27,9 @@ export default async function ChangesPage() {
             <li className="list-group-item" key={change.id}>
               <div className="small text-secondary">
                 <time dateTime={change.at}>{change.when}</time>
-                {change.actor ? ` · ${change.actor}` : ""}
               </div>
               <div>{change.text}</div>
+              <div>Nutzer: {change.actor}</div>
             </li>
           ))}
         </ul>

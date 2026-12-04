@@ -678,6 +678,8 @@ describe("route handlers", () => {
     ]
     await show(await ChangesPage())
     expect(screen.getByText(/Ada Adler: IBAN geändert/)).toBeTruthy()
+    expect(screen.getByText("Nutzer: Ada")).toBeTruthy()
+    expect(screen.getByText("Nutzer: nicht erfasst")).toBeTruthy()
     expect(screen.getByText(/Neuer Förderantrag von Ada Ahl/)).toBeTruthy()
     expect(screen.getByText(/11:33/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/DE89|3704/)
@@ -685,6 +687,8 @@ describe("route handlers", () => {
     login({ ...writer, members_access: "none", role_label: "Beisitz" })
     await show(await ChangesPage())
     expect(screen.queryByText(/IBAN geändert/)).toBeNull()
+    expect(screen.queryByText("Nutzer: Ada")).toBeNull()
+    expect(screen.getByText("Nutzer: nicht erfasst")).toBeTruthy()
     expect(screen.getByText(/Neuer Förderantrag von Ada Ahl/)).toBeTruthy()
   })
 
