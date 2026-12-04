@@ -34,7 +34,7 @@ export default async function DocumentsPage({ searchParams }) {
     <>
       <SectionTabs active="dokumente" />
       <h1 className="h4">Dokumente</h1>
-      <p>Fotos und PDF der Protokolle der Mitgliederversammlung.</p>
+      <p>Fotos und PDF wichtiger Dokumente.</p>
       {hint ? (
         <div className="alert alert-warning" role="alert">
           {hint}
