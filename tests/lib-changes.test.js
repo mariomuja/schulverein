@@ -4,6 +4,7 @@ import {
   applicationCreatedText,
   applicationFieldChanges,
   changeText,
+  fullGermanDate,
   hideIbans,
   listChanges,
   memberFieldChanges,
@@ -67,6 +68,8 @@ describe("change text", () => {
       "Förderantrag von Ada Ahl: Datum von „02.01.24“ auf „03.02.24“ geändert.",
       "Förderantrag von Ada Ahl: Zweck von „Werkstatt“ auf „Buecher“ geändert.",
     ])
+    expect(fullGermanDate("2020-05-06")).toBe("06.05.2020")
+    expect(fullGermanDate("gestern")).toBe("")
     expect(changeText({ action: "beleg_hinzugefuegt", detail: "beleg.pdf" })).toBe("Beleg „beleg.pdf“ hinzugefügt.")
     expect(changeText({
       action: "antrag_angelegt",
@@ -133,6 +136,59 @@ describe("listChanges", () => {
     expect(applicationsOnly[0].action).toBeUndefined()
     expect(applicationsOnly[0].actor).toBe("nicht erfasst")
     expect(applicationsOnly[0].text).toContain("Förderantrag")
+  })
+
+  it("setzt neue mitglieder auf das beitrittsdatum", async () => {
+    const rows = [
+      {
+        id: 9,
+        occurred_at: "2026-12-04T10:33:00.000Z",
+        actor_name: "Max",
+        action: "mitglied_angelegt",
+        detail: "«m:8»Neues Mitglied: Ada Ahl.",
+      },
+      {
+        id: 3,
+        occurred_at: "2026-01-15T10:00:00.000Z",
+        actor_name: "Max",
+        action: "antrag_angelegt",
+        detail: "Neuer Förderantrag von Bea Berg vom 15.01.26 über 25,00 € für Werkstatt.",
+      },
+    ]
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text)
+      if (sql.includes("aenderungen_bestand")) return { rows: [{ ready: 1 }], rowCount: 1 }
+      if (sql.includes("mitglied-beitritt")) {
+        return {
+          rows: [{
+            id: 8,
+            payload: encryptMember({
+              givenName: "Ada",
+              familyName: "Ahl",
+              joinedOn: "2020-05-06",
+              iban,
+            }),
+          }],
+          rowCount: 1,
+        }
+      }
+      if (sql.includes("aenderungsliste")) {
+        const actions = params?.[0] ?? []
+        const listed = rows.filter((row) => actions.includes(row.action))
+        return { rows: listed, rowCount: listed.length }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+
+    const visible = await listChanges({ includeMembers: true })
+    expect(visible.map((entry) => entry.text)).toEqual([
+      "Neuer Förderantrag von Bea Berg vom 15.01.26 über 25,00 € für Werkstatt.",
+      "Neues Mitglied: Ada Ahl.",
+    ])
+    expect(visible[1].when).toBe("06.05.2020")
+    expect(visible[1].at).toBe("2020-05-06")
+    expect(visible[1].when).not.toContain("Uhr")
+    expect(JSON.stringify(visible)).not.toContain(iban)
   })
 
   it("uebernimmt bestand ohne iban", async () => {
