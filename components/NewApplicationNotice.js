@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { boardHref } from "../lib/list-query"
 
 const hiddenByFilter = new Set(["abgeschlossen", "genehmigt"])
@@ -15,8 +15,14 @@ function noticeLines(applications, members) {
   return lines
 }
 
+function joinPage(pathname) {
+  return pathname === "/beitritt" || pathname.startsWith("/beitritt/")
+}
+
 export default function NewApplicationNotice() {
   const router = useRouter()
+  const pathname = usePathname() || ""
+  const onJoinPage = joinPage(pathname)
   const known = useRef(null)
   const announced = useRef(new Set())
   const hideTimer = useRef(null)
@@ -24,6 +30,7 @@ export default function NewApplicationNotice() {
   const [lines, setLines] = useState([])
 
   useEffect(() => {
+    if (onJoinPage) return undefined
     let stopped = false
 
     function show(applications, members) {
@@ -83,7 +90,9 @@ export default function NewApplicationNotice() {
       window.clearInterval(timer)
       window.clearTimeout(hideTimer.current)
     }
-  }, [router])
+  }, [onJoinPage, router])
+
+  if (onJoinPage) return null
 
   return (
     <div

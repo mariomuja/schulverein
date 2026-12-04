@@ -1,3 +1,4 @@
+import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
 import SectionTabLink from "./SectionTabLink"
 import { canReadMembers } from "../lib/access"
@@ -15,6 +16,7 @@ const tabs = [
 
 export default async function SectionTabs({ active }) {
   const user = await getUser()
+  const onJoinPage = (await headers()).get("x-join-page") === "1"
 
   return (
     <>
@@ -24,7 +26,7 @@ export default async function SectionTabs({ active }) {
           {user.role_label ? ` · ${user.role_label}` : ""}
         </p>
       ) : null}
-      <NewApplicationNotice />
+      {onJoinPage ? null : <NewApplicationNotice />}
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => (tab.id !== "mitglieder" && tab.id !== "vorlagen") || canReadMembers(user)).map((tab) => (
           <li className="nav-item" key={tab.id}>

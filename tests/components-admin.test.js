@@ -110,6 +110,13 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Dokumente" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
     view.unmount()
+
+    globalThis.__next.headers.set("x-join-page", "1")
+    view = render(await SectionTabs({ active: "antraege" }))
+    expect(document.querySelector("[data-notice='antrag']")).toBeNull()
+    expect(screen.getByRole("link", { name: "Dokumente" })).toBeTruthy()
+    view.unmount()
+    globalThis.__next.headers.delete("x-join-page")
   })
 })
 

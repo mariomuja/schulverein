@@ -21,6 +21,7 @@ beforeEach(() => {
     status: 200,
     json: async () => body,
   })))
+  globalThis.__next.pathname = "/"
   globalThis.__next.router.push.mockReset()
   globalThis.__next.router.refresh.mockReset()
   window.history.replaceState({}, "", "/")
@@ -69,6 +70,21 @@ describe("NewApplicationNotice", () => {
     await settle(2000)
     expect(globalThis.__next.router.push).toHaveBeenCalledWith("/?sort=asc")
     expect(globalThis.__next.router.refresh).not.toHaveBeenCalled()
+  })
+
+  it("stays off the join page", async () => {
+    globalThis.__next.pathname = "/beitritt"
+    render(h(NewApplicationNotice))
+    await settle(2000)
+    expect(document.querySelector("[data-notice='antrag']")).toBeNull()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+
+    cleanup()
+    globalThis.__next.pathname = "/beitritt/bestaetigt"
+    render(h(NewApplicationNotice))
+    await settle()
+    expect(document.querySelector("[data-notice='antrag']")).toBeNull()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it("stays quiet when the request fails or nothing is new", async () => {
