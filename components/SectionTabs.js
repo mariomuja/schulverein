@@ -1,7 +1,7 @@
 import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
 import SectionTabLink from "./SectionTabLink"
-import { canReadMembers } from "../lib/access"
+import { canReadMails, canReadMembers } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
 
@@ -28,7 +28,11 @@ export default async function SectionTabs({ active }) {
       ) : null}
       {onJoinPage ? null : <NewApplicationNotice />}
       <ul className="nav nav-tabs flex-wrap mb-3">
-        {tabs.filter((tab) => (tab.id !== "mitglieder" && tab.id !== "vorlagen") || canReadMembers(user)).map((tab) => (
+        {tabs.filter((tab) => {
+          if (tab.id === "mitglieder") return canReadMembers(user)
+          if (tab.id === "vorlagen") return canReadMails(user)
+          return true
+        }).map((tab) => (
           <li className="nav-item" key={tab.id}>
             <SectionTabLink
               className={`nav-link${active === tab.id ? " active" : ""}`}

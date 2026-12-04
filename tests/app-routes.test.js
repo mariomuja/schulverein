@@ -556,8 +556,8 @@ describe("member, statistics, and template pages", () => {
     const guest = await redirected(() => MailTemplatesPage({ searchParams: params({}) }))
     expect(guest.url).toBe("/")
     login({ ...writer, members_access: "none", role_label: "Beisitz" })
-    const denied = await redirected(() => MailTemplatesPage({ searchParams: params({}) }))
-    expect(denied.url).toBe("/statistik")
+    await show(await MailTemplatesPage({ searchParams: params({}) }))
+    expect(screen.queryByRole("button", { name: "Speichern" })).toBeNull()
 
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
     await show(await MailTemplatesPage({ searchParams: params({ hinweis: "vorlage", vorlage: "unbekannt" }) }))

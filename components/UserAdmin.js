@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
 import { addUser, deactivateUserToken, removeUser, renewUserToken, updateUserAccess } from "../app/actions"
+import { boardAreas, boardAreasForRole } from "../lib/access"
 import { givenName } from "../lib/names"
 import CopyTokenButton from "./CopyTokenButton"
 
@@ -12,21 +13,29 @@ const hints = {
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
 }
 
+function storedArea(value) {
+  return value === "write" ? "write" : "read"
+}
+
 function AccessForm({ account }) {
   const router = useRouter()
   const initialApplications = account.canWrite ? "write" : "read"
   const initialMembers = account.membersAccess ?? "none"
+  const initialAreas = Object.fromEntries(boardAreas.map(([name]) => [name, storedArea(account[name])]))
   const applicationsValue = useRef(initialApplications)
   const membersValue = useRef(initialMembers)
+  const areasValue = useRef(initialAreas)
   const [applications, setApplications] = useState(initialApplications)
   const [members, setMembers] = useState(initialMembers)
+  const [areas, setAreas] = useState(initialAreas)
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState(false)
   const saveGeneration = useRef(0)
 
-  async function save(nextApplications, nextMembers) {
+  async function save(nextApplications, nextMembers, nextAreas) {
     applicationsValue.current = nextApplications
     membersValue.current = nextMembers
+    areasValue.current = nextAreas
     const generation = saveGeneration.current + 1
     saveGeneration.current = generation
     setPending(true)
@@ -35,6 +44,7 @@ function AccessForm({ account }) {
     formData.set("userId", String(account.id))
     formData.set("applicationsAccess", nextApplications)
     formData.set("membersAccess", nextMembers)
+    for (const [name] of boardAreas) formData.set(name, nextAreas[name])
     await updateUserAccess(formData)
     if (generation !== saveGeneration.current) return
     setPending(false)
@@ -44,7 +54,7 @@ function AccessForm({ account }) {
 
   return (
     <div className="row g-2 align-items-end mb-2">
-      <div className="col-12 col-lg-4">
+      <div className="col-6 col-lg-4">
         <label className="form-label small mb-1" htmlFor={`applications-${account.id}`}>
           Förderanträge
         </label>
@@ -55,14 +65,14 @@ function AccessForm({ account }) {
           onChange={(event) => {
             const next = event.target.value
             setApplications(next)
-            save(next, membersValue.current)
+            save(next, membersValue.current, areasValue.current)
           }}
         >
           <option value="read">Leserecht</option>
           <option value="write">Schreibrecht</option>
         </select>
       </div>
-      <div className="col-12 col-lg-4">
+      <div className="col-6 col-lg-4">
         <label className="form-label small mb-1" htmlFor={`members-${account.id}`}>
           Mitglieder
         </label>
@@ -73,7 +83,7 @@ function AccessForm({ account }) {
           onChange={(event) => {
             const next = event.target.value
             setMembers(next)
-            save(applicationsValue.current, next)
+            save(applicationsValue.current, next, areasValue.current)
           }}
         >
           <option value="none">Kein Zugang</option>
@@ -81,7 +91,27 @@ function AccessForm({ account }) {
           <option value="write">Schreibrecht</option>
         </select>
       </div>
-      <div className="col-12 col-lg-4 d-flex flex-wrap align-items-center gap-2">
+      {boardAreas.map(([name, , label]) => (
+        <div className="col-6 col-lg-4" key={name}>
+          <label className="form-label small mb-1" htmlFor={`${name}-${account.id}`}>
+            {label}
+          </label>
+          <select
+            id={`${name}-${account.id}`}
+            className="form-select form-select-sm"
+            value={areas[name]}
+            onChange={(event) => {
+              const next = { ...areasValue.current, [name]: event.target.value }
+              setAreas(next)
+              save(applicationsValue.current, membersValue.current, next)
+            }}
+          >
+            <option value="read">Leserecht</option>
+            <option value="write">Schreibrecht</option>
+          </select>
+        </div>
+      ))}
+      <div className="col-12 d-flex flex-wrap align-items-center gap-2">
         {pending ? <span className="small text-secondary">Speichert…</span> : null}
         {saved && !pending ? <span className="small text-success">Gespeichert</span> : null}
       </div>
@@ -104,6 +134,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   const [mounted, setMounted] = useState(false)
   const [issued, setIssued] = useState(null)
   const [pending, setPending] = useState(null)
+  const [newAreas, setNewAreas] = useState(() => boardAreasForRole(""))
 
   function close() {
     setIssued(null)
@@ -226,6 +257,8 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       <li>
                         <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
                         Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
+                        Dokumente, Änderungen, eMails und Statistik haben Leserecht für alle und
+                        Schreibrecht für Vorsitz und stellvertretenden Vorsitz.
                       </li>
                     </ul>
                   </div>
@@ -259,7 +292,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         </div>
                         {canAdminister && !account.joinLink ? (
                           <AccessForm
-                            key={`${account.id}-${account.canWrite ? "write" : "read"}-${account.membersAccess ?? "none"}`}
+                            key={`${account.id}-${account.canWrite ? "write" : "read"}-${account.membersAccess ?? "none"}-${boardAreas.map(([name]) => account[name] ?? "read").join("-")}`}
                             account={account}
                           />
                         ) : null}
@@ -311,6 +344,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       const created = await addUser(formData)
                       if (created?.loginUrl) {
                         addFormRef.current?.reset()
+                        setNewAreas(boardAreasForRole(""))
                         setIssued(created)
                       }
                     }}
@@ -339,6 +373,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         name="roleLabel"
                         maxLength={80}
                         placeholder="optional"
+                        onChange={(event) => setNewAreas(boardAreasForRole(event.target.value))}
                       />
                     </div>
                     <div className="col-6 col-md-3">
@@ -360,6 +395,23 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         <option value="write">Schreibrecht</option>
                       </select>
                     </div>
+                    {boardAreas.map(([name, , label]) => (
+                      <div className="col-6 col-md-3" key={name}>
+                        <label className="form-label" htmlFor={name}>
+                          {label}
+                        </label>
+                        <select
+                          id={name}
+                          className="form-select"
+                          name={name}
+                          value={newAreas[name]}
+                          onChange={(event) => setNewAreas((current) => ({ ...current, [name]: event.target.value }))}
+                        >
+                          <option value="read">Leserecht</option>
+                          <option value="write">Schreibrecht</option>
+                        </select>
+                      </div>
+                    ))}
                     <div className="col-12">
                       <button className="btn btn-primary save-btn" type="submit">
                         Benutzer hinzufügen

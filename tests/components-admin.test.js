@@ -110,6 +110,8 @@ describe("SectionTabs", () => {
     expect(screen.queryByRole("link", { name: "Mitglieder" })).toBeNull()
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/vorlagen")
+    expect(screen.getByRole("link", { name: "Statistik" }).className).toContain("active")
     view.unmount()
 
     globalThis.__next.headers.set("x-join-page", "1")
@@ -221,6 +223,12 @@ describe("UserAdmin", () => {
     })
     expect(screen.getByText("Gespeichert")).toBeTruthy()
     expect(globalThis.__next.router.refresh).toHaveBeenCalled()
+    fireEvent.change(document.getElementById("documentsAccess-3"), { target: { value: "write" } })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(actions.updateUserAccess.mock.calls.at(-1)[0].get("documentsAccess")).toBe("write")
+    expect(actions.updateUserAccess.mock.calls.at(-1)[0].get("statsAccess")).toBe("read")
     fireEvent.change(document.getElementById("members-3"), { target: { value: "none" } })
     await act(async () => {
       await Promise.resolve()
@@ -290,7 +298,15 @@ describe("UserAdmin", () => {
 
     actions.addUser.mockResolvedValueOnce({ id: 8, name: "Neu Mitglied", loginUrl: "https://example.test/neu" })
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Neu Mitglied" } })
+    fireEvent.change(screen.getByLabelText("Rolle"), { target: { value: "Stellvertretender Vorsitz" } })
+    expect(document.getElementById("documentsAccess").value).toBe("write")
+    expect(document.getElementById("changesAccess").value).toBe("write")
+    expect(document.getElementById("mailsAccess").value).toBe("write")
+    expect(document.getElementById("statsAccess").value).toBe("write")
+    fireEvent.change(document.getElementById("documentsAccess"), { target: { value: "read" } })
+    expect(document.getElementById("documentsAccess").value).toBe("read")
     fireEvent.change(screen.getByLabelText("Rolle"), { target: { value: "Kasse" } })
+    expect(document.getElementById("documentsAccess").value).toBe("read")
     await submitForm(screen.getByRole("button", { name: "Benutzer hinzufügen" }).form)
     expect(screen.getByText(/Anmeldelink für Neu/)).toBeTruthy()
     fireEvent.click(document.querySelector(".token-link-backdrop"))

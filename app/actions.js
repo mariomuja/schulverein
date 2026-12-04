@@ -24,7 +24,7 @@ import {
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteProtocols, ensureAccess, isJoinAccount } from "../lib/access"
+import { boardAreas, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
@@ -459,6 +459,26 @@ function cleanName(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ")
 }
 
+function postedAreas(formData, fallback = null) {
+  const values = {}
+  for (const [name] of boardAreas) {
+    if (!formData.has(name)) {
+      values[name] = fallback ? fallback[name] : "read"
+      continue
+    }
+    const chosen = chosenArea(formData.get(name))
+    if (!chosen) return null
+    values[name] = chosen
+  }
+  return values
+}
+
+function areaSentence(values) {
+  return boardAreas
+    .map(([name, , label]) => `${label} ${values[name] === "write" ? "Schreibrecht" : "Leserecht"}`)
+    .join(", ")
+}
+
 export async function addUser(formData) {
   const user = await boardActor()
   if (!canAdministerUsers(user)) redirect("/?hinweis=recht")
@@ -469,7 +489,8 @@ export async function addUser(formData) {
   const membersAccess = ["read", "write"].includes(String(formData.get("membersAccess")))
     ? String(formData.get("membersAccess"))
     : "none"
-  if (name.length < 1 || name.length > 120 || roleLabel.length > 80) {
+  const areas = postedAreas(formData, boardAreasForRole(roleLabel))
+  if (name.length < 1 || name.length > 120 || roleLabel.length > 80 || !areas) {
     redirect("/?hinweis=benutzer")
   }
 
@@ -479,19 +500,33 @@ export async function addUser(formData) {
     await ensureAccess()
     created = await withTransaction(async (q) => {
       const inserted = await q(
-        `INSERT INTO users (name, role_label, can_write, members_access, is_treasurer, sort_order, login_token)
+        `INSERT INTO users (
+           name, role_label, can_write, members_access,
+           documents_access, changes_access, mails_access, stats_access,
+           is_treasurer, sort_order, login_token
+         )
          VALUES (
-           $1, $2, $3, $4, FALSE,
+           $1, $2, $3, $4, $5, $6, $7, $8, FALSE,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $5
+           $9
          )
          RETURNING id`,
-        [name, roleLabel || null, canWrite, membersAccess, hashSecret(token)],
+        [
+          name,
+          roleLabel || null,
+          canWrite,
+          membersAccess,
+          areas.documentsAccess,
+          areas.changesAccess,
+          areas.mailsAccess,
+          areas.statsAccess,
+          hashSecret(token),
+        ],
       )
       await appendLog(q, {
         user,
         action: "benutzer_angelegt",
-        detail: `${name}, Förderanträge ${canWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}.`,
+        detail: `${name}, Förderanträge ${canWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
       })
       return inserted.rows[0]
     })
@@ -642,13 +677,26 @@ export async function updateUserAccess(formData) {
   const id = userId(formData)
   const applicationsWrite = formData.get("applicationsAccess") === "write"
   const membersAccess = String(formData.get("membersAccess") ?? "none")
-  if (!id || !["none", "read", "write"].includes(membersAccess)) redirect("/?hinweis=benutzer")
+  const areas = postedAreas(formData)
+  if (!id || !["none", "read", "write"].includes(membersAccess) || !areas) redirect("/?hinweis=benutzer")
   const target = await query(`SELECT join_link FROM users WHERE id = $1`, [id])
   if (!target.rows[0] || target.rows[0].join_link) redirect("/?hinweis=recht")
   await ensureAccess()
   const updated = await query(
-    `UPDATE users SET can_write = $2, members_access = $3 WHERE id = $1 RETURNING name`,
-    [id, applicationsWrite, membersAccess],
+    `UPDATE users
+     SET can_write = $2, members_access = $3,
+         documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7
+     WHERE id = $1
+     RETURNING name`,
+    [
+      id,
+      applicationsWrite,
+      membersAccess,
+      areas.documentsAccess,
+      areas.changesAccess,
+      areas.mailsAccess,
+      areas.statsAccess,
+    ],
   )
   if (!updated.rows[0]) redirect("/?hinweis=benutzer")
   await query(
@@ -657,7 +705,7 @@ export async function updateUserAccess(formData) {
     [
       user.id,
       user.name,
-      `${updated.rows[0].name}: Förderanträge ${applicationsWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}.`,
+      `${updated.rows[0].name}: Förderanträge ${applicationsWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
     ],
   )
   revalidatePath("/", "layout")
@@ -805,9 +853,9 @@ export async function deleteMember(formData) {
 
 export async function saveMailTemplate(formData) {
   const user = await boardActor()
-  if (!canReadMembers(user)) redirect("/statistik")
   const id = String(formData.get("templateId") ?? "")
-  if (!canEditMembers(user)) redirect(`/vorlagen?vorlage=${encodeURIComponent(id)}`)
+  if (!user) redirect("/")
+  if (!canWriteMails(user)) redirect(`/vorlagen?vorlage=${encodeURIComponent(id)}`)
   const subject = String(formData.get("subject") ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200)
   const body = String(formData.get("body") ?? "").replace(/\r\n/g, "\n").slice(0, 8000)
   if (!subject || !body.trim() || !(await updateMailTemplate(id, subject, body))) {

@@ -31,6 +31,13 @@ await db.connect()
 await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS members_access TEXT NOT NULL DEFAULT 'none'`,
 )
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
+)
 await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`,
 )
@@ -116,6 +123,10 @@ await db.query(`
          OR NEW.role_label IS DISTINCT FROM OLD.role_label
          OR NEW.can_write IS DISTINCT FROM OLD.can_write
          OR NEW.members_access IS DISTINCT FROM OLD.members_access
+         OR NEW.documents_access IS DISTINCT FROM OLD.documents_access
+         OR NEW.changes_access IS DISTINCT FROM OLD.changes_access
+         OR NEW.mails_access IS DISTINCT FROM OLD.mails_access
+         OR NEW.stats_access IS DISTINCT FROM OLD.stats_access
          OR NEW.is_treasurer IS DISTINCT FROM OLD.is_treasurer
          OR NEW.sort_order IS DISTINCT FROM OLD.sort_order
          OR NEW.join_link IS DISTINCT FROM OLD.join_link THEN
@@ -395,6 +406,20 @@ for (const row of stored.rows) {
   filled += 1
 }
 console.log(`Pflichtfelder gesetzt: ${filled}, noch offen: ${open}`)
+
+const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)
+if (!boardAreas.rows[0]?.board_areas_seeded) {
+  await db.query(`
+    UPDATE users
+    SET documents_access = 'write',
+        changes_access = 'write',
+        mails_access = 'write',
+        stats_access = 'write'
+    WHERE join_link = FALSE
+      AND role_label ILIKE '%vorsitz%'
+  `)
+  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)
+}
 
 await db.end()
 console.log("Mitgliedertabelle bereit")

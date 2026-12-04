@@ -391,7 +391,7 @@ describe("seiten und routen", () => {
     globalThis.__next.cookies.clear()
     expect((await redirected(() => templates.default({ searchParams: params({}) }))).url).toBe("/")
     signIn(guest)
-    expect((await redirected(() => templates.default({ searchParams: params({}) }))).url).toBe("/statistik")
+    expect(JSON.stringify(await templates.default({ searchParams: params({}) }))).not.toContain("Speichern")
     signIn(reader)
     expect(JSON.stringify(await templates.default({ searchParams: params({ hinweis: ["gespeichert"], vorlage: ["beitritt"] }) }))).toContain("gespeichert")
     expect(JSON.stringify(await templates.default({ searchParams: params({ hinweis: "vorlage", vorlage: "fehlt" }) }))).toContain("Betreff")
@@ -783,7 +783,7 @@ describe("aktionen", () => {
     expect((await redirected(() => actions.restoreMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
 
     signIn(guest)
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toBe("/statistik")
+    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toContain("/vorlagen?vorlage=beitritt")
     signIn(reader)
     expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toContain("/vorlagen?vorlage=beitritt")
     signIn()

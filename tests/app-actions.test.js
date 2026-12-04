@@ -598,6 +598,9 @@ describe("users", () => {
     const plain = await addUser(formData({ name: "Cara", canWrite: "on", membersAccess: "write" }))
     assertHttps(plain.loginUrl)
     const none = await addUser(formData({ name: "Dora Beispiel", membersAccess: "other" }))
+    const chair = await addUser(formData({ name: "Erik Vorsitz", roleLabel: "Stellvertretender Vorsitz" }))
+    expect(chair.name).toBe("Erik")
+    await expectGo(() => addUser(formData({ name: "Ida Beispiel", documentsAccess: "nein" })), "/?hinweis=benutzer")
     expect(none.name).toBe("Dora")
     assertHttps(none.loginUrl)
   })
@@ -670,6 +673,7 @@ describe("users", () => {
     login()
     await expectGo(() => updateUserAccess(formData({ userId: "x", membersAccess: "read" })), "/?hinweis=benutzer")
     await expectGo(() => updateUserAccess(formData({ userId: "4", membersAccess: "all" })), "/?hinweis=benutzer")
+    await expectGo(() => updateUserAccess(formData({ userId: "4", mailsAccess: "nein" })), "/?hinweis=benutzer")
     state.targetMissing = true
     await expectGo(
       () => updateUserAccess(formData({ userId: "4", applicationsAccess: "write", membersAccess: "read" })),
@@ -843,7 +847,7 @@ describe("members", () => {
 
 describe("mail templates and invitations", () => {
   it("saves a template for member editors", async () => {
-    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/statistik")
+    await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/")
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
     await expectGo(() => saveMailTemplate(formData({ templateId: "beitritt", subject: "Hallo", body: "Text" })), "/vorlagen?vorlage=beitritt")
     await expectGo(() => saveMailTemplate(formData({ subject: "Hallo", body: "Text" })), "/vorlagen?vorlage=")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteProtocols, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { areaLevel, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -141,6 +141,33 @@ describe("decision and access", () => {
     expect(canWriteProtocols({ role_label: "Stellvertretender Vorsitzender" })).toBe(true)
     expect(canWriteProtocols({ role_label: "Beisitzer", can_write: true })).toBe(false)
     expect(canWriteProtocols({ role_label: "Kassenprüfung" })).toBe(false)
+    expect(canWriteProtocols({ role_label: "Vorsitzender", documents_access: "read" })).toBe(false)
+    expect(canWriteProtocols({ role_label: "Beisitzer", documents_access: "write" })).toBe(true)
+    expect(chosenArea(null)).toBe("read")
+    expect(chosenArea("")).toBe("read")
+    expect(chosenArea("write")).toBe("write")
+    expect(chosenArea("nein")).toBe("")
+    expect(boardAreasForRole("Stellvertretender Vorsitz")).toEqual({
+      documentsAccess: "write",
+      changesAccess: "write",
+      mailsAccess: "write",
+      statsAccess: "write",
+    })
+    expect(boardAreasForRole("Kasse").documentsAccess).toBe("read")
+    expect(areaLevel(null, "documents_access")).toBe("none")
+    expect(areaLevel({ join_link: true, role_label: "Vorsitz" }, "mails_access")).toBe("none")
+    expect(areaLevel({ role_label: "Vorsitz" }, "stats_access")).toBe("write")
+    expect(areaLevel({ role_label: "Beisitz" }, "changes_access")).toBe("read")
+    expect(areaLevel({ changes_access: "sonst" }, "changes_access")).toBe("read")
+    expect(canReadDocuments({})).toBe(true)
+    expect(canReadChanges(null)).toBe(false)
+    expect(canReadMails({ mails_access: "read" })).toBe(true)
+    expect(canReadStats({ stats_access: "write" })).toBe(true)
+    expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
+    expect(canWriteChanges({ changes_access: "read" })).toBe(false)
+    expect(canWriteMails({ role_label: "Stellvertretende Vorsitzende" })).toBe(true)
+    expect(canWriteMails({ role_label: "Stellvertretende Vorsitzende", mails_access: "read" })).toBe(false)
+    expect(canWriteStats({ stats_access: "write" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
     expect(isMembersAdmin({ join_link: true })).toBe(false)

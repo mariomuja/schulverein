@@ -256,7 +256,11 @@ describe("turnstile, origin and mail templates", () => {
     })
     const links = await accountLinks()
     expect(links.map((item) => item.id)).toEqual([1, 2, 3])
+    expect(links[0].documentsAccess).toBe("write")
+    expect(links[0].mailsAccess).toBe("write")
     expect(links[1].membersAccess).toBe("read")
+    expect(links[1].changesAccess).toBe("read")
+    expect(links[1].statsAccess).toBe("read")
     expect(links[2].membersAccess).toBe("none")
 
     globalThis.__pg.query.mockRejectedValueOnce(new Error("fehlt"))

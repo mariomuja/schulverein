@@ -161,6 +161,13 @@ await db.query(`
   CREATE INDEX IF NOT EXISTS error_log_occurred_at ON error_log (occurred_at DESC);
 `)
 await db.query(`ALTER TABLE users ALTER COLUMN login_token DROP NOT NULL`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
+)
 
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_reject_change()
@@ -360,6 +367,19 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`)
+}
+
+const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)
+if (!boardAreas.rows[0]?.board_areas_seeded) {
+  await db.query(`
+    UPDATE users
+    SET documents_access = 'write',
+        changes_access = 'write',
+        mails_access = 'write',
+        stats_access = 'write'
+    WHERE role_label ILIKE '%vorsitz%'
+  `)
+  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)
 }
 
 await db.end()
