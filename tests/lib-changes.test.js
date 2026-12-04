@@ -204,6 +204,49 @@ describe("listChanges", () => {
     expect(JSON.stringify(visible)).not.toContain(iban)
   })
 
+  it("zeigt importierte mitglieder ohne eintrittsdatum nicht am importdatum", async () => {
+    const rows = [
+      {
+        id: 125,
+        occurred_at: "2026-11-30T18:50:10.624Z",
+        actor_name: "System",
+        action: "mitglied_angelegt",
+        detail: "«m:32»Neues Mitglied: Joao Ferreira.",
+      },
+      {
+        id: 8,
+        occurred_at: "2026-11-30T18:50:10.624Z",
+        actor_name: "System",
+        action: "mitglied_angelegt",
+        detail: "«m:4»Neues Mitglied: Ada Ahl.",
+      },
+    ]
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text)
+      if (sql.includes("aenderungen_bestand")) return { rows: [{ ready: 1 }], rowCount: 1 }
+      if (sql.includes("mitglied-beitritt")) {
+        return {
+          rows: [
+            { id: 32, payload: encryptMember({ givenName: "Joao", familyName: "Ferreira" }), created_at: rows[0].occurred_at },
+            { id: 4, payload: encryptMember({ givenName: "Ada", familyName: "Ahl", joinedOn: "2018-08-01" }), created_at: rows[1].occurred_at },
+          ],
+          rowCount: 2,
+        }
+      }
+      if (sql.includes("aenderungsliste")) {
+        const actions = params?.[0] ?? []
+        const listed = rows.filter((row) => actions.includes(row.action))
+        return { rows: listed, rowCount: listed.length }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+
+    const visible = await listChanges({ includeMembers: true })
+    expect(visible.map((entry) => entry.text)).toEqual(["Neues Mitglied: Ada Ahl."])
+    expect(visible[0].when).toBe("01.08.2018")
+    expect(visible.map((entry) => entry.text).join(" ")).not.toContain("Ferreira")
+  })
+
   it("nennt bei der mailbestaetigung den namen des mitglieds", async () => {
     expect(membershipConfirmedText({ givenName: "Ada", familyName: "Zed" })).toBe(
       "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
