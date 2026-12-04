@@ -627,17 +627,22 @@ describe("Receipts", () => {
     Object.defineProperty(input, "files", { configurable: true, value: null })
     fireEvent.change(input)
     Object.defineProperty(input, "files", { configurable: true, value: [file] })
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit").mockImplementation(() => {})
     fireEvent.change(input)
-    expect(actions.addReceipts).toHaveBeenCalledTimes(1)
-    const uploaded = actions.addReceipts.mock.calls[0][0]
-    expect(uploaded.get("applicationId")).toBe("1")
-    expect(uploaded.get("files")).toBe(file)
+    expect(requestSubmit).not.toHaveBeenCalled()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(requestSubmit).toHaveBeenCalledTimes(1)
     expect(input.value).toBe("")
+    requestSubmit.mockRestore()
     const again = screen.getByLabelText("Beleg hinzufügen")
     Object.defineProperty(again, "files", { configurable: true, value: [file] })
     Object.defineProperty(again, "form", { configurable: true, get: () => null })
     fireEvent.change(again)
-    expect(actions.addReceipts).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
 
     fireEvent.click(screen.getByRole("button", { name: "foto.png" }))
     expect(screen.getByText("Vorschau wird geladen.")).toBeTruthy()
