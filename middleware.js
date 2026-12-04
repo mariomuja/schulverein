@@ -4,6 +4,7 @@ const reserved = new Set([
   "mitglieder",
   "vorlagen",
   "statistik",
+  "aenderungen",
   "export",
   "api",
   "beleg",

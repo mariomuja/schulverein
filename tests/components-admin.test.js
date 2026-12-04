@@ -76,6 +76,7 @@ describe("SectionTabs", () => {
     expect(screen.queryByText("Mitglieder")).toBeNull()
     expect(screen.queryByText("eMail Vorlagen")).toBeNull()
     expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "Änderungen" }).className).not.toContain("active")
     view.unmount()
 
     globalThis.__next.cookies.set("sv_session", "session")
@@ -83,6 +84,7 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "mitglieder" }))
     expect(screen.getByText("Max")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Mitglieder" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Statistik" }).className).not.toContain("active")
     view.unmount()
 
@@ -90,6 +92,7 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "statistik" }))
     expect(screen.getByText(/Schatzmeister/)).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Mitglieder" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
     view.unmount()
   })
 })

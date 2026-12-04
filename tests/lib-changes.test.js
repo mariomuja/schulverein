@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it } from "vitest"
+import { encryptMember } from "../lib/member-secret.js"
+import {
+  applicationCreatedText,
+  applicationFieldChanges,
+  changeText,
+  hideIbans,
+  listChanges,
+  memberFieldChanges,
+  visibleDetail,
+} from "../lib/changes.js"
+import { resetAppState } from "./helpers.js"
+
+const iban = "DE89370400440532013000"
+const spaced = "DE89 3704 0044 0532 0130 00"
+
+beforeEach(() => {
+  resetAppState()
+})
+
+describe("change text", () => {
+  it("entfernt iban aus text und laesst andere angaben stehen", () => {
+    expect(hideIbans(`Zweck ${iban} Werkstatt`)).toBe("Zweck Werkstatt")
+    expect(hideIbans(`Konto ${spaced}.`)).toBe("Konto.")
+    expect(hideIbans("Gläubiger DE64ZZZ00000104062")).toContain("DE64ZZZ00000104062")
+    expect(visibleDetail(`«m:4»Ada: IBAN geändert. ${spaced}`)).toBe("Ada: IBAN geändert.")
+  })
+
+  it("nennt eine geaenderte iban ohne den wert", () => {
+    const before = {
+      givenName: "Ada",
+      familyName: "Ahl",
+      contributionCents: 2500,
+      iban,
+      accountHolder: spaced,
+    }
+    const after = {
+      givenName: "Ada",
+      familyName: "Ahl",
+      contributionCents: 3000,
+      iban: "DE02120300000000202051",
+      accountHolder: "Ada Ahl",
+    }
+    const lines = memberFieldChanges(before, after)
+    const text = lines.join(" ")
+    expect(text).toContain("Beitrag von „25,00 €“ auf „30,00 €“ geändert.")
+    expect(text).toContain("IBAN geändert.")
+    expect(text).not.toContain("DE89")
+    expect(text).not.toContain("3704")
+    expect(text).not.toContain("DE02")
+    expect(text).toContain("Kontoinhaber")
+  })
+
+  it("beschreibt foerderantraege feldweise und ohne iban", () => {
+    expect(applicationCreatedText({
+      applicationDate: "2024-01-02",
+      applicant: "Ada Ahl",
+      purpose: `${iban} Werkstatt`,
+      amountCents: 1050,
+    })).toBe("Neuer Förderantrag von Ada Ahl vom 02.01.24 über 10,50 € für Werkstatt.")
+
+    const lines = applicationFieldChanges(
+      { applicationDate: "2024-01-02", applicant: "Ada Ahl", purpose: "Werkstatt", amountCents: 1000 },
+      { applicationDate: "2024-02-03", applicant: "Ada Ahl", purpose: "Buecher", amountCents: 1000 },
+    )
+    expect(lines).toEqual([
+      "Förderantrag von Ada Ahl: Datum von „02.01.24“ auf „03.02.24“ geändert.",
+      "Förderantrag von Ada Ahl: Zweck von „Werkstatt“ auf „Buecher“ geändert.",
+    ])
+    expect(changeText({ action: "beleg_hinzugefuegt", detail: "beleg.pdf" })).toBe("Beleg „beleg.pdf“ hinzugefügt.")
+    expect(changeText({
+      action: "antrag_angelegt",
+      detail: `2024-01-02, Ada Ahl, 1050 Cent.`,
+    })).toContain("10,50 €")
+  })
+})
+
+describe("listChanges", () => {
+  it("blendet mitgliederzeilen ohne leserecht aus und zeigt keine iban", async () => {
+    const rows = [
+      {
+        id: 2,
+        occurred_at: "2026-12-04T10:33:00.000Z",
+        actor_name: "Ada",
+        action: "mitglied_geaendert",
+        detail: `«m:4»Ada Ahl: IBAN geändert. ${spaced}`,
+      },
+      {
+        id: 1,
+        occurred_at: "2026-12-04T09:00:00.000Z",
+        actor_name: "System",
+        action: "antrag_angelegt",
+        detail: "Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.",
+      },
+    ]
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("aenderungen_bestand")) return { rows: [{ ready: 1 }], rowCount: 1 }
+      if (sql.includes("aenderungsliste")) return { rows, rowCount: rows.length }
+      return { rows: [], rowCount: 0 }
+    })
+
+    const visible = await listChanges({ includeMembers: true })
+    expect(visible.map((entry) => entry.text).join(" ")).toContain("IBAN geändert")
+    expect(visible.map((entry) => entry.text).join(" ")).not.toMatch(/DE89|3704/)
+    expect(visible[0].when).toContain("11:33")
+    expect(visible[0].when).toContain("Uhr")
+    expect(visible[1].text).toContain("Förderantrag")
+
+    const applicationsOnly = await listChanges({ includeMembers: false })
+    expect(applicationsOnly).toHaveLength(1)
+    expect(applicationsOnly[0].action).toBeUndefined()
+    expect(applicationsOnly[0].text).toContain("Förderantrag")
+  })
+
+  it("uebernimmt bestand ohne iban", async () => {
+    const inserted = []
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text)
+      if (sql.includes("pg_advisory")) return { rows: [], rowCount: 0 }
+      if (sql.includes("aenderungen_bestand") && sql.includes("SELECT")) return { rows: [], rowCount: 0 }
+      if (sql.includes("FROM applications")) {
+        return {
+          rows: [{
+            id: 3,
+            created_at: "2024-01-02T10:00:00.000Z",
+            application_date: "2024-01-02",
+            applicant: "Ada Ahl",
+            purpose: `${iban} Werkstatt`,
+            amount_cents: 2500,
+          }],
+          rowCount: 1,
+        }
+      }
+      if (sql.includes("FROM members")) {
+        return {
+          rows: [{
+            id: 8,
+            payload: encryptMember({
+              givenName: "Ada",
+              familyName: "Ahl",
+              accountHolder: "Ada Ahl",
+              iban,
+            }),
+            created_at: "2024-05-01T08:00:00.000Z",
+            deleted_at: "2024-06-01T08:00:00.000Z",
+            created_by: 2,
+          }],
+          rowCount: 1,
+        }
+      }
+      if (sql.includes("FROM users")) return { rows: [{ id: 2, name: "Max" }], rowCount: 1 }
+      if (sql.includes("action IN")) return { rows: [], rowCount: 0 }
+      if (sql.includes("INSERT INTO audit_log")) {
+        inserted.push(params)
+        return { rows: [], rowCount: 1 }
+      }
+      if (sql.includes("aenderungsliste")) return { rows: [], rowCount: 0 }
+      return { rows: [], rowCount: 0 }
+    })
+
+    await listChanges({ includeMembers: true })
+    const stored = JSON.stringify(inserted)
+    expect(stored).not.toContain(iban)
+    expect(stored).not.toContain("3704")
+    expect(stored).toContain("Neues Mitglied: Ada Ahl.")
+    expect(stored).toContain("Mitglied Ada Ahl gelöscht.")
+    expect(stored).toContain("für Werkstatt")
+    expect(stored).toContain("«m:8»")
+  })
+})

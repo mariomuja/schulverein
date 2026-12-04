@@ -11,11 +11,22 @@ import { query, withTransaction } from "../lib/db"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
+import {
+  applicationCreatedText,
+  applicationFieldChanges,
+  applicationRemovedText,
+  logMemberEvent,
+  logMemberFields,
+  memberDeletedText,
+  memberFieldChanges,
+  memberName,
+} from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
+import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
@@ -119,7 +130,7 @@ export async function addApplication(formData) {
       user,
       action: "antrag_angelegt",
       applicationId: inserted.rows[0].id,
-      detail: `${applicationDate}, ${applicant}, ${amountCents} Cent.`,
+      detail: applicationCreatedText({ applicationDate, applicant, purpose, amountCents }),
     })
     return { ok: true }
   })
@@ -134,6 +145,7 @@ export async function removeApplication(formData) {
   if (!id) redirect("/?hinweis=antrag")
 
   const removed = await withTransaction(async (q) => {
+    const found = await q(`SELECT applicant FROM applications WHERE id = $1`, [id])
     const result = await q(
       `DELETE FROM applications
        WHERE id = $1
@@ -146,7 +158,7 @@ export async function removeApplication(formData) {
         user,
         action: "antrag_entfernt",
         applicationId: id,
-        detail: "Förderantrag ohne Stimmen entfernt.",
+        detail: applicationRemovedText(found.rows[0]),
       })
     }
     return result
@@ -190,7 +202,10 @@ export async function updateApplication(formData) {
 
   const updated = await withTransaction(async (q) => {
     const current = await q(
-      `SELECT a.amount_cents AS current_amount,
+      `SELECT a.application_date::text AS application_date,
+              a.applicant,
+              a.purpose,
+              a.amount_cents AS current_amount,
               (SELECT COUNT(*)::int FROM users WHERE can_write) AS eligible_count,
               (SELECT COUNT(*)::int
                  FROM votes v
@@ -217,12 +232,23 @@ export async function updateApplication(formData) {
       [id, applicationDate, applicant, purpose, amountCents],
     )
     if (result.rowCount > 0) {
-      await appendLog(q, {
-        user,
-        action: "antrag_geaendert",
-        applicationId: id,
-        detail: `${applicationDate}, ${applicant}, ${amountCents} Cent.`,
-      })
+      const lines = applicationFieldChanges(
+        {
+          applicationDate: row.application_date,
+          applicant: row.applicant,
+          purpose: row.purpose,
+          amountCents: row.current_amount,
+        },
+        { applicationDate, applicant, purpose, amountCents },
+      )
+      for (const line of lines) {
+        await appendLog(q, {
+          user,
+          action: "antrag_geaendert",
+          applicationId: id,
+          detail: line,
+        })
+      }
     }
     return result
   })
@@ -622,6 +648,7 @@ export async function resendMemberConfirmation(formData) {
   delete data.id
   delete data.draft
   delete data.confirmationNote
+  const lines = memberFieldChanges(existing, data)
   const token = randomBytes(32).toString("base64url")
   const mailing = await sendConfirmationMail({
     token,
@@ -630,6 +657,7 @@ export async function resendMemberConfirmation(formData) {
   })
   const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note)
   if (!saved) redirect(memberRedirect(letter, "mitglied"))
+  await logMemberFields(user, id, lines)
   revalidatePath("/mitglieder")
   redirect(memberRedirect(letter, mailing.note ? "zustellung" : "", id))
 }
@@ -656,6 +684,7 @@ export async function updateMember(formData) {
     if (digest.split(";")[0] === "NEXT_REDIRECT") throw error
     redirect(memberRedirect(letter, "schluessel"))
   }
+  await logMemberFields(user, id, memberFieldChanges(existing, data))
   revalidatePath("/mitglieder")
   revalidatePath("/statistik")
   redirect(memberRedirect(letter))
@@ -669,6 +698,12 @@ export async function deleteMember(formData) {
   const member = await getMember(id)
   const removed = await markMemberDeleted(id)
   if (!removed) redirect(memberRedirect(letter))
+  await logMemberEvent(query, {
+    user,
+    id,
+    action: "mitglied_entfernt",
+    detail: memberDeletedText(member),
+  })
   let notice = ""
   if (formData.get("sendExitMail") === "1") {
     const addresses = splitEmails(member?.email)
@@ -733,7 +768,25 @@ export async function restoreMember(formData) {
   const letter = String(formData.get("letter") ?? "")
   const id = Number(formData.get("memberId"))
   if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect("/mitglieder")
-  await restoreMemberRecord(id)
+  const existing = await query(
+    `SELECT payload FROM members WHERE id = $1 AND deleted_at IS NOT NULL`,
+    [id],
+  )
+  let name = ""
+  try {
+    if (existing.rows[0]) name = memberName(decryptMember(existing.rows[0].payload))
+  } catch {
+    name = ""
+  }
+  const restored = await restoreMemberRecord(id)
+  if (restored) {
+    await logMemberEvent(query, {
+      user,
+      id,
+      action: "mitglied_wiederhergestellt",
+      detail: name ? `Mitglied ${name} wiederhergestellt.` : "Mitglied wiederhergestellt.",
+    })
+  }
   revalidatePath("/mitglieder")
   revalidatePath("/statistik")
   redirect(memberRedirect(letter))

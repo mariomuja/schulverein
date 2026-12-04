@@ -447,6 +447,7 @@ describe("seiten und routen", () => {
     expect(JSON.stringify(await header.default())).toContain("logo")
 
     expect(JSON.stringify(await tabs.default({ active: "antraege" }))).toContain("Förderanträge")
+    expect(JSON.stringify(await tabs.default({ active: "aenderungen" }))).toContain("Änderungen")
     signIn({ ...writer, role_label: "" })
     expect(JSON.stringify(await tabs.default({ active: "mitglieder" }))).toContain("Ada")
     signIn(guest)

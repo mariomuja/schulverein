@@ -18,6 +18,7 @@ import ConfirmJoinPage from "../app/beitritt/bestaetigen/[token]/page.js"
 import JoinDonePage from "../app/beitritt/bestaetigt/page.js"
 import MembersPage from "../app/mitglieder/page.js"
 import StatisticsPage from "../app/statistik/page.js"
+import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
@@ -118,6 +119,8 @@ function ok(rows = [], rowCount = rows.length) {
 
 function route(sql) {
   if (sql.includes("from sessions s")) return ok(state.user ? [state.user] : [])
+  if (sql.includes("aenderungen_bestand")) return ok([{ ready: 1 }])
+  if (sql.includes("aenderungsliste")) return ok(state.changes ?? [])
   if (sql.includes("select join_link from users where login_token")) return ok(state.loginLookup ? [state.loginLookup] : [])
   if (sql.includes("and login_token")) return ok(state.tokenMatch ? [{ id: state.user?.id ?? 1 }] : [])
   if (sql.includes("sealed_approved") || sql.includes("as writers")) return ok(state.recent ?? [])
@@ -647,6 +650,42 @@ describe("route handlers", () => {
     expect(sepa.headers.get("Content-Type")).toContain("windows-1252")
     expect(sepa.headers.get("Content-Disposition")).toContain(`SEPA-Einzug-${currentYear()}.csv`)
     expect((await sepa.arrayBuffer()).byteLength).toBeGreaterThan(10)
+  })
+
+  it("lists changes without showing an iban", async () => {
+    const guest = await redirected(() => ChangesPage())
+    expect(guest.url).toBe("/")
+    login()
+    await show(await ChangesPage())
+    expect(screen.getByText("Hier werden alle Änderungen an Mitgliedern und Förderanträgen chronologisch aufgeführt.")).toBeTruthy()
+    expect(screen.getByText("Bisher sind keine Änderungen verzeichnet.")).toBeTruthy()
+
+    state.changes = [
+      {
+        id: 2,
+        occurred_at: "2026-12-04T10:33:00.000Z",
+        actor_name: "Ada",
+        action: "mitglied_geaendert",
+        detail: "«m:4»Ada Adler: IBAN geändert. DE89 3704 0044 0532 0130 00",
+      },
+      {
+        id: 1,
+        occurred_at: "2026-12-04T09:00:00.000Z",
+        actor_name: "System",
+        action: "antrag_angelegt",
+        detail: "Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.",
+      },
+    ]
+    await show(await ChangesPage())
+    expect(screen.getByText(/Ada Adler: IBAN geändert/)).toBeTruthy()
+    expect(screen.getByText(/Neuer Förderantrag von Ada Ahl/)).toBeTruthy()
+    expect(screen.getByText(/11:33/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/DE89|3704/)
+
+    login({ ...writer, members_access: "none", role_label: "Beisitz" })
+    await show(await ChangesPage())
+    expect(screen.queryByText(/IBAN geändert/)).toBeNull()
+    expect(screen.getByText(/Neuer Förderantrag von Ada Ahl/)).toBeTruthy()
   })
 
   it("lists application ids for a signed-in board user", async () => {
