@@ -5,6 +5,7 @@ import ApplicationCards from "./ApplicationCards"
 import ApplicationsTable from "./ApplicationsTable"
 import DateSort from "./DateSort"
 import NewApplication from "./NewApplication"
+import PdfExportButton from "./PdfExportButton"
 
 const hints = {
   recht: "Dafür fehlt die Berechtigung.",
@@ -52,16 +53,7 @@ function ExportLinks({ sort, primary = false }) {
         <i className="bi bi-download" aria-hidden="true" />
         CSV
       </a>
-      <form className="pdf-export d-flex flex-wrap align-items-center gap-2" action="/export/pdf" method="get">
-        <label className="pdf-export-label">
-          Alle Anträge nach dem
-          <input className="form-control form-control-sm" type="date" name="ab" />
-        </label>
-        <button className={className} type="submit">
-          <i className="bi bi-download" aria-hidden="true" />
-          PDF
-        </button>
-      </form>
+      <PdfExportButton className={className} />
     </>
   )
 }
