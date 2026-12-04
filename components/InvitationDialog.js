@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { sendAssemblyInvitation } from "../app/actions"
+import { validEmail } from "../lib/patterns.mjs"
 
 export default function InvitationDialog({ subject, body, recipientCount }) {
   const [open, setOpen] = useState(false)
@@ -31,6 +32,23 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
     if (!pending) setOpen(false)
   }
 
+  function testAddressProblem(form) {
+    const address = String(form?.elements.testAddress?.value ?? "").trim()
+    if (!address) return "Bitte eine E-Mail-Adresse für die Testnachricht eingeben."
+    if (!validEmail(address)) return "Bitte eine gültige E-Mail-Adresse eingeben."
+    return ""
+  }
+
+  function rejectTestAddress(event, form) {
+    const problem = testAddressProblem(form)
+    if (!problem) {
+      setAddressError("")
+      return
+    }
+    event.preventDefault()
+    setAddressError(problem)
+  }
+
   return (
     <>
       <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => setOpen(true)}>
@@ -52,15 +70,8 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                   action={action}
                   className="modal-content"
                   onSubmit={(event) => {
-                    const mode = event.nativeEvent?.submitter?.value
-                    if (mode !== "test") return
-                    const address = String(new FormData(event.currentTarget).get("testAddress") ?? "").trim()
-                    if (address) {
-                      setAddressError("")
-                      return
-                    }
-                    event.preventDefault()
-                    setAddressError("Bitte eine E-Mail-Adresse für die Testnachricht eingeben.")
+                    if (event.nativeEvent?.submitter?.value !== "test") return
+                    rejectTestAddress(event, event.currentTarget)
                   }}
                 >
                   <div className="modal-header">
@@ -69,7 +80,6 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                   </div>
                   <div className="modal-body">
                     {state?.message ? <div className="alert alert-success" role="status">{state.message}</div> : null}
-                    {addressError ? <div className="alert alert-warning" role="status">{addressError}</div> : null}
                     {state?.error ? <div className="alert alert-warning" role="status">{state.error}</div> : null}
                     <div className="mb-3">
                       <label className="form-label" htmlFor="invite-subject">Betreff</label>
@@ -130,41 +140,47 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                   </div>
                   {confirmAll ? null : (
                     <div className="modal-footer">
-                      <div className="d-flex flex-grow-1 flex-wrap align-items-center gap-2">
-                        <button
-                          className="btn btn-outline-primary"
-                          type="submit"
-                          name="mode"
-                          value="test"
-                          disabled={pending || !hasAgenda}
-                          onClick={(event) => {
-                            const address = String(event.currentTarget.form?.elements.testAddress?.value ?? "").trim()
-                            if (address) {
-                              setAddressError("")
-                              return
-                            }
-                            event.preventDefault()
-                            setAddressError("Bitte eine E-Mail-Adresse für die Testnachricht eingeben.")
-                          }}
-                        >
-                          {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse:"}
-                        </button>
-                        <label className="visually-hidden" htmlFor={testAddressId}>
-                          Mail-Adresse für den Test
-                        </label>
-                        <input
-                          id={testAddressId}
-                          className="form-control"
-                          style={{ width: "16rem" }}
-                          type="email"
-                          name="testAddress"
-                          inputMode="email"
-                          autoComplete="email"
-                          maxLength={200}
-                          spellCheck={false}
-                          disabled={pending}
-                          onChange={() => setAddressError("")}
-                        />
+                      <div className="flex-grow-1">
+                        <label className="form-label" htmlFor={testAddressId}>E-Mail-Adresse</label>
+                        <div className="d-flex flex-column flex-sm-row gap-2">
+                          <input
+                            id={testAddressId}
+                            className={`form-control${addressError ? " is-invalid" : ""}`}
+                            type="email"
+                            name="testAddress"
+                            placeholder="name@example.de"
+                            inputMode="email"
+                            autoComplete="email"
+                            autoCapitalize="none"
+                            maxLength={240}
+                            spellCheck={false}
+                            disabled={pending}
+                            aria-invalid={addressError ? true : undefined}
+                            aria-describedby={addressError ? `${testAddressId}-error` : undefined}
+                            onChange={() => setAddressError("")}
+                            onBlur={(event) => {
+                              const address = event.target.value.trim()
+                              if (address && !validEmail(address)) {
+                                setAddressError("Bitte eine gültige E-Mail-Adresse eingeben.")
+                              }
+                            }}
+                          />
+                          <button
+                            className="btn btn-outline-primary text-nowrap"
+                            type="submit"
+                            name="mode"
+                            value="test"
+                            disabled={pending || !hasAgenda}
+                            onClick={(event) => rejectTestAddress(event, event.currentTarget.form)}
+                          >
+                            {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse"}
+                          </button>
+                        </div>
+                        {addressError ? (
+                          <div className="invalid-feedback d-block" id={`${testAddressId}-error`} role="status">
+                            {addressError}
+                          </div>
+                        ) : null}
                       </div>
                       <button
                         className="btn btn-primary"
