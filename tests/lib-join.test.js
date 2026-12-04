@@ -6,10 +6,12 @@ import {
   issueJoinForm,
   joinMandate,
   mandateHash,
+  readJoinFields,
   readJoinRequest,
   sendConfirmationMail,
   sendJoinFeedback,
   sendWelcomeMail,
+  submitBoardMember,
   submitJoinRequest,
 } from "../lib/join.js"
 import { sendPlainMail } from "../lib/mail.mjs"
@@ -43,10 +45,16 @@ function installQuery(state) {
     if (sql.includes("confirm_hash") && sql.includes("FROM members")) return { rows: state.drafts }
     if (sql.includes("FROM join_requests j")) return { rows: state.requests }
     if (sql.includes("FROM join_requests WHERE confirm_hash")) return { rows: state.requests }
+    if (sql.includes("FROM join_requests WHERE expires_at")) return { rows: state.pendingRequests ?? [] }
     if (sql.includes("INSERT INTO join_requests")) {
       if (state.insertError) throw new Error("db")
       return { rowCount: 1, rows: [] }
     }
+    if (sql.includes("INSERT INTO members")) {
+      if (state.memberInsertError) throw new Error("key")
+      return { rows: [{ id: 9 }], rowCount: 1 }
+    }
+    if (sql.includes("SET payload = $2, confirm_hash")) return { rowCount: state.draftUpdate ?? 1, rows: [] }
     if (sql.includes("COUNT(*)::int AS count FROM members")) return { rows: [{ count: 3 }] }
     return { rows: [], rowCount: state.rowCount }
   })
@@ -163,6 +171,88 @@ describe("join mail", () => {
     expect(await sendWelcomeMail({ addresses: ["a@b.de", null], accountHolder: "Ada" })).toBe(true)
     sendTemplateMail.mockResolvedValueOnce("partial").mockResolvedValueOnce(true)
     expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe("partial")
+  })
+})
+
+describe("shared join fields", () => {
+  it("liest Board- und Beitrittsfelder gleich", () => {
+    expect(readJoinFields(formData({ accountHolder: "" })).error).toBe("nameform")
+    expect(readJoinFields(formData({ accountHolder: "" }), { board: true }).error).toBe("angaben")
+    expect(readJoinFields(formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+      memberNumber: "7",
+      joinedOn: "2024-01-02",
+    }), { board: true }).data).toMatchObject({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      memberNumber: "7",
+      joinedOn: "2024-01-02",
+    })
+    expect(readJoinFields(formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+      joinedOn: "gestern",
+    }), { board: true }).error).toBe("angaben")
+  })
+})
+
+describe("submit board member", () => {
+  it("nutzt denselben Kern wie der Beitritt", async () => {
+    installQuery(fresh())
+    expect((await submitBoardMember(user, formData({ accountHolder: "Ada" }))).error).toBe("email")
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "a@yopmail.com",
+      iban: germanIban,
+      contribution: "25",
+    }))).error).toBe("wegwerf")
+    installQuery(fresh({ bank: [] }))
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+    }))).error).toBe("bank")
+    installQuery(fresh({
+      members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],
+    }))
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "neu@example.de",
+      iban: germanIban,
+      contribution: "25",
+    }))).error).toBe("abgelehnt")
+    installQuery(fresh({ memberInsertError: true }))
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+      joinedOn: "2024-01-02",
+      memberNumber: "3",
+    }))).error).toBe("schluessel")
+    installQuery(fresh())
+    sendTemplateMail.mockResolvedValueOnce(false)
+    expect(await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+    }))).toEqual({ ok: true, notice: "zustellung" })
+    installQuery(fresh())
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect(await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: britishIban,
+      bic: "WESTGB2L",
+      contribution: "30",
+    }))).toEqual({ ok: true, notice: "" })
   })
 })
 

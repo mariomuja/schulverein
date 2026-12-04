@@ -14,12 +14,9 @@ import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } f
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
-import { alreadyRecorded, confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitJoinRequest } from "../lib/join"
-import { ensureMemberNumber, getMember, insertMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
-import { findBankByBlz, findBankByIban } from "../lib/banks.mjs"
-import { isDisposableEmail } from "../lib/disposable-mail.mjs"
-import { sepaIbanParts } from "../lib/iban.mjs"
-import { validBic, validEmail } from "../lib/patterns.mjs"
+import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { ensureMemberNumber, getMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
+import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
@@ -600,51 +597,13 @@ export async function saveMember(formData) {
   const user = await boardActor()
   const letter = String(formData.get("letter") ?? "")
   if (!canEditMembers(user)) redirect("/mitglieder")
-  const parsed = memberFields(formData)
-  if (!parsed) redirect(memberRedirect(letter, "mitglied"))
-  const addresses = splitEmails(parsed.email)
-  if (addresses.length === 0 || addresses.some((part) => !validEmail(part))) {
-    redirect(memberRedirect(letter, "mitglied"))
-  }
-  if (addresses.some((part) => isDisposableEmail(part))) {
-    redirect(memberRedirect(letter, "mitglied"))
-  }
-  const ibanParts = sepaIbanParts(parsed.iban)
-  if (!ibanParts) redirect(memberRedirect(letter, "mitglied"))
-  if (ibanParts.country === "DE") {
-    const bank = await findBankByIban(parsed.iban)
-    if (!bank || !validBic(bank.bic)) redirect(memberRedirect(letter, "mitglied"))
-    parsed.bic = bank.bic
-    parsed.bankName = bank.name
-  } else if (!ibanParts.eea) {
-    if (!validBic(parsed.bic)) redirect(memberRedirect(letter, "mitglied"))
-  } else {
-    parsed.bic = ""
-  }
-  if (await alreadyRecorded(parsed)) redirect(memberRedirect(letter, "mitglied"))
-  const data = await ensureMemberNumber(parsed)
-  let notice = ""
-  try {
-    const token = randomBytes(32).toString("base64url")
-    const id = await insertMember(user.id, data, {
-      draft: true,
-      confirmHash: hashSecret(token),
-    })
-    const mailing = await sendConfirmationMail({
-      token,
-      addresses,
-      accountHolder: data.accountHolder,
-    })
-    if (mailing.note) {
-      await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note)
-      notice = "zustellung"
-    }
-  } catch {
-    redirect(memberRedirect(letter, "schluessel"))
+  const result = await submitBoardMember(user, formData)
+  if (!result?.ok) {
+    redirect(memberRedirect(letter, result?.error === "schluessel" ? "schluessel" : "mitglied"))
   }
   revalidatePath("/mitglieder")
   revalidatePath("/statistik")
-  redirect(memberRedirect(letter, notice))
+  redirect(memberRedirect(letter, result.notice || ""))
 }
 
 export async function resendMemberConfirmation(formData) {

@@ -4,6 +4,13 @@ import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/c
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import { cleanIban, germanIbanParts, ibanEntryState, maskIban, sepaIbanParts, validGermanIban, validSepaIban } from "../lib/iban.mjs"
+import {
+  joinAccountState,
+  joinContributionState,
+  joinFormReady,
+  joinIbanState,
+  joinMailState,
+} from "../lib/join-form.mjs"
 import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter } from "../lib/list-query.js"
@@ -127,6 +134,45 @@ describe("decision and access", () => {
     expect(isJoinAccount({ join_link: true })).toBe(true)
     expect(isJoinAccount(null)).toBe(false)
     await expect(ensureAccess()).resolves.toBeUndefined()
+  })
+})
+
+describe("join form helpers", () => {
+  it("teilt Beitrag, Mail und IBAN fuer beide Formulare", () => {
+    expect(joinContributionState("25", "").contributionOk).toBe(true)
+    expect(joinContributionState("custom", "10").belowMinimum).toBe(true)
+    expect(joinContributionState("custom", "10").contributionOk).toBe(false)
+    expect(joinContributionState("custom", "10", { allowBelowMinimum: true }).contributionOk).toBe(true)
+    expect(joinAccountState("").holderMissing).toBe(true)
+    expect(joinAccountState("Ada Zed").holder).toBe("Ada Zed")
+    expect(joinMailState("a@yopmail.com").disposable).toBe(true)
+    expect(joinMailState("ada@example.de").emailOk).toBe(true)
+    const german = iban("DE", "200505500000000001")
+    const swiss = iban("CH", "00762ABCDEF123456")
+    expect(joinIbanState(german, "", { name: "Haspa" }, false).bankOk).toBe(true)
+    expect(joinIbanState(german, "", null, false).bankOk).toBe(false)
+    expect(joinIbanState(swiss, "NOPE", null, false).bicBad).toBe(true)
+    expect(joinIbanState(swiss, "DEUTCHZZ", null, false).needsBic).toBe(true)
+    expect(joinFormReady({
+      holder: "Ada",
+      emailOk: true,
+      contributionOk: true,
+      ibanInfo: { country: "DE" },
+      bankOk: true,
+      looking: false,
+      disposable: false,
+      nameInvalid: false,
+    })).toBe(true)
+    expect(joinFormReady({
+      holder: "Ada",
+      emailOk: true,
+      contributionOk: true,
+      ibanInfo: { country: "DE" },
+      bankOk: true,
+      looking: false,
+      disposable: true,
+      nameInvalid: false,
+    })).toBe(false)
   })
 })
 

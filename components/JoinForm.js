@@ -1,16 +1,23 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { lookupBank, submitJoin } from "../app/actions"
-import { germanIbanParts, ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
-import { parseEuroToCents } from "../lib/money"
+import { submitJoin } from "../app/actions"
+import { ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { validBic, validEmail } from "../lib/patterns.mjs"
 import { readAccountHolder } from "../lib/names"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import {
+  joinAccountState,
+  joinContributionState,
+  joinFormReady,
+  joinIbanState,
+  joinMailState,
+} from "../lib/join-form.mjs"
 import FieldHelp from "./FieldHelp"
 import TurnstileCheck from "./TurnstileCheck"
+import useJoinBankLookup from "./useJoinBankLookup"
 
 function SubmitButton({ ready, busy, idle, waitingLabel }) {
   const { pending } = useFormStatus()
@@ -41,22 +48,19 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
   const pathname = usePathname()
   const router = useRouter()
   const titleId = useId()
-  const lookupSeq = useRef(0)
+  const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup()
   const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [message, setMessage] = useState("")
   const [emailInvalid, setEmailInvalid] = useState(false)
   const [ibanInvalid, setIbanInvalid] = useState(false)
-  const [bankMissing, setBankMissing] = useState(false)
-  const [looking, setLooking] = useState(false)
   const [accountHolder, setAccountHolder] = useState("")
   const [email, setEmail] = useState("")
   const [amount, setAmount] = useState("")
   const [iban, setIban] = useState("")
   const [bic, setBic] = useState("")
   const [bicInvalid, setBicInvalid] = useState(false)
-  const [bank, setBank] = useState(null)
   const [choice, setChoice] = useState("25")
   const [seal, setSeal] = useState(ticket)
   const [turnstileToken, setTurnstileToken] = useState("")
@@ -70,50 +74,22 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
     setSeal(ticket)
   }, [ticket])
 
-  const customCents = parseEuroToCents(amount)
-  const belowMinimum = choice === "custom" && amount.trim() !== "" && (customCents == null || customCents < 2500)
-  const contributionOk = choice === "25" || (choice === "custom" && customCents != null && customCents >= 2500 && customCents <= 100000)
-  const holder = readAccountHolder(accountHolder)
-  const nameInvalid = accountHolder.trim() !== "" && !holder
-  const disposable = isDisposableEmail(email)
+  const { belowMinimum, contributionOk } = joinContributionState(choice, amount)
+  const { holder, nameInvalid } = joinAccountState(accountHolder)
+  const { disposable, emailOk } = joinMailState(email)
   const humanReady = !siteKey || turnstileToken !== ""
-  const ibanInfo = sepaIbanParts(iban)
-  const needsBic = Boolean(ibanInfo && !ibanInfo.eea)
-  const complete = Boolean(holder)
-    && validEmail(email)
-    && contributionOk
-    && Boolean(ibanInfo)
-    && (ibanInfo?.country === "DE" ? Boolean(bank?.name) : true)
-    && (!needsBic || validBic(bic))
-    && !looking
-    && !disposable
-    && humanReady
-
-  async function resolveBank(value) {
-    const seq = ++lookupSeq.current
-    const parts = germanIbanParts(value)
-    if (!parts || parts.country !== "DE") {
-      setBank(null)
-      setBankMissing(false)
-      setLooking(false)
-      return
-    }
-    setLooking(true)
-    setBank(null)
-    setBankMissing(false)
-    try {
-      const found = await lookupBank(parts.bankCode)
-      if (seq !== lookupSeq.current) return
-      setBank(found)
-      setBankMissing(!found)
-    } catch {
-      if (seq !== lookupSeq.current) return
-      setBank(null)
-      setBankMissing(true)
-    } finally {
-      if (seq === lookupSeq.current) setLooking(false)
-    }
-  }
+  const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking)
+  const complete = joinFormReady({
+    holder,
+    emailOk,
+    contributionOk,
+    ibanInfo,
+    bankOk,
+    looking,
+    disposable,
+    nameInvalid,
+    humanReady,
+  })
 
   function checkFields(formData) {
     const emailBad = !validEmail(formData.get("email"))

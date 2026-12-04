@@ -1,14 +1,19 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
-import { lookupBank, saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
-import { germanIbanParts, ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
-import { formatEuro, parseEuroToCents } from "../lib/money"
-import { validBic, validEmail } from "../lib/patterns.mjs"
-import { isDisposableEmail } from "../lib/disposable-mail.mjs"
-import { readAccountHolder } from "../lib/names"
+import { saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
+import { ibanEntryState } from "../lib/iban.mjs"
+import { formatEuro } from "../lib/money"
+import {
+  joinAccountState,
+  joinContributionState,
+  joinFormReady,
+  joinIbanState,
+  joinMailState,
+} from "../lib/join-form.mjs"
+import useJoinBankLookup from "./useJoinBankLookup"
 
 const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
@@ -79,32 +84,34 @@ const joinFields = new Set(["email", "iban", "bic"])
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
   const router = useRouter()
-  const lookupSeq = useRef(0)
+  const { bank, looking, bankMissing, resolveBank } = useJoinBankLookup()
   const [open, setOpen] = useState(Boolean(member) || startOpen)
   const [mounted, setMounted] = useState(false)
   const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
-  const [bank, setBank] = useState(null)
-  const [looking, setLooking] = useState(false)
-  const [bankMissing, setBankMissing] = useState(false)
   const creating = !member
   const asksForMail = creating
   const choice = fields.contribution === "25" ? "25" : "custom"
-  const customCents = parseEuroToCents(fields.contribution)
-  const belowMinimum = creating && choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
-  const contributionOk = choice === "25" || (customCents != null && customCents > 0 && customCents <= 100000 && (member || customCents >= 2500))
-  const holder = readAccountHolder(fields.accountHolder)
-  const holderMissing = !holder
-  const nameInvalid = fields.accountHolder.trim() !== "" && !holder
-  const disposable = creating && isDisposableEmail(fields.email)
-  const emailOk = !creating || (validEmail(fields.email) && !disposable)
-  const ibanInfo = sepaIbanParts(fields.iban)
-  const ibanBad = fields.iban.trim() !== "" && !ibanInfo
-  const needsBic = Boolean(ibanInfo && !ibanInfo.eea)
-  const bicBad = needsBic && !validBic(fields.bic)
-  const bankOk = !creating || !ibanInfo || ibanInfo.country !== "DE" || Boolean(bank?.name)
-  const accountOk = !ibanBad && !bicBad && bankOk && !looking
-  const joinReady = !creating || (emailOk && Boolean(ibanInfo) && bankOk && !looking && !disposable && !nameInvalid)
+  const contribution = joinContributionState(choice, fields.contribution, {
+    allowBelowMinimum: Boolean(member),
+  })
+  const belowMinimum = creating && contribution.belowMinimum
+  const contributionOk = contribution.contributionOk
+  const { holder, holderMissing, nameInvalid } = joinAccountState(fields.accountHolder)
+  const mail = joinMailState(fields.email)
+  const disposable = creating && mail.disposable
+  const emailOk = !creating || mail.emailOk
+  const { ibanInfo, needsBic, ibanBad, bankOk, accountOk } = joinIbanState(fields.iban, fields.bic, bank, looking)
+  const joinReady = !creating || joinFormReady({
+    holder,
+    emailOk,
+    contributionOk,
+    ibanInfo,
+    bankOk,
+    looking,
+    disposable,
+    nameInvalid,
+  })
 
   useEffect(() => {
     setMounted(true)
@@ -143,33 +150,6 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
 
   function setField(key, value) {
     setFields((current) => ({ ...current, [key]: value }))
-  }
-
-  async function resolveBank(value) {
-    if (!creating) return
-    const seq = ++lookupSeq.current
-    const parts = germanIbanParts(value)
-    if (!parts || parts.country !== "DE") {
-      setBank(null)
-      setBankMissing(false)
-      setLooking(false)
-      return
-    }
-    setLooking(true)
-    setBank(null)
-    setBankMissing(false)
-    try {
-      const found = await lookupBank(parts.bankCode)
-      if (seq !== lookupSeq.current) return
-      setBank(found)
-      setBankMissing(!found)
-    } catch {
-      if (seq !== lookupSeq.current) return
-      setBank(null)
-      setBankMissing(true)
-    } finally {
-      if (seq === lookupSeq.current) setLooking(false)
-    }
   }
 
   const dialog =
