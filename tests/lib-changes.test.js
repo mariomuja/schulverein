@@ -103,6 +103,12 @@ describe("change text", () => {
     expect(fullGermanDate("2020-05-06")).toBe("06.05.2020")
     expect(fullGermanDate("gestern")).toBe("")
     expect(changeText({ action: "beleg_hinzugefuegt", detail: "beleg.pdf" })).toBe("Beleg „beleg.pdf“ hinzugefügt.")
+    expect(changeText({ action: "protokoll_hinzugefuegt", detail: "Satzung.pdf" })).toBe("Satzung.pdf bei Dokumente hinzugefügt.")
+    expect(changeText({ action: "protokoll_entfernt", detail: "Satzung.pdf" })).toBe("Satzung.pdf bei Dokumente entfernt.")
+    expect(changeText({
+      action: "protokoll_hinzugefuegt",
+      detail: "Satzung.pdf bei Dokumente hinzugefügt.",
+    })).toBe("Satzung.pdf bei Dokumente hinzugefügt.")
     expect(changeText({
       action: "antrag_angelegt",
       detail: `2024-01-02, Ada Ahl, 1050 Cent.`,
