@@ -585,7 +585,7 @@ describe("users", () => {
     state.userInsert = "dup"
     await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
     state.userInsert = "boom"
-    await expect(addUser(formData({ name: "Bea Beispiel" }))).rejects.toThrow("boom")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
     state.userInsert = "ok"
     const created = await addUser(formData({
       name: "Bea Beispiel",
@@ -658,9 +658,9 @@ describe("users", () => {
     state.removeUserMode = "keep"
     await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=stimme")
     state.removeUserMode = "boom"
-    await expect(removeUser(formData({ userId: "4" }))).rejects.toThrow("db-down")
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=benutzer")
     state.removeUserMode = "null"
-    await expect(removeUser(formData({ userId: "4" }))).rejects.toBeNull()
+    await expectGo(() => removeUser(formData({ userId: "4" })), "/?hinweis=benutzer")
     state.removeUserMode = "ok"
     await removeUser(formData({ userId: "4" }))
     expect(globalThis.__next.revalidated).toContain("/")

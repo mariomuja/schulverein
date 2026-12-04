@@ -150,6 +150,15 @@ await db.query(`
     application_id INTEGER,
     detail TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS error_log (
+    id SERIAL PRIMARY KEY,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    scope TEXT NOT NULL,
+    code TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    stack TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS error_log_occurred_at ON error_log (occurred_at DESC);
 `)
 await db.query(`ALTER TABLE users ALTER COLUMN login_token DROP NOT NULL`)
 
@@ -349,6 +358,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`)
 }
 
 await db.end()

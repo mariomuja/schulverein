@@ -3,7 +3,7 @@ import { accountLinks, requestOrigin } from "../lib/account-links.js"
 import { getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
 import { findBankByBlz, findBankByIban, findBicsByIbans } from "../lib/banks.mjs"
 import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/board.js"
-import { withTransaction } from "../lib/db.js"
+import { query, withTransaction } from "../lib/db.js"
 import { joinFormQrSvg } from "../lib/form-qr.js"
 import { createLoginSession, isJoinLoginToken, tokenMatchesSession } from "../lib/login.js"
 import { encryptMember } from "../lib/member-secret.js"
@@ -84,6 +84,22 @@ describe("database transactions", () => {
     await expect(withTransaction(async () => {
       throw new Error("kaputt")
     })).rejects.toThrow("kaputt")
+  })
+
+  it("schreibt fehlgeschlagene abfragen ins protokoll", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      globalThis.__pg.query.mockRejectedValueOnce(Object.assign(new Error("nein"), { code: "42501" }))
+      await expect(query("SELECT id FROM members")).rejects.toThrow("nein")
+      expect(logged.mock.calls.some((call) => String(call[0]).includes("scope=select members"))).toBe(true)
+      expect(logged.mock.calls.some((call) => String(call[0]).includes("code=42501"))).toBe(true)
+      globalThis.__pg.query.mockImplementation(async () => {
+        throw new Error("weg")
+      })
+      await expect(query("SELECT 1")).rejects.toThrow("weg")
+    } finally {
+      logged.mockRestore()
+    }
   })
 })
 

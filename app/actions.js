@@ -8,6 +8,7 @@ import { requestOrigin } from "../lib/account-links"
 import { getJoinUser, getUser, joinRecorder } from "../lib/auth"
 import { isApproved } from "../lib/decision"
 import { query, withTransaction } from "../lib/db"
+import { reportFailure } from "../lib/failure"
 import { parseEuroToCents } from "../lib/money"
 import { boardHref, documentsHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
@@ -378,9 +379,7 @@ export async function addProtocols(formData) {
     if (!stored) redirect(documentPage(formData, "datei"))
     revalidatePath("/dokumente")
   } catch (error) {
-    const digest = typeof error.digest === "string" ? error.digest : ""
-    if (digest.split(";")[0] === "NEXT_REDIRECT") throw error
-    console.error("protokoll hinzufuegen fehlgeschlagen")
+    await reportFailure("protokoll hinzufuegen", error)
     redirect(documentPage(formData, "datei"))
   }
 }
@@ -497,8 +496,8 @@ export async function addUser(formData) {
       return inserted.rows[0]
     })
   } catch (error) {
-    if (error?.code === "23505") redirect("/?hinweis=benutzer")
-    throw error
+    await reportFailure("benutzer anlegen", error)
+    redirect("/?hinweis=benutzer")
   }
   revalidatePath("/")
   return { id: created.id, name, loginUrl: `${await requestOrigin()}/${token}` }
@@ -630,8 +629,9 @@ export async function removeUser(formData) {
       return result
     })
   } catch (error) {
-    if (error?.message !== "KEEP") throw error
-    redirect("/?hinweis=stimme")
+    if (error?.message === "KEEP") redirect("/?hinweis=stimme")
+    await reportFailure("benutzer entfernen", error)
+    redirect("/?hinweis=benutzer")
   }
   revalidatePath("/")
 }
@@ -753,8 +753,7 @@ export async function updateMember(formData) {
     const saved = await replaceMember(id, data)
     if (!saved) redirect(memberRedirect(letter, "mitglied"))
   } catch (error) {
-    const digest = typeof error.digest === "string" ? error.digest : ""
-    if (digest.split(";")[0] === "NEXT_REDIRECT") throw error
+    await reportFailure("mitglied speichern", error)
     redirect(memberRedirect(letter, "schluessel"))
   }
   await logMemberFields(user, id, memberFieldChanges(existing, data))
@@ -792,7 +791,8 @@ export async function deleteMember(formData) {
             Kontoinhaber: member?.accountHolder || [member?.givenName, member?.familyName].filter(Boolean).join(" "),
           },
         })
-      } catch {
+      } catch (error) {
+        await reportFailure("austritt mail", error)
         sent = false
       }
       if (sent !== true) notice = "austritt-mail"
@@ -831,7 +831,8 @@ export async function sendAssemblyInvitation(_previous, formData) {
       agenda: readAgenda(formData.get("agenda")),
       testAddress: formData.get("testAddress"),
     })
-  } catch {
+  } catch (error) {
+    await reportFailure("einladung", error)
     return { error: "Die Einladung konnte nicht gesendet werden." }
   }
 }
@@ -848,7 +849,8 @@ export async function restoreMember(formData) {
   let name = ""
   try {
     if (existing.rows[0]) name = memberName(decryptMember(existing.rows[0].payload))
-  } catch {
+  } catch (error) {
+    await reportFailure("mitglied lesen", error)
     name = ""
   }
   const restored = await restoreMemberRecord(id)
@@ -935,7 +937,8 @@ export async function submitJoinFeedback(formData) {
   if (!user) return { error: "recht" }
   try {
     return await sendJoinFeedback(user, formData.get("feedback"))
-  } catch {
+  } catch (error) {
+    await reportFailure("beitritt feedback", error)
     return { error: "mail" }
   }
 }
