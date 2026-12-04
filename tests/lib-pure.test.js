@@ -443,6 +443,8 @@ describe("csv and seal", () => {
     expect(csv).toContain("Ja")
     expect(csv).toContain("Nein")
     expect(csv).toContain("—")
+    expect(csv.includes("Prüfcode")).toBe(false)
+    expect(csv.includes("abc")).toBe(false)
     const sepa = membersToSepaCsv([
       { iban: german, memberNumber: 3, accountHolder: "Cleo", givenName: "Cleo", familyName: "Ahl", contributionCents: 100, joinedOn: "2026-01-01", bic: "" },
       { iban: german, memberNumber: "a", accountHolder: "", givenName: "Ada", familyName: "Zed", contributionCents: 2500, joinedOn: "2026-01-02", bic: "" },
