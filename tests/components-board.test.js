@@ -24,6 +24,7 @@ import ApplicationCards from "../components/ApplicationCards.js"
 import ApplicationsTable from "../components/ApplicationsTable.js"
 import Board from "../components/Board.js"
 import ReceiptPdf from "../components/ReceiptPdf.js"
+import Protocols from "../components/Protocols.js"
 import Receipts from "../components/Receipts.js"
 
 const actions = vi.hoisted(() => ({
@@ -34,6 +35,8 @@ const actions = vi.hoisted(() => ({
   updateApplication: vi.fn(),
   addReceipts: vi.fn(),
   removeReceipt: vi.fn(),
+  addProtocols: vi.fn(),
+  removeProtocol: vi.fn(),
 }))
 
 const pdfGate = vi.hoisted(() => ({
@@ -755,5 +758,20 @@ describe("Receipts", () => {
       fireEvent.pointerLeave(image)
     }
     release()
+  })
+})
+
+describe("Protocols", () => {
+  it("shows the file name and hides the add icon without write access", () => {
+    const files = [{ id: 4, name: "sitzung.pdf" }]
+    const hidden = render(h(Protocols, { files, canChange: false }))
+    expect(screen.getByRole("button", { name: "sitzung.pdf" })).toBeTruthy()
+    expect(screen.queryByLabelText("Protokoll hinzufügen")).toBeNull()
+    expect(screen.queryByRole("button", { name: "sitzung.pdf entfernen" })).toBeNull()
+    hidden.unmount()
+
+    render(h(Protocols, { files, canChange: true }))
+    expect(screen.getByLabelText("Protokoll hinzufügen")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "sitzung.pdf entfernen" })).toBeTruthy()
   })
 })

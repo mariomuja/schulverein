@@ -8,6 +8,8 @@ const reserved = new Set([
   "export",
   "api",
   "beleg",
+  "protokoll",
+  "protokolle",
   "anmelden",
   "beitritt",
 ])

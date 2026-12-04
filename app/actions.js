@@ -22,8 +22,8 @@ import {
   memberName,
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
-import { acceptReceipt, maxReceipts } from "../lib/receipts"
-import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
+import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
+import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteProtocols, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
@@ -257,22 +257,27 @@ export async function updateApplication(formData) {
   revalidatePath("/")
 }
 
+async function acceptedUploads(formData) {
+  const incoming = formData
+    .getAll("files")
+    .filter((file) => file && typeof file.arrayBuffer === "function" && file.size > 0)
+  if (incoming.length === 0) return null
+  const prepared = []
+  for (const file of incoming) {
+    const accepted = acceptReceipt(file)
+    if (!accepted) return null
+    prepared.push({ ...accepted, bytes: Buffer.from(await file.arrayBuffer()) })
+  }
+  return prepared
+}
+
 export async function addReceipts(formData) {
   const user = await boardActor()
   if (!user?.can_write) redirect("/?hinweis=recht")
 
   const id = applicationId(formData)
-  const incoming = formData
-    .getAll("files")
-    .filter((file) => file && typeof file.arrayBuffer === "function" && file.size > 0)
-  if (!id || incoming.length === 0) redirect("/?hinweis=beleg")
-
-  const prepared = []
-  for (const file of incoming) {
-    const accepted = acceptReceipt(file)
-    if (!accepted) redirect("/?hinweis=beleg")
-    prepared.push({ ...accepted, bytes: Buffer.from(await file.arrayBuffer()) })
-  }
+  const prepared = await acceptedUploads(formData)
+  if (!id || !prepared) redirect("/?hinweis=beleg")
 
   await withTransaction(async (q) => {
     const open = await q(
@@ -336,6 +341,58 @@ export async function removeReceipt(formData) {
   })
   if (removed.rowCount === 0) redirect("/?hinweis=geaendert")
   revalidatePath("/")
+}
+
+export async function addProtocols(formData) {
+  const user = await boardActor()
+  if (!canWriteProtocols(user)) redirect("/protokolle?hinweis=recht")
+
+  const prepared = await acceptedUploads(formData)
+  if (!prepared) redirect("/protokolle?hinweis=datei")
+
+  const stored = await withTransaction(async (q) => {
+    const count = await q(`SELECT count(*)::int AS n FROM meeting_protocols`)
+    if (count.rows[0].n + prepared.length > maxProtocols) return false
+    for (const file of prepared) {
+      await q(
+        `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by)
+         VALUES ($1, $2, $3, $4)`,
+        [file.name, file.type, file.bytes, user.id],
+      )
+      await appendLog(q, {
+        user,
+        action: "protokoll_hinzugefuegt",
+        detail: file.name,
+      })
+    }
+    return true
+  })
+  if (!stored) redirect("/protokolle?hinweis=datei")
+  revalidatePath("/protokolle")
+}
+
+export async function removeProtocol(formData) {
+  const user = await boardActor()
+  if (!canWriteProtocols(user)) redirect("/protokolle?hinweis=recht")
+
+  const id = Number(formData.get("fileId"))
+  if (!Number.isInteger(id) || id <= 0) redirect("/protokolle?hinweis=datei")
+
+  const removed = await withTransaction(async (q) => {
+    const result = await q(
+      `DELETE FROM meeting_protocols WHERE id = $1 RETURNING file_name`,
+      [id],
+    )
+    if (result.rowCount === 0) return result
+    await appendLog(q, {
+      user,
+      action: "protokoll_entfernt",
+      detail: result.rows[0].file_name,
+    })
+    return result
+  })
+  if (removed.rowCount === 0) redirect("/protokolle?hinweis=datei")
+  revalidatePath("/protokolle")
 }
 
 export async function castVote(formData) {

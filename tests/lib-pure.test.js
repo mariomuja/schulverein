@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteProtocols, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -134,6 +134,13 @@ describe("decision and access", () => {
     expect(canInviteAssembly({ role_label: "Stellvertretende Vorsitzende" })).toBe(true)
     expect(canInviteAssembly({ role_label: "Stellvertretender Vorsitzender" })).toBe(true)
     expect(canInviteAssembly({ role_label: "Beisitz", members_access: "write" })).toBe(false)
+    expect(canWriteProtocols(null)).toBe(false)
+    expect(canWriteProtocols({ join_link: true, role_label: "Vorsitzender" })).toBe(false)
+    expect(canWriteProtocols({ role_label: "Vorsitzender und Schatzmeister" })).toBe(true)
+    expect(canWriteProtocols({ role_label: "Stellvertretende Vorsitzende" })).toBe(true)
+    expect(canWriteProtocols({ role_label: "Stellvertretender Vorsitzender" })).toBe(true)
+    expect(canWriteProtocols({ role_label: "Beisitzer", can_write: true })).toBe(false)
+    expect(canWriteProtocols({ role_label: "Kassenprüfung" })).toBe(false)
     expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
     expect(isMembersAdmin({ join_link: true })).toBe(false)

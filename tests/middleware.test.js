@@ -79,7 +79,7 @@ describe("middleware", () => {
     const short = call({ pathname: "/beitrittX", cookie: "join-session" })
     expect(short.status).toBe(307)
 
-    for (const pathname of ["/vorlagen", "/statistik", "/aenderungen", "/export", "/beleg", "/anmelden"]) {
+    for (const pathname of ["/vorlagen", "/statistik", "/aenderungen", "/export", "/beleg", "/protokoll", "/protokolle", "/anmelden"]) {
       expect(call({ pathname, cookie: "join-session" }).status).toBe(307)
     }
   })

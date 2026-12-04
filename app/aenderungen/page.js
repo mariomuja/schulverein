@@ -18,7 +18,7 @@ export default async function ChangesPage() {
   return (
     <>
       <SectionTabs active="aenderungen" />
-      <p>Hier werden alle Änderungen an Mitgliedern und Förderanträgen chronologisch aufgeführt.</p>
+      <p>Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch aufgeführt.</p>
       {changes.length === 0 ? (
         <p className="text-secondary">Bisher sind keine Änderungen verzeichnet.</p>
       ) : (

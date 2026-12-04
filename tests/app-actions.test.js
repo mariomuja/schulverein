@@ -7,6 +7,7 @@ import { getUser } from "../lib/auth.js"
 import { confirmJoinRequest, joinMandate, mandateHash, submitJoinRequest } from "../lib/join.js"
 import {
   addApplication,
+  addProtocols,
   addReceipts,
   addUser,
   castVote,
@@ -18,6 +19,7 @@ import {
   logout,
   lookupBank,
   removeApplication,
+  removeProtocol,
   removeReceipt,
   removeUser,
   renewUserToken,
@@ -472,6 +474,21 @@ describe("receipts and votes", () => {
     await expectGo(() => removeReceipt(formData({ fileId: "4" })), "/?hinweis=geaendert")
     state.removedReceipt = null
     await removeReceipt(formData({ fileId: "4" }))
+  })
+
+  it("stores a protocol only for the chair or deputy", async () => {
+    await expectGo(() => addProtocols(formData({})), "/protokolle?hinweis=recht")
+    login({ ...writer, role_label: "Beisitzer", can_write: true })
+    await expectGo(
+      () => addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] })),
+      "/protokolle?hinweis=recht",
+    )
+    await expectGo(() => removeProtocol(formData({ fileId: "4" })), "/protokolle?hinweis=recht")
+    login({ ...writer, role_label: "Stellvertretende Vorsitzende" })
+    await expectGo(() => addProtocols(formData({})), "/protokolle?hinweis=datei")
+    await addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] }))
+    expect(globalThis.__next.revalidated).toContain("/protokolle")
+    await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/protokolle?hinweis=datei")
   })
 
   it("casts, changes, and refuses votes", async () => {

@@ -661,7 +661,7 @@ describe("route handlers", () => {
     expect(guest.url).toBe("/")
     login()
     await show(await ChangesPage())
-    expect(screen.getByText("Hier werden alle Änderungen an Mitgliedern und Förderanträgen chronologisch aufgeführt.")).toBeTruthy()
+    expect(screen.getByText("Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch aufgeführt.")).toBeTruthy()
     expect(screen.getByText("Bisher sind keine Änderungen verzeichnet.")).toBeTruthy()
 
     state.changes = [
