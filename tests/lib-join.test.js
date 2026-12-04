@@ -362,6 +362,9 @@ describe("confirm join", () => {
       drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
     }))
     expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+    expect(JSON.stringify(globalThis.__pg.query.mock.calls)).toContain(
+      "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
+    )
 
     installQuery(fresh())
     expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "ungueltig" })
@@ -384,6 +387,9 @@ describe("confirm join", () => {
     }))
     const saved = joinMandate({ ...data, email: "", accountHolder: "Ada Zed", memberNumber: "1" })
     expect((await confirmJoinRequest(token, mandateHash(saved))).welcome.accountHolder).toBe("")
+    expect(JSON.stringify(globalThis.__pg.query.mock.calls)).toContain(
+      "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
+    )
     const bare = { contributionCents: 2500 }
     const bareText = joinMandate({ ...bare, memberNumber: "1" })
     installQuery(fresh({

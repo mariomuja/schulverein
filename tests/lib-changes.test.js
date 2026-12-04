@@ -6,8 +6,12 @@ import {
   changeText,
   fullGermanDate,
   hideIbans,
+  legacyMailConfirmation,
   listChanges,
+  mailConfirmationText,
+  memberAtConfirmation,
   memberFieldChanges,
+  membershipConfirmedText,
   visibleDetail,
 } from "../lib/changes.js"
 import { resetAppState } from "./helpers.js"
@@ -198,6 +202,55 @@ describe("listChanges", () => {
     expect(visible[1].at).toBe("2020-05-06")
     expect(visible[1].when).not.toContain("Uhr")
     expect(JSON.stringify(visible)).not.toContain(iban)
+  })
+
+  it("nennt bei der mailbestaetigung den namen des mitglieds", async () => {
+    expect(membershipConfirmedText({ givenName: "Ada", familyName: "Zed" })).toBe(
+      "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
+    )
+    expect(mailConfirmationText("")).toBe(
+      "Die Mitgliedschaft und das Lastschriftmandat wurden per E-Mail bestätigt.",
+    )
+    expect(memberAtConfirmation("2026-11-30T21:39:19.884Z", [
+      { name: "Ada Zed", confirmedAt: "2026-11-30T21:39:19.900Z", createdAt: "2026-11-30T18:00:00.000Z" },
+    ])).toBe("Ada Zed")
+    expect(memberAtConfirmation("2026-11-30T21:39:19.884Z", [
+      { name: "Bea Berg", confirmedAt: "2026-11-30T18:50:10.624Z" },
+    ])).toBe("")
+
+    const occurredAt = "2026-11-30T21:39:19.884Z"
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text)
+      if (sql.includes("aenderungen_bestand")) return { rows: [{ ready: 1 }], rowCount: 1 }
+      if (sql.includes("mitglied-beitritt")) {
+        return {
+          rows: [{
+            id: 9,
+            payload: encryptMember({ givenName: "Ada", familyName: "Zed" }),
+            created_at: occurredAt,
+            confirmed_at: occurredAt,
+          }],
+          rowCount: 1,
+        }
+      }
+      if (sql.includes("aenderungsliste")) {
+        const actions = params?.[0] ?? []
+        const listed = [{
+          id: 74,
+          occurred_at: occurredAt,
+          actor_name: "Neues Mitglied",
+          action: "beitritt",
+          detail: legacyMailConfirmation,
+        }].filter((row) => actions.includes(row.action))
+        return { rows: listed, rowCount: listed.length }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+
+    const visible = await listChanges({ includeMembers: true })
+    expect(visible[0].text).toBe("Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.")
+    expect(visible[0].text).not.toContain("Neues Mitglied")
+    expect(visible[0].when).toContain("Uhr")
   })
 
   it("uebernimmt bestand ohne iban", async () => {
