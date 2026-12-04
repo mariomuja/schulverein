@@ -217,6 +217,13 @@ describe("submit board member", () => {
       email: "ada@example.de",
       iban: germanIban,
       contribution: "25",
+    }))).error).toBe("angaben")
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+      joinedOn: "2024-01-02",
     }))).error).toBe("bank")
     installQuery(fresh({
       members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],
@@ -226,6 +233,7 @@ describe("submit board member", () => {
       email: "neu@example.de",
       iban: germanIban,
       contribution: "25",
+      joinedOn: "2024-01-02",
     }))).error).toBe("abgelehnt")
     installQuery(fresh({ memberInsertError: true }))
     expect((await submitBoardMember(user, formData({
@@ -243,6 +251,7 @@ describe("submit board member", () => {
       email: "ada@example.de",
       iban: germanIban,
       contribution: "25",
+      joinedOn: "2024-01-02",
     }))).toEqual({ ok: true, notice: "zustellung" })
     installQuery(fresh())
     sendTemplateMail.mockResolvedValueOnce(true)
@@ -252,6 +261,7 @@ describe("submit board member", () => {
       iban: britishIban,
       bic: "WESTGB2L",
       contribution: "30",
+      joinedOn: "2024-01-02",
     }))).toEqual({ ok: true, notice: "" })
   })
 })
@@ -320,7 +330,7 @@ describe("submit join", () => {
 describe("confirm join", () => {
   it("liest und bestaetigt Entwuerfe und Anfragen", async () => {
     expect(await readJoinRequest("kurz")).toBeNull()
-    const data = { accountHolder: "", givenName: "Ada", familyName: "Zed", email: "ada@example.de", contributionCents: 2500, iban: germanIban }
+    const data = { accountHolder: "", givenName: "Ada", familyName: "Zed", email: "ada@example.de", contributionCents: 2500, iban: germanIban, joinedOn: "2024-01-02" }
     const token = "c".repeat(32)
     installQuery(fresh({
       drafts: [{ id: 3, payload: encryptMember(data), confirm_expires_at: new Date(Date.now() - 1000).toISOString() }],
@@ -395,12 +405,12 @@ describe("confirm join", () => {
     installQuery(fresh({
       drafts: [{ id: 3, payload: encryptMember(bare), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
     }))
-    expect((await confirmJoinRequest(token, mandateHash(bareText))).welcome).toEqual({ email: "", accountHolder: "" })
+    expect(await confirmJoinRequest(token, mandateHash(bareText))).toEqual({ error: "ungueltig" })
     installQuery(fresh({
       requests: [{ id: 9, payload: encryptMember(bare), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       numbers: [],
     }))
-    expect((await confirmJoinRequest(token, mandateHash(bareText))).welcome).toEqual({ email: "", accountHolder: "" })
+    expect(await confirmJoinRequest(token, mandateHash(bareText))).toEqual({ error: "ungueltig" })
     installQuery(fresh())
     globalThis.__pg.query.mockRejectedValue(new Error("db"))
     expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })

@@ -290,5 +290,111 @@ await db.query(`DROP TABLE IF EXISTS donation_pots`)
 await db.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_pots_access_check`)
 await db.query(`ALTER TABLE users DROP COLUMN IF EXISTS pots_access`)
 
+await db.query(`
+  CREATE OR REPLACE FUNCTION schulverein_valid_iban(value TEXT)
+  RETURNS BOOLEAN
+  LANGUAGE plpgsql
+  IMMUTABLE
+  AS $$
+  DECLARE
+    compact TEXT;
+    country TEXT;
+    rearranged TEXT;
+    remainder INT := 0;
+    index INT;
+    digit_index INT;
+    piece TEXT;
+    digits TEXT;
+  BEGIN
+    compact := upper(regexp_replace(coalesce(value, ''), '[^A-Za-z0-9]', '', 'g'));
+    IF compact !~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$' THEN
+      RETURN FALSE;
+    END IF;
+    country := substring(compact FROM 1 FOR 2);
+    IF country NOT IN (
+      'AD','AL','AT','AX','BE','BG','BL','CH','CY','CZ','DE','DK','EE','ES','FI','FR',
+      'GB','GF','GI','GP','GR','HR','HU','IE','IS','IT','LI','LT','LU','LV','MC','MD',
+      'ME','MF','MK','MQ','MT','NL','NO','PL','PM','PT','RE','RO','RS','SE','SI','SK',
+      'SM','VA','YT'
+    ) THEN
+      RETURN FALSE;
+    END IF;
+    rearranged := substring(compact FROM 5) || substring(compact FROM 1 FOR 4);
+    FOR index IN 1..length(rearranged) LOOP
+      piece := substring(rearranged FROM index FOR 1);
+      IF piece BETWEEN 'A' AND 'Z' THEN
+        digits := (ascii(piece) - 55)::TEXT;
+      ELSE
+        digits := piece;
+      END IF;
+      FOR digit_index IN 1..length(digits) LOOP
+        remainder := (remainder * 10 + ascii(substring(digits FROM digit_index FOR 1)) - 48) % 97;
+      END LOOP;
+    END LOOP;
+    RETURN remainder = 1;
+  END;
+  $$
+`)
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS joined_on DATE`)
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS account_holder TEXT`)
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS iban TEXT`)
+await db.query(`
+  CREATE OR REPLACE FUNCTION schulverein_member_pflicht()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  AS $$
+  BEGIN
+    IF TG_OP = 'INSERT'
+       OR NEW.payload IS DISTINCT FROM OLD.payload
+       OR NEW.joined_on IS DISTINCT FROM OLD.joined_on
+       OR NEW.account_holder IS DISTINCT FROM OLD.account_holder
+       OR NEW.iban IS DISTINCT FROM OLD.iban THEN
+      IF NEW.joined_on IS NULL
+         OR btrim(coalesce(NEW.account_holder, '')) = ''
+         OR NOT schulverein_valid_iban(NEW.iban) THEN
+        RAISE EXCEPTION 'pflicht: eintrittsdatum, kontoinhaber und gueltige iban';
+      END IF;
+    END IF;
+    RETURN NEW;
+  END;
+  $$
+`)
+await db.query(`DROP TRIGGER IF EXISTS schulverein_member_pflicht ON members`)
+await db.query(`
+  CREATE TRIGGER schulverein_member_pflicht
+  BEFORE INSERT OR UPDATE ON members
+  FOR EACH ROW
+  EXECUTE FUNCTION schulverein_member_pflicht()
+`)
+
+const { decryptMember } = await import("../lib/member-secret.js")
+const { validSepaIban, cleanIban } = await import("../lib/iban.mjs")
+const stored = await db.query(`SELECT id, payload FROM members`)
+let filled = 0
+let open = 0
+for (const row of stored.rows) {
+  let data = {}
+  try {
+    data = decryptMember(row.payload)
+  } catch {
+    open += 1
+    continue
+  }
+  const accountHolder = String(data.accountHolder ?? "").trim()
+    || [data.givenName, data.familyName].filter(Boolean).join(" ").trim()
+  const joinedOn = String(data.joinedOn ?? "").trim()
+  const iban = cleanIban(data.iban)
+  if (!accountHolder || !/^\d{4}-\d{2}-\d{2}$/.test(joinedOn) || !validSepaIban(iban)) {
+    open += 1
+    continue
+  }
+  await db.query(
+    `UPDATE members SET joined_on = $2, account_holder = $3, iban = $4 WHERE id = $1`,
+    [row.id, joinedOn, accountHolder, iban],
+  )
+  filled += 1
+}
+console.log(`Pflichtfelder gesetzt: ${filled}, noch offen: ${open}`)
+
 await db.end()
 console.log("Mitgliedertabelle bereit")

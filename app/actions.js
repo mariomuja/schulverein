@@ -25,7 +25,7 @@ import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxReceipts } from "../lib/receipts"
 import { canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
-import { ensureMemberNumber, getMember, markMemberDeleted, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
+import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
@@ -616,6 +616,7 @@ function memberFields(formData, minimumCents = 2500) {
     iban: formData.get("iban"),
     accountHolder,
     minimumCents,
+    ibanRequired: false,
   })
 }
 
@@ -675,6 +676,7 @@ export async function updateMember(formData) {
   kept.familyName = consistentName(existing.familyName)
   kept.givenName = consistentName(existing.givenName)
   kept.accountHolder = parsed.accountHolder
+  if (!memberDuty(kept)) redirect(memberRedirect(letter, "mitglied", id))
   const data = await ensureMemberNumber(kept, undefined, id)
   try {
     const saved = await replaceMember(id, data)

@@ -9,7 +9,6 @@ import { formatEuro } from "../lib/money"
 import {
   joinAccountState,
   joinContributionState,
-  joinFormReady,
   joinIbanState,
   joinMailState,
 } from "../lib/join-form.mjs"
@@ -79,7 +78,6 @@ function fromMember(member, nextNumber = "") {
 }
 
 const bankFields = new Set(["bankName", "iban", "bic"])
-const joinFields = new Set(["email", "iban", "bic"])
 
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
@@ -90,6 +88,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
   const creating = !member
+  const capturingBank = creating || !member?.ibanStored
   const asksForMail = creating
   const choice = fields.contribution === "25" ? "25" : "custom"
   const contribution = joinContributionState(choice, fields.contribution, {
@@ -97,21 +96,14 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   })
   const belowMinimum = creating && contribution.belowMinimum
   const contributionOk = contribution.contributionOk
-  const { holder, holderMissing, nameInvalid } = joinAccountState(fields.accountHolder)
+  const { holderMissing, nameInvalid } = joinAccountState(fields.accountHolder)
   const mail = joinMailState(fields.email)
   const disposable = creating && mail.disposable
   const emailOk = !creating || mail.emailOk
-  const { ibanInfo, needsBic, ibanBad, bankOk, accountOk } = joinIbanState(fields.iban, fields.bic, bank, looking)
-  const joinReady = !creating || joinFormReady({
-    holder,
-    emailOk,
-    contributionOk,
-    ibanInfo,
-    bankOk,
-    looking,
-    disposable,
-    nameInvalid,
-  })
+  const { ibanInfo, needsBic, ibanBad, accountOk } = joinIbanState(fields.iban, fields.bic, bank, looking)
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(fields.joinedOn)
+  const ibanOk = !capturingBank || (Boolean(ibanInfo) && accountOk)
+  const joinReady = dateOk && !holderMissing && !nameInvalid && contributionOk && emailOk && !disposable && ibanOk
 
   useEffect(() => {
     setMounted(true)
@@ -141,9 +133,10 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   }, [open])
 
   function showField(name) {
-    if (member && bankFields.has(name)) return false
-    if (creating && joinFields.has(name)) return name === "bic" ? needsBic : true
-    if (creating && name === "bankName") return false
+    if (!capturingBank && bankFields.has(name)) return false
+    if (capturingBank && name === "bic") return needsBic
+    if (capturingBank && name === "bankName") return false
+    if (capturingBank && name === "iban") return true
     if (member || !usedFields) return true
     return Boolean(usedFields[name])
   }
@@ -189,8 +182,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
-                    {creating && bank?.name ? <input type="hidden" name="bankName" value={bank.name} /> : null}
-                    {creating && bank?.bic && !needsBic ? <input type="hidden" name="bic" value={bank.bic} /> : null}
+                    {capturingBank && bank?.name ? <input type="hidden" name="bankName" value={bank.name} /> : null}
+                    {capturingBank && bank?.bic && !needsBic ? <input type="hidden" name="bic" value={bank.bic} /> : null}
                     <Field
                       id={`${titleId}-number`}
                       label="Nr."
@@ -206,6 +199,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                       type="date"
                       value={fields.joinedOn}
                       columns="col-8"
+                      required
                       onChange={(value) => setField("joinedOn", value)}
                     />
                     <div className="col-12">
@@ -376,7 +370,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                           className={`form-control${ibanBad || bankMissing ? " is-invalid" : ""}`}
                           name="iban"
                           value={fields.iban}
-                          required={creating}
+                          required
                           maxLength={42}
                           autoComplete="off"
                           autoCapitalize="characters"
@@ -394,14 +388,14 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         />
                         <div className="form-text">
                           SEPA-Konten, die die VR Bank in Holstein per Lastschrift einzieht. Das Konto muss auf den eingetragenen Namen laufen.
-                          {creating ? " Nach der Bestätigung wird die IBAN nicht mehr angezeigt." : " Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt."}
+                          {member?.ibanStored ? "" : " Nach der Bestätigung wird die IBAN nicht mehr angezeigt."}
                         </div>
                         {ibanBad ? (
                           <div className="alert alert-warning mt-2 mb-0" role="alert">
                             Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet.
                           </div>
                         ) : null}
-                        {creating && ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
+                        {capturingBank && ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
                           <div className="mt-2" aria-live="polite">
                             {looking ? <div className="form-text mb-0">Bank wird geprüft …</div> : null}
                             {bank?.name ? (

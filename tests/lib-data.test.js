@@ -387,13 +387,25 @@ describe("members and board", () => {
     expect(memberFromFields({ accountHolder: "Ada", contribution: "25", iban: "DE00" })).toBeNull()
     expect(memberFromFields({ accountHolder: "Ada", contribution: "25", iban: britishIban, bic: "NEIN" })).toBeNull()
     expect(memberFromFields({ accountHolder: "Ada", contribution: "25", joinedOn: "gestern" })).toBeNull()
+    expect(memberFromFields({
+      accountHolder: "Ada Zed",
+      contribution: "25",
+      iban: britishIban,
+      bic: "WESTGB2L",
+      joinedOn: "",
+    })).toBeNull()
+    expect(memberFromFields({
+      accountHolder: "Ada Zed",
+      contribution: "25",
+      joinedOn: "2024-01-02",
+    })).toBeNull()
     const created = memberFromFields({
       accountHolder: "Ada Zed",
       contribution: "25",
       iban: britishIban,
       bic: "westgb2l",
       email: "ada@example.de",
-      joinedOn: "",
+      joinedOn: "2024-01-02",
     })
     expect(created.bic).toBe("WESTGB2L")
     expect(created.iban).toBe(britishIban)

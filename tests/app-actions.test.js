@@ -763,18 +763,18 @@ describe("members", () => {
     state.memberRow = storedMember()
     state.updateMemberCount = 0
     await expectGo(
-      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", letter: "L" })),
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", joinedOn: "2020-01-02", letter: "L" })),
       "/mitglieder?buchstabe=L&hinweis=mitglied",
     )
     state.updateMemberCount = 1
     state.memberUpdate = "boom"
     await expectGo(
-      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01" })),
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", joinedOn: "2020-01-02" })),
       "/mitglieder?hinweis=schluessel",
     )
     state.memberUpdate = "ok"
     await expectGo(
-      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", letter: "L" })),
+      () => updateMember(formData({ memberId: "4", accountHolder: "Ada Lovelace", contribution: "0,01", joinedOn: "2020-01-02", letter: "L" })),
       "/mitglieder?buchstabe=L",
     )
 
