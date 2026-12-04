@@ -9,7 +9,7 @@ import { maxProtocols } from "../../lib/receipts"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "Protokolle · Schulverein Gymnasium Heidberg",
+  title: "Dokumente · Schulverein Gymnasium Heidberg",
 }
 
 const hints = {
@@ -33,7 +33,7 @@ export default async function ProtocolsPage({ searchParams }) {
   return (
     <>
       <SectionTabs active="protokolle" />
-      <h1 className="h4">Protokolle</h1>
+      <h1 className="h4">Dokumente</h1>
       <p>Fotos und PDF der Protokolle der Mitgliederversammlung.</p>
       {hint ? (
         <div className="alert alert-warning" role="alert">

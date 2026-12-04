@@ -1,4 +1,4 @@
-import { serveStoredFile } from "../../../../lib/stored-file"
+import { serveStoredFile } from "../../../lib/stored-file"
 
 export const dynamic = "force-dynamic"
 
