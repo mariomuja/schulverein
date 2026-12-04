@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
-import { saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
-import { sepaIbanParts } from "../lib/iban.mjs"
+import { lookupBank, saveMember, updateMember, resendMemberConfirmation } from "../app/actions"
+import { germanIbanParts, ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { formatEuro, parseEuroToCents } from "../lib/money"
-import { validBic } from "../lib/patterns.mjs"
+import { validBic, validEmail } from "../lib/patterns.mjs"
+import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import { readAccountHolder } from "../lib/names"
 
 const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
@@ -67,29 +69,42 @@ function fromMember(member, nextNumber = "") {
     joinedOn: member.joinedOn ?? "",
     bankName: "",
     iban: "",
+    bic: "",
   }
 }
 
 const bankFields = new Set(["bankName", "iban", "bic"])
+const joinFields = new Set(["email", "iban", "bic"])
 
 export default function MemberForm({ member = null, letter = "", startOpen = false, usedFields = null, nextNumber = "" }) {
   const titleId = useId()
   const router = useRouter()
+  const lookupSeq = useRef(0)
   const [open, setOpen] = useState(Boolean(member) || startOpen)
   const [mounted, setMounted] = useState(false)
   const [fields, setFields] = useState(() => fromMember(member, nextNumber))
   const [mailAsk, setMailAsk] = useState("")
-  const asksForMail = !member && fields.email.trim() !== ""
+  const [bank, setBank] = useState(null)
+  const [looking, setLooking] = useState(false)
+  const [bankMissing, setBankMissing] = useState(false)
+  const creating = !member
+  const asksForMail = creating
   const choice = fields.contribution === "25" ? "25" : "custom"
   const customCents = parseEuroToCents(fields.contribution)
-  const belowMinimum = !member && choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
+  const belowMinimum = creating && choice === "custom" && fields.contribution.trim() !== "" && (customCents == null || customCents < 2500)
   const contributionOk = choice === "25" || (customCents != null && customCents > 0 && customCents <= 100000 && (member || customCents >= 2500))
-  const holderMissing = fields.accountHolder.trim() === ""
+  const holder = readAccountHolder(fields.accountHolder)
+  const holderMissing = !holder
+  const nameInvalid = fields.accountHolder.trim() !== "" && !holder
+  const disposable = creating && isDisposableEmail(fields.email)
+  const emailOk = !creating || (validEmail(fields.email) && !disposable)
   const ibanInfo = sepaIbanParts(fields.iban)
   const ibanBad = fields.iban.trim() !== "" && !ibanInfo
   const needsBic = Boolean(ibanInfo && !ibanInfo.eea)
   const bicBad = needsBic && !validBic(fields.bic)
-  const accountOk = !ibanBad && !bicBad
+  const bankOk = !creating || !ibanInfo || ibanInfo.country !== "DE" || Boolean(bank?.name)
+  const accountOk = !ibanBad && !bicBad && bankOk && !looking
+  const joinReady = !creating || (emailOk && Boolean(ibanInfo) && bankOk && !looking && !disposable && !nameInvalid)
 
   useEffect(() => {
     setMounted(true)
@@ -120,12 +135,41 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
 
   function showField(name) {
     if (member && bankFields.has(name)) return false
+    if (creating && joinFields.has(name)) return name === "bic" ? needsBic : true
+    if (creating && name === "bankName") return false
     if (member || !usedFields) return true
     return Boolean(usedFields[name])
   }
 
   function setField(key, value) {
     setFields((current) => ({ ...current, [key]: value }))
+  }
+
+  async function resolveBank(value) {
+    if (!creating) return
+    const seq = ++lookupSeq.current
+    const parts = germanIbanParts(value)
+    if (!parts || parts.country !== "DE") {
+      setBank(null)
+      setBankMissing(false)
+      setLooking(false)
+      return
+    }
+    setLooking(true)
+    setBank(null)
+    setBankMissing(false)
+    try {
+      const found = await lookupBank(parts.bankCode)
+      if (seq !== lookupSeq.current) return
+      setBank(found)
+      setBankMissing(!found)
+    } catch {
+      if (seq !== lookupSeq.current) return
+      setBank(null)
+      setBankMissing(true)
+    } finally {
+      if (seq === lookupSeq.current) setLooking(false)
+    }
   }
 
   const dialog =
@@ -145,9 +189,14 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                 action={member ? updateMember : saveMember}
                 className="modal-content"
                 onSubmit={(event) => {
-                  if (!holderMissing && contributionOk && accountOk && mailAsk !== "save") return
-                  if (asksForMail && mailAsk === "save" && !holderMissing && contributionOk && accountOk) return
-                  event.preventDefault()
+                  if (holderMissing || !contributionOk || !accountOk || !joinReady) {
+                    event.preventDefault()
+                    return
+                  }
+                  if (asksForMail && mailAsk !== "save") {
+                    event.preventDefault()
+                    setMailAsk("save")
+                  }
                 }}
               >
                 <div className="modal-header">
@@ -160,6 +209,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <div className="row g-3">
                     {member ? <input type="hidden" name="memberId" value={member.id} /> : null}
                     <input type="hidden" name="letter" value={letter} />
+                    {creating && bank?.name ? <input type="hidden" name="bankName" value={bank.name} /> : null}
+                    {creating && bank?.bic && !needsBic ? <input type="hidden" name="bic" value={bank.bic} /> : null}
                     <Field
                       id={`${titleId}-number`}
                       label="Nr."
@@ -183,12 +234,13 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                       </label>
                       <input
                         id={`${titleId}-name`}
-                        className="form-control"
+                        className={`form-control${nameInvalid ? " is-invalid" : ""}`}
                         name="accountHolder"
                         value={fields.accountHolder}
                         required
                         maxLength={170}
                         autoComplete="off"
+                        aria-invalid={nameInvalid || undefined}
                         onChange={(event) => setField("accountHolder", event.target.value)}
                       />
                       <div className="form-text">Genau so schreiben, wie die Bank den Kontoinhaber führt.</div>
@@ -201,10 +253,17 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         <div className="d-flex flex-column flex-sm-row gap-2">
                           <input
                             id={`${titleId}-email`}
-                            className="form-control"
+                            className={`form-control${disposable ? " is-invalid" : ""}`}
                             name="email"
                             type="email"
                             value={fields.email}
+                            required={creating}
+                            maxLength={240}
+                            autoComplete="email"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            inputMode="email"
+                            aria-invalid={disposable || undefined}
                             onChange={(event) => setField("email", event.target.value)}
                           />
                           {member?.draft ? (
@@ -217,9 +276,14 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                             </button>
                           ) : null}
                         </div>
-                        {!member ? (
+                        {creating ? (
                           <div className="form-text">
-                            Nach dem Speichern geht eine Bestätigungsmail an eine eingetragene Adresse. Bis zur Bestätigung bleibt das Mitglied ein Entwurf.
+                            Wie auf der Beitrittsseite: Nach dem Speichern geht die Bestätigungsmail. Über den Link werden E-Mail-Adresse und Lastschriftmandat bestätigt. Bis dahin bleibt das Mitglied ein Entwurf.
+                          </div>
+                        ) : null}
+                        {disposable ? (
+                          <div className="alert alert-warning mt-2 mb-0" role="alert">
+                            Wegwerf-Adressen können nicht verwendet werden.
                           </div>
                         ) : null}
                         {member?.confirmationNote ? (
@@ -228,7 +292,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         {mailAsk === "save" ? (
                           <div className="alert alert-warning mt-2 mb-0" role="status">
                             <p className="mb-2">
-                              Bestätigungsmail an {fields.email.trim()} senden? Das Mitglied bleibt Entwurf, bis die Adresse bestätigt ist.
+                              Bestätigungsmail an {fields.email.trim()} senden? Das Mitglied bleibt Entwurf, bis die Adresse und das Lastschriftmandat bestätigt sind.
                             </p>
                             <div className="d-flex flex-wrap gap-2">
                               <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setMailAsk("")}>
@@ -322,25 +386,60 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         </div>
                       ) : null}
                     </div>
-                    {showField("bankName") ? <Field id={`${titleId}-bank`} label="Name der Bank" name="bankName" value={fields.bankName} onChange={(value) => setField("bankName", value)} /> : null}
                     {showField("iban") ? (
-                      <Field
-                        id={`${titleId}-iban`}
-                        label="IBAN"
-                        name="iban"
-                        value={fields.iban}
-                        onChange={(value) => setField("iban", value)}
-                        hint="SEPA-Konten, die die VR Bank in Holstein per Lastschrift einzieht. Das Konto muss auf den eingetragenen Namen laufen. Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt."
-                      />
-                    ) : null}
-                    {showField("iban") && ibanBad ? (
                       <div className="col-12">
-                        <div className="alert alert-warning mb-0" role="alert">
-                          Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet.
+                        <label className="form-label" htmlFor={`${titleId}-iban`}>
+                          IBAN
+                        </label>
+                        <input
+                          id={`${titleId}-iban`}
+                          className={`form-control${ibanBad || bankMissing ? " is-invalid" : ""}`}
+                          name="iban"
+                          value={fields.iban}
+                          required={creating}
+                          maxLength={42}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          aria-invalid={ibanBad || bankMissing || undefined}
+                          onChange={(event) => {
+                            const next = event.target.value
+                            setField("iban", next)
+                            resolveBank(next)
+                          }}
+                          onBlur={(event) => {
+                            const state = ibanEntryState(event.target.value)
+                            if (state === "invalid" || state === "partial") setField("iban", event.target.value)
+                          }}
+                        />
+                        <div className="form-text">
+                          SEPA-Konten, die die VR Bank in Holstein per Lastschrift einzieht. Das Konto muss auf den eingetragenen Namen laufen.
+                          {creating ? " Nach der Bestätigung wird die IBAN nicht mehr angezeigt." : " Nur bei der Erfassung. Danach wird die IBAN nicht mehr angezeigt."}
                         </div>
+                        {ibanBad ? (
+                          <div className="alert alert-warning mt-2 mb-0" role="alert">
+                            Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet.
+                          </div>
+                        ) : null}
+                        {creating && ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
+                          <div className="mt-2" aria-live="polite">
+                            {looking ? <div className="form-text mb-0">Bank wird geprüft …</div> : null}
+                            {bank?.name ? (
+                              <p className="mb-0">
+                                <span className="d-block small text-secondary">Bank</span>
+                                <span>{bank.name}</span>
+                              </p>
+                            ) : null}
+                            {bankMissing ? (
+                              <div className="invalid-feedback d-block">
+                                Zu dieser deutschen IBAN ist keine Bank hinterlegt.
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
-                    {showField("iban") && needsBic ? (
+                    {showField("bic") ? (
                       <Field
                         id={`${titleId}-bic`}
                         label="BIC"
@@ -360,7 +459,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   <button
                     className="btn btn-primary"
                     type={asksForMail ? "button" : "submit"}
-                    disabled={holderMissing || !contributionOk || !accountOk}
+                    disabled={holderMissing || !contributionOk || !accountOk || !joinReady}
                     onClick={() => {
                       if (asksForMail) setMailAsk("save")
                     }}

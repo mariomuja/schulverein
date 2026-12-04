@@ -655,21 +655,45 @@ describe("members", () => {
     accountHolder: "Ada Lovelace",
     contribution: "25",
     email: "ada@example.com",
+    iban: "DE89370400440532013000",
     joinedOn: "2020-01-02",
     letter: "L",
   }
 
-  it("saves a member with and without a confirmation mail", async () => {
+  it("saves a member like /beitritt with a confirmation mail", async () => {
+    state.bank = bank
     await expectGo(() => saveMember(formData(memberForm)), "/mitglieder")
     login({ ...writer, members_access: "read", role_label: "Beisitz" })
     await expectGo(() => saveMember(formData(memberForm)), "/mitglieder")
     login()
+    state.bank = bank
     await expectGo(() => saveMember(formData({ ...memberForm, accountHolder: "" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
     await expectGo(() => saveMember(formData({ ...memberForm, contribution: "1" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    await expectGo(() => saveMember(formData({ ...memberForm, email: "" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    await expectGo(() => saveMember(formData({ ...memberForm, iban: "" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    await expectGo(() => saveMember(formData({ ...memberForm, email: "a@yopmail.com" })), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    state.bank = null
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    state.bank = bank
     state.memberInsert = "boom"
-    await expectGo(() => saveMember(formData({ ...memberForm, email: "" })), "/mitglieder?buchstabe=L&hinweis=schluessel")
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder?buchstabe=L&hinweis=schluessel")
     state.memberInsert = "ok"
-    await expectGo(() => saveMember(formData({ accountHolder: "Ada Lovelace", contribution: "30" })), "/mitglieder")
+    await expectGo(() => saveMember(formData({ accountHolder: "Ada Lovelace", contribution: "30", email: "ada@example.com" })), "/mitglieder?hinweis=mitglied")
+    await expectGo(
+      () => saveMember(formData({ ...memberForm, iban: "GB29NWBK60161331926819", bic: "" })),
+      "/mitglieder?buchstabe=L&hinweis=mitglied",
+    )
+    await expectGo(
+      () => saveMember(formData({ ...memberForm, iban: "GB29NWBK60161331926819", bic: "NWBKGB2L" })),
+      "/mitglieder?buchstabe=L",
+    )
+    await expectGo(
+      () => saveMember(formData({ ...memberForm, iban: "AT611904300234573201" })),
+      "/mitglieder?buchstabe=L",
+    )
+    state.memberPayloads = [{ payload: memberPayload() }]
+    await expectGo(() => saveMember(formData(memberForm)), "/mitglieder?buchstabe=L&hinweis=mitglied")
+    state.memberPayloads = []
     sendPlainMail.mockResolvedValue(false)
     await expectGo(() => saveMember(formData(memberForm)), "/mitglieder?buchstabe=L&hinweis=zustellung")
     sendPlainMail.mockResolvedValue(true)

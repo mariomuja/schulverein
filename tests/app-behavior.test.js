@@ -669,10 +669,11 @@ describe("aktionen", () => {
       joinedOn: "2020-01-02",
       letter: "A",
     }
+    state.bank = { bic: "COBADEFFXXX", name: "Commerzbank" }
     expect((await redirected(() => actions.saveMember(formData(fields)))).url).toBe("/mitglieder")
     signIn()
     expect((await redirected(() => actions.saveMember(formData({ letter: "A" })))).url).toContain("mitglied")
-    expect((await redirected(() => actions.saveMember(formData({ ...fields, email: "" })))).url).toBe("/mitglieder?buchstabe=A")
+    expect((await redirected(() => actions.saveMember(formData({ ...fields, email: "" })))).url).toContain("mitglied")
     sendPlainMail.mockResolvedValueOnce(false)
     expect((await redirected(() => actions.saveMember(formData(fields)))).url).toContain("zustellung")
     state.failSql = "INSERT INTO members"

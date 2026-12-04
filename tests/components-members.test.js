@@ -30,6 +30,7 @@ const actions = vi.hoisted(() => ({
   saveMember: vi.fn(),
   updateMember: vi.fn(),
   resendMemberConfirmation: vi.fn(),
+  lookupBank: vi.fn(),
 }))
 
 vi.mock("../app/actions", () => actions)
@@ -114,6 +115,7 @@ beforeEach(() => {
   actions.saveMember.mockResolvedValue(undefined)
   actions.updateMember.mockResolvedValue(undefined)
   actions.resendMemberConfirmation.mockResolvedValue(undefined)
+  actions.lookupBank.mockResolvedValue({ bic: "INGDDEFFXXX", name: "ING-DiBa" })
 })
 
 afterEach(() => {
@@ -395,8 +397,14 @@ describe("MemberForm", () => {
     fireEvent.change(screen.getByLabelText("Nr."), { target: { value: "9" } })
     fireEvent.change(screen.getByLabelText("Eintritt"), { target: { value: "2024-02-02" } })
     fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "Ada Lovelace" } })
-    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
     fireEvent.change(screen.getByLabelText("E-Mail-Adresse"), { target: { value: "ada@example.com" } })
+    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: DE_IBAN } })
+      await Promise.resolve()
+    })
+    expect(actions.lookupBank).toHaveBeenCalled()
+    expect(screen.getByText("ING-DiBa")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
     expect(screen.getByText(/Bestätigungsmail an ada@example.com/)).toBeTruthy()
     fireEvent.click(screen.getAllByRole("button", { name: "Abbrechen" })[0])
@@ -414,14 +422,13 @@ describe("MemberForm", () => {
     fireEvent.click(screen.getByLabelText("Anderer Betrag"))
     fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "2000" } })
     expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "40" } })
     fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: "DE00" } })
     expect(screen.getByText(/ungültig/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: CH_IBAN } })
     fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "NOPE" } })
     expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "DEUTDEFF" } })
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "40" } })
-    fireEvent.change(screen.getByLabelText("Name der Bank"), { target: { value: "VR" } })
     fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "" } })
     await submitMember()
     expect(screen.getByRole("dialog")).toBeTruthy()
@@ -434,9 +441,9 @@ describe("MemberForm", () => {
     fireEvent.click(document.querySelector(".modal-backdrop"))
     view.unmount()
     render(h(MemberForm, { letter: "", nextNumber: "", startOpen: true, usedFields: { email: false, iban: 0, bankName: 1 } }))
-    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
-    expect(screen.getByLabelText("Name der Bank")).toBeTruthy()
-    expect(screen.queryByLabelText("IBAN")).toBeNull()
+    expect(screen.getByLabelText("E-Mail-Adresse")).toBeTruthy()
+    expect(screen.queryByLabelText("Name der Bank")).toBeNull()
+    expect(screen.getByLabelText("IBAN")).toBeTruthy()
   })
 
   it("updates a member, resends mail, and cleans the address", async () => {
