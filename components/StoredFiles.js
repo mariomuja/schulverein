@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
+import { isNavigationError } from "../lib/failure"
 import ReceiptPdf from "./ReceiptPdf"
 
 function isPdf(name) {
@@ -157,6 +158,17 @@ function FilePreview({ file, href, loupeHint, onClose }) {
   )
 }
 
+function rememberFailure(error) {
+  const message = String(error?.message ?? "").slice(0, 180) || "unbekannt"
+  const stack = String(error?.stack ?? "").slice(0, 1200)
+  void fetch("/api/fehler", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ scope: "datei auswahl", message, stack }),
+    keepalive: true,
+  }).catch(() => {})
+}
+
 export default function StoredFiles({
   files,
   canChange,
@@ -170,15 +182,14 @@ export default function StoredFiles({
   icon = "bi-camera",
 }) {
   const [preview, setPreview] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [pending, startTransition] = useTransition()
 
   return (
     <div className="d-flex flex-column align-items-start gap-1">
       {canChange ? (
-        <form action={addAction} encType="multipart/form-data">
-          {fields.map((field) => (
-            <input key={field.name} type="hidden" name={field.name} value={field.value} />
-          ))}
-          <label className="btn btn-sm btn-outline-secondary receipt-add">
+        <>
+          <label className={`btn btn-sm btn-outline-secondary receipt-add${pending ? " disabled" : ""}`}>
             <i className={`bi ${icon}`} aria-hidden="true" />
             <span className="visually-hidden">{addLabel}</span>
             <input
@@ -187,18 +198,35 @@ export default function StoredFiles({
               name="files"
               accept="image/*,.pdf,.heic,.heif"
               multiple
+              disabled={pending}
               onChange={(event) => {
                 const input = event.currentTarget
-                const form = input.form
-                if (!input.files?.length || !form) return
-                window.setTimeout(() => {
-                  form.requestSubmit()
-                  input.value = ""
-                }, 0)
+                const selected = Array.from(input.files ?? [])
+                if (selected.length === 0) return
+                const data = new FormData()
+                for (const field of fields) data.append(field.name, String(field.value))
+                for (const file of selected) data.append("files", file)
+                input.value = ""
+                setFailed(false)
+                startTransition(async () => {
+                  try {
+                    await addAction(data)
+                  } catch (error) {
+                    if (isNavigationError(error)) return
+                    setFailed(true)
+                    rememberFailure(error)
+                  }
+                })
               }}
             />
           </label>
-        </form>
+          {pending ? <p className="small text-secondary mb-0">Wird gespeichert.</p> : null}
+          {failed ? (
+            <div className="alert alert-warning mb-0 py-1 px-2" role="alert">
+              Die Datei konnte nicht hinzugefügt werden.
+            </div>
+          ) : null}
+        </>
       ) : null}
       {files.map((file) => (
         <div className="d-flex align-items-start gap-1" key={file.id}>

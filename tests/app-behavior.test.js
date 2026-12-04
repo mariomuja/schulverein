@@ -275,6 +275,35 @@ describe("seiten und routen", () => {
     expect(middleware(request("/export", { cookie: "abc", method: "HEAD" })).status).toBe(307)
   })
 
+  it("protokolliert eine fehlgeschlagene dateiauswahl", async () => {
+    const route = await import("../app/api/fehler/route.js")
+    const post = (body, json = true) =>
+      route.POST(new Request("http://localhost/api/fehler", {
+        method: "POST",
+        headers: json ? { "content-type": "application/json" } : {},
+        body,
+      }))
+
+    expect((await post(JSON.stringify({ scope: "datei auswahl", message: "netz" }))).status).toBe(401)
+    signIn()
+    expect((await post("kein json", false)).status).toBe(400)
+    expect((await post("null")).status).toBe(400)
+    expect((await post(JSON.stringify({ scope: 1, message: "netz" }))).status).toBe(400)
+    expect((await post(JSON.stringify({ scope: "andere", message: "netz" }))).status).toBe(400)
+    expect((await post(JSON.stringify({ scope: "datei auswahl", message: "  " }))).status).toBe(400)
+
+    const lines = []
+    const spy = vi.spyOn(console, "error").mockImplementation((line) => lines.push(String(line)))
+    expect((await post(JSON.stringify({ scope: "datei auswahl", message: "netzwerk" }))).status).toBe(204)
+    expect((await post(JSON.stringify({
+      scope: "datei auswahl",
+      message: "netzwerk",
+      stack: "at auswahl (android)",
+    }))).status).toBe(204)
+    expect(lines.some((line) => line.includes("scope=datei auswahl") && line.includes("at auswahl"))).toBe(true)
+    spy.mockRestore()
+  })
+
   it("baut die seiten fuer gast, leser und vorstand", async () => {
     const home = await import("../app/page.js")
     const layout = await import("../app/layout.js")

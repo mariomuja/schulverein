@@ -626,23 +626,24 @@ describe("Receipts", () => {
     })
     Object.defineProperty(input, "files", { configurable: true, value: null })
     fireEvent.change(input)
+    expect(actions.addReceipts).not.toHaveBeenCalled()
     Object.defineProperty(input, "files", { configurable: true, value: [file] })
-    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit").mockImplementation(() => {})
-    fireEvent.change(input)
-    expect(requestSubmit).not.toHaveBeenCalled()
+    const gate = deferred()
+    actions.addReceipts.mockReturnValueOnce(gate.promise)
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      fireEvent.change(input)
     })
-    expect(requestSubmit).toHaveBeenCalledTimes(1)
+    expect(screen.getByText("Wird gespeichert.")).toBeTruthy()
+    expect(input.disabled).toBe(true)
+    const data = actions.addReceipts.mock.calls[0][0]
+    expect(data.get("files")).toBe(file)
+    expect(data.get("applicationId")).toBe("1")
     expect(input.value).toBe("")
-    requestSubmit.mockRestore()
-    const again = screen.getByLabelText("Beleg hinzufügen")
-    Object.defineProperty(again, "files", { configurable: true, value: [file] })
-    Object.defineProperty(again, "form", { configurable: true, get: () => null })
-    fireEvent.change(again)
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      gate.resolve()
+      await gate.promise
     })
+    expect(screen.queryByText("Wird gespeichert.")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "foto.png" }))
     expect(screen.getByText("Vorschau wird geladen.")).toBeTruthy()
@@ -768,6 +769,45 @@ describe("Receipts", () => {
       fireEvent.pointerLeave(image)
     }
     release()
+  })
+
+  it("meldet eine fehlgeschlagene auswahl und lässt eine weiterleitung durch", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new Error("offline")
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    render(h(Receipts, { application: app, user: boardUser() }))
+    const input = screen.getByLabelText("Beleg hinzufügen")
+    const file = new File(["a"], "neu.png", { type: "image/png" })
+
+    Object.defineProperty(input, "files", { configurable: true, value: [file] })
+    actions.addReceipts.mockRejectedValueOnce({})
+    await act(async () => {
+      fireEvent.change(input)
+    })
+    expect(screen.getByRole("alert").textContent).toContain("konnte nicht hinzugefügt")
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      scope: "datei auswahl",
+      message: "unbekannt",
+      stack: "",
+    })
+
+    Object.defineProperty(input, "files", { configurable: true, value: [file] })
+    actions.addReceipts.mockRejectedValueOnce(new Error("netz"))
+    await act(async () => {
+      fireEvent.change(input)
+    })
+    const reported = JSON.parse(fetchMock.mock.calls[1][1].body)
+    expect(reported.message).toBe("netz")
+    expect(reported.stack).toContain("Error")
+
+    Object.defineProperty(input, "files", { configurable: true, value: [file] })
+    actions.addReceipts.mockRejectedValueOnce(Object.assign(new Error("redirect"), { digest: "NEXT_REDIRECT;replace;/dokumente" }))
+    await act(async () => {
+      fireEvent.change(input)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 })
 
