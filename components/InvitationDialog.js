@@ -66,7 +66,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       />
                     </div>
                     <div className="mb-3">
-                      <label className="form-label" htmlFor="invite-body">Text</label>
+                      <label className="visually-hidden" htmlFor="invite-body">Text</label>
                       <textarea
                         id="invite-body"
                         className="form-control"
