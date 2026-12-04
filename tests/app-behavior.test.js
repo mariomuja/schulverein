@@ -244,7 +244,7 @@ describe("seiten und routen", () => {
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
 
     signIn()
-    expect(await (await ids.GET()).json()).toEqual({ ids: [] })
+    expect(await (await ids.GET()).json()).toEqual({ ids: [], members: [] })
     expect((await call(csv.GET, "http://localhost/export?sort=desc")).headers.get("content-type")).toContain("csv")
     expect((await call(csv.GET, "http://localhost/export?sort=asc")).headers.get("content-disposition")).toContain("Foerderantraege.csv")
     expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).headers.get("content-type")).toContain("pdf")

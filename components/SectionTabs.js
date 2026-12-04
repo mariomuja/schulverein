@@ -1,3 +1,4 @@
+import NewApplicationNotice from "./NewApplicationNotice"
 import SectionTabLink from "./SectionTabLink"
 import { canReadMembers } from "../lib/access"
 import { getUser } from "../lib/auth"
@@ -23,6 +24,7 @@ export default async function SectionTabs({ active }) {
           {user.role_label ? ` · ${user.role_label}` : ""}
         </p>
       ) : null}
+      <NewApplicationNotice />
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => (tab.id !== "mitglieder" && tab.id !== "vorlagen") || canReadMembers(user)).map((tab) => (
           <li className="nav-item" key={tab.id}>

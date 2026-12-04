@@ -28,9 +28,19 @@ vi.mock("../app/actions", () => actions)
 useTestState()
 
 let restoreBrowser = () => {}
+let restoreFetch = () => {}
 
 beforeEach(() => {
   restoreBrowser = installBrowser()
+  const previousFetch = globalThis.fetch
+  globalThis.fetch = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ ids: [], members: [] }),
+  }))
+  restoreFetch = () => {
+    globalThis.fetch = previousFetch
+  }
   for (const fn of Object.values(actions)) fn.mockReset()
   actions.updateUserAccess.mockResolvedValue(undefined)
   actions.deactivateUserToken.mockResolvedValue(undefined)
@@ -48,6 +58,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  restoreFetch()
   restoreBrowser()
 })
 
@@ -76,6 +87,9 @@ describe("SectionTabs", () => {
     expect(screen.queryByText("Mitglieder")).toBeNull()
     expect(screen.queryByText("eMail Vorlagen")).toBeNull()
     expect(screen.getByRole("link", { name: "Protokolle" })).toBeTruthy()
+    const notice = document.querySelector("[data-notice='antrag']")
+    const tabList = document.querySelector(".nav-tabs")
+    expect(notice.compareDocumentPosition(tabList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
     expect(screen.getByRole("link", { name: "Änderungen" }).className).not.toContain("active")
     view.unmount()

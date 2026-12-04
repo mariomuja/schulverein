@@ -697,12 +697,15 @@ describe("route handlers", () => {
   it("lists application ids for a signed-in board user", async () => {
     const guest = await applicationsGet()
     expect(guest.status).toBe(401)
-    expect(await guest.json()).toEqual({ ids: [] })
+    expect(await guest.json()).toEqual({ ids: [], members: [] })
     login()
     state.ids = [{ id: 3 }, { id: 8 }]
+    state.members = [{ id: 5 }]
     const response = await applicationsGet()
     expect(response.status).toBe(200)
     expect(response.headers.get("Cache-Control")).toBe("no-store")
-    expect(await response.json()).toEqual({ ids: [3, 8] })
+    expect(await response.json()).toEqual({ ids: [3, 8], members: [5] })
+    login({ ...writer, members_access: "none" })
+    expect(await (await applicationsGet()).json()).toEqual({ ids: [3, 8], members: [] })
   })
 })

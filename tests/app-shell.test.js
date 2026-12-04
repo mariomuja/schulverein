@@ -108,7 +108,7 @@ describe("routes", () => {
       if (String(text).includes("FROM applications")) return { rows: [{ id: 4 }, { id: 9 }] }
       return { rows: [], rowCount: 0 }
     })
-    expect(await (await ids()).json()).toEqual({ ids: [4, 9] })
+    expect(await (await ids()).json()).toEqual({ ids: [4, 9], members: [] })
 
     const { GET: csv } = await import("../app/export/route.js")
     resetAppState()
