@@ -589,7 +589,12 @@ describe("InvitationDialog", () => {
 
     const gate = deferred()
     actions.sendAssemblyInvitation.mockImplementation(() => gate.promise)
+    const calls = actions.sendAssemblyInvitation.mock.calls.length
+    fireEvent.click(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }))
+    expect(screen.getByText("Bitte eine E-Mail-Adresse für die Testnachricht eingeben.")).toBeTruthy()
+    expect(actions.sendAssemblyInvitation.mock.calls.length).toBe(calls)
     fireEvent.change(screen.getByLabelText(/Mail-Adresse/), { target: { value: "ada@example.com" } })
+    expect(screen.queryByText("Bitte eine E-Mail-Adresse für die Testnachricht eingeben.")).toBeNull()
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }))
     })
