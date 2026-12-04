@@ -5,6 +5,7 @@ import {
   applicationFieldChanges,
   changeText,
   fullGermanDate,
+  hideEmails,
   hideIbans,
   legacyMailConfirmation,
   listChanges,
@@ -54,6 +55,27 @@ describe("change text", () => {
     expect(text).not.toContain("3704")
     expect(text).not.toContain("DE02")
     expect(text).toContain("Kontoinhaber")
+  })
+
+  it("nennt eine geaenderte e-mail ohne die adresse", () => {
+    expect(hideEmails("Hinweis ada@example.de Werkstatt")).toBe("Hinweis Werkstatt")
+    expect(visibleDetail("«m:4»Ada Zed: E-Mail von „ada@example.de“ auf „neu@example.de“ geändert."))
+      .toBe("Ada Zed: E-Mail geändert.")
+    expect(visibleDetail("Ada Zed: E-Mail auf „ada@example.de“ gesetzt."))
+      .toBe("Ada Zed: E-Mail geändert.")
+    expect(mailConfirmationText("Ada Zed")).toBe(
+      "Ada Zed hat die Mitgliedschaft und das Lastschriftmandat per E-Mail bestätigt.",
+    )
+    const lines = memberFieldChanges(
+      { givenName: "Ada", familyName: "Zed", email: "alt@example.de", accountHolder: "Ada Zed" },
+      { givenName: "Ada", familyName: "Zed", email: "neu@example.de", accountHolder: "Ada Zed" },
+    )
+    expect(lines).toEqual(["Ada Zed: E-Mail geändert."])
+    expect(lines.join(" ")).not.toContain("@")
+    expect(changeText({
+      action: "mitglied_geaendert",
+      detail: "«m:4»Ada Zed: E-Mail von „alt@example.de“ auf „neu@example.de“ geändert.",
+    })).toBe("Ada Zed: E-Mail geändert.")
   })
 
   it("beschreibt foerderantraege feldweise und ohne iban", () => {
