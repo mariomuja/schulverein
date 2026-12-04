@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
 import ReceiptPdf from "./ReceiptPdf"
 
@@ -26,6 +26,15 @@ function moveLoupe(event, url, lens) {
   lens.style.backgroundImage = `url("${url}")`
   lens.style.backgroundSize = `${rect.width * LOUPE_ZOOM}px ${rect.height * LOUPE_ZOOM}px`
   lens.style.backgroundPosition = `${LOUPE_SIZE / 2 - x * LOUPE_ZOOM}px ${LOUPE_SIZE / 2 - y * LOUPE_ZOOM}px`
+}
+
+function uploadData(form, input) {
+  const data = new FormData()
+  for (const field of form.querySelectorAll("input[type=hidden]")) {
+    data.append(field.name, field.value)
+  }
+  for (const file of input.files) data.append("files", file)
+  return data
 }
 
 function FilePreview({ file, href, loupeHint, onClose }) {
@@ -170,6 +179,7 @@ export default function StoredFiles({
   icon = "bi-camera",
 }) {
   const [preview, setPreview] = useState(null)
+  const [pending, startTransition] = useTransition()
 
   return (
     <div className="d-flex flex-column align-items-start gap-1">
@@ -187,8 +197,14 @@ export default function StoredFiles({
               name="files"
               accept="image/*,.pdf,.heic,.heif"
               multiple
+              disabled={pending}
               onChange={(event) => {
-                if (event.currentTarget.files?.length) event.currentTarget.form?.requestSubmit()
+                const input = event.currentTarget
+                const form = input.form
+                if (!input.files?.length || !form) return
+                const data = uploadData(form, input)
+                input.value = ""
+                startTransition(() => addAction(data))
               }}
             />
           </label>

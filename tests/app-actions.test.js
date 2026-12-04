@@ -146,6 +146,11 @@ function route(sql) {
   if (sql.includes("delete from application_files")) {
     return state.removedReceipt ?? ok([{ application_id: 3, file_name: "beleg.pdf" }])
   }
+  if (sql.includes("as n from meeting_protocols")) return ok([{ n: state.protocolCount ?? 0 }])
+  if (sql.includes("insert into meeting_protocols")) {
+    if (state.protocolInsert === "boom") throw new Error("db")
+    return ok()
+  }
   if (sql.includes("insert into application_files") || sql.includes("insert into votes")) return ok()
   if (sql.includes("select decision from votes")) return ok(state.previousVote ? [state.previousVote] : [])
   if (sql.includes("insert into vote_records")) return ok([{ id: 4 }])
@@ -488,6 +493,22 @@ describe("receipts and votes", () => {
     await expectGo(() => addProtocols(formData({})), "/dokumente?hinweis=datei")
     await addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] }))
     expect(globalThis.__next.revalidated).toContain("/dokumente")
+    state.protocolCount = 200
+    await expectGo(
+      () => addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] })),
+      "/dokumente?hinweis=datei",
+    )
+    state.protocolCount = 0
+    state.protocolInsert = "boom"
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      await expectGo(
+        () => addProtocols(withFiles({ sort: "desc" }, { files: [receipt("sitzung.pdf")] })),
+        "/dokumente?sort=desc&hinweis=datei",
+      )
+    } finally {
+      errorLog.mockRestore()
+    }
     await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/dokumente?hinweis=datei")
     await expectGo(() => removeProtocol(formData({ fileId: "0", sort: "desc" })), "/dokumente?sort=desc&hinweis=datei")
   })

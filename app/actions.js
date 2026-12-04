@@ -351,31 +351,38 @@ function documentPage(formData, hinweis) {
 }
 
 export async function addProtocols(formData) {
-  const user = await boardActor()
-  if (!canWriteProtocols(user)) redirect(documentPage(formData, "recht"))
+  try {
+    const user = await boardActor()
+    if (!canWriteProtocols(user)) redirect(documentPage(formData, "recht"))
 
-  const prepared = await acceptedUploads(formData)
-  if (!prepared) redirect(documentPage(formData, "datei"))
+    const prepared = await acceptedUploads(formData)
+    if (!prepared) redirect(documentPage(formData, "datei"))
 
-  const stored = await withTransaction(async (q) => {
-    const count = await q(`SELECT count(*)::int AS n FROM meeting_protocols`)
-    if (count.rows[0].n + prepared.length > maxProtocols) return false
-    for (const file of prepared) {
-      await q(
-        `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by)
-         VALUES ($1, $2, $3, $4)`,
-        [file.name, file.type, file.bytes, user.id],
-      )
-      await appendLog(q, {
-        user,
-        action: "protokoll_hinzugefuegt",
-        detail: file.name,
-      })
-    }
-    return true
-  })
-  if (!stored) redirect(documentPage(formData, "datei"))
-  revalidatePath("/dokumente")
+    const stored = await withTransaction(async (q) => {
+      const count = await q(`SELECT count(*)::int AS n FROM meeting_protocols`)
+      if (count.rows[0].n + prepared.length > maxProtocols) return false
+      for (const file of prepared) {
+        await q(
+          `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by)
+           VALUES ($1, $2, $3, $4)`,
+          [file.name, file.type, file.bytes, user.id],
+        )
+        await appendLog(q, {
+          user,
+          action: "protokoll_hinzugefuegt",
+          detail: file.name,
+        })
+      }
+      return true
+    })
+    if (!stored) redirect(documentPage(formData, "datei"))
+    revalidatePath("/dokumente")
+  } catch (error) {
+    const digest = typeof error.digest === "string" ? error.digest : ""
+    if (digest.split(";")[0] === "NEXT_REDIRECT") throw error
+    console.error("protokoll hinzufuegen fehlgeschlagen")
+    redirect(documentPage(formData, "datei"))
+  }
 }
 
 export async function removeProtocol(formData) {
