@@ -10,6 +10,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
   const [confirmAll, setConfirmAll] = useState(false)
   const [draftSubject, setDraftSubject] = useState(subject)
   const [draftBody, setDraftBody] = useState(body)
+  const [hasAgenda, setHasAgenda] = useState(false)
   const [state, action, pending] = useActionState(sendAssemblyInvitation, null)
   const titleId = useId()
   const fileId = useId()
@@ -81,9 +82,21 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       </div>
                     </div>
                     <div>
-                      <label className="form-label" htmlFor={fileId}>Tagesordnung als PDF</label>
-                      <input id={fileId} className="form-control" name="agenda" type="file" accept="application/pdf,.pdf" />
-                      <div className="form-text">Die Datei wird der E-Mail angehängt. Ohne Datei geht die Einladung ohne Anhang hinaus.</div>
+                      <label className="form-label" htmlFor={fileId}>Einladung als PDF</label>
+                      <input
+                        id={fileId}
+                        className="form-control"
+                        name="agenda"
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        required
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0]
+                          const name = String(file?.name ?? "")
+                          setHasAgenda(Boolean(file) && file.size > 0 && name.toLowerCase().endsWith(".pdf"))
+                        }}
+                      />
+                      <div className="form-text">Die Datei wird der E-Mail angehängt.</div>
                     </div>
                     {confirmAll ? (
                       <div className="alert alert-warning mt-3 mb-0" role="status">
@@ -92,7 +105,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                           <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setConfirmAll(false)} disabled={pending}>
                             Abbrechen
                           </button>
-                          <button className="btn btn-primary btn-sm" type="submit" name="mode" value="all" disabled={pending || recipientCount < 1}>
+                          <button className="btn btn-primary btn-sm" type="submit" name="mode" value="all" disabled={pending || recipientCount < 1 || !hasAgenda}>
                             {pending ? "Wird gesendet …" : "Senden"}
                           </button>
                         </div>
@@ -102,7 +115,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                   {confirmAll ? null : (
                     <div className="modal-footer">
                       <div className="d-flex flex-grow-1 flex-wrap align-items-center gap-2">
-                        <button className="btn btn-outline-primary" type="submit" name="mode" value="test" disabled={pending}>
+                        <button className="btn btn-outline-primary" type="submit" name="mode" value="test" disabled={pending || !hasAgenda}>
                           {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse:"}
                         </button>
                         <label className="visually-hidden" htmlFor={testAddressId}>
@@ -124,7 +137,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       <button
                         className="btn btn-primary"
                         type="button"
-                        disabled={pending || recipientCount < 1}
+                        disabled={pending || recipientCount < 1 || !hasAgenda}
                         onClick={() => setConfirmAll(true)}
                       >
                         An alle Mitglieder senden

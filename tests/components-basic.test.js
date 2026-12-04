@@ -551,9 +551,14 @@ describe("InvitationDialog", () => {
     expect(dialog).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Betreff"), { target: { value: "Neu" } })
     fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Inhalt" } })
-    fireEvent.change(screen.getByLabelText("Tagesordnung als PDF"), {
-      target: { files: [new File(["%PDF"], "agenda.pdf", { type: "application/pdf" })] },
+    expect(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }).disabled).toBe(true)
+    const agendaInput = screen.getByLabelText("Einladung als PDF")
+    Object.defineProperty(agendaInput, "files", {
+      configurable: true,
+      value: [new File(["%PDF"], "agenda.pdf", { type: "application/pdf" })],
     })
+    fireEvent.change(agendaInput)
+    expect(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }).disabled).toBe(false)
     expect(screen.getByRole("button", { name: "An alle Mitglieder senden" }).disabled).toBe(true)
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("dialog")).toBeNull()

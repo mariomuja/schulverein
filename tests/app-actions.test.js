@@ -873,14 +873,16 @@ describe("mail templates and invitations", () => {
     expect(await sendAssemblyInvitation(null, formData({ mode: "later" }))).toEqual({
       error: "Der Versand konnte nicht gestartet werden.",
     })
+    const agenda = { name: "einladung.pdf", size: 8, arrayBuffer: async () => Buffer.from("%PDF-1.4") }
     const tested = await sendAssemblyInvitation(null, formData({
       mode: "test",
       subject: "Einladung",
       body: "Bitte kommen.",
       testAddress: "ada@example.com",
+      agenda,
     }))
     expect(tested.message).toContain("Testmail")
-    const missing = await sendAssemblyInvitation(null, formData({ mode: "all", subject: "Einladung", body: "Bitte kommen." }))
+    const missing = await sendAssemblyInvitation(null, formData({ mode: "all", subject: "Einladung", body: "Bitte kommen.", agenda }))
     expect(missing.error).toContain("keine Mitglieder")
     sendPlainMails.mockRejectedValueOnce(new Error("smtp"))
     expect(await sendAssemblyInvitation(null, formData({
@@ -888,6 +890,7 @@ describe("mail templates and invitations", () => {
       subject: "Einladung",
       body: "Bitte kommen.",
       testAddress: "ada@example.com",
+      agenda,
     }))).toEqual({ error: "Die Einladung konnte nicht gesendet werden." })
   })
 })

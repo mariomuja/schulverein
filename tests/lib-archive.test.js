@@ -99,9 +99,11 @@ describe("invitation", () => {
     expect(readAgenda(pdfFile(Buffer.from("%PDF-"), "a.pdf", 0))).toBeNull()
     expect(readAgenda({ name: "a.pdf", size: 5 * 1024 * 1024 + 1, arrayBuffer: async () => Buffer.from("%PDF-") }).error).toBe("pdf")
     expect(readAgenda(pdfFile(Buffer.from("%PDF-"), "a.txt")).error).toBe("pdf")
-    expect(readAgenda(pdfFile(Buffer.from("%PDF-1.4"))).filename).toBe("Tagesordnung.pdf")
+    expect(readAgenda(pdfFile(Buffer.from("%PDF-1.4"))).filename).toBe("Einladung.pdf")
     expect(readAgenda({ size: 8, arrayBuffer: async () => Buffer.from("%PDF-") }).error).toBe("pdf")
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text" })).error).toMatch(/E-Mail/)
+    const agenda = readAgenda(pdfFile(Buffer.from("%PDF-1.4")))
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", testAddress: "ada@example.de" })).error).toMatch(/Einladung als PDF/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", agenda })).error).toMatch(/E-Mail/)
     expect((await deliverInvitation({
       user: { id: 1, name: "Ada" },
       mode: "test",
@@ -127,7 +129,7 @@ describe("invitation", () => {
 
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" } })).error).toMatch(/Betreff/)
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: " ", body: "Text" })).error).toMatch(/Betreff/)
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "{Vorname}", body: "Text", testAddress: "ada@example.de" })).error).toMatch(/nicht zugestellt/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "{Vorname}", body: "Text", agenda, testAddress: "ada@example.de" })).error).toMatch(/nicht zugestellt/)
     const badPdf = await deliverInvitation({
       user: { id: 1, name: "Ada" },
       mode: "test",
@@ -142,18 +144,18 @@ describe("invitation", () => {
       mode: "test",
       subject: "Einladung",
       body: "Text",
-      agenda: { file: pdfFile(Buffer.alloc(5 * 1024 * 1024 + 1, 1)), filename: "Tagesordnung.pdf" },
+      agenda: { file: pdfFile(Buffer.alloc(5 * 1024 * 1024 + 1, 1)), filename: "Einladung.pdf" },
       testAddress: "ada@example.de",
     })
     expect(huge.error).toMatch(/PDF/)
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", testAddress: "nein" })).error).toMatch(/E-Mail/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", agenda, testAddress: "nein" })).error).toMatch(/E-Mail/)
 
     globalThis.__pg.query.mockImplementation(async (text) => {
       if (String(text).includes("invitation_deliveries")) return { rows: [] }
       if (String(text).includes("FROM members")) return { rows: [] }
       return { rows: [], rowCount: 1 }
     })
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "alle", subject: "Einladung", body: "Text" })).error).toMatch(/keine Mitglieder/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "alle", subject: "Einladung", body: "Text", agenda })).error).toMatch(/keine Mitglieder/)
 
     const sent = await deliverInvitation({
       user: { id: 1, name: "Ada" },
@@ -171,6 +173,7 @@ describe("invitation", () => {
       mode: "test",
       subject: "Einladung",
       body: "Text",
+      agenda,
       testAddress: "ada@example.de",
     })).error).toMatch(/nicht zugestellt/)
 
@@ -183,6 +186,7 @@ describe("invitation", () => {
       mode: "test",
       subject: "Einladung",
       body: "Text",
+      agenda,
       testAddress: "ADA@example.de",
     })).message).toMatch(/bereits gesendet/)
 
@@ -206,6 +210,7 @@ describe("invitation", () => {
       user: { id: 1, name: "Ada" },
       subject: "Einladung",
       body: "Hallo {Name}",
+      agenda,
     })
     expect(mixed.message).toMatch(/abgelehnt/)
 
@@ -216,7 +221,7 @@ describe("invitation", () => {
       if (String(text).includes("SELECT email_hash")) return { rows: [] }
       return { rows: [], rowCount: 1 }
     })
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Neu", body: "Text" })).message).toBe("Die Einladung wurde an 1 Adressen gesendet.")
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Neu", body: "Text", agenda })).message).toBe("Die Einladung wurde an 1 Adressen gesendet.")
 
     const solo = encryptMember({ givenName: "Ada", familyName: "Zed", email: "ada@example.de, bea@example.de" })
     const known = (await import("../lib/secret.js")).hashSecret("invitation:ada@example.de")
@@ -226,7 +231,7 @@ describe("invitation", () => {
       if (String(text).includes("FROM members")) return { rows: [{ id: 1, payload: solo, confirmed_at: "2024-01-01" }] }
       return { rows: [], rowCount: 1 }
     })
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Noch eine", body: "Text" })).message).toMatch(/nicht erneut/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Noch eine", body: "Text", agenda })).message).toMatch(/nicht erneut/)
 
     const hashes = await import("../lib/secret.js")
     globalThis.__pg.query.mockImplementation(async (text) => {
@@ -241,7 +246,7 @@ describe("invitation", () => {
       if (String(text).includes("FROM members")) return { rows: [{ id: 1, payload: solo, confirmed_at: "2024-01-01" }] }
       return { rows: [] }
     })
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Gleich", body: "Text" })).message).toMatch(/bereits an alle/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Gleich", body: "Text", agenda })).message).toMatch(/bereits an alle/)
 
     globalThis.__pg.query.mockRejectedValueOnce(new Error("fehlt"))
     expect((await invitationContext()).subject).toBeTruthy()
