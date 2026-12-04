@@ -3,7 +3,14 @@
 import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 
-export default function PdfExportButton({ className }) {
+export default function PdfExportButton({
+  className,
+  label = "PDF",
+  title = "Förderanträge als PDF",
+  action = "/export/pdf",
+  submitLabel = "PDF herunterladen",
+  sort = "",
+}) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const titleId = useId()
@@ -23,7 +30,7 @@ export default function PdfExportButton({ className }) {
     <>
       <button className={className} type="button" onClick={() => setOpen(true)}>
         <i className="bi bi-download" aria-hidden="true" />
-        PDF
+        {label}
       </button>
       {open && mounted
         ? createPortal(
@@ -37,9 +44,10 @@ export default function PdfExportButton({ className }) {
                 aria-labelledby={titleId}
                 onClick={(event) => event.stopPropagation()}
               >
-                <form className="modal-content" action="/export/pdf" method="get">
+                <form className="modal-content" action={action} method="get">
+                  {sort ? <input type="hidden" name="sort" value={sort} /> : null}
                   <div className="modal-header">
-                    <h2 className="modal-title h5" id={titleId}>Förderanträge als PDF</h2>
+                    <h2 className="modal-title h5" id={titleId}>{title}</h2>
                     <button className="btn-close" type="button" aria-label="Schließen" onClick={() => setOpen(false)} />
                   </div>
                   <div className="modal-body">
@@ -47,7 +55,7 @@ export default function PdfExportButton({ className }) {
                     <input id={dateId} className="form-control" type="date" name="ab" />
                   </div>
                   <div className="modal-footer">
-                    <button className="btn btn-primary" type="submit">PDF herunterladen</button>
+                    <button className="btn btn-primary" type="submit">{submitLabel}</button>
                   </div>
                 </form>
               </div>

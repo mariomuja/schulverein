@@ -135,7 +135,12 @@ describe("Board", () => {
       view.rerender(h(Board, { user: boardUser({ can_write: false }), data, hinweis: "", sort: "asc", filter, editId: 9 }))
     }
     expect(screen.getByRole("link", { name: "Offen" })).toBeTruthy()
-    expect(document.querySelector("a[href='/export?sort=asc']")).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: "CSV" }).length).toBe(2)
+    expect(screen.queryByLabelText("Alle Anträge nach dem")).toBeNull()
+    fireEvent.click(screen.getAllByRole("button", { name: "CSV" })[0])
+    expect(document.querySelector("form[action='/export'] input[type='date']")).toBeTruthy()
+    expect(document.querySelector("form[action='/export'] input[name='sort']").value).toBe("asc")
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByLabelText("Alle Anträge nach dem")).toBeNull()
     expect(screen.getAllByRole("button", { name: "PDF" }).length).toBe(2)
     fireEvent.click(screen.getAllByRole("button", { name: "PDF" })[0])

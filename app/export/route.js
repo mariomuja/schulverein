@@ -1,6 +1,7 @@
 import { boardUser } from "../../lib/auth"
 import { loadBoard } from "../../lib/board"
 import { applicationsToCsv } from "../../lib/csv"
+import { applicationsSince } from "../../lib/treasurer-pdf"
 
 export const dynamic = "force-dynamic"
 
@@ -10,9 +11,13 @@ export async function GET(request) {
     return Response.redirect(new URL("/", request.url))
   }
 
-  const sort = new URL(request.url).searchParams.get("sort") === "asc" ? "asc" : "desc"
+  const url = new URL(request.url)
+  const sort = url.searchParams.get("sort") === "asc" ? "asc" : "desc"
   const data = await loadBoard(sort)
-  const csv = applicationsToCsv(data)
+  const csv = applicationsToCsv({
+    writers: data.writers,
+    applications: applicationsSince(data.applications, url.searchParams.get("ab")),
+  })
   const filename = "Foerderantraege.csv"
 
   return new Response(csv, {

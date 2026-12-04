@@ -49,10 +49,14 @@ function ExportLinks({ sort, primary = false }) {
     : "btn btn-sm btn-outline-secondary export-btn d-inline-flex align-items-center"
   return (
     <>
-      <a className={className} href={`/export?sort=${sort}`}>
-        <i className="bi bi-download" aria-hidden="true" />
-        CSV
-      </a>
+      <PdfExportButton
+        className={className}
+        label="CSV"
+        title="Förderanträge als CSV"
+        action="/export"
+        submitLabel="CSV herunterladen"
+        sort={sort}
+      />
       <PdfExportButton className={className} />
     </>
   )
