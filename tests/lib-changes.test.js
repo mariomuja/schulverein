@@ -65,9 +65,15 @@ describe("change text", () => {
       { applicationDate: "2024-02-03", applicant: "Ada Ahl", purpose: "Buecher", amountCents: 1000 },
     )
     expect(lines).toEqual([
-      "Förderantrag von Ada Ahl: Datum von „02.01.24“ auf „03.02.24“ geändert.",
-      "Förderantrag von Ada Ahl: Zweck von „Werkstatt“ auf „Buecher“ geändert.",
+      "Förderantrag von Ada Ahl geändert: Datum von „02.01.24“ auf „03.02.24“ geändert.",
+      "Förderantrag von Ada Ahl geändert: Zweck von „Werkstatt“ auf „Buecher“ geändert.",
     ])
+    const replacedIban = applicationFieldChanges(
+      { applicationDate: "2024-01-02", applicant: "Ada Ahl", purpose: `Hinweis ${iban}`, amountCents: 1000 },
+      { applicationDate: "2024-01-02", applicant: "Ada Ahl", purpose: "Hinweis DE02120300000000202051", amountCents: 1000 },
+    )
+    expect(replacedIban).toEqual(["Förderantrag von Ada Ahl geändert: Zweck geändert."])
+    expect(replacedIban.join(" ")).not.toMatch(/DE89|DE02|3704/)
     expect(fullGermanDate("2020-05-06")).toBe("06.05.2020")
     expect(fullGermanDate("gestern")).toBe("")
     expect(changeText({ action: "beleg_hinzugefuegt", detail: "beleg.pdf" })).toBe("Beleg „beleg.pdf“ hinzugefügt.")
