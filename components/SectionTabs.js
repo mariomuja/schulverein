@@ -10,7 +10,7 @@ const tabs = [
   { id: "antraege", href: "/", label: "Förderanträge" },
   { id: "dokumente", href: "/dokumente", label: "Dokumente" },
   { id: "aenderungen", href: "/aenderungen", label: "Änderungen" },
-  { id: "vorlagen", href: "/vorlagen", label: "eMail Vorlagen" },
+  { id: "vorlagen", href: "/vorlagen", label: "eMails" },
   { id: "statistik", href: "/statistik", label: "Statistik" },
 ]
 

@@ -85,7 +85,7 @@ describe("SectionTabs", () => {
     sessionRows = []
     let view = render(await SectionTabs({ active: "antraege" }))
     expect(screen.queryByText("Mitglieder")).toBeNull()
-    expect(screen.queryByText("eMail Vorlagen")).toBeNull()
+    expect(screen.queryByText("eMails")).toBeNull()
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     const notice = document.querySelector("[data-notice='antrag']")
     const tabList = document.querySelector(".nav-tabs")
@@ -99,6 +99,7 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "mitglieder" }))
     expect(screen.getByText("Max")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Mitglieder" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/vorlagen")
     expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Statistik" }).className).not.toContain("active")
     view.unmount()

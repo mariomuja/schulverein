@@ -466,7 +466,10 @@ describe("member, statistics, and template pages", () => {
     state.members = [memberRow()]
     await show(await MembersPage({ searchParams: params({ buchstabe: ["A"], hinweis: ["mitglied"] }) }))
     expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
-    expect(screen.getByRole("link", { name: "eMails" })).toBeTruthy()
+    expect(screen.getAllByRole("link", { name: "eMails" }).map((link) => link.getAttribute("href"))).toEqual([
+      "/vorlagen",
+      "/mitglieder/emails",
+    ])
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
     expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
