@@ -349,10 +349,9 @@ await db.query(`
        OR NEW.joined_on IS DISTINCT FROM OLD.joined_on
        OR NEW.account_holder IS DISTINCT FROM OLD.account_holder
        OR NEW.iban IS DISTINCT FROM OLD.iban THEN
-      IF NEW.joined_on IS NULL
-         OR btrim(coalesce(NEW.account_holder, '')) = ''
+      IF btrim(coalesce(NEW.account_holder, '')) = ''
          OR NOT schulverein_valid_iban(NEW.iban) THEN
-        RAISE EXCEPTION 'pflicht: eintrittsdatum, kontoinhaber und gueltige iban';
+        RAISE EXCEPTION 'pflicht: kontoinhaber und gueltige iban';
       END IF;
     END IF;
     RETURN NEW;
@@ -384,13 +383,14 @@ for (const row of stored.rows) {
     || [data.givenName, data.familyName].filter(Boolean).join(" ").trim()
   const joinedOn = String(data.joinedOn ?? "").trim()
   const iban = cleanIban(data.iban)
-  if (!accountHolder || !/^\d{4}-\d{2}-\d{2}$/.test(joinedOn) || !validSepaIban(iban)) {
+  if (!accountHolder || !validSepaIban(iban)) {
     open += 1
     continue
   }
+  const joined = /^\d{4}-\d{2}-\d{2}$/.test(joinedOn) ? joinedOn : null
   await db.query(
     `UPDATE members SET joined_on = $2, account_holder = $3, iban = $4 WHERE id = $1`,
-    [row.id, joinedOn, accountHolder, iban],
+    [row.id, joined, accountHolder, iban],
   )
   filled += 1
 }

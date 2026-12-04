@@ -217,13 +217,6 @@ describe("submit board member", () => {
       email: "ada@example.de",
       iban: germanIban,
       contribution: "25",
-    }))).error).toBe("angaben")
-    expect((await submitBoardMember(user, formData({
-      accountHolder: "Ada Zed",
-      email: "ada@example.de",
-      iban: germanIban,
-      contribution: "25",
-      joinedOn: "2024-01-02",
     }))).error).toBe("bank")
     installQuery(fresh({
       members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],

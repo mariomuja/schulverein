@@ -393,7 +393,7 @@ describe("members and board", () => {
       iban: britishIban,
       bic: "WESTGB2L",
       joinedOn: "",
-    })).toBeNull()
+    }).joinedOn).toBe("")
     expect(memberFromFields({
       accountHolder: "Ada Zed",
       contribution: "25",

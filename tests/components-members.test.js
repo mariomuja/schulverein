@@ -383,18 +383,12 @@ async function submitMember() {
 
 describe("MemberForm", () => {
   it("creates a member and asks before sending mail", async () => {
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Berlin",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date())
     const view = render(h(MemberForm, { letter: "L", nextNumber: " 12 ", startOpen: false }))
     fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
     fireEvent.keyDown(document, { key: "a" })
     fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
     expect(screen.getByLabelText("Nr.").value).toBe("12")
-    expect(screen.getByLabelText("Eintritt").value).toBe(today)
+    expect(screen.getByLabelText("Eintritt").value).toBe("")
     fireEvent.change(screen.getByLabelText("Nr."), { target: { value: "9" } })
     fireEvent.change(screen.getByLabelText("Eintritt"), { target: { value: "2024-02-02" } })
     fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "Ada Lovelace" } })

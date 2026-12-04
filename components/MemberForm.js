@@ -16,15 +16,6 @@ import useJoinBankLookup from "./useJoinBankLookup"
 
 const minimumMessage = "Bitte gib einen Betrag größer oder gleich 25 EUR ein. Der Betrag wird jährlich abgebucht."
 
-function todayInBerlin() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date())
-}
-
 const empty = {
   memberNumber: "",
   accountHolder: "",
@@ -62,7 +53,6 @@ function fromMember(member, nextNumber = "") {
     return {
       ...empty,
       memberNumber: String(nextNumber ?? "").trim(),
-      joinedOn: todayInBerlin(),
     }
   }
   return {
@@ -101,9 +91,8 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   const disposable = creating && mail.disposable
   const emailOk = !creating || mail.emailOk
   const { ibanInfo, needsBic, ibanBad, accountOk } = joinIbanState(fields.iban, fields.bic, bank, looking)
-  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(fields.joinedOn)
   const ibanOk = !capturingBank || (Boolean(ibanInfo) && accountOk)
-  const joinReady = dateOk && !holderMissing && !nameInvalid && contributionOk && emailOk && !disposable && ibanOk
+  const joinReady = !holderMissing && !nameInvalid && contributionOk && emailOk && !disposable && ibanOk
 
   useEffect(() => {
     setMounted(true)
@@ -199,7 +188,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                       type="date"
                       value={fields.joinedOn}
                       columns="col-8"
-                      required
+                      hint={creating || member?.draft ? "Wird gesetzt, wenn das Mitglied die Mitgliedschaft bestätigt." : ""}
                       onChange={(value) => setField("joinedOn", value)}
                     />
                     <div className="col-12">
