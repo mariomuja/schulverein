@@ -83,6 +83,12 @@ export default function BoardChat() {
     setText((current) => `${current}${smiley}`.slice(0, 500))
   }
 
+  function onMessageKeyDown(event) {
+    if (event.key !== "Enter" || event.shiftKey) return
+    event.preventDefault()
+    send(event)
+  }
+
   async function send(event) {
     event.preventDefault()
     const body = text.trim()
@@ -164,10 +170,8 @@ export default function BoardChat() {
                       maxLength={500}
                       value={text}
                       onChange={(event) => setText(event.target.value)}
+                      onKeyDown={onMessageKeyDown}
                     />
-                    <div className="d-flex justify-content-end">
-                      <button className="btn btn-primary" type="submit">Senden</button>
-                    </div>
                     <div className="board-chat-smileys">
                       {smileys.map((smiley) => (
                         <button key={smiley} type="button" aria-label={smiley} onClick={() => insertSmiley(smiley)}>
