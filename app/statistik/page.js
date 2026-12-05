@@ -20,6 +20,7 @@ export default async function StatisticsPage() {
   return (
     <>
       <SectionTabs active="statistik" />
+      <p className="mb-3">Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.</p>
       <div className="table-responsive mb-3">
         <table className="table table-sm table-striped bg-white mb-0">
           <caption className="caption-top text-body">Eintritte und Austritte nach Zeitraum</caption>
