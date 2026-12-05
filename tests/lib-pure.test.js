@@ -14,7 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
-import { arrivedNames, chatTime, cleanChatText, onlineNotice } from "../lib/chat.js"
+import { arrivedNames, chatTime, cleanChatText, onlineNotice, onlineRoster } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
@@ -278,6 +278,10 @@ describe("list query, mandate, mail text", () => {
       known: [undefined, 2, 2, 4, 3],
       names: ["Ida", "Bea"],
     })
+    expect(onlineRoster()).toBe("")
+    expect(onlineRoster(" Max ", null)).toBe("Max (du)")
+    expect(onlineRoster("", [{ name: "Ida" }, null, { name: " " }, { name: null }])).toBe("Ida")
+    expect(onlineRoster("Max", [{ name: "Ida" }])).toBe("Max (du), Ida")
     expect(onlineNotice([])).toBe("")
     expect(onlineNotice(["Ada", ""])).toBe("Ada ist online.")
     expect(onlineNotice(["Ada", "Bea"])).toBe("Ada und Bea sind online.")

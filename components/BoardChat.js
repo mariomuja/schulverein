@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
+import { onlineRoster } from "../lib/chat"
 
 const smileys = ["😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎", "🤔", "😢", "😭", "😡", "👍", "👎", "👏", "🙏", "🎉", "❤️", "🔥", "✅"]
 
@@ -9,6 +10,8 @@ function applyChat(data) {
   return {
     notice: typeof data?.notice === "string" ? data.notice : "",
     messages: Array.isArray(data?.messages) ? data.messages : [],
+    self: typeof data?.self === "string" ? data.self : "",
+    online: Array.isArray(data?.online) ? data.online : [],
   }
 }
 
@@ -17,6 +20,8 @@ export default function BoardChat() {
   const [mounted, setMounted] = useState(false)
   const [smileysOpen, setSmileysOpen] = useState(false)
   const [notice, setNotice] = useState("")
+  const [selfName, setSelfName] = useState("")
+  const [online, setOnline] = useState([])
   const [messages, setMessages] = useState([])
   const [text, setText] = useState("")
   const titleId = useId()
@@ -34,6 +39,8 @@ export default function BoardChat() {
         const next = applyChat(await response.json())
         if (stopped) return
         setNotice(next.notice)
+        setSelfName(next.self)
+        setOnline(next.online)
         setMessages(next.messages)
       } catch {
         // Der nächste Abruf versucht es erneut.
@@ -75,6 +82,8 @@ export default function BoardChat() {
       const next = applyChat(await response.json())
       setText("")
       setNotice(next.notice)
+      setSelfName(next.self)
+      setOnline(next.online)
       setMessages(next.messages)
     } catch {
       // Der Text bleibt im Feld.
@@ -108,11 +117,14 @@ export default function BoardChat() {
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="modal-content">
-                  <div className="modal-header">
+                  <div className="modal-header flex-column align-items-start">
                     <h2 className="modal-title h5" id={titleId}>Chat</h2>
+                    <p className="board-chat-online small mb-0">
+                      <span className="board-chat-dot" aria-hidden="true" />
+                      Gerade online: {onlineRoster(selfName, online) || "—"}
+                    </p>
                   </div>
                   <div className="modal-body">
-                    {notice ? <p className="alert alert-warning py-2 mb-3">{notice}</p> : null}
                     <div className="board-chat-log">
                       {messages.length === 0 ? <p className="text-secondary mb-0">Noch keine Nachricht.</p> : null}
                       {messages.map((message) => (

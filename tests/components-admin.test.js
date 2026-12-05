@@ -228,6 +228,8 @@ describe("BoardChat", () => {
           ok: true,
           json: async () => ({
             notice: "Ida ist online.",
+            self: "Max",
+            online: [{ id: 8, name: "Ida" }, { id: 9, name: " " }],
             messages: [
               { id: 1, name: "Max", at: "", text: "Hallo" },
               { id: 2, name: "Ida", at: "10:00", text: "😀" },
@@ -235,7 +237,7 @@ describe("BoardChat", () => {
           }),
         }
       }
-      return { ok: true, json: async () => ({ notice: 1, messages: "nein" }) }
+      return { ok: true, json: async () => ({ notice: 1, messages: "nein", self: 1, online: "nein" }) }
     })
     view = render(h(BoardChat))
     await act(async () => {})
@@ -245,6 +247,7 @@ describe("BoardChat", () => {
     expect(screen.getByRole("dialog")).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Schließen" })).toBeNull()
     expect(screen.getByText("Noch keine Nachricht.")).toBeTruthy()
+    expect(screen.getByText(/Gerade online: —/)).toBeTruthy()
     fireEvent.submit(document.querySelector(".modal-footer"))
     fireEvent.keyDown(document, { key: "Enter" })
     fireEvent.click(screen.getByRole("button", { name: "Smileys" }))
@@ -257,7 +260,7 @@ describe("BoardChat", () => {
     await act(async () => {})
     expect(screen.getByText(/Hallo/)).toBeTruthy()
     expect(screen.getByText("10:00")).toBeTruthy()
-    expect(screen.getByText("Ida ist online.")).toBeTruthy()
+    expect(screen.getByText(/Gerade online: Max \(du\), Ida/)).toBeTruthy()
     expect(button.className).toContain("is-live")
     expect(button.getAttribute("title")).toContain("Ida ist online.")
     fireEvent.click(screen.getByRole("dialog"))
