@@ -1,0 +1,42 @@
+import { boardUser } from "../../../../lib/auth"
+import { chatSnapshot, cleanChatText } from "../../../../lib/chat"
+import { reportFailure } from "../../../../lib/failure"
+
+export const dynamic = "force-dynamic"
+
+const empty = { online: [], notice: "", messages: [] }
+const quiet = { headers: { "Cache-Control": "no-store" } }
+
+function payload(snapshot) {
+  return Response.json(snapshot, quiet)
+}
+
+export async function GET() {
+  const user = await boardUser()
+  if (!user) return Response.json(empty, { status: 401, ...quiet })
+  try {
+    return payload(await chatSnapshot(user))
+  } catch (error) {
+    await reportFailure("chat", error)
+    return Response.json(empty, { status: 500, ...quiet })
+  }
+}
+
+export async function POST(request) {
+  const user = await boardUser()
+  if (!user) return Response.json(empty, { status: 401, ...quiet })
+  let text = ""
+  try {
+    const body = await request.json()
+    text = body?.text
+  } catch {
+    return Response.json({ error: "text" }, { status: 400, ...quiet })
+  }
+  if (!cleanChatText(text)) return Response.json({ error: "text" }, { status: 400, ...quiet })
+  try {
+    return payload(await chatSnapshot(user, cleanChatText(text)))
+  } catch (error) {
+    await reportFailure("chat", error)
+    return Response.json(empty, { status: 500, ...quiet })
+  }
+}

@@ -4,6 +4,7 @@ import { logout } from "../app/actions"
 import { canAdministerUsers, isJoinAccount } from "../lib/access"
 import { getJoinUser, getUser } from "../lib/auth"
 import { accountLinks } from "../lib/account-links"
+import BoardChat from "./BoardChat"
 import TokenReminder from "./TokenReminder"
 import UserAdmin from "./UserAdmin"
 
@@ -38,6 +39,7 @@ export default async function SiteHeader() {
         />
         {user ? (
           <div className="d-flex align-items-center gap-2">
+            <BoardChat />
             <form action={logout}>
               <button className="btn btn-outline-secondary logout-btn" type="submit">
                 Abmelden

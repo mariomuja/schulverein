@@ -401,6 +401,21 @@ describe("applications", () => {
     login()
     await addApplication(formData(validApplication))
     expect(globalThis.__next.revalidated).toContain("/")
+    expect(sendPlainMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "schulverein@gymnasium-heidberg.de",
+      subject: "Neuer Förderantrag von Ada Lovelace",
+    }))
+    const text = sendPlainMail.mock.calls.at(-1)[0].text
+    expect(text).toContain("06.05.24")
+    expect(text).toContain("Ada Lovelace")
+    expect(text).toContain("Bücher")
+    expect(text).toContain("12,50 €")
+    expect(text).toContain("persönlichen Zugang")
+    expect(text).toContain("automatisch erstellt")
+    expect(text).toContain("nicht verarbeitet")
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    await addApplication(formData(validApplication))
+    expect(globalThis.__next.revalidated).toContain("/")
   })
 
   it("removes an application only when it has no votes", async () => {

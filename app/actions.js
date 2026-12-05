@@ -9,7 +9,7 @@ import { getJoinUser, getUser, joinRecorder } from "../lib/auth"
 import { isApproved } from "../lib/decision"
 import { query, withTransaction } from "../lib/db"
 import { reportFailure } from "../lib/failure"
-import { parseEuroToCents } from "../lib/money"
+import { formatEuro, formatGermanDate, parseEuroToCents } from "../lib/money"
 import { boardHref, documentsHref } from "../lib/list-query"
 import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
 import {
@@ -135,6 +135,22 @@ export async function addApplication(formData) {
     })
     return { ok: true }
   })
+
+  try {
+    await sendTemplateMail({
+      templateId: "neuer-antrag",
+      addresses: ["schulverein@gymnasium-heidberg.de"],
+      values: {
+        Datum: formatGermanDate(applicationDate),
+        Antragsteller: applicant,
+        Zweck: purpose,
+        Betrag: `${formatEuro(amountCents)} €`,
+      },
+    })
+  } catch (error) {
+    await reportFailure("antrag mail", error)
+  }
+
   revalidatePath("/")
 }
 

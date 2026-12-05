@@ -14,6 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
+import { chatTime, cleanChatText, onlineNotice } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
@@ -254,7 +255,29 @@ describe("list query, mandate, mail text", () => {
     expect(renderMail("Hallo {Vorname}\n{Unbekannt}", { Vorname: "Ada\nLovelace", Unbekannt: "x" })).toBe("Hallo Ada Lovelace\n{Unbekannt}")
     expect(renderMail(null, {})).toBe("")
     expect(renderMail("{Name}", {})).toBe("")
+    expect(renderMail("{Datum} {Antragsteller} {Zweck} {Betrag}", {
+      Datum: "01.02.26",
+      Antragsteller: "Ada\nLovelace",
+      Zweck: "Bücher",
+      Betrag: "12,50 €",
+    })).toBe("01.02.26 Ada Lovelace Bücher 12,50 €")
     expect(templateDefaults.map((item) => item.id)).toContain("beitritt")
+    const applicationMail = templateDefaults.find((item) => item.id === "neuer-antrag")
+    expect(applicationMail.subject).toContain("{Antragsteller}")
+    expect(applicationMail.body).toContain("automatisch erstellt")
+    expect(applicationMail.body).toContain("nicht verarbeitet")
+    expect(cleanChatText()).toBe("")
+    expect(cleanChatText(null)).toBe("")
+    expect(cleanChatText("  ")).toBe("")
+    expect(cleanChatText("a".repeat(501))).toBe("")
+    expect(cleanChatText(" Hallo ")).toBe("Hallo")
+    expect(onlineNotice([])).toBe("")
+    expect(onlineNotice(["Ada", ""])).toBe("Ada ist online.")
+    expect(onlineNotice(["Ada", "Bea"])).toBe("Ada und Bea sind online.")
+    expect(onlineNotice(["Ada", "Bea", "Cleo"])).toBe("Ada, Bea und Cleo sind online.")
+    expect(chatTime("")).toBe("")
+    expect(chatTime("kein")).toBe("")
+    expect(chatTime("2026-12-05T09:00:00Z")).toBe("10:00")
   })
 })
 

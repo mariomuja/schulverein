@@ -10,6 +10,7 @@ vi.mock("react", async () => {
 })
 import { useTestState } from "./helpers.js"
 import { act, deferred, installBrowser, submitForm } from "./components-support.js"
+import BoardChat from "../components/BoardChat.js"
 import SectionTabs from "../components/SectionTabs.js"
 import SiteHeader from "../components/SiteHeader.js"
 import UserAdmin from "../components/UserAdmin.js"
@@ -135,6 +136,7 @@ describe("SiteHeader", () => {
     globalThis.__next.cookies.set("sv_join", "join")
     let view = render(await SiteHeader())
     expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull()
     expect(document.querySelector("img").getAttribute("alt")).toContain("Schulverein")
     view.unmount()
 
@@ -143,11 +145,13 @@ describe("SiteHeader", () => {
     globalThis.__next.headers.set("x-join-page", "1")
     view = render(await SiteHeader())
     expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull()
     view.unmount()
 
     globalThis.__next.headers.clear()
     view = render(await SiteHeader())
     expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull()
     expect(document.querySelector("header")).toBeTruthy()
     view.unmount()
 
@@ -158,12 +162,14 @@ describe("SiteHeader", () => {
     userRows = [dbUser(), dbUser({ id: 4, name: "Ida Beispiel", role_label: "Beisitzer", can_write: false, members_access: "read" }), dbUser({ id: 5, join_link: true, name: "Beitritt" })]
     view = render(await SiteHeader())
     expect(screen.queryByRole("button", { name: "Abmelden" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Benutzerverwaltung" })).toBeNull()
     view.unmount()
 
     globalThis.__next.headers.delete("x-join-page")
     view = render(await SiteHeader())
     expect(screen.getByRole("button", { name: "Abmelden" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Chat" })).toBeTruthy()
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
     expect(screen.getByText("Ida")).toBeTruthy()
@@ -177,6 +183,105 @@ describe("SiteHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))
     expect(screen.queryByText("Ida")).toBeNull()
     expect(screen.getByText("Max")).toBeTruthy()
+    view.unmount()
+  })
+})
+
+describe("BoardChat", () => {
+  it("opens a chat without a close button and keeps a message when sending fails", async () => {
+    globalThis.__reactFlags.skipEffect = true
+    let view = render(h(BoardChat))
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    view.unmount()
+    globalThis.__reactFlags.skipEffect = false
+
+    const pending = deferred()
+    globalThis.fetch = vi.fn(() => pending.promise)
+    view = render(h(BoardChat))
+    view.unmount()
+    await act(async () => {
+      pending.resolve({
+        ok: true,
+        json: async () => ({ notice: "Ada ist online.", messages: [] }),
+      })
+      await pending.promise
+    })
+
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("netz")
+    })
+    view = render(h(BoardChat))
+    await act(async () => {})
+    expect(screen.getByRole("button", { name: "Chat" }).getAttribute("title")).toBe("Chat")
+    view.unmount()
+
+    globalThis.fetch = vi.fn(async () => ({ ok: false, json: async () => ({}) }))
+    view = render(h(BoardChat))
+    await act(async () => {})
+    view.unmount()
+
+    globalThis.fetch = vi.fn(async (_url, options) => {
+      if (options?.method === "POST") {
+        return {
+          ok: true,
+          json: async () => ({
+            notice: "Ida ist online.",
+            messages: [
+              { id: 1, name: "Max", at: "", text: "Hallo" },
+              { id: 2, name: "Ida", at: "10:00", text: "😀" },
+            ],
+          }),
+        }
+      }
+      return { ok: true, json: async () => ({ notice: 1, messages: "nein" }) }
+    })
+    view = render(h(BoardChat))
+    await act(async () => {})
+    const button = screen.getByRole("button", { name: "Chat" })
+    expect(button.className).not.toContain("is-live")
+    fireEvent.click(button)
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Schließen" })).toBeNull()
+    expect(screen.getByText("Noch keine Nachricht.")).toBeTruthy()
+    fireEvent.submit(document.querySelector(".modal-footer"))
+    fireEvent.keyDown(document, { key: "Enter" })
+    fireEvent.click(screen.getByRole("button", { name: "Smileys" }))
+    fireEvent.click(screen.getByRole("button", { name: "😀" }))
+    expect(screen.getByLabelText("Nachricht").value).toBe("😀")
+    fireEvent.click(screen.getByRole("button", { name: "Smileys" }))
+    expect(screen.queryByRole("button", { name: "😀" })).toBeNull()
+    fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo" } })
+    fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    await act(async () => {})
+    expect(screen.getByText(/Hallo/)).toBeTruthy()
+    expect(screen.getByText("10:00")).toBeTruthy()
+    expect(screen.getByText("Ida ist online.")).toBeTruthy()
+    expect(button.className).toContain("is-live")
+    expect(button.getAttribute("title")).toContain("Ida ist online.")
+    fireEvent.click(screen.getByRole("dialog"))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    fireEvent.click(document.querySelector(".modal-backdrop"))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(button)
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error("netz")
+    })
+    fireEvent.click(button)
+    fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Bleibt" } })
+    fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    await act(async () => {})
+    expect(screen.getByLabelText("Nachricht").value).toBe("Bleibt")
+
+    globalThis.fetch = vi.fn(async () => ({ ok: false, json: async () => ({}) }))
+    fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    await act(async () => {})
+    expect(screen.getByLabelText("Nachricht").value).toBe("Bleibt")
+    fireEvent.click(button)
+    expect(screen.queryByRole("dialog")).toBeNull()
     view.unmount()
   })
 })

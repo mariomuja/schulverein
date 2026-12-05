@@ -105,6 +105,8 @@ function answer(sql) {
   if (state.failSql && sql.includes(state.failSql)) {
     throw Object.assign(new Error("db"), state.failError || {})
   }
+  if (sql.includes("chat anwesend")) return rows(state.chatOnline ?? [])
+  if (sql.includes("chat nachrichten")) return rows(state.chatMessages ?? [])
   const lead = sql.trimStart()
   if (lead.startsWith("INSERT") || lead.startsWith("UPDATE") || lead.startsWith("DELETE")) return mutation(sql)
   if (sql.includes("FROM sessions")) return rows(state.user ? [state.user] : [])
@@ -273,6 +275,41 @@ describe("seiten und routen", () => {
     const english = await poster.GET(new Request("http://localhost/beitritt/plakat?sprache=en"))
     expect(english.headers.get("content-disposition")).toContain("werde-mitglied-en.pdf")
     expect(middleware(request("/export", { cookie: "abc", method: "HEAD" })).status).toBe(307)
+
+    const chat = await import("../app/api/chat/route.js")
+    const postChat = (body, json = true) =>
+      chat.POST(new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: json ? { "content-type": "application/json" } : {},
+        body,
+      }))
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect((await chat.GET()).status).toBe(401)
+    expect((await postChat(JSON.stringify({ text: "Hallo" }))).status).toBe(401)
+    signIn()
+    state.chatOnline = [{ id: 4, name: "Ida Beispiel" }, { id: 5, name: "Bea" }]
+    state.chatMessages = [
+      { id: 2, name: "Bea Beispiel", body: encryptMember({ text: "Später" }), created_at: "2026-12-05T09:00:00Z" },
+      { id: 1, name: "Max", body: encryptMember({ text: "Hallo" }), created_at: "kein" },
+      { id: 3, name: "Cleo", body: encryptMember({ note: "leer" }), created_at: "2026-12-05T08:00:00Z" },
+      { id: 4, name: "Kim", body: "kaputt", created_at: null },
+    ]
+    const open = await (await chat.GET()).json()
+    expect(open.notice).toBe("Ida und Bea sind online.")
+    expect(open.messages.map((message) => message.text)).toEqual(["Hallo", "Später"])
+    expect(open.messages[0].at).toBe("")
+    expect(open.messages[1].at).toBe("10:00")
+    expect(open.messages[1].name).toBe("Bea")
+    expect((await postChat("kein json", false)).status).toBe(400)
+    expect((await postChat(JSON.stringify({ text: "  " }))).status).toBe(400)
+    expect((await postChat(JSON.stringify({ text: "x".repeat(501) }))).status).toBe(400)
+    const sent = await (await postChat(JSON.stringify({ text: "  Hallo  " }))).json()
+    expect(sent.messages[0].text).toBe("Hallo")
+    state.failSql = "chat anwesend"
+    expect((await chat.GET()).status).toBe(500)
+    expect((await postChat(JSON.stringify({ text: "Hallo" }))).status).toBe(500)
+    state.failSql = ""
   })
 
   it("protokolliert eine fehlgeschlagene dateiauswahl", async () => {

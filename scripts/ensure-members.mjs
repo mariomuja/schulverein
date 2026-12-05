@@ -214,6 +214,27 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
 }
 
 await db.query(`
+  CREATE TABLE IF NOT EXISTS presence (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`)
+await db.query(`
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`)
+await db.query(`CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at)`)
+if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT ON chat_messages TO "${appRole}"`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO "${appRole}"`)
+}
+
+await db.query(`
   CREATE TABLE IF NOT EXISTS bank_codes (
     blz CHAR(8) PRIMARY KEY,
     bic TEXT NOT NULL,

@@ -159,6 +159,17 @@ await db.query(`
     stack TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX IF NOT EXISTS error_log_occurred_at ON error_log (occurred_at DESC);
+  CREATE TABLE IF NOT EXISTS presence (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS chat_messages (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at);
 `)
 await db.query(`ALTER TABLE users ALTER COLUMN login_token DROP NOT NULL`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`)
@@ -367,6 +378,9 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT ON chat_messages TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`)
 }
 
 const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)
