@@ -124,6 +124,7 @@ describe("SectionTabs", () => {
     globalThis.__next.headers.set("x-join-page", "1")
     view = render(await SectionTabs({ active: "antraege" }))
     expect(document.querySelector("[data-notice='antrag']")).toBeNull()
+    expect(document.querySelector("[data-notice='online']")).toBeNull()
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     view.unmount()
     globalThis.__next.headers.delete("x-join-page")

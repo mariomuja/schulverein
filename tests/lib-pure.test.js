@@ -14,7 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
-import { chatTime, cleanChatText, onlineNotice } from "../lib/chat.js"
+import { arrivedNames, chatTime, cleanChatText, onlineNotice } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
@@ -271,6 +271,13 @@ describe("list query, mandate, mail text", () => {
     expect(cleanChatText("  ")).toBe("")
     expect(cleanChatText("a".repeat(501))).toBe("")
     expect(cleanChatText(" Hallo ")).toBe("Hallo")
+    expect(arrivedNames(null, undefined)).toEqual({ known: [], names: [] })
+    expect(arrivedNames(null, [{ id: 1, name: "Meike" }])).toEqual({ known: [1], names: [] })
+    expect(arrivedNames([1], [{ id: 1, name: "Meike" }, { id: 2, name: " Ida " }])).toEqual({ known: [1, 2], names: ["Ida"] })
+    expect(arrivedNames([1], [null, { id: 2, name: "  " }, { id: 2, name: "Ida" }, { id: 4, name: null }, { id: 3, name: "Bea" }])).toEqual({
+      known: [undefined, 2, 2, 4, 3],
+      names: ["Ida", "Bea"],
+    })
     expect(onlineNotice([])).toBe("")
     expect(onlineNotice(["Ada", ""])).toBe("Ada ist online.")
     expect(onlineNotice(["Ada", "Bea"])).toBe("Ada und Bea sind online.")

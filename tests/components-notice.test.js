@@ -2,8 +2,9 @@
 import { createElement as h } from "react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act } from "./components-support.js"
+import { act, deferred } from "./components-support.js"
 import NewApplicationNotice from "../components/NewApplicationNotice.js"
+import OnlineArrivalNotice from "../components/OnlineArrivalNotice.js"
 
 vi.mock("react", async () => {
   const actual = await vi.importActual("react")
@@ -101,5 +102,73 @@ describe("NewApplicationNotice", () => {
     await settle(2000)
     expect(screen.queryByText(/Förderantrag|Mitglied/)).toBeNull()
     expect(globalThis.__next.router.refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe("OnlineArrivalNotice", () => {
+  it("shows who just came online for five seconds", async () => {
+    let online = [{ id: 4, name: "Meike" }]
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ online }),
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    expect(screen.queryByRole("status")).toBeNull()
+
+    online = [{ id: 4, name: "Meike" }, { id: 8, name: "Ida" }]
+    await settle(5000)
+    expect(screen.getByText("Ida ist jetzt online")).toBeTruthy()
+    expect(document.querySelector("[data-notice='online']").className).toContain("alert-warning")
+    await settle(4999)
+    expect(screen.getByText("Ida ist jetzt online")).toBeTruthy()
+    await settle(1)
+    expect(screen.queryByText("Ida ist jetzt online")).toBeNull()
+
+    online = []
+    await settle(5000)
+    expect(screen.queryByRole("status")).toBeNull()
+    online = [{ id: 4, name: "Meike" }, { id: 9, name: "Bea" }]
+    await settle(5000)
+    expect(screen.getByText("Meike ist jetzt online")).toBeTruthy()
+    expect(screen.getByText("Bea ist jetzt online")).toBeTruthy()
+  })
+
+  it("stays quiet when the request fails", async () => {
+    const pending = deferred()
+    vi.stubGlobal("fetch", vi.fn(() => pending.promise))
+    const view = render(h(OnlineArrivalNotice))
+    view.unmount()
+    await act(async () => {
+      pending.resolve({ ok: true, json: async () => ({ online: [{ id: 4, name: "Meike" }] }) })
+      await pending.promise
+    })
+    expect(screen.queryByRole("status")).toBeNull()
+
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new Error("netz")
+    }))
+    render(h(OnlineArrivalNotice))
+    await settle(5000)
+    expect(screen.queryByRole("status")).toBeNull()
+
+    cleanup()
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    expect(screen.queryByRole("status")).toBeNull()
+
+    cleanup()
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new Error("json")
+      },
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    expect(screen.queryByRole("status")).toBeNull()
   })
 })

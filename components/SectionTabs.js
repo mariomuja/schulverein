@@ -1,5 +1,6 @@
 import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
+import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
 import { canReadChanges, canReadMails, canReadMembers, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
@@ -27,6 +28,7 @@ export default async function SectionTabs({ active }) {
         </p>
       ) : null}
       {onJoinPage ? null : <NewApplicationNotice />}
+      {onJoinPage ? null : <OnlineArrivalNotice />}
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
