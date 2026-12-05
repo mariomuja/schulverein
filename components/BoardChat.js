@@ -18,7 +18,6 @@ function applyChat(data) {
 export default function BoardChat() {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const [smileysOpen, setSmileysOpen] = useState(false)
   const [notice, setNotice] = useState("")
   const [selfName, setSelfName] = useState("")
   const [online, setOnline] = useState([])
@@ -147,21 +146,16 @@ export default function BoardChat() {
                       value={text}
                       onChange={(event) => setText(event.target.value)}
                     />
-                    <div className="d-flex justify-content-between align-items-start gap-2">
-                      <button className="btn btn-outline-secondary" type="button" onClick={() => setSmileysOpen((current) => !current)}>
-                        Smileys
-                      </button>
+                    <div className="board-chat-smileys">
+                      {smileys.map((smiley) => (
+                        <button key={smiley} type="button" aria-label={smiley} onClick={() => insertSmiley(smiley)}>
+                          {smiley}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="d-flex justify-content-end">
                       <button className="btn btn-primary" type="submit">Senden</button>
                     </div>
-                    {smileysOpen ? (
-                      <div className="board-chat-smileys">
-                        {smileys.map((smiley) => (
-                          <button key={smiley} type="button" aria-label={smiley} onClick={() => insertSmiley(smiley)}>
-                            {smiley}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
                   </form>
                 </div>
               </div>
