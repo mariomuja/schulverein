@@ -293,37 +293,38 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       </button>
                     </div>
                   ) : null}
-                  {canAdminister ? (
-                  <div className="alert alert-light border small mb-3" role="note">
-                    <ul className="mb-0 ps-3">
-                      <li>
-                        <span className="fw-semibold">Token deaktivieren:</span> der Nutzer kann sich
-                        nicht mehr anmelden. Das Konto wird nicht gelöscht. Alle Abstimmungen des
-                        Nutzers bleiben dauerhaft erhalten.
-                      </li>
-                      <li>
-                        <span className="fw-semibold">Neues Token:</span> das alte Token wird
-                        ungültig. Der neue Anmeldelink wird nur dieses eine Mal vollständig angezeigt.
-                      </li>
-                      <li>
-                        <span className="fw-semibold">Entfernen:</span> das Konto wird gelöscht. Dies
-                        ist nur möglich, solange der Nutzer noch nicht an Abstimmungen teilgenommen
-                        hat.
-                      </li>
-                      <li>
-                        <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
-                        Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
-                        Dokumente und eMails haben Leserecht für alle und Schreibrecht für Vorsitz
-                        und stellvertretenden Vorsitz. Änderungen und Statistik haben Leserecht
-                        oder keinen Zugang.
-                      </li>
-                    </ul>
-                  </div>
-                  ) : (
-                    <p className="small text-secondary">
-                      Ein neues Token macht den bisherigen Anmeldelink ungültig. Der neue Link wird nur einmal angezeigt.
-                    </p>
-                  )}
+                  <details className="join-disclosure border rounded bg-white small mb-3 p-3">
+                    <summary className="fw-semibold">Hinweise</summary>
+                    {canAdminister ? (
+                      <ul className="mb-0 mt-2 ps-3" role="note">
+                        <li>
+                          <span className="fw-semibold">Token deaktivieren:</span> der Nutzer kann sich
+                          nicht mehr anmelden. Das Konto wird nicht gelöscht. Alle Abstimmungen des
+                          Nutzers bleiben dauerhaft erhalten.
+                        </li>
+                        <li>
+                          <span className="fw-semibold">Neues Token:</span> das alte Token wird
+                          ungültig. Der neue Anmeldelink wird nur dieses eine Mal vollständig angezeigt.
+                        </li>
+                        <li>
+                          <span className="fw-semibold">Entfernen:</span> das Konto wird gelöscht. Dies
+                          ist nur möglich, solange der Nutzer noch nicht an Abstimmungen teilgenommen
+                          hat.
+                        </li>
+                        <li>
+                          <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
+                          Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
+                          Dokumente und eMails haben Leserecht für alle und Schreibrecht für Vorsitz
+                          und stellvertretenden Vorsitz. Änderungen und Statistik haben Leserecht
+                          oder keinen Zugang.
+                        </li>
+                      </ul>
+                    ) : (
+                      <p className="small text-secondary mb-0 mt-2">
+                        Ein neues Token macht den bisherigen Anmeldelink ungültig. Der neue Link wird nur einmal angezeigt.
+                      </p>
+                    )}
+                  </details>
                   {message ? (
                     <div className="alert alert-warning" role="status">
                       {message}
