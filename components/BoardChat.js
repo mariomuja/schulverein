@@ -165,15 +165,15 @@ export default function BoardChat() {
                       value={text}
                       onChange={(event) => setText(event.target.value)}
                     />
+                    <div className="d-flex justify-content-end">
+                      <button className="btn btn-primary" type="submit">Senden</button>
+                    </div>
                     <div className="board-chat-smileys">
                       {smileys.map((smiley) => (
                         <button key={smiley} type="button" aria-label={smiley} onClick={() => insertSmiley(smiley)}>
                           {smiley}
                         </button>
                       ))}
-                    </div>
-                    <div className="d-flex justify-content-end">
-                      <button className="btn btn-primary" type="submit">Senden</button>
                     </div>
                   </form>
                 </div>
