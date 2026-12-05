@@ -54,14 +54,10 @@ export default function SepaDownload() {
                 <div className="modal-body">
                   <p className="mb-0">
                     Vor der Abbuchung sollte eine E-Mail an alle Mitglieder als Vorankündigung gesendet
-                    werden, um die Zahl der Rückläufer klein zu halten. Die Adressen stehen in der Datei
-                    unter eMails.
+                    werden, um die Zahl der Rückläufer klein zu halten.
                   </p>
                 </div>
                 <div className="modal-footer">
-                  <button className="btn btn-outline-secondary" type="button" onClick={() => setOpen(false)}>
-                    Abbrechen
-                  </button>
                   <a className="btn btn-primary" href="/mitglieder/sepa">
                     SEPA-Liste herunterladen
                   </a>
