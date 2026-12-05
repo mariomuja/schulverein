@@ -349,8 +349,8 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                             </>
                           )}
                         </div>
-                        {canAdminister && !account.joinLink ? (
-                          <div className="mb-2">
+                        <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                          {canAdminister && !account.joinLink ? (
                             <button
                               className="btn btn-outline-secondary btn-sm"
                               type="button"
@@ -364,15 +364,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                                 aria-hidden="true"
                               />
                             </button>
-                          </div>
-                        ) : null}
-                        {canAdminister && !account.joinLink && rightsOpen ? (
-                          <AccessForm
-                            key={`${account.id}-${account.canWrite ? "write" : "read"}-${account.membersAccess ?? "none"}-${boardAreas.map(([name]) => account[name] ?? "read").join("-")}`}
-                            account={account}
-                          />
-                        ) : null}
-                        <div className="d-flex flex-wrap gap-2">
+                          ) : null}
                           {canAdminister && !account.joinLink && account.canWrite && account.tokenActive ? (
                             <button
                               className="btn btn-outline-primary btn-sm"
@@ -399,7 +391,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                                 Hat bereits abgestimmt
                               </span>
                             ) : (
-                              <form action={removeUser}>
+                              <form action={removeUser} className="d-inline">
                                 <input type="hidden" name="userId" value={account.id} />
                                 <button className="btn btn-outline-danger btn-sm" type="submit">
                                   Entfernen
@@ -408,6 +400,12 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                             )
                           ) : null}
                         </div>
+                        {canAdminister && !account.joinLink && rightsOpen ? (
+                          <AccessForm
+                            key={`${account.id}-${account.canWrite ? "write" : "read"}-${account.membersAccess ?? "none"}-${boardAreas.map(([name]) => account[name] ?? "read").join("-")}`}
+                            account={account}
+                          />
+                        ) : null}
                       </li>
                       )
                     })}
