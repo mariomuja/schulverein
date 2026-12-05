@@ -1140,7 +1140,9 @@ table.join-funding {
 .board-chat-smileys {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.15rem;
+  max-height: 7.5rem;
+  overflow: auto;
 }
 
 .board-chat-smileys button {
