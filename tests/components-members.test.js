@@ -385,6 +385,7 @@ describe("MemberForm", () => {
   it("creates a member and asks before sending mail", async () => {
     const view = render(h(MemberForm, { letter: "L", nextNumber: " 12 ", startOpen: false }))
     fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
+    expect(screen.queryByRole("button", { name: "Abbrechen" })).toBeNull()
     fireEvent.keyDown(document, { key: "a" })
     fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
     expect(screen.getByLabelText("Nr.").value).toBe("12")

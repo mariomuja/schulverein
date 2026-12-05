@@ -416,9 +416,11 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button className="btn btn-outline-secondary" type="button" onClick={close}>
-                    Abbrechen
-                  </button>
+                  {member ? (
+                    <button className="btn btn-outline-secondary" type="button" onClick={close}>
+                      Abbrechen
+                    </button>
+                  ) : null}
                   <button
                     className="btn btn-primary"
                     type={asksForMail ? "button" : "submit"}
