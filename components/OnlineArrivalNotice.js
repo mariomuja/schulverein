@@ -1,12 +1,15 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { arrivedNames } from "../lib/chat-text"
+import { arrivedNames, freshChatNotices } from "../lib/chat-text"
 
 export default function OnlineArrivalNotice() {
   const known = useRef(null)
+  const knownMessages = useRef(null)
   const hideTimer = useRef(null)
+  const messageTimer = useRef(null)
   const [lines, setLines] = useState([])
+  const [messageLines, setMessageLines] = useState([])
 
   useEffect(() => {
     let stopped = false
@@ -19,10 +22,17 @@ export default function OnlineArrivalNotice() {
         if (stopped) return
         const result = arrivedNames(known.current, data?.online)
         known.current = result.known
-        if (result.names.length === 0) return
-        setLines(result.names.map((name) => `${name} ist jetzt online`))
-        window.clearTimeout(hideTimer.current)
-        hideTimer.current = window.setTimeout(() => setLines([]), 5000)
+        if (result.names.length > 0) {
+          setLines(result.names.map((name) => `${name} ist jetzt online`))
+          window.clearTimeout(hideTimer.current)
+          hideTimer.current = window.setTimeout(() => setLines([]), 5000)
+        }
+        const fresh = freshChatNotices(knownMessages.current, data?.messages, data?.selfId)
+        knownMessages.current = fresh.known
+        if (fresh.lines.length === 0) return
+        setMessageLines(fresh.lines)
+        window.clearTimeout(messageTimer.current)
+        messageTimer.current = window.setTimeout(() => setMessageLines([]), 5000)
       } catch {
         // Der nächste Abruf versucht es erneut.
       }
@@ -34,16 +44,28 @@ export default function OnlineArrivalNotice() {
       stopped = true
       window.clearInterval(timer)
       window.clearTimeout(hideTimer.current)
+      window.clearTimeout(messageTimer.current)
     }
   }, [])
 
-  if (lines.length === 0) return null
+  if (lines.length === 0 && messageLines.length === 0) return null
 
   return (
-    <div className="alert alert-warning new-application-notice" role="status" data-notice="online">
-      {lines.map((line) => (
-        <div key={line}>{line}</div>
-      ))}
-    </div>
+    <>
+      {lines.length > 0 ? (
+        <div className="alert alert-warning new-application-notice" role="status" data-notice="online">
+          {lines.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      ) : null}
+      {messageLines.length > 0 ? (
+        <div className="alert alert-warning new-application-notice" role="status" data-notice="nachricht">
+          {messageLines.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      ) : null}
+    </>
   )
 }

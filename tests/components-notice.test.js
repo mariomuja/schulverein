@@ -135,6 +135,40 @@ describe("OnlineArrivalNotice", () => {
     expect(screen.getByText("Bea ist jetzt online")).toBeTruthy()
   })
 
+  it("shows a new chat message from someone else for five seconds", async () => {
+    let messages = [{ id: 1, userId: 4, name: "Meike", text: "Hallo" }]
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ online: [], messages, selfId: 4 }),
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    expect(screen.queryByText(/Eine neue Nachricht/)).toBeNull()
+
+    messages = [
+      { id: 1, userId: 4, name: "Meike", text: "Hallo" },
+      { id: 2, userId: 4, name: "Meike", text: "von mir" },
+      { id: 3, userId: 8, name: "Ida", text: "der ganze Text bleibt verborgen" },
+    ]
+    await settle(5000)
+    expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
+    expect(screen.queryByText(/der ganze Text/)).toBeNull()
+    expect(document.querySelector("[data-notice='nachricht']").className).toContain("alert-warning")
+    await settle(4999)
+    expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
+    await settle(1)
+    expect(screen.queryByText("Eine neue Nachricht im Chat von Ida.")).toBeNull()
+
+    messages = [
+      ...messages,
+      { id: 4, userId: 9, name: "Bea", text: "auch" },
+    ]
+    await settle(5000)
+    expect(screen.getByText("Eine neue Nachricht im Chat von Bea.")).toBeTruthy()
+    expect(screen.queryByText(/Eine neue Nachricht im Chat von Ida/)).toBeNull()
+  })
+
   it("stays quiet when the request fails", async () => {
     const pending = deferred()
     vi.stubGlobal("fetch", vi.fn(() => pending.promise))
