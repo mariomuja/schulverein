@@ -804,6 +804,35 @@ body.is-resizing-columns * {
   right: 0;
 }
 
+.join-check .d-flex {
+  flex-wrap: wrap;
+}
+
+.join-check-widget {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.join-check .join-help {
+  display: contents;
+}
+
+.join-check .join-help-bubble {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  flex: 1 0 100%;
+  width: auto;
+  margin-top: 0.35rem;
+}
+
+.join-check .join-help:hover .join-help-bubble,
+.join-check .join-help:focus-within .join-help-bubble,
+.join-check .join-help.is-open .join-help-bubble {
+  display: block;
+}
+
 .join-help:hover .join-help-bubble,
 .join-help:focus-within .join-help-bubble,
 .join-help.is-open .join-help-bubble {

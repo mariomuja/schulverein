@@ -67,11 +67,10 @@ export default function AltchaCheck({ challenge, resetKey, lang = "de", failedTe
   if (!challenge) return null
 
   return (
-    <div className="mb-3">
+    <div className="mb-3 join-check">
       <div className="d-flex align-items-center gap-2">
-        <div ref={holder} />
+        <div className="join-check-widget" ref={holder} />
         <FieldHelp
-          align="end"
           label="Erklärung der Prüfung"
           text="Das ist eine Prüfung in dieser Website. Sie erkennt, ob ein Mensch das Formular sendet, und hält automatische Einträge fern."
         />
