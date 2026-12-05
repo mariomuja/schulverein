@@ -665,13 +665,13 @@ describe("route handlers", () => {
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
     const empty = await emailsGet(requestFor("/mitglieder/emails"))
     const emptyText = await empty.text()
-    expect(emptyText).toContain("Tranchen")
-    expect(emptyText.includes("Tranche 1")).toBe(false)
+    expect(emptyText).not.toContain("Tranche")
+    expect(emptyText.trim()).toBe("")
     state.records = [memberRow({ email: "ada@example.com, ada@example.com" })]
     const listed = await emailsGet(requestFor("/mitglieder/emails"))
     const text = await listed.text()
-    expect(text).toContain("Tranche 1")
-    expect(text).toContain("ada@example.com")
+    expect(text).not.toContain("Tranche")
+    expect(text.trim()).toBe("ada@example.com")
     expect(listed.headers.get("Content-Disposition")).toContain("Mitglieder-E-Mail.txt")
 
     const sepa = await sepaGet(requestFor("/mitglieder/sepa"))

@@ -32,6 +32,7 @@ import { findBankByBlz } from "../lib/banks.mjs"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
+import { deliverDebitNotice } from "../lib/debit-notice"
 import { deliverInvitation, readAgenda } from "../lib/invitation"
 
 function cookieOptions(maxAge) {
@@ -892,6 +893,17 @@ export async function saveMailTemplate(formData) {
   }
   revalidatePath("/vorlagen")
   redirect(`/vorlagen?vorlage=${encodeURIComponent(id)}&hinweis=gespeichert`)
+}
+
+export async function sendDebitNotice() {
+  const user = await boardActor()
+  if (!canReadMembers(user)) return { error: "Dafür fehlt die Berechtigung." }
+  try {
+    return await deliverDebitNotice({ user })
+  } catch (error) {
+    await reportFailure("vorankuendigung", error)
+    return { error: "Die Vorankündigung konnte nicht gesendet werden." }
+  }
 }
 
 export async function sendAssemblyInvitation(_previous, formData) {

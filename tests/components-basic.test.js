@@ -41,6 +41,7 @@ const actions = vi.hoisted(() => ({
   establishSession: vi.fn(),
   saveMailTemplate: vi.fn(),
   sendAssemblyInvitation: vi.fn(),
+  sendDebitNotice: vi.fn(),
   addApplication: vi.fn(),
   updateApplication: vi.fn(),
 }))
@@ -472,7 +473,7 @@ describe("VoteControl", () => {
 })
 
 describe("SepaDownload", () => {
-  it("opens and closes the notice", () => {
+  it("opens and closes the notice", async () => {
     render(h(SepaDownload))
     fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
@@ -494,6 +495,41 @@ describe("SepaDownload", () => {
     expect(screen.queryByRole("button", { name: "Abbrechen" })).toBeNull()
     expect(screen.queryByText(/Die Adressen stehen/)).toBeNull()
     expect(screen.getByText(/Vor der Abbuchung/)).toBeTruthy()
+    expect(screen.getByText(/Möchtest du jetzt eine Vorankündigung/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    expect(screen.getByText(/Wenn du Senden drückst/)).toBeTruthy()
+    fireEvent.click(document.querySelectorAll(".modal-backdrop")[1])
+    expect(screen.queryByText(/Wenn du Senden drückst/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    fireEvent.click(document.querySelectorAll(".modal")[1])
+    expect(screen.queryByText(/Wenn du Senden drückst/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Schließen" })[1])
+    expect(screen.queryByText(/Wenn du Senden drückst/)).toBeNull()
+    expect(actions.sendDebitNotice).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByText(/Wenn du Senden drückst/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    const waiting = deferred()
+    actions.sendDebitNotice.mockReturnValueOnce(waiting.promise)
+    fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    expect(screen.getByRole("button", { name: "Wird gesendet …" })).toBeTruthy()
+    fireEvent.keyDown(document, { key: "Escape" })
+    fireEvent.click(document.querySelectorAll(".modal-backdrop")[1])
+    fireEvent.click(document.querySelectorAll(".modal")[1])
+    fireEvent.click(screen.getAllByRole("button", { name: "Schließen" })[0])
+    expect(screen.getByText(/Wenn du Senden drückst/)).toBeTruthy()
+    await act(async () => {
+      waiting.resolve({ message: "Die Vorankündigung wurde an 2 Adressen gesendet." })
+    })
+    expect(screen.getByRole("status").textContent).toContain("2 Adressen")
+    fireEvent.click(screen.getByRole("button", { name: "Vorankündigung senden" }))
+    actions.sendDebitNotice.mockResolvedValueOnce({ error: "Die Vorankündigung konnte nicht zugestellt werden." })
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    })
+    expect(screen.getByRole("status").textContent).toContain("nicht zugestellt")
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(document.body.classList.contains("modal-open")).toBe(false)

@@ -264,9 +264,12 @@ describe("seiten und routen", () => {
     const many = Array.from({ length: 101 }, (_, index) => `m${index}@example.de`).join(" ")
     state.confirmedRows = [storedMember({ email: many })]
     const mailFile = await call(emails.GET, "http://localhost/mitglieder/emails")
-    expect(await mailFile.text()).toContain("Tranche 2")
+    const mailText = await mailFile.text()
+    expect(mailText).not.toContain("Tranche")
+    expect(mailText).toContain("m0@example.de")
+    expect(mailText).toContain("m100@example.de")
     state.confirmedRows = []
-    expect(await (await call(emails.GET, "http://localhost/mitglieder/emails")).text()).toContain("Tranchen")
+    expect((await (await call(emails.GET, "http://localhost/mitglieder/emails")).text()).trim()).toBe("")
     state.confirmedRows = [storedMember()]
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).headers.get("content-type")).toContain("windows-1252")
 
@@ -643,6 +646,20 @@ describe("aktionen", () => {
     expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("ohnebeleg")
     state.receiptFile = true
     await actions.setVotingClosed(formData({ applicationId: "4", closed: "true" }))
+  })
+
+  it("sendet die Vorankündigung nur mit Mitgliederzugang", async () => {
+    const actions = await import("../app/actions.js")
+    expect((await actions.sendDebitNotice()).error).toContain("Berechtigung")
+    signIn(guest)
+    expect((await actions.sendDebitNotice()).error).toContain("Berechtigung")
+    signIn()
+    state.confirmedRows = []
+    expect((await actions.sendDebitNotice()).error).toContain("keine Mitglieder")
+    state.failSql = "confirmed_at IS NOT NULL"
+    expect((await actions.sendDebitNotice()).error).toContain("nicht gesendet")
+    state.failSql = ""
+    state.confirmedRows = []
   })
 
   it("verwaltet benutzer und sitzungen", async () => {
