@@ -116,12 +116,15 @@ export default function BoardChat() {
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="modal-content">
-                  <div className="modal-header flex-column align-items-start">
-                    <h2 className="modal-title h5" id={titleId}>Chat</h2>
-                    <p className="board-chat-online small mb-0">
-                      <span className="board-chat-dot" aria-hidden="true" />
-                      Gerade online: {onlineRoster(selfName, online) || "—"}
-                    </p>
+                  <div className="modal-header align-items-start">
+                    <div>
+                      <h2 className="modal-title h5" id={titleId}>Chat</h2>
+                      <p className="board-chat-online small mb-0 mt-1">
+                        <span className="board-chat-dot" aria-hidden="true" />
+                        Gerade online: {onlineRoster(selfName, online) || "—"}
+                      </p>
+                    </div>
+                    <button className="btn-close" type="button" aria-label="Schließen" onClick={() => setOpen(false)} />
                   </div>
                   <div className="modal-body">
                     <div className="board-chat-log">
