@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { arrivedNames } from "../lib/chat"
+import { arrivedNames } from "../lib/chat-text"
 
 export default function OnlineArrivalNotice() {
   const known = useRef(null)

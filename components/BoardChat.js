@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
-import { onlineRoster } from "../lib/chat"
+import { onlineRoster } from "../lib/chat-text"
 
 const smileys = ["😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎", "🤔", "😢", "😭", "😡", "👍", "👎", "👏", "🙏", "🎉", "❤️", "🔥", "✅"]
 

@@ -1,6 +1,6 @@
-import { boardUser } from "../../../../lib/auth"
-import { chatSnapshot, cleanChatText } from "../../../../lib/chat"
-import { reportFailure } from "../../../../lib/failure"
+import { boardUser } from "../../../lib/auth"
+import { chatSnapshot, cleanChatText } from "../../../lib/chat"
+import { reportFailure } from "../../../lib/failure"
 
 export const dynamic = "force-dynamic"
 
