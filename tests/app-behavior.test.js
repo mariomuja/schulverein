@@ -362,12 +362,14 @@ describe("seiten und routen", () => {
     expect((await home.HomeScreen({ searchParams: params({ edit: "0" }) })).type).toBeTruthy()
 
     const plain = await layout.default({ children: "Inhalt" })
-    expect(JSON.stringify(plain)).toContain("Fritz-Schumacher-Allee")
+    expect(JSON.stringify(plain)).toContain("Schulverein des Gymnasiums Heidberg e.V.")
+    expect(JSON.stringify(plain)).not.toContain("| 22417 Hamburg")
+    expect(JSON.stringify(plain)).not.toContain("Fritz-Schumacher-Allee 200, 22417 Hamburg")
     globalThis.__next.headers.set("x-join-page", "1")
-    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("Fritz-Schumacher-Allee")
+    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("| 22417 Hamburg")
     globalThis.__next.headers.delete("x-join-page")
     globalThis.__next.cookies.set("sv_join", "join")
-    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("Fritz-Schumacher-Allee")
+    expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("| 22417 Hamburg")
     globalThis.__next.cookies.delete("sv_join")
 
     expect(JSON.stringify(await join.JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))).toContain("alert")

@@ -290,7 +290,8 @@ describe("layout and home", () => {
   it("renders the full footer for the board", async () => {
     const ui = await RootLayout({ children: createElement("p", null, "Board") })
     await show(ui)
-    expect(screen.getAllByText(/Fritz-Schumacher-Allee/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+    expect(screen.getByText("Schulverein des Gymnasiums Heidberg e.V.")).toBeTruthy()
     expect(screen.getByText("schulverein@gymnasium-heidberg.de")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Impressum" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Datenschutz" })).toBeTruthy()
