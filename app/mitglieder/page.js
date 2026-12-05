@@ -8,6 +8,8 @@ import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/acc
 import { boardUser } from "../../lib/auth"
 import { familyLetter, getMember, listDeletedMembers, listMembers, nextMemberNumber, withoutBankData } from "../../lib/members"
 import { invitationContext } from "../../lib/invitation"
+import { clubName, renderMail } from "../../lib/mail-templates.mjs"
+import { getMailTemplate } from "../../lib/outgoing-mail"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -71,6 +73,8 @@ export default async function MembersPage({ searchParams }) {
     if (Number.isInteger(editId) && editId > 0) editing = withoutBankData(await getMember(editId))
   }
   const invitation = canInviteAssembly(user) ? await invitationContext() : null
+  const debitNotice = await getMailTemplate("vorankuendigung")
+  const debitValues = { Verein: clubName }
   const present = new Set(members.map((member) => member.letter).filter(Boolean))
   const shown = letter ? members.filter((member) => member.letter === letter) : members
 
@@ -117,7 +121,10 @@ export default async function MembersPage({ searchParams }) {
                 <i className="bi bi-download" aria-hidden="true" />
                 eMails
               </a>
-              <SepaDownload />
+              <SepaDownload
+                subject={renderMail(debitNotice.subject, debitValues)}
+                body={renderMail(debitNotice.body, debitValues)}
+              />
             </>
           ) : null}
         </div>

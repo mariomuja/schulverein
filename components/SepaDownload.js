@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { sendDebitNotice } from "../app/actions"
 
-export default function SepaDownload() {
+export default function SepaDownload({ subject = "", body = "" }) {
   const titleId = useId()
   const confirmTitleId = useId()
   const dialogRef = useRef(null)
@@ -67,7 +67,7 @@ export default function SepaDownload() {
           <div className="modal fade show d-block" role="presentation" onClick={close}>
             <div
               ref={dialogRef}
-              className="modal-dialog modal-dialog-centered"
+              className="modal-dialog modal-dialog-centered modal-dialog-scrollable"
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
@@ -92,6 +92,15 @@ export default function SepaDownload() {
                     Vor der Abbuchung sollte eine E-Mail an alle Mitglieder als Vorankündigung gesendet
                     werden, um die Zahl der Rückläufer klein zu halten.
                   </p>
+                  {subject || body ? (
+                    <div className="mb-3">
+                      <div className="form-label">Vorschau</div>
+                      <div className="border rounded p-3 bg-light">
+                        {subject ? <div className="fw-semibold mb-2">{subject}</div> : null}
+                        {body ? <div className="mail-preview mb-0">{body}</div> : null}
+                      </div>
+                    </div>
+                  ) : null}
                   <p className="mb-0">
                     Möchtest du jetzt eine Vorankündigung an alle Mitglieder senden?
                   </p>

@@ -477,6 +477,7 @@ describe("SepaDownload", () => {
     render(h(SepaDownload))
     fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.queryByText("Vorschau")).toBeNull()
     fireEvent.click(document.querySelector(".modal"))
     expect(screen.queryByRole("dialog")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
@@ -533,6 +534,26 @@ describe("SepaDownload", () => {
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(document.body.classList.contains("modal-open")).toBe(false)
+  })
+
+  it("shows the mail wording", () => {
+    const view = render(h(SepaDownload, {
+      subject: "Vorankündigung der Abbuchung",
+      body: "Liebes Mitglied,\n\nwir werden den Beitrag einziehen.",
+    }))
+    fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
+    expect(screen.getByText("Vorschau")).toBeTruthy()
+    expect(screen.getByText("Vorankündigung der Abbuchung")).toBeTruthy()
+    expect(screen.getByText(/Liebes Mitglied/)).toBeTruthy()
+    expect(screen.getByText(/Beitrag einziehen/)).toBeTruthy()
+    view.rerender(h(SepaDownload, { subject: "Nur Betreff" }))
+    fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
+    expect(screen.getByText("Nur Betreff")).toBeTruthy()
+    expect(screen.queryByText(/Liebes Mitglied/)).toBeNull()
+    view.rerender(h(SepaDownload, { body: "Nur der Text" }))
+    fireEvent.click(screen.getByRole("button", { name: "SEPA" }))
+    expect(screen.getByText("Nur der Text")).toBeTruthy()
+    expect(screen.queryByText("Nur Betreff")).toBeNull()
   })
 })
 

@@ -9,6 +9,10 @@ body {
   line-height: 1.35;
 }
 
+.mail-preview {
+  white-space: pre-wrap;
+}
+
 .member-table {
   --bs-table-hover-bg: #f4f9ff;
   table-layout: fixed;
