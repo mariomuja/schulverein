@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { areaLevel, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -188,7 +188,19 @@ describe("decision and access", () => {
     expect(canWriteMails({ role_label: "Stellvertretende Vorsitzende", mails_access: "read" })).toBe(false)
     expect(canWriteStats({ stats_access: "write" })).toBe(false)
     expect(isMembersAdmin({ role_label: "Mitgliederverwaltung" })).toBe(true)
+    expect(isMembersAdmin({ role_label: "Beisitzer im Vorstand, Mitgliederverwaltung" })).toBe(true)
     expect(isMembersAdmin({ role_label: "Vorsitz" })).toBe(false)
+    expect(boardRoles.map(([, label]) => label)).toEqual([
+      "Vorsitzende(r)",
+      "stellvertretende(r) Vorsitzende(r)",
+      "Schatzmeister",
+      "Beisitzer im Vorstand",
+      "Kassenprüfung",
+      "Mitgliederverwaltung",
+    ])
+    expect(roleLabelFromIds([])).toBe("")
+    expect(roleLabelFromIds(["fremd", "schatzmeister", "vorsitz"])).toBe("Vorsitzende(r), Schatzmeister")
+    expect(roleLabelFromIds(["mitglieder"])).toBe("Mitgliederverwaltung")
     expect(isMembersAdmin({ join_link: true })).toBe(false)
     expect(isJoinAccount({ join_link: true })).toBe(true)
     expect(isJoinAccount(null)).toBe(false)

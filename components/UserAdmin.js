@@ -4,12 +4,12 @@ import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
 import { addUser, deactivateUserToken, removeUser, renewUserToken, updateUserAccess } from "../app/actions"
-import { boardAreas, boardAreasForRole } from "../lib/access"
+import { boardAreas, boardAreasForRole, boardRoles, roleLabelFromIds } from "../lib/access"
 import { givenName } from "../lib/names"
 import CopyTokenButton from "./CopyTokenButton"
 
 const hints = {
-  benutzer: "Der Benutzer konnte nicht gespeichert werden. Bitte den Namen prüfen.",
+  benutzer: "Der Benutzer konnte nicht gespeichert werden. Bitte Name und Rolle prüfen.",
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
 }
 
@@ -158,6 +158,8 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   const [pending, setPending] = useState(null)
   const [expandedRights, setExpandedRights] = useState(() => new Set())
   const [newAreas, setNewAreas] = useState(() => boardAreasForRole(""))
+  const [selectedRoles, setSelectedRoles] = useState([])
+  const [roleMissing, setRoleMissing] = useState(false)
 
   function close() {
     setIssued(null)
@@ -166,14 +168,30 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
     setOpen(false)
   }
 
-  function closeAdd() {
-    setAdding(false)
+  function resetNewUser() {
+    setSelectedRoles([])
+    setRoleMissing(false)
     setNewAreas(boardAreasForRole(""))
   }
 
+  function closeAdd() {
+    setAdding(false)
+    resetNewUser()
+  }
+
   function openAdd() {
-    setNewAreas(boardAreasForRole(""))
+    resetNewUser()
     setAdding(true)
+  }
+
+  function changeRole(event) {
+    const id = event.target.value
+    const next = event.target.checked
+      ? [...selectedRoles.filter((roleId) => roleId !== id), id]
+      : selectedRoles.filter((roleId) => roleId !== id)
+    setSelectedRoles(next)
+    setRoleMissing(false)
+    setNewAreas(boardAreasForRole(roleLabelFromIds(next)))
   }
 
   function toggleRights(id) {
@@ -442,10 +460,14 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       <form
                         ref={addFormRef}
                         action={async (formData) => {
+                          if (roleLabelFromIds(formData.getAll("roles")).length === 0) {
+                            setRoleMissing(true)
+                            return
+                          }
                           const created = await addUser(formData)
                           if (created?.loginUrl) {
                             addFormRef.current?.reset()
-                            setNewAreas(boardAreasForRole(""))
+                            resetNewUser()
                             setAdding(false)
                             setIssued(created)
                           }
@@ -465,19 +487,32 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                             autoComplete="given-name"
                           />
                         </div>
-                        <div className="col-12">
-                          <label className="form-label" htmlFor="roleLabel">
-                            Rolle
-                          </label>
-                          <input
-                            id="roleLabel"
-                            className="form-control"
-                            name="roleLabel"
-                            maxLength={80}
-                            placeholder="optional"
-                            onChange={(event) => setNewAreas(boardAreasForRole(event.target.value))}
-                          />
-                        </div>
+                        <fieldset className="col-12 border-0 m-0 min-w-0 p-0">
+                          <legend className="form-label mb-2">Rollen</legend>
+                          <div className="d-flex flex-column gap-2">
+                            {boardRoles.map(([id, label]) => (
+                              <div className="form-check mb-0" key={id}>
+                                <input
+                                  className="form-check-input"
+                                  type="checkbox"
+                                  id={`role-${id}`}
+                                  name="roles"
+                                  value={id}
+                                  checked={selectedRoles.includes(id)}
+                                  onChange={changeRole}
+                                />
+                                <label className="form-check-label" htmlFor={`role-${id}`}>
+                                  {label}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                          {roleMissing ? (
+                            <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">
+                              Bitte mindestens eine Rolle auswählen.
+                            </div>
+                          ) : null}
+                        </fieldset>
                         <div className="col-6">
                           <label className="form-label" htmlFor="applicationsAccess">
                             Förderanträge

@@ -650,18 +650,19 @@ describe("aktionen", () => {
     const { sendPlainMail } = await import("../lib/mail.mjs")
     expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg" })))).url).toContain("recht")
     signIn()
-    expect((await redirected(() => actions.addUser(formData({ name: "", roleLabel: "Beisitz" })))).url).toContain("benutzer")
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roleLabel: "x".repeat(81) })))).url).toContain("benutzer")
+    expect((await redirected(() => actions.addUser(formData({ name: "", roles: ["beisitz"] })))).url).toContain("benutzer")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg" })))).url).toContain("benutzer")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["unbekannt"] })))).url).toContain("benutzer")
     state.failSql = "INSERT INTO users"
     state.failError = { code: "23505" }
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", applicationsAccess: "write", membersAccess: "read" })))).url).toContain("benutzer")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["beisitz"], applicationsAccess: "write", membersAccess: "read" })))).url).toContain("benutzer")
     state.failError = { code: "other" }
-    await expect(actions.addUser(formData({ name: "Bea Berg" }))).rejects.toThrow("db")
+    await expect(actions.addUser(formData({ name: "Bea Berg", roles: ["schatzmeister"] }))).rejects.toThrow("db")
     state.failSql = ""
-    const created = await actions.addUser(formData({ name: "Bea Berg", canWrite: "on", membersAccess: "write", roleLabel: "" }))
+    const created = await actions.addUser(formData({ name: "Bea Berg", canWrite: "on", membersAccess: "write", roles: ["vorsitz"] }))
     expect(created.name).toBe("Bea")
     expect(created.loginUrl.startsWith("https://schulverein.vercel.app/")).toBe(true)
-    await actions.addUser(formData({ name: "Bea Berg", membersAccess: "anders" }))
+    await actions.addUser(formData({ name: "Bea Berg", membersAccess: "anders", roles: ["mitglieder"] }))
 
     expect((await redirected(() => actions.deactivateUserToken(formData({})))).url).toContain("benutzer")
     state.userLookup.found = false

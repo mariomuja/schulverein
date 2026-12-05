@@ -87,7 +87,7 @@ function when(snippet, result) {
   state.overrides.push([String(snippet).toLowerCase(), result])
 }
 
-function route(sql) {
+function route(sql, params) {
   for (const [snippet, result] of state.overrides) {
     if (sql.includes(snippet)) return typeof result === "function" ? result() : result
   }
@@ -107,6 +107,7 @@ function route(sql) {
   if (sql.includes("set login_token = $2")) return state.renewed ?? ok([{ name: "Bea", join_link: false }])
   if (sql.includes("select id from users where id")) return ok(state.userExists === false ? [] : [{ id: 4 }])
   if (sql.includes("insert into users")) {
+    state.lastUserInsert = params
     if (state.userInsert === "dup") {
       const error = new Error("dup")
       error.code = "23505"
@@ -600,26 +601,31 @@ describe("users", () => {
     login()
     await expectGo(() => addUser(formData({ name: "" })), "/?hinweis=benutzer")
     await expectGo(() => addUser(formData({ name: "A".repeat(121) })), "/?hinweis=benutzer")
-    await expectGo(() => addUser(formData({ name: "Bea Beispiel", roleLabel: "R".repeat(81) })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel", roles: ["fremd"] })), "/?hinweis=benutzer")
     state.userInsert = "dup"
-    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel", roles: ["beisitz"] })), "/?hinweis=benutzer")
     state.userInsert = "boom"
-    await expectGo(() => addUser(formData({ name: "Bea Beispiel" })), "/?hinweis=benutzer")
+    await expectGo(() => addUser(formData({ name: "Bea Beispiel", roles: ["beisitz"] })), "/?hinweis=benutzer")
     state.userInsert = "ok"
     const created = await addUser(formData({
       name: "Bea Beispiel",
-      roleLabel: "Beisitz",
+      roles: ["beisitz"],
       applicationsAccess: "write",
       membersAccess: "read",
     }))
     assertHttps(created.loginUrl)
     expect(created.name).toBe("Bea")
-    const plain = await addUser(formData({ name: "Cara", canWrite: "on", membersAccess: "write" }))
+    expect(state.lastUserInsert[1]).toBe("Beisitzer im Vorstand")
+    expect(state.lastUserInsert[8]).toBe(false)
+    const plain = await addUser(formData({ name: "Cara", canWrite: "on", membersAccess: "write", roles: ["kassenpruefung"] }))
     assertHttps(plain.loginUrl)
-    const none = await addUser(formData({ name: "Dora Beispiel", membersAccess: "other" }))
-    const chair = await addUser(formData({ name: "Erik Vorsitz", roleLabel: "Stellvertretender Vorsitz" }))
+    const none = await addUser(formData({ name: "Dora Beispiel", membersAccess: "other", roles: ["beisitz"] }))
+    const chair = await addUser(formData({ name: "Erik Vorsitz", roles: ["schatzmeister", "stellvertretung"] }))
     expect(chair.name).toBe("Erik")
-    const limited = await addUser(formData({ name: "Finn Beispiel", changesAccess: "write", statsAccess: "none" }))
+    expect(state.lastUserInsert[1]).toBe("stellvertretende(r) Vorsitzende(r), Schatzmeister")
+    expect(state.lastUserInsert[8]).toBe(true)
+    const limited = await addUser(formData({ name: "Finn Beispiel", changesAccess: "write", statsAccess: "none", roles: ["vorsitz"] }))
     expect(limited.name).toBe("Finn")
     await expectGo(() => addUser(formData({ name: "Ida Beispiel", documentsAccess: "nein" })), "/?hinweis=benutzer")
     await expectGo(() => addUser(formData({ name: "Gesa Beispiel", documentsAccess: "none" })), "/?hinweis=benutzer")

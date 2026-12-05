@@ -24,7 +24,7 @@ import {
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { boardAreas, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount } from "../lib/access"
+import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
@@ -510,15 +510,17 @@ export async function addUser(formData) {
   if (!canAdministerUsers(user)) redirect("/?hinweis=recht")
 
   const name = givenName(cleanName(formData.get("name")))
-  const roleLabel = cleanName(formData.get("roleLabel"))
+  const roleIds = [...new Set(formData.getAll("roles").map(String))].filter((id) => boardRoles.some(([roleId]) => roleId === id))
+  const roleLabel = roleLabelFromIds(roleIds)
   const canWrite = formData.get("applicationsAccess") === "write" || formData.get("canWrite") === "on"
   const membersAccess = ["read", "write"].includes(String(formData.get("membersAccess")))
     ? String(formData.get("membersAccess"))
     : "none"
   const areas = postedAreas(formData, boardAreasForRole(roleLabel))
-  if (name.length < 1 || name.length > 120 || roleLabel.length > 80 || !areas) {
+  if (name.length < 1 || name.length > 120 || roleIds.length === 0 || !areas) {
     redirect("/?hinweis=benutzer")
   }
+  const isTreasurer = roleIds.includes("schatzmeister")
 
   const token = randomBytes(32).toString("base64url")
   let created
@@ -532,27 +534,28 @@ export async function addUser(formData) {
            is_treasurer, sort_order, login_token
          )
          VALUES (
-           $1, $2, $3, $4, $5, $6, $7, $8, FALSE,
+           $1, $2, $3, $4, $5, $6, $7, $8, $9,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $9
+           $10
          )
          RETURNING id`,
         [
           name,
-          roleLabel || null,
+          roleLabel,
           canWrite,
           membersAccess,
           areas.documentsAccess,
           areas.changesAccess,
           areas.mailsAccess,
           areas.statsAccess,
+          isTreasurer,
           hashSecret(token),
         ],
       )
       await appendLog(q, {
         user,
         action: "benutzer_angelegt",
-        detail: `${name}, Förderanträge ${canWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
+        detail: `${name}, ${roleLabel}, Förderanträge ${canWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
       })
       return inserted.rows[0]
     })
