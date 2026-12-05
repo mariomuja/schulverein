@@ -143,21 +143,46 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   const hint = params.get("hinweis")
   const message = hints[hint] ?? ""
   const titleId = useId()
+  const addTitleId = useId()
   const issuedTitleId = useId()
   const confirmTitleId = useId()
   const dialogRef = useRef(null)
+  const addDialogRef = useRef(null)
   const issuedDialogRef = useRef(null)
   const confirmRef = useRef(null)
   const addFormRef = useRef(null)
   const [open, setOpen] = useState(Boolean(message))
+  const [adding, setAdding] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [issued, setIssued] = useState(null)
   const [pending, setPending] = useState(null)
+  const [expandedRights, setExpandedRights] = useState(() => new Set())
   const [newAreas, setNewAreas] = useState(() => boardAreasForRole(""))
 
   function close() {
     setIssued(null)
+    setAdding(false)
+    setExpandedRights(new Set())
     setOpen(false)
+  }
+
+  function closeAdd() {
+    setAdding(false)
+    setNewAreas(boardAreasForRole(""))
+  }
+
+  function openAdd() {
+    setNewAreas(boardAreasForRole(""))
+    setAdding(true)
+  }
+
+  function toggleRights(id) {
+    setExpandedRights((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   }
 
   useEffect(() => {
@@ -172,6 +197,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
     if (!open) return undefined
     if (pending) confirmRef.current?.focus()
     else if (issued?.loginUrl) issuedDialogRef.current?.focus()
+    else if (adding) addDialogRef.current?.focus()
     else dialogRef.current?.focus()
     document.body.classList.add("modal-open")
 
@@ -185,6 +211,10 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
         setIssued(null)
         return
       }
+      if (adding) {
+        closeAdd()
+        return
+      }
       close()
     }
 
@@ -193,7 +223,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
       document.body.classList.remove("modal-open")
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open, issued, pending])
+  }, [open, issued, pending, adding])
 
   function askToken(kind, account) {
     setPending({ kind, id: account.id, name: account.name })
@@ -257,6 +287,13 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                 </div>
                 <div className="modal-body">
                   {canAdminister ? (
+                    <div className="mb-3">
+                      <button className="btn btn-primary" type="button" onClick={openAdd}>
+                        Neuer Benutzer
+                      </button>
+                    </div>
+                  ) : null}
+                  {canAdminister ? (
                   <div className="alert alert-light border small mb-3" role="note">
                     <ul className="mb-0 ps-3">
                       <li>
@@ -292,8 +329,10 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                       {message}
                     </div>
                   ) : null}
-                  <ul className="list-group list-group-flush mb-3">
-                    {accounts.map((account) => (
+                  <ul className="list-group list-group-flush mb-0">
+                    {accounts.map((account) => {
+                      const rightsOpen = expandedRights.has(account.id)
+                      return (
                       <li className="list-group-item px-0" key={account.id}>
                         <div className="fw-semibold">{account.joinLink ? account.name : givenName(account.name)}</div>
                         <div className="small text-secondary mb-2">
@@ -311,6 +350,23 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           )}
                         </div>
                         {canAdminister && !account.joinLink ? (
+                          <div className="mb-2">
+                            <button
+                              className="btn btn-outline-secondary btn-sm"
+                              type="button"
+                              data-user-id={account.id}
+                              aria-expanded={rightsOpen}
+                              onClick={() => toggleRights(account.id)}
+                            >
+                              Rechte
+                              <i
+                                className={`bi bi-chevron-${rightsOpen ? "up" : "down"} ms-1`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        ) : null}
+                        {canAdminister && !account.joinLink && rightsOpen ? (
                           <AccessForm
                             key={`${account.id}-${account.canWrite ? "write" : "read"}-${account.membersAccess ?? "none"}-${boardAreas.map(([name]) => account[name] ?? "read").join("-")}`}
                             account={account}
@@ -353,98 +409,125 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           ) : null}
                         </div>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
-                  {canAdminister ? (
-                  <>
-                  <h3 className="h6">Benutzer hinzufügen</h3>
-                  <form
-                    ref={addFormRef}
-                    action={async (formData) => {
-                      const created = await addUser(formData)
-                      if (created?.loginUrl) {
-                        addFormRef.current?.reset()
-                        setNewAreas(boardAreasForRole(""))
-                        setIssued(created)
-                      }
-                    }}
-                    className="row g-3"
-                  >
-                    <div className="col-12 col-md-5">
-                      <label className="form-label" htmlFor="userName">
-                        Name
-                      </label>
-                      <input
-                        id="userName"
-                        className="form-control"
-                        name="name"
-                        maxLength={120}
-                        required
-                        autoComplete="given-name"
-                      />
-                    </div>
-                    <div className="col-12 col-md-4">
-                      <label className="form-label" htmlFor="roleLabel">
-                        Rolle
-                      </label>
-                      <input
-                        id="roleLabel"
-                        className="form-control"
-                        name="roleLabel"
-                        maxLength={80}
-                        placeholder="optional"
-                        onChange={(event) => setNewAreas(boardAreasForRole(event.target.value))}
-                      />
-                    </div>
-                    <div className="col-6 col-md-3">
-                      <label className="form-label" htmlFor="applicationsAccess">
-                        Förderanträge
-                      </label>
-                      <select id="applicationsAccess" className="form-select" name="applicationsAccess" defaultValue="read">
-                        <option value="read">Leserecht</option>
-                        <option value="write">Schreibrecht</option>
-                      </select>
-                    </div>
-                    <div className="col-6 col-md-3">
-                      <label className="form-label" htmlFor="membersAccess">
-                        Mitglieder
-                      </label>
-                      <select id="membersAccess" className="form-select" name="membersAccess" defaultValue="none">
-                        <option value="none">Kein Zugang</option>
-                        <option value="read">Leserecht</option>
-                        <option value="write">Schreibrecht</option>
-                      </select>
-                    </div>
-                    {boardAreas.map(([name, , label]) => (
-                      <div className="col-6 col-md-3" key={name}>
-                        <label className="form-label" htmlFor={name}>
-                          {label}
-                        </label>
-                        <select
-                          id={name}
-                          className="form-select"
-                          name={name}
-                          value={newAreas[name]}
-                          onChange={(event) => setNewAreas((current) => ({ ...current, [name]: event.target.value }))}
-                        >
-                          <AreaOptions name={name} />
-                        </select>
-                      </div>
-                    ))}
-                    <div className="col-12">
-                      <button className="btn btn-primary save-btn" type="submit">
-                        Benutzer hinzufügen
-                      </button>
-                    </div>
-                  </form>
-                  </>
-                  ) : null}
                 </div>
               </div>
             </div>
           </div>
         </>
       ) : null}
+      {mounted && open && adding
+        ? createPortal(
+            <>
+              <div className="modal-backdrop fade show user-add-backdrop" onClick={closeAdd} />
+              <div className="modal fade show d-block user-add-modal" role="presentation" onClick={closeAdd}>
+                <div
+                  ref={addDialogRef}
+                  className="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby={addTitleId}
+                  tabIndex={-1}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="modal-content">
+                    <div className="modal-header">
+                      <h2 className="modal-title h5" id={addTitleId}>
+                        Neuer Benutzer
+                      </h2>
+                      <button className="btn-close" type="button" aria-label="Schließen" onClick={closeAdd} />
+                    </div>
+                    <div className="modal-body">
+                      <form
+                        ref={addFormRef}
+                        action={async (formData) => {
+                          const created = await addUser(formData)
+                          if (created?.loginUrl) {
+                            addFormRef.current?.reset()
+                            setNewAreas(boardAreasForRole(""))
+                            setAdding(false)
+                            setIssued(created)
+                          }
+                        }}
+                        className="row g-3"
+                      >
+                        <div className="col-12">
+                          <label className="form-label" htmlFor="userName">
+                            Name
+                          </label>
+                          <input
+                            id="userName"
+                            className="form-control"
+                            name="name"
+                            maxLength={120}
+                            required
+                            autoComplete="given-name"
+                          />
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label" htmlFor="roleLabel">
+                            Rolle
+                          </label>
+                          <input
+                            id="roleLabel"
+                            className="form-control"
+                            name="roleLabel"
+                            maxLength={80}
+                            placeholder="optional"
+                            onChange={(event) => setNewAreas(boardAreasForRole(event.target.value))}
+                          />
+                        </div>
+                        <div className="col-6">
+                          <label className="form-label" htmlFor="applicationsAccess">
+                            Förderanträge
+                          </label>
+                          <select id="applicationsAccess" className="form-select" name="applicationsAccess" defaultValue="read">
+                            <option value="read">Leserecht</option>
+                            <option value="write">Schreibrecht</option>
+                          </select>
+                        </div>
+                        <div className="col-6">
+                          <label className="form-label" htmlFor="membersAccess">
+                            Mitglieder
+                          </label>
+                          <select id="membersAccess" className="form-select" name="membersAccess" defaultValue="none">
+                            <option value="none">Kein Zugang</option>
+                            <option value="read">Leserecht</option>
+                            <option value="write">Schreibrecht</option>
+                          </select>
+                        </div>
+                        {boardAreas.map(([name, , label]) => (
+                          <div className="col-6" key={name}>
+                            <label className="form-label" htmlFor={name}>
+                              {label}
+                            </label>
+                            <select
+                              id={name}
+                              className="form-select"
+                              name={name}
+                              value={newAreas[name]}
+                              onChange={(event) => setNewAreas((current) => ({ ...current, [name]: event.target.value }))}
+                            >
+                              <AreaOptions name={name} />
+                            </select>
+                          </div>
+                        ))}
+                        <div className="col-12">
+                          <button className="btn btn-primary save-btn" type="submit">
+                            Benutzer hinzufügen
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
       {mounted && issued?.loginUrl
         ? createPortal(
             <>
