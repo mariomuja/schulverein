@@ -375,6 +375,8 @@ describe("join pages", () => {
   it("confirms a mandate and shows an invalid link", async () => {
     await show(await ConfirmJoinPage({ params: params({ token: "short" }), searchParams: params({}) }))
     expect(screen.getByText(/nicht gültig oder abgelaufen/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Impressum" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Datenschutz" })).toBeNull()
 
     const base = {
       email: "ada@example.com",
@@ -394,6 +396,8 @@ describe("join pages", () => {
     }
     await open({ givenName: "Ada", familyName: "Lovelace" }, {})
     expect(screen.getAllByText("Ada Lovelace").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: "Impressum" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Datenschutz" })).toBeNull()
     expect(screen.getByText("Name")).toBeTruthy()
     expect(screen.getByText(/Gläubiger-Identifikationsnummer/)).toBeTruthy()
     await open({ givenName: "Ada" }, { hinweis: "neu" })

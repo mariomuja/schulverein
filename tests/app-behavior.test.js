@@ -460,7 +460,10 @@ describe("seiten und routen", () => {
     state.oneMember = []
     expect(JSON.stringify(await members.default({ searchParams: params({ bearbeiten: ["4"], buchstabe: ["a"] }) }))).toBeTruthy()
 
-    expect(JSON.stringify(await confirm.default({ params: params({ token: "kurz" }), searchParams: params({}) }))).toContain("nicht gültig")
+    const expired = JSON.stringify(await confirm.default({ params: params({ token: "kurz" }), searchParams: params({}) }))
+    expect(expired).toContain("nicht gültig")
+    expect(expired).not.toContain("Impressum")
+    expect(expired).not.toContain("Datenschutz")
     const read = vi.spyOn(joinLib, "readJoinRequest").mockResolvedValue({
       givenName: "Ada",
       familyName: "",
@@ -473,6 +476,8 @@ describe("seiten und routen", () => {
     for (const hint of ["neu", "belegt", "ungueltig", "sonst"]) {
       const view = JSON.stringify(await confirm.default({ params: params({ token: "a".repeat(24) }), searchParams: params({ hinweis: hint }) }))
       expect(view.includes("Lastschriftmandat")).toBe(true)
+      expect(view.includes("Impressum")).toBe(false)
+      expect(view.includes("Datenschutz")).toBe(false)
     }
     read.mockResolvedValue({
       givenName: "",
