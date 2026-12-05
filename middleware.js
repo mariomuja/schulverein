@@ -26,9 +26,12 @@ export function middleware(request) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete("x-join-page")
   requestHeaders.delete("x-join-form")
+  requestHeaders.delete("x-join-lang")
   const { pathname } = request.nextUrl
   if (pathname === "/beitritt" || pathname.startsWith("/beitritt/")) {
     requestHeaders.set("x-join-page", "1")
+    const lang = request.nextUrl.searchParams?.get("sprache")
+    if (lang) requestHeaders.set("x-join-lang", lang)
   }
   if (pathname === "/beitritt") {
     requestHeaders.set("x-join-form", "1")

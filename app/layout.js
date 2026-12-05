@@ -1,5 +1,7 @@
 import { cookies, headers } from "next/headers"
+import JoinImpressum from "../components/JoinImpressum"
 import SiteHeader from "../components/SiteHeader"
+import { joinCopy, joinLanguage } from "../lib/join-i18n.mjs"
 import "./globals.css"
 
 export const metadata = {
@@ -26,10 +28,13 @@ export const viewport = {
 }
 
 export default async function RootLayout({ children }) {
-  const onJoinPage = (await headers()).get("x-join-page") === "1"
-  const joinForm = (await headers()).get("x-join-form") === "1"
+  const headerList = await headers()
+  const onJoinPage = headerList.get("x-join-page") === "1"
+  const joinForm = headerList.get("x-join-form") === "1"
   const joinSession = Boolean((await cookies()).get("sv_join")?.value)
   const joinFooter = onJoinPage || joinSession
+  const lang = joinLanguage(onJoinPage ? headerList.get("x-join-lang") : "de")
+  const copy = joinCopy(lang)
 
   return (
     <html lang="de" translate={joinForm ? "no" : undefined}>
@@ -71,6 +76,7 @@ export default async function RootLayout({ children }) {
               schulverein@gymnasium-heidberg.de
             </a>
           </div>
+          <JoinImpressum copy={copy} lang={lang} />
         </footer>
       </body>
     </html>

@@ -276,7 +276,15 @@ describe("layout and home", () => {
     expect(screen.getByText("Nur Seite")).toBeTruthy()
     expect(document.body.querySelector("html").getAttribute("translate")).toBe("no")
     expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
+    expect(screen.getByRole("button", { name: "Impressum" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Datenschutz" })).toBeTruthy()
+    globalThis.__next.headers.set("x-join-lang", "en")
+    const english = await RootLayout({ children: createElement("span", null, "Englisch") })
+    await show(english)
+    expect(screen.getByRole("button", { name: "Legal notice" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Privacy" })).toBeTruthy()
     globalThis.__next.headers.delete("x-join-form")
+    globalThis.__next.headers.delete("x-join-lang")
   })
 
   it("renders the full footer for the board", async () => {
@@ -284,6 +292,8 @@ describe("layout and home", () => {
     await show(ui)
     expect(screen.getAllByText(/Fritz-Schumacher-Allee/).length).toBeGreaterThan(0)
     expect(screen.getByText("schulverein@gymnasium-heidberg.de")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Impressum" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Datenschutz" })).toBeTruthy()
   })
 
   it("renders the home screen for guests and members", async () => {

@@ -8,12 +8,7 @@ export default function JoinImpressum({ copy, lang }) {
   const impressumRef = useRef(null)
   const privacyRef = useRef(null)
   const dialogRef = useRef(null)
-  const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(null)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (!open) return undefined
@@ -31,10 +26,7 @@ export default function JoinImpressum({ copy, lang }) {
     }
   }, [open])
 
-  if (!mounted) return null
-
-  return createPortal(
-    <>
+  const bar = (
       <div className="join-impressum-bar" dir={copy.dir} lang={lang}>
         <button
           ref={impressumRef}
@@ -54,7 +46,12 @@ export default function JoinImpressum({ copy, lang }) {
           {copy.privacy}
         </button>
       </div>
-      {open ? (
+  )
+
+  return (
+    <>
+      {bar}
+      {open ? createPortal(
         <>
           <div className="modal-backdrop fade show join-impressum-backdrop" onClick={() => setOpen(false)} />
           <div className="modal fade show d-block join-impressum-modal" role="presentation" onClick={() => setOpen(false)}>
@@ -105,9 +102,9 @@ export default function JoinImpressum({ copy, lang }) {
               </div>
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       ) : null}
-    </>,
-    document.body,
+    </>
   )
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { middleware, config } from "../middleware.js"
 
-function call({ pathname = "/", method = "GET", cookie, headers = {} } = {}) {
+function call({ pathname = "/", method = "GET", cookie, headers = {}, query = "" } = {}) {
   const request = {
     headers: new Headers(headers),
-    nextUrl: { pathname },
+    nextUrl: new URL(`https://example.test${pathname}${query ? `?${query}` : ""}`),
     method,
     url: `https://example.test${pathname}`,
     cookies: {
@@ -29,10 +29,11 @@ describe("middleware", () => {
   })
 
   it("continues without a join cookie and strips a client join header", () => {
-    const response = call({ pathname: "/mitglieder", headers: { "x-join-page": "1", "x-join-form": "1" } })
+    const response = call({ pathname: "/mitglieder", headers: { "x-join-page": "1", "x-join-form": "1", "x-join-lang": "en" } })
     expect(response.status).toBe(200)
     expect(joinHeader(response)).toBeNull()
     expect(response.headers.get("x-middleware-request-x-join-form")).toBeNull()
+    expect(response.headers.get("x-middleware-request-x-join-lang")).toBeNull()
     expect(response.headers.get("location")).toBeNull()
   })
 
@@ -43,10 +44,11 @@ describe("middleware", () => {
   })
 
   it("marks the join page and replaces a client join header", () => {
-    const exact = call({ pathname: "/beitritt", headers: { "x-join-page": "0", "x-join-form": "0" } })
+    const exact = call({ pathname: "/beitritt", query: "sprache=en", headers: { "x-join-page": "0", "x-join-form": "0" } })
     expect(exact.status).toBe(200)
     expect(joinHeader(exact)).toBe("1")
     expect(exact.headers.get("x-middleware-request-x-join-form")).toBe("1")
+    expect(exact.headers.get("x-middleware-request-x-join-lang")).toBe("en")
 
     const nested = call({ pathname: "/beitritt/bestaetigt", cookie: "join-session" })
     expect(nested.status).toBe(200)
