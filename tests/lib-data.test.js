@@ -36,7 +36,6 @@ import { getMailTemplate, listMailTemplates, sendTemplateMail, updateMailTemplat
 import { sendPlainMail } from "../lib/mail.mjs"
 import { hashSecret } from "../lib/secret.js"
 import { sealProof } from "../lib/seal.js"
-import { turnstileSiteKey, verifyTurnstile } from "../lib/turnstile.js"
 import { resetAppState } from "./helpers.js"
 
 vi.mock("../lib/mail.mjs", () => ({
@@ -202,33 +201,7 @@ describe("banks and login", () => {
   })
 })
 
-describe("turnstile, origin and mail templates", () => {
-  it("prueft Turnstile nur mit Schluesseln", async () => {
-    delete process.env.TURNSTILE_SITE_KEY
-    delete process.env.TURNSTILE_SECRET_KEY
-    delete process.env.TURNSTILE_SECRET
-    expect(turnstileSiteKey()).toBe("")
-    expect(await verifyTurnstile("")).toEqual({ ok: true, skipped: true })
-    process.env.TURNSTILE_SITE_KEY = "site"
-    process.env.TURNSTILE_SECRET = "secret"
-    expect(turnstileSiteKey()).toBe("site")
-    expect(await verifyTurnstile("")).toEqual({ ok: false })
-    expect(await verifyTurnstile("x".repeat(2049))).toEqual({ ok: false })
-    globalThis.__next.headers.set("x-forwarded-for", "203.0.113.5, 10.0.0.1")
-    const fetchMock = vi.fn(async () => ({ json: async () => ({ success: true, hostname: "schulverein.vercel.app" }) }))
-    vi.stubGlobal("fetch", fetchMock)
-    expect(await verifyTurnstile("token")).toEqual({ ok: true })
-    expect(fetchMock.mock.calls[0][1].body.get("remoteip")).toBe("203.0.113.5")
-    globalThis.__next.headers.delete("x-forwarded-for")
-    fetchMock.mockResolvedValue({ json: async () => ({ success: true, hostname: "example.test" }) })
-    expect(await verifyTurnstile("token")).toEqual({ ok: false })
-    fetchMock.mockRejectedValue(new Error("netz"))
-    expect(await verifyTurnstile("token")).toEqual({ ok: false })
-    vi.unstubAllGlobals()
-    delete process.env.TURNSTILE_SITE_KEY
-    delete process.env.TURNSTILE_SECRET
-  })
-
+describe("origin and mail templates", () => {
   it("baut Links und rendert Vorlagen", async () => {
     globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
     globalThis.__next.headers.set("x-forwarded-proto", "https")

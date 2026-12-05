@@ -1,5 +1,6 @@
 import { vi } from "vitest"
 
+delete process.env.ALTCHA_HMAC_KEY
 process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 3).toString("base64")
 process.env.JOIN_SEAL_SECRET = "test-join-seal-secret"
 process.env.DATABASE_URL = "postgres://unit-test.invalid/schulverein"

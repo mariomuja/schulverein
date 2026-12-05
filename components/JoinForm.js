@@ -15,8 +15,8 @@ import {
   joinIbanState,
   joinMailState,
 } from "../lib/join-form.mjs"
+import AltchaCheck from "./AltchaCheck"
 import FieldHelp from "./FieldHelp"
-import TurnstileCheck from "./TurnstileCheck"
 import useJoinBankLookup from "./useJoinBankLookup"
 
 function SubmitButton({ ready, busy, idle, waitingLabel }) {
@@ -29,7 +29,7 @@ function SubmitButton({ ready, busy, idle, waitingLabel }) {
   )
 }
 
-export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
+export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }) {
   const messages = {
     angaben: copy.angaben,
     nameform: copy.nameform,
@@ -62,7 +62,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
   const [bicInvalid, setBicInvalid] = useState(false)
   const [choice, setChoice] = useState("25")
   const [seal, setSeal] = useState(ticket)
-  const [turnstileToken, setTurnstileToken] = useState("")
+  const [altchaPayload, setAltchaPayload] = useState("")
   const [humanKey, setHumanKey] = useState(0)
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
   const { belowMinimum, contributionOk } = joinContributionState(choice, amount)
   const { holder, nameInvalid } = joinAccountState(accountHolder)
   const { disposable, emailOk } = joinMailState(email)
-  const humanReady = !siteKey || turnstileToken !== ""
+  const humanReady = !challenge || altchaPayload !== ""
   const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking)
   const complete = joinFormReady({
     holder,
@@ -145,7 +145,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
       stopSending(messages.wegwerf)
       return
     }
-    if (siteKey && !String(formData.get("turnstileToken") ?? "").trim()) {
+    if (challenge && !String(formData.get("altcha") ?? "").trim()) {
       stopSending(messages.mensch)
       return
     }
@@ -177,7 +177,7 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
     if (result?.error === "bic") setBicInvalid(true)
     if (result?.error === "bank") setBankMissing(true)
     if (result?.error === "mensch") {
-      setTurnstileToken("")
+      setAltchaPayload("")
       setHumanKey((value) => value + 1)
     }
     setMessage(messages[result?.error] ?? messages.angaben)
@@ -414,8 +414,14 @@ export default function JoinForm({ ticket, siteKey = "", copy, lang = "de" }) {
           ) : null}
         </div>
         <div className="mt-3">
-          <TurnstileCheck siteKey={siteKey} resetKey={humanKey} onToken={setTurnstileToken} />
-          <input type="hidden" name="turnstileToken" value={turnstileToken} />
+          <AltchaCheck
+            challenge={challenge}
+            resetKey={humanKey}
+            lang={lang}
+            failedText={copy.human}
+            onPayload={setAltchaPayload}
+          />
+          <input type="hidden" name="altcha" value={altchaPayload} />
         </div>
       </div>
       <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">

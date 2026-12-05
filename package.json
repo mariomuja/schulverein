@@ -10,6 +10,8 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "altcha": "^3.8.0",
+    "altcha-lib": "^2.10.0",
     "next": "^16.4.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",

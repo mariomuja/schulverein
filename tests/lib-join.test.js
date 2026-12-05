@@ -88,7 +88,7 @@ function joinForm(extra = {}) {
     email: "ada@example.de",
     iban: germanIban,
     contribution: "25",
-    turnstileToken: "",
+    altcha: "",
     ...extra,
   })
 }
@@ -99,9 +99,7 @@ beforeEach(() => {
   sendPlainMail.mockResolvedValue(true)
   sendTemplateMail.mockReset()
   sendTemplateMail.mockResolvedValue(true)
-  delete process.env.TURNSTILE_SITE_KEY
-  delete process.env.TURNSTILE_SECRET_KEY
-  delete process.env.TURNSTILE_SECRET
+  delete process.env.ALTCHA_HMAC_KEY
   globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
   globalThis.__next.headers.set("x-forwarded-proto", "https")
 })
@@ -274,14 +272,10 @@ describe("submit join", () => {
     }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("abgelehnt")
 
-    process.env.TURNSTILE_SITE_KEY = "site"
-    process.env.TURNSTILE_SECRET_KEY = "secret"
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("netz") }))
+    process.env.ALTCHA_HMAC_KEY = "secret"
     installQuery(fresh())
-    expect((await submitJoinRequest(user, joinForm())).error).toBe("mensch")
-    delete process.env.TURNSTILE_SITE_KEY
-    delete process.env.TURNSTILE_SECRET_KEY
-    vi.unstubAllGlobals()
+    expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "mensch", reload: true })
+    delete process.env.ALTCHA_HMAC_KEY
 
     installQuery(fresh({ nonce: 0 }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("angaben")

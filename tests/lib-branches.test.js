@@ -8,7 +8,6 @@ import { encryptMember } from "../lib/member-secret.js"
 import { listMemberRecords } from "../lib/members.js"
 import { listMailTemplates } from "../lib/outgoing-mail.js"
 import { wrap } from "../lib/join-poster.js"
-import { verifyTurnstile } from "../lib/turnstile.js"
 import { resetAppState } from "./helpers.js"
 
 beforeEach(() => {
@@ -39,7 +38,7 @@ describe("verbleibende Zweige", () => {
     await import("../lib/db.js")
   })
 
-  it("trifft die restlichen Bank-, Login- und Turnstile-Faelle", async () => {
+  it("trifft die restlichen Bank- und Login-Faelle", async () => {
     expect(await boardUser()).toBeNull()
     const older = { id: 1, application_date: "2024-01-01" }
     const newer = { id: 2, application_date: "2024-02-01" }
@@ -68,14 +67,6 @@ describe("verbleibende Zweige", () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
     expect((await createLoginSession("e".repeat(20))).showTokenHint).toBe(false)
-
-    process.env.TURNSTILE_SITE_KEY = "site"
-    process.env.TURNSTILE_SECRET_KEY = "secret"
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ success: false, hostname: "schulverein.vercel.app" }) })))
-    expect(await verifyTurnstile()).toEqual({ ok: false })
-    vi.unstubAllGlobals()
-    delete process.env.TURNSTILE_SITE_KEY
-    delete process.env.TURNSTILE_SECRET_KEY
   })
 
   it("sortiert unvollstaendige Mitglieder und bricht lange Posterzeilen um", async () => {

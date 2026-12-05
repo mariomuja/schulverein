@@ -14,8 +14,29 @@ import JoinFeedback from "../components/JoinFeedback.js"
 import JoinForm from "../components/JoinForm.js"
 import JoinImpressum from "../components/JoinImpressum.js"
 import JoinLanguage from "../components/JoinLanguage.js"
+import AltchaCheck from "../components/AltchaCheck.js"
 import JoinScope from "../components/JoinScope.js"
-import TurnstileCheck from "../components/TurnstileCheck.js"
+
+const altchaGate = vi.hoisted(() => ({ hold: null }))
+const joinChallenge = { algorithm: "SHA-256", parameters: { nonce: "n" } }
+
+vi.mock("altcha", () => {
+  const finish = () => {
+    if (typeof customElements !== "undefined" && !customElements.get("altcha-widget")) {
+      class AltchaWidget extends HTMLElement {
+        configure(options) {
+          this.options = options
+        }
+      }
+      customElements.define("altcha-widget", AltchaWidget)
+    }
+    return {}
+  }
+  if (altchaGate.hold) return altchaGate.hold.then(finish)
+  return finish()
+})
+
+vi.mock("altcha/i18n/all", () => ({}))
 
 const actions = vi.hoisted(() => ({
   lookupBank: vi.fn(),
@@ -106,8 +127,6 @@ beforeEach(() => {
   actions.lockJoinSession.mockResolvedValue({ moved: false })
   globalThis.__next.pathname = "/beitritt"
   globalThis.__next.searchParams = new URLSearchParams()
-  delete window.turnstile
-  document.querySelectorAll("script[data-turnstile]").forEach((node) => node.remove())
 })
 
 afterEach(() => {
@@ -122,7 +141,7 @@ function renderForm(props = {}) {
       ticket: { issued: "1", nonce: "n", seal: "s" },
       copy,
       lang: "de",
-      siteKey: "",
+      challenge: null,
       ...props,
     }),
   )
@@ -319,109 +338,87 @@ describe("JoinImpressum", () => {
   })
 })
 
-describe("TurnstileCheck", () => {
-  function api() {
-    const turnstile = {
-      opts: null,
-      render: vi.fn((node, opts) => {
-        turnstile.opts = opts
-        return 4
-      }),
-      remove: vi.fn(),
-    }
-    window.turnstile = turnstile
-    return turnstile
+describe("AltchaCheck", () => {
+  function check(props = {}) {
+    return h(AltchaCheck, {
+      challenge: joinChallenge,
+      resetKey: 0,
+      failedText: "fehl",
+      onPayload: vi.fn(),
+      ...props,
+    })
   }
 
-  it("renders nothing without a site key", () => {
-    const view = render(h(TurnstileCheck, { siteKey: "", resetKey: 0, onToken: vi.fn() }))
+  it("renders nothing without a challenge", () => {
+    const view = render(check({ challenge: null }))
     expect(view.container.textContent).toBe("")
   })
 
-  it("reports tokens, expiry, errors, and removal", () => {
-    const onToken = vi.fn()
-    const turnstile = api()
-    const view = render(h(TurnstileCheck, { siteKey: "site", resetKey: 0, onToken }))
-    expect(turnstile.render).toHaveBeenCalled()
-    const opts = turnstile.opts
-    act(() => opts.callback(""))
-    act(() => opts.callback("tok"))
-    expect(onToken).toHaveBeenCalledWith("tok")
-    act(() => opts["error-callback"]())
-    expect(screen.queryByRole("alert")).toBeNull()
-    act(() => opts["expired-callback"]())
-    expect(onToken).toHaveBeenCalledWith("")
-    act(() => opts["error-callback"]())
-    expect(screen.getByRole("alert").textContent).toContain("neu")
-    const next = vi.fn()
-    view.rerender(h(TurnstileCheck, { siteKey: "site", resetKey: 0, onToken: next }))
-    act(() => opts.callback("neu"))
-    expect(next).toHaveBeenCalledWith("neu")
-    view.rerender(h(TurnstileCheck, { siteKey: "site", resetKey: 1, onToken: next }))
-    expect(turnstile.remove).toHaveBeenCalled()
-    delete window.turnstile
-    view.unmount()
-  })
-
-  it("loads the script, ignores a cancelled widget, and skips a disconnected node", () => {
-    delete window.turnstile
-    const view = render(h(TurnstileCheck, { siteKey: "site", resetKey: 0, onToken: vi.fn() }))
-    const script = document.querySelector("script[data-turnstile]")
-    expect(script).toBeTruthy()
-    script.dispatchEvent(new Event("load"))
-    const turnstile = api()
-    script.dispatchEvent(new Event("load"))
-    script.dispatchEvent(new Event("load"))
-    const opts = turnstile.opts
-    view.unmount()
-    act(() => opts.callback("x"))
-    act(() => opts.callback(""))
-    act(() => opts["expired-callback"]())
-    act(() => opts["error-callback"]())
-
-    document.querySelectorAll("script[data-turnstile]").forEach((node) => node.remove())
-    const existing = document.createElement("script")
-    existing.dataset.turnstile = "1"
-    document.head.appendChild(existing)
-    delete window.turnstile
-    const again = render(h(TurnstileCheck, { siteKey: "site", resetKey: 2, onToken: vi.fn() }))
-    expect(document.querySelectorAll("script[data-turnstile]").length).toBe(1)
-    again.unmount()
-
-    const connected = Object.getOwnPropertyDescriptor(Node.prototype, "isConnected")
-    Object.defineProperty(Node.prototype, "isConnected", { configurable: true, get: () => false })
-    api()
-    const hidden = render(h(TurnstileCheck, { siteKey: "site", resetKey: 3, onToken: vi.fn() }))
-    hidden.unmount()
-    if (connected) Object.defineProperty(Node.prototype, "isConnected", connected)
-  })
-
-  it("renders when turnstile appears between the checks", () => {
-    let reads = 0
-    const turnstile = {
-      render: vi.fn(() => 9),
-      remove: vi.fn(),
-    }
-    Object.defineProperty(window, "turnstile", {
-      configurable: true,
-      get() {
-        reads += 1
-        return reads === 1 ? undefined : turnstile
-      },
+  it("ignores a widget that resolves after unmount", async () => {
+    let release
+    altchaGate.hold = new Promise((resolve) => {
+      release = resolve
     })
-    const view = render(h(TurnstileCheck, { siteKey: "site", resetKey: 4, onToken: vi.fn() }))
-    expect(turnstile.render).toHaveBeenCalled()
+    const view = render(check())
     view.unmount()
-    delete window.turnstile
+    release()
+    await act(async () => {
+      await altchaGate.hold
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(document.querySelector("altcha-widget")).toBeNull()
   })
 
   it("returns before rendering when the holder is missing", async () => {
     const release = await freezeNullRefs(1)
-    api()
-    const view = render(h(TurnstileCheck, { siteKey: "site", resetKey: 5, onToken: vi.fn() }))
+    const view = render(check())
     expect(screen.queryByRole("alert")).toBeNull()
     view.unmount()
     release()
+  })
+
+  it("reports the payload and ignores late events", async () => {
+    const onPayload = vi.fn()
+    const view = render(check({ onPayload }))
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const widget = document.querySelector("altcha-widget")
+    expect(widget.getAttribute("language")).toBe("de")
+    expect(widget.getAttribute("configuration")).toContain("hideFooter")
+    act(() => widget.dispatchEvent(new CustomEvent("statechange", { detail: { state: "verified", payload: "" } })))
+    expect(onPayload).not.toHaveBeenCalled()
+    act(() => widget.dispatchEvent(new CustomEvent("statechange", {})))
+    act(() => widget.dispatchEvent(new CustomEvent("statechange", { detail: { state: "verifying" } })))
+    act(() => widget.dispatchEvent(new CustomEvent("statechange", { detail: { state: "error" } })))
+    expect(onPayload).toHaveBeenCalledWith("")
+    expect(screen.getByRole("alert").textContent).toBe("fehl")
+    const next = vi.fn()
+    view.rerender(check({ onPayload: next, resetKey: 0 }))
+    act(() => widget.dispatchEvent(new CustomEvent("statechange", { detail: { state: "verified", payload: "neu" } })))
+    expect(next).toHaveBeenCalledWith("neu")
+    view.rerender(check({ lang: "es", onPayload: next, resetKey: 1 }))
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const replaced = document.querySelector("altcha-widget")
+    expect(replaced.getAttribute("language")).toBe("es-es")
+    view.rerender(check({ lang: "xx", onPayload: next, resetKey: 2 }))
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const fallback = document.querySelector("altcha-widget")
+    expect(fallback.getAttribute("language")).toBe("de")
+    act(() => fallback.dispatchEvent(new CustomEvent("statechange", { detail: { state: "expired", payload: "old" } })))
+    expect(next).toHaveBeenCalledWith("")
+    expect(screen.getByRole("alert")).toBeTruthy()
+    view.unmount()
+    act(() => fallback.dispatchEvent(new CustomEvent("statechange", { detail: { state: "verified", payload: "late" } })))
+    expect(next).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -432,7 +429,7 @@ describe("JoinForm", () => {
     expect(document.querySelector("noscript")).toBeTruthy()
     await fillBase()
     expect(screen.getByText("VR Bank")).toBeTruthy()
-    view.rerender(h(JoinForm, { ticket: { issued: "2", nonce: "m", seal: "t" }, copy, lang: "de", siteKey: "" }))
+    view.rerender(h(JoinForm, { ticket: { issued: "2", nonce: "m", seal: "t" }, copy, lang: "de", challenge: null }))
     expect(document.querySelector("input[name=issued]").value).toBe("2")
     await submitJoinForm()
     expect(actions.submitJoin).toHaveBeenCalled()
@@ -566,30 +563,28 @@ describe("JoinForm", () => {
     expect(globalThis.__next.router.refresh).toHaveBeenCalled()
   })
 
+  async function solveJoin() {
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const widget = document.querySelector("altcha-widget")
+    await act(async () => {
+      widget.dispatchEvent(new CustomEvent("statechange", { detail: { state: "verified", payload: "human-payload" } }))
+    })
+  }
+
   it("maps server errors and a thrown action", async () => {
-    let deliverToken = null
-    window.turnstile = {
-      render: vi.fn((node, options) => {
-        deliverToken = options.callback
-        return 1
-      }),
-      remove: vi.fn(),
-    }
-    renderForm({ siteKey: "site" })
+    renderForm({ challenge: joinChallenge })
     await fillBase({ iban: GB_IBAN })
     setField(copy.bicLabel, "DEUTDEFF")
-    await act(async () => {
-      deliverToken("human")
-    })
+    await solveJoin()
 
     for (const error of ["email", "iban", "bic", "bank", "mensch", "unbekannt"]) {
       actions.submitJoin.mockResolvedValueOnce(error === "unbekannt" ? {} : { error, reload: false })
       await submitJoinForm()
-      if (error === "mensch") {
-        await act(async () => {
-          deliverToken("human")
-        })
-      }
+      if (error === "mensch") await solveJoin()
     }
     expect(screen.getByRole("alert")).toBeTruthy()
     actions.submitJoin.mockRejectedValueOnce(new Error("kaputt"))
@@ -614,22 +609,12 @@ describe("JoinForm", () => {
         emailReads += 1
         if (emailReads > 1) return "not-an-email"
       }
-      if (phase === "token" && key === "turnstileToken") return "   "
+      if (phase === "token" && key === "altcha") return "   "
       return value
     }
-    let deliverToken = null
-    window.turnstile = {
-      render: vi.fn((node, options) => {
-        deliverToken = options.callback
-        return 2
-      }),
-      remove: vi.fn(),
-    }
-    renderForm({ siteKey: "site" })
+    renderForm({ challenge: joinChallenge })
     await fillBase()
-    await act(async () => {
-      deliverToken("human")
-    })
+    await solveJoin()
     await submitJoinForm()
     expect(screen.getByText("nameform")).toBeTruthy()
     phase = "disposable"
@@ -646,21 +631,11 @@ describe("JoinForm", () => {
   })
 
   it("shows the human check and an empty failure text", async () => {
-    let deliverToken = null
-    window.turnstile = {
-      render: vi.fn((node, options) => {
-        deliverToken = options.callback
-        return 3
-      }),
-      remove: vi.fn(),
-    }
-    renderForm({ siteKey: "site", copy: { ...copy, nameform: "" } })
+    renderForm({ challenge: joinChallenge, copy: { ...copy, nameform: "" } })
     await fillBase()
     await submitJoinForm()
     expect(screen.getByText("human")).toBeTruthy()
-    await act(async () => {
-      deliverToken("human")
-    })
+    await solveJoin()
     FormData.prototype.get = function patched(key) {
       if (key === "accountHolder") return ""
       return formGet.call(this, key)
@@ -712,22 +687,12 @@ describe("JoinForm", () => {
         emailReads += 1
         if (emailReads > 1) return null
       }
-      if (key === "turnstileToken") return undefined
+      if (key === "altcha") return undefined
       return value
     }
-    let deliverToken = null
-    window.turnstile = {
-      render: vi.fn((node, options) => {
-        deliverToken = options.callback
-        return 4
-      }),
-      remove: vi.fn(),
-    }
-    renderForm({ siteKey: "site" })
+    renderForm({ challenge: joinChallenge })
     await fillBase()
-    await act(async () => {
-      deliverToken("human")
-    })
+    await solveJoin()
     await submitJoinForm()
     expect(screen.getByText("nameform")).toBeTruthy()
     let laterEmailReads = 0
@@ -737,7 +702,7 @@ describe("JoinForm", () => {
         laterEmailReads += 1
         if (laterEmailReads > 1) return null
       }
-      if (key === "turnstileToken") return undefined
+      if (key === "altcha") return undefined
       return value
     }
     await submitJoinForm()

@@ -7,7 +7,7 @@ import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
 import { joinCopy, joinLanguage, joinLanguages } from "../../lib/join-i18n.mjs"
 import { issueJoinForm } from "../../lib/join"
-import { turnstileSiteKey } from "../../lib/turnstile"
+import { createJoinChallenge } from "../../lib/altcha"
 
 function fullDate(isoDate) {
   const [year, month, day] = String(isoDate ?? "").split("T")[0].split("-")
@@ -34,6 +34,7 @@ export async function JoinScreen({ searchParams }) {
   const ticket = sent ? null : await issueJoinForm()
 
   const showForm = !sent && ticket && !ticket.limited
+  const challenge = showForm ? await createJoinChallenge(ticket.nonce) : null
   const recent = showForm ? await listRecentApprovedApplications(10) : []
   const formQr = showForm ? await joinFormQrSvg() : ""
   const posterHref = lang === "de" ? "/beitritt/plakat" : `/beitritt/plakat?sprache=${lang}`
@@ -64,7 +65,7 @@ export async function JoinScreen({ searchParams }) {
       {showForm ? (
         <div className="row g-4 join-layout" dir="ltr">
           <div className="col-12 col-xl-7 join-form-col" dir={copy.dir}>
-            <JoinForm ticket={ticket} siteKey={turnstileSiteKey()} copy={copy} lang={lang} />
+            <JoinForm ticket={ticket} challenge={challenge} copy={copy} lang={lang} />
           </div>
           <div className="col-12 col-xl-5 join-side-col" dir={copy.dir}>
             <JoinFeedback copy={copy}>

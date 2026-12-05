@@ -27,7 +27,7 @@ describe("next.config", () => {
     const headers = headerMap(rules)
     expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains")
     expect(headers["Content-Security-Policy"]).toContain(
-      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
     )
     expect(headers["Content-Security-Policy"]).not.toContain("unsafe-eval")
     expect(headers["X-Content-Type-Options"]).toBe("nosniff")

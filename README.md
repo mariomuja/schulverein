@@ -1,6 +1,6 @@
 # Schulverein des Gymnasiums Heidberg e.V.
 
-![Architektur: Browser, Vercel, Neon PostgreSQL, SMTP und Cloudflare Turnstile](docs/architektur.png)
+![Übersicht der Anwendung](docs/architektur.png)
 
 Web-App für Förderanträge, Mitgliedsdaten, neue Mitgliedschaften und Statistik.
 
@@ -37,7 +37,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 - Nach der Bestätigung geht die Vorlage „Willkommen als Mitglied“ an das neue Mitglied. Der Verein erhält die Vorlage „Hinweis: neues Mitglied“ an schulverein@gymnasium-heidberg.de, einschließlich der aktuellen Mitgliederzahl.
 - Ein bereits gespeicherter Kontoinhaber, eine bereits gespeicherte E-Mail-Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt. Die Antwort nennt den Grund nicht.
 - Der Beitrag pro Schuljahr liegt zwischen 25 und 1000 Euro. Die IBAN muss zu einem SEPA-Land gehören, das die VR Bank in Holstein eG, Filiale Norderstedt, per Lastschrift belastet. Im EWR genügt die IBAN. Außerhalb des EWR ist ein BIC nötig. Bei einer deutschen IBAN erscheint der Bankname unter dem Feld, sobald die IBAN gültig ist. Das Format wird schon bei der Eingabe geprüft.
-- Vor dem Absenden prüft Cloudflare Turnstile, ob ein Mensch das Formular sendet.
+- Vor dem Absenden prüft ALTCHA in der Anwendung, ob ein Mensch das Formular sendet.
 - Unter den Rechtshinweisen kann ein Hinweis zum Formular gesendet werden. Die Mail geht an schulverein@gymnasium-heidberg.de.
 - Impressum und Datenschutz stehen unter der Fußzeile und öffnen sich im Dialog. Der Dialog schließt über das Kreuz. Die Fußzeile der Beitrittsseite nennt keine Straße.
 - Das Lastschriftmandat wird beim Beitritt bestätigt und mit den Kontodaten verschlüsselt aufbewahrt. Die Mandatsreferenz in der SEPA-Datei setzt sich aus der Mitgliedsnummer und dem Wort Schulverein zusammen.
@@ -69,9 +69,9 @@ Mitgliedsdaten, Konten und Beitritte sind vertraulich. Die Anwendung hält sie m
 - **Speicherung.** Name, E-Mail, IBAN, BIC und das Lastschriftmandat eines Mitglieds liegen mit AES-256-GCM in der Datenbank. Jeder Datensatz erhält einen eigenen Zufallswert, der Schlüssel ist 256 Bit lang. Zugangslinks, Sitzungen und Bestätigungslinks speichert die Datenbank nur als SHA-256-Hash. Das Protokoll nennt keine IBAN und keine E-Mail-Adresse.
 - **Schlüssel.** Datenbankkennwort und Verschlüsselungsschlüssel liegen in den Umgebungsvariablen von Vercel und Neon. Das Repository enthält den Quelltext und keine Zugangsdaten.
 - **Zugriff.** Ohne den persönlichen Link sind die Vorstandsseiten leer. Die Beitrittsseite ist öffentlich und nimmt eine Mitgliedschaft entgegen. Die Sitzung steht in einem `httpOnly`-Cookie, gilt 30 Tage und wird in Produktion nur über HTTPS gesendet. `sv_join` öffnet keine Mitgliederliste, keine Abstimmung und keine Exporte. Lesen und Ändern der Mitglieder richtet sich nach dem gespeicherten Recht. Nach der ersten Erfassung zeigt der Änderungsdialog die Kontodaten nicht mehr. Zwei Personen, die gleichzeitig beitreten, sehen nur die eigenen Angaben.
-- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte kommen nur von der eigenen Adresse, vom Bootstrap-CDN und von Cloudflare Turnstile. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
+- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte kommen nur von der eigenen Adresse und vom Bootstrap-CDN. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
 - **Revision.** Abgeschlossene Abstimmungen schreiben Trigger in PostgreSQL fest. Diese Trigger legt ein eigenes Datenbankkonto an. Das Konto der laufenden Anwendung kann sie nicht ändern.
-- **Beitritt.** Das Formular verlangt eine gültige E-Mail-Adresse, eine IBAN aus dem SEPA-Raum der Hausbank und eine bestandene Cloudflare-Prüfung. Ein bereits gespeicherter Kontoinhaber, eine bereits gespeicherte Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt. Automatische Massenanfragen und Feedback sind begrenzt.
+- **Beitritt.** Das Formular verlangt eine gültige E-Mail-Adresse, eine IBAN aus dem SEPA-Raum der Hausbank und eine bestandene Prüfung, ob ein Mensch sendet. Ein bereits gespeicherter Kontoinhaber, eine bereits gespeicherte Adresse oder eine bereits gespeicherte IBAN sperrt den Beitritt. Automatische Massenanfragen und Feedback sind begrenzt.
 
 ## Revision
 
@@ -84,7 +84,7 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
 - Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied, die Austrittsbestätigung, die Einladung zur Mitgliederversammlung und das Feedback zum Beitrittsformular.
-- Cloudflare Turnstile am Beitrittsformular
+- ALTCHA am Beitrittsformular, geprüft in der Anwendung selbst
 - Vitest 5 für die Unit-Tests
 - Betrieb auf Vercel
 
