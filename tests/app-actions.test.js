@@ -370,6 +370,8 @@ describe("applications", () => {
     for (const action of [addApplication, removeApplication, updateApplication]) {
       await expectGo(() => action(formData(validApplication)), "/?hinweis=recht")
     }
+    login({ ...writer, role_label: "Beisitz", can_write: true, is_treasurer: false })
+    await expectGo(() => addApplication(formData(validApplication)), "/?hinweis=recht")
   })
 
   it("rejects incomplete applications and a missing family name", async () => {
@@ -550,10 +552,12 @@ describe("receipts and votes", () => {
     expect(globalThis.__next.revalidated).toContain("/")
   })
 
-  it("seals an application only for the treasurer and only with a receipt", async () => {
+  it("seals an application only for chair or treasurer and only with a receipt", async () => {
     await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
-    login({ ...writer, is_treasurer: false })
+    login({ ...writer, role_label: "Beisitz", can_write: true, is_treasurer: false })
     await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
+    login({ ...writer, role_label: "Stellvertretende Vorsitzende", is_treasurer: false })
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3" })), "/?hinweis=versiegelt")
     login()
     await expectGo(() => setVotingClosed(formData({ applicationId: "3" })), "/?hinweis=versiegelt")
     await expectGo(() => setVotingClosed(formData({ closed: "true" })), "/?hinweis=antrag")

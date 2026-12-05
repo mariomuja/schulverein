@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { areaLevel, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
+import { areaLevel, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -144,6 +144,15 @@ describe("decision and access", () => {
     expect(canWriteProtocols({ role_label: "Kassenprüfung" })).toBe(false)
     expect(canWriteProtocols({ role_label: "Vorsitzender", documents_access: "read" })).toBe(false)
     expect(canWriteProtocols({ role_label: "Beisitzer", documents_access: "write" })).toBe(true)
+    expect(canManageApplications(null)).toBe(false)
+    expect(canManageApplications({ join_link: true, role_label: "Vorsitzender", is_treasurer: true })).toBe(false)
+    expect(canManageApplications({ role_label: "Vorsitzender und Schatzmeister" })).toBe(true)
+    expect(canManageApplications({ role_label: "Stellvertretende Vorsitzende", is_treasurer: false })).toBe(true)
+    expect(canManageApplications({ role_label: "Stellvertretender Vorsitzender", can_write: false })).toBe(true)
+    expect(canManageApplications({ role_label: "Schatzmeisterin", is_treasurer: false })).toBe(true)
+    expect(canManageApplications({ role_label: "Kasse", is_treasurer: true })).toBe(true)
+    expect(canManageApplications({ role_label: "Beisitzer", can_write: true, is_treasurer: false })).toBe(false)
+    expect(canManageApplications({ role_label: "Kassenprüfung", can_write: true })).toBe(false)
     expect(chosenArea(null)).toBe("read")
     expect(chosenArea("")).toBe("read")
     expect(chosenArea("write")).toBe("write")

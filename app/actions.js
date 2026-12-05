@@ -24,7 +24,7 @@ import {
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { boardAreas, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount } from "../lib/access"
+import { boardAreas, boardAreasForRole, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount } from "../lib/access"
 import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
@@ -86,7 +86,7 @@ export async function saveAuditDate(formData) {
 
 export async function addApplication(formData) {
   const user = await boardActor()
-  if (!user?.can_write) redirect("/?hinweis=recht")
+  if (!canManageApplications(user)) redirect("/?hinweis=recht")
 
   const applicationDate = String(formData.get("applicationDate") ?? "").trim()
   const applicant = cleanName(formData.get("applicant"))
@@ -953,7 +953,7 @@ export async function logout() {
 
 export async function setVotingClosed(formData) {
   const user = await boardActor()
-  if (!user?.is_treasurer) redirect("/?hinweis=schatzmeister")
+  if (!canManageApplications(user)) redirect("/?hinweis=schatzmeister")
 
   const id = applicationId(formData)
   if (!id) redirect("/?hinweis=antrag")

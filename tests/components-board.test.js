@@ -169,6 +169,28 @@ describe("Board", () => {
     )
     expect(screen.getByText("Keine Förderanträge in dieser Ansicht.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Neuer Förderantrag" })).toBeTruthy()
+    view.rerender(
+      h(Board, {
+        user: boardUser({ role_label: "Beisitzer", can_write: true, is_treasurer: false }),
+        data: { applications: [], writers: [] },
+        hinweis: "",
+        sort: "asc",
+        filter: "",
+        editId: null,
+      }),
+    )
+    expect(screen.queryByRole("button", { name: "Neuer Förderantrag" })).toBeNull()
+    view.rerender(
+      h(Board, {
+        user: boardUser({ role_label: "Stellvertretender Vorsitzender", can_write: false, is_treasurer: false }),
+        data: { applications: [], writers: [] },
+        hinweis: "",
+        sort: "asc",
+        filter: "",
+        editId: null,
+      }),
+    )
+    expect(screen.getByRole("button", { name: "Neuer Förderantrag" })).toBeTruthy()
   })
 
   it("waits to show the pdf date until the page is mounted", () => {

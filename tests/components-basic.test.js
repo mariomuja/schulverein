@@ -388,11 +388,19 @@ describe("CloseControl", () => {
     expect(screen.queryByText(/Prüfcode/)).toBeNull()
     view.rerender(
       h(CloseControl, {
-        user: boardUser({ is_treasurer: false }),
+        user: boardUser({ role_label: "Beisitzer", can_write: true, is_treasurer: false }),
         application: application({ files: [{ id: 1 }] }),
       }),
     )
     expect(screen.getByText("Nein")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
+    view.rerender(
+      h(CloseControl, {
+        user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
+        application: application({ files: [{ id: 1 }] }),
+      }),
+    )
+    expect(screen.getByRole("button", { name: "Abschließen" })).toBeTruthy()
     view.rerender(
       h(
         "div",

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { canManageApplications } from "../lib/access"
 import { boardHref } from "../lib/list-query"
 import SectionTabs from "./SectionTabs"
 import ApplicationCards from "./ApplicationCards"
@@ -13,7 +14,7 @@ const hints = {
   antrag: "Der Antrag konnte nicht gespeichert werden. Bitte alle Felder prüfen.",
   nachname: "Beim Antragsteller müssen Vor- und Nachname genannt werden.",
   geschlossen: "Die Abstimmung ist abgeschlossen. Die Stimme kann nicht mehr geändert werden.",
-  schatzmeister: "Nur der Schatzmeister kann die Abstimmung abschließen.",
+  schatzmeister: "Nur Vorsitz, stellvertretender Vorsitz oder Schatzmeister können die Abstimmung abschließen.",
   benutzer: "Der Benutzer konnte nicht gespeichert werden. Bitte den Namen prüfen.",
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
   stimmen: "Dieser Förderantrag hat bereits Stimmen und kann nicht entfernt werden.",
@@ -104,7 +105,7 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
             <ExportLinks sort={sort} primary />
           </div>
           <DateSort sort={sort} filter={filter} className="date-sort-mobile d-xl-none" />
-          {user.can_write ? (
+          {canManageApplications(user) ? (
             <NewApplication
               className="board-new-application"
               sort={sort}
