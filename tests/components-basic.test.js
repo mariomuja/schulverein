@@ -776,7 +776,9 @@ describe("NewApplication and EditApplication", () => {
         onClose,
       }),
     )
+    expect(screen.getByRole("heading", { name: "Förderantrag bearbeiten" })).toBeTruthy()
     expect(screen.getByDisplayValue("Ada Lovelace")).toBeTruthy()
+    expect(screen.getByText(/vom Schatzmeister abgeschlossen/)).toBeTruthy()
     expect(screen.getByText("Es muss eine gültige E-Mail-Adresse sein.")).toBeTruthy()
     fireEvent.click(document.querySelector(".modal"))
     expect(onClose).toHaveBeenCalled()

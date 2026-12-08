@@ -52,7 +52,7 @@ export default function EditApplication({ application, sort, filter, onClose }) 
           >
             <div className="modal-header">
               <h2 className="modal-title h5" id={titleId}>
-                Förderantrag korrigieren
+                Förderantrag bearbeiten
               </h2>
               <button
                 className="btn-close"
@@ -127,7 +127,9 @@ export default function EditApplication({ application, sort, filter, onClose }) 
                     Ist der Antrag genehmigt und noch nicht abgeschlossen, kann
                     der Höchstbetrag nur auf einen geringeren Betrag geändert
                     werden. Der tatsächlich überwiesene Betrag aus der Rechnung
-                    kann niedriger sein.
+                    kann niedriger als der Höchstbetrag sein. Ein Förderantrag
+                    wird vom Schatzmeister abgeschlossen, sobald alle
+                    Überweisungen für den Antrag erledigt sind.
                   </div>
                 </div>
               </div>
