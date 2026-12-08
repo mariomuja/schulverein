@@ -1074,7 +1074,7 @@ export async function resendJoinMail(formData) {
   const typed = String(formData?.get?.("email") ?? "").trim()
   const stored = String(jar.get("sv_join_mail")?.value ?? "").trim()
   const email = validEmail(typed) ? typed : stored
-  if (!validEmail(email)) redirect(sentReturnPath(formData, ""))
+  if (!validEmail(email)) redirect(sentReturnPath(formData, "nein"))
   jar.set("sv_join_mail", email, cookieOptions(60 * 60 * 48))
   const result = await resendJoinConfirmation(email)
   const notice = result?.ok

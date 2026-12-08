@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { cookies } from "next/headers"
 import JoinFeedback from "../../components/JoinFeedback"
-import JoinForm from "../../components/JoinForm"
+import JoinForm, { JoinResendButton } from "../../components/JoinForm"
 import JoinLanguage from "../../components/JoinLanguage"
 import JoinScope from "../../components/JoinScope"
 import { resendJoinMail } from "../actions"
@@ -74,7 +74,7 @@ export async function JoinScreen({ searchParams }) {
           <form action={resendJoinMail} className="mt-2">
             {lang !== "de" ? <input type="hidden" name="sprache" value={lang} /> : null}
             {sentEmail ? <input type="hidden" name="email" value={sentEmail} /> : null}
-            <button className="btn btn-outline-primary btn-sm" type="submit">{copy.resend}</button>
+            <JoinResendButton label={copy.resend} busy={copy.resendBusy} />
           </form>
         </div>
       ) : null}

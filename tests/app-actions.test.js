@@ -1046,8 +1046,8 @@ describe("session, bank, and join actions", () => {
   })
 
   it("sends the confirmation mail again", async () => {
-    await expectGo(() => resendJoinMail(), "/beitritt?hinweis=gesendet")
-    await expectGo(() => resendJoinMail(formData({ email: "kein" })), "/beitritt?hinweis=gesendet")
+    await expectGo(() => resendJoinMail(), "/beitritt?hinweis=gesendet&erneut=nein")
+    await expectGo(() => resendJoinMail(formData({ email: "kein" })), "/beitritt?hinweis=gesendet&erneut=nein")
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
     resendJoinConfirmation.mockResolvedValueOnce({ ok: true })
     await expectGo(() => resendJoinMail(formData({ email: "kein", sprache: "en" })), "/beitritt?hinweis=gesendet&erneut=ja&email=ada%40example.com&sprache=en")

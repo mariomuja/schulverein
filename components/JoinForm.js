@@ -20,6 +20,15 @@ import AltchaCheck from "./AltchaCheck"
 import FieldHelp from "./FieldHelp"
 import useJoinBankLookup from "./useJoinBankLookup"
 
+export function JoinResendButton({ label, busy }) {
+  const { pending } = useFormStatus()
+  return (
+    <button className="btn btn-outline-primary btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+      {pending ? busy : label}
+    </button>
+  )
+}
+
 function SubmitButton({ ready, busy, idle, waitingLabel }) {
   const { pending } = useFormStatus()
   const waiting = busy || pending

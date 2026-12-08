@@ -11,7 +11,7 @@ vi.mock("react", async () => {
 import { useTestState } from "./helpers.js"
 import { act, AT_IBAN, CH_IBAN, DE_IBAN, deferred, freezeNullRefs, GB_IBAN, installBrowser } from "./components-support.js"
 import JoinFeedback from "../components/JoinFeedback.js"
-import JoinForm from "../components/JoinForm.js"
+import JoinForm, { JoinResendButton } from "../components/JoinForm.js"
 import JoinImpressum from "../components/JoinImpressum.js"
 import JoinLanguage from "../components/JoinLanguage.js"
 import AltchaCheck from "../components/AltchaCheck.js"
@@ -44,6 +44,14 @@ const actions = vi.hoisted(() => ({
   submitJoinFeedback: vi.fn(),
   lockJoinSession: vi.fn(),
 }))
+
+vi.mock("react-dom", async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    useFormStatus: () => globalThis.__formStatus ?? { pending: false },
+  }
+})
 
 vi.mock("../app/actions", () => actions)
 
@@ -125,6 +133,7 @@ beforeEach(() => {
   actions.submitJoin.mockResolvedValue({ ok: true })
   actions.submitJoinFeedback.mockResolvedValue({ ok: true })
   actions.lockJoinSession.mockResolvedValue({ moved: false })
+  globalThis.__formStatus = { pending: false }
   globalThis.__next.pathname = "/beitritt"
   globalThis.__next.searchParams = new URLSearchParams()
 })
@@ -712,5 +721,18 @@ describe("JoinForm", () => {
     }
     await submitJoinForm()
     expect(screen.getByText("human")).toBeTruthy()
+  })
+})
+
+describe("JoinResendButton", () => {
+  it("names the send while it is busy", () => {
+    render(h("form", null, h(JoinResendButton, { label: "E-Mail erneut senden", busy: "Wird gesendet …" })))
+    expect(screen.getByRole("button", { name: "E-Mail erneut senden" }).disabled).toBe(false)
+    cleanup()
+    globalThis.__formStatus = { pending: true }
+    render(h("form", null, h(JoinResendButton, { label: "E-Mail erneut senden", busy: "Wird gesendet …" })))
+    const button = screen.getByRole("button", { name: "Wird gesendet …" })
+    expect(button.disabled).toBe(true)
+    expect(button.getAttribute("aria-busy")).toBe("true")
   })
 })

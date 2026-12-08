@@ -649,6 +649,7 @@ describe("languages", () => {
       expect(copy.resent).toContain("{email}")
       expect(copy.sentAddress).toBeTruthy()
       expect(copy.resend).toBeTruthy()
+      expect(copy.resendBusy).toBeTruthy()
       expect(copy.resendFail).toBeTruthy()
       expect(copy.resendRate).toBeTruthy()
       expect(copy.resendNone).toBeTruthy()
