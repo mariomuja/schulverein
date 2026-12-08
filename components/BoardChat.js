@@ -22,6 +22,10 @@ const smileys = [
   "🏆", "🥇", "🎯", "📌", "☀️", "🌙", "🌈", "⚡",
 ]
 
+function androidChat() {
+  return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)
+}
+
 function applyChat(data) {
   return {
     notice: typeof data?.notice === "string" ? data.notice : "",
@@ -131,7 +135,7 @@ export default function BoardChat() {
             <div className="modal-backdrop fade show" onClick={() => setOpen(false)} />
             <div className="modal fade show d-block" role="presentation" onClick={() => setOpen(false)}>
               <div
-                className="modal-dialog modal-dialog-scrollable"
+                className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? " is-android" : ""}`}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
@@ -162,7 +166,7 @@ export default function BoardChat() {
                     </div>
                   </div>
                   <form className="modal-footer flex-column align-items-stretch" onSubmit={send}>
-                    <label className="visually-hidden" htmlFor={fieldId}>Nachricht</label>
+                    <label className="form-label mb-1" htmlFor={fieldId}>Neue Nachricht:</label>
                     <textarea
                       id={fieldId}
                       className="form-control"
