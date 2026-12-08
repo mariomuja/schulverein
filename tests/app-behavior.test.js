@@ -138,6 +138,9 @@ function answer(sql) {
   if (sql.includes("FROM settings")) return rows([{ last_audit_date: state.settingsDate }])
   if (sql.includes("FROM mail_templates")) return rows([])
   if (sql.includes("FROM bank_codes")) return rows(state.bank ? [state.bank] : [])
+  if (sql.includes("application_applicant")) {
+    return rows([state.applicationMail ?? { application_applicant: "", application_purpose: "", application_amount: 0 }])
+  }
   if (sql.includes("voting_closed FROM applications")) return rows(state.openApplication ? [{ voting_closed: state.voteClosed }] : [])
   if (sql.includes("FROM applications") && sql.includes("purpose") && sql.includes("FOR UPDATE")) {
     return rows(state.sealApplication ? [{ id: 1, application_date: "2024-01-02", applicant: "Ada Ahl", purpose: "Werkstatt", amount_cents: 100, voting_closed: false }] : [])

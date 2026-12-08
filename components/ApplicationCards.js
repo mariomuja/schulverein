@@ -2,6 +2,7 @@
 
 import { formatEuro, formatGermanDate } from "../lib/money"
 import { givenName } from "../lib/names"
+import ApplicantAddress from "./ApplicantAddress"
 import CloseControl from "./CloseControl"
 import EditableApplication from "./EditableApplication"
 import RemoveApplication from "./RemoveApplication"
@@ -37,8 +38,8 @@ export default function ApplicationCards({
                   <span className="fw-semibold">{formatGermanDate(application.application_date)}</span>
                 </div>
                 <div>
-                  <span className="text-secondary">Antragsteller: </span>
-                  {application.applicant}
+                  <div className="text-secondary">Antragsteller:</div>
+                  <ApplicantAddress applicant={application.applicant} />
                 </div>
               </div>
               <div className="text-end">

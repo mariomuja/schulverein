@@ -146,6 +146,9 @@ function route(sql, params) {
   if (sql.includes("delete from applications")) return ok([], state.deleteApplicationCount ?? 1)
   if (sql.includes("set application_date")) return state.applicationUpdate ?? ok([], 1)
   if (sql.includes("set voting_closed = true")) return ok([], 1)
+  if (sql.includes("application_applicant")) {
+    return ok([state.applicationMail ?? { application_applicant: "", application_purpose: "", application_amount: 0 }])
+  }
   if (sql.includes("select voting_closed from applications")) return ok(state.votingRow ?? [{ voting_closed: false }])
   if (sql.includes("voting_closed = false") && sql.includes("for update")) return ok([], state.openCount ?? 1)
   if (sql.includes("from applications") && sql.includes("for update")) return ok(state.sealApplication ? [state.sealApplication] : [])
@@ -570,7 +573,34 @@ describe("receipts and votes", () => {
     state.voteTally = { vote_yes_count: 2, vote_eligible_count: 3 }
     await expectGo(() => castVote(formData({ applicationId: "3", decision: "no" })), "/?hinweis=beschlossen")
     state.voteTally = { vote_yes_count: 1, vote_eligible_count: 3 }
+    state.applicationMail = {
+      application_applicant: "Ada Lovelace",
+      application_purpose: "Bücher",
+      application_amount: 1250,
+    }
+    sendPlainMail.mockClear()
     await castVote(formData({ applicationId: "3", decision: "yes" }))
+    expect(sendPlainMail).not.toHaveBeenCalled()
+    state.applicationMail = {
+      application_applicant: "ada@example.de",
+      application_purpose: "Bücher",
+      application_amount: 1250,
+    }
+    state.previousVote = null
+    await castVote(formData({ applicationId: "3", decision: "yes" }))
+    expect(sendPlainMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "ada@example.de",
+      subject: "Ihr Förderantrag wurde genehmigt",
+      purpose: "antrag-genehmigt",
+    }))
+    const approval = sendPlainMail.mock.calls.at(-1)[0].text
+    expect(approval).toContain("Bücher")
+    expect(approval).toContain("12,50 €")
+    expect(approval).toContain("schulverein@gymnasium-heidberg.de")
+    sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
+    await castVote(formData({ applicationId: "3", decision: "yes" }))
+    state.applicationMail = null
+    state.voteTally = { vote_yes_count: 0, vote_eligible_count: 3 }
     state.previousVote = { decision: "yes" }
     await castVote(formData({ applicationId: "3", decision: "no" }))
     state.previousVote = { decision: "no" }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { formatEuro, formatGermanDate } from "../lib/money"
 import { givenName } from "../lib/names"
 import { isVoteParticipant, voterColumns } from "../lib/voters"
+import ApplicantAddress from "./ApplicantAddress"
 import CloseControl from "./CloseControl"
 import DateSort from "./DateSort"
 import EditableApplication from "./EditableApplication"
@@ -403,7 +404,9 @@ export default function ApplicationsTable({
                     <td className="text-nowrap">
                       {formatGermanDate(application.application_date)}
                     </td>
-                    <td>{application.applicant}</td>
+                    <td>
+                      <ApplicantAddress applicant={application.applicant} />
+                    </td>
                     <td className="purpose">
                       {application.purpose}
                     </td>

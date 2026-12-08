@@ -222,6 +222,31 @@ describe("ApplicationCards", () => {
       }),
     )
     expect(screen.getByText("Ada Lovelace")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Ada Lovelace" })).toBeNull()
+    const mailed = render(
+      h(ApplicationCards, {
+        applications: [application({ applicant: "ada@example.de", voters: [], votes: {} })],
+        user: boardUser(),
+        sort: "asc",
+        filter: "",
+        editId: null,
+      }),
+    )
+    const link = screen.getByRole("link", { name: "ada@example.de" })
+    expect(link.getAttribute("href")).toBe("mailto:ada%40example.de")
+    expect(screen.getByText("Antragsteller:")).toBeTruthy()
+    mailed.unmount()
+    const blank = render(
+      h(ApplicationCards, {
+        applications: [application({ applicant: "", voters: [], votes: {} })],
+        user: boardUser(),
+        sort: "asc",
+        filter: "",
+        editId: null,
+      }),
+    )
+    expect(screen.getAllByText("Antragsteller:").length).toBeGreaterThan(0)
+    blank.unmount()
     expect(screen.getAllByText(/einverstanden/).length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Entfernen" })).toBeNull()
     const removable = render(

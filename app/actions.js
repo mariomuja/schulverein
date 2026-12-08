@@ -447,7 +447,7 @@ export async function castVote(formData) {
   const decision = String(formData.get("decision") ?? "")
   if (!id || (decision !== "yes" && decision !== "no")) redirect("/?hinweis=antrag")
 
-  await withTransaction(async (q) => {
+  const approvalMail = await withTransaction(async (q) => {
     const existing = await q(
       `SELECT voting_closed FROM applications WHERE id = $1 FOR UPDATE`,
       [id],
@@ -494,7 +494,33 @@ export async function castVote(formData) {
       applicationId: id,
       detail,
     })
+    if (decision !== "yes" || previous === "yes" || !isApproved(yesCount + 1, eligibleCount)) return null
+    const application = await q(
+      `SELECT applicant AS application_applicant, purpose AS application_purpose, amount_cents AS application_amount
+       FROM applications WHERE id = $1`,
+      [id],
+    )
+    const row = application.rows[0] ?? {}
+    return {
+      applicant: String(row.application_applicant ?? ""),
+      purpose: String(row.application_purpose ?? ""),
+      amountCents: Number(row.application_amount ?? 0),
+    }
   })
+  if (approvalMail && validEmail(approvalMail.applicant)) {
+    try {
+      await sendTemplateMail({
+        templateId: "antrag-genehmigt",
+        addresses: [approvalMail.applicant],
+        values: {
+          Zweck: approvalMail.purpose,
+          Betrag: `${formatEuro(approvalMail.amountCents)} €`,
+        },
+      })
+    } catch (error) {
+      await reportFailure("antrag genehmigt", error)
+    }
+  }
   revalidatePath("/")
 }
 
