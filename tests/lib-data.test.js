@@ -347,6 +347,14 @@ describe("members and board", () => {
       return { rows: [] }
     })
     expect((await ensureMemberNumber({})).memberNumber).toBe("3")
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("join_requests")) {
+        return { rows: [{ id: 9, payload: ada }, { id: 10, payload: payload({ memberNumber: "5" }) }] }
+      }
+      return { rows: [] }
+    })
+    expect((await ensureMemberNumber({ memberNumber: "2" }, globalThis.__pg.query, null, 9)).memberNumber).toBe("2")
+    expect((await ensureMemberNumber({ memberNumber: "5" }, globalThis.__pg.query, null, 9)).memberNumber).toBe("6")
     expect(await memberNameExists("", "Zed")).toBe(false)
     globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 1, payload: ada }, { id: 2, payload: bad }] })
     expect(await memberNameExists("Ada", "Zed", 1)).toBe(false)

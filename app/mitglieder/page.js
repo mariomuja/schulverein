@@ -4,8 +4,10 @@ import MemberForm from "../../components/MemberForm"
 import MembersList from "../../components/MembersList"
 import SectionTabs from "../../components/SectionTabs"
 import SepaDownload from "../../components/SepaDownload"
+import { setJoinDuplicateCheck } from "../actions"
 import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
+import { joinDuplicateCheckEnabled } from "../../lib/join-check"
 import { familyLetter, getMember, listDeletedMembers, listMembers, nextMemberNumber, withoutBankData } from "../../lib/members"
 import { invitationContext } from "../../lib/invitation"
 import { clubName, renderMail } from "../../lib/mail-templates.mjs"
@@ -73,6 +75,7 @@ export default async function MembersPage({ searchParams }) {
     if (Number.isInteger(editId) && editId > 0) editing = withoutBankData(await getMember(editId))
   }
   const invitation = canInviteAssembly(user) ? await invitationContext() : null
+  const duplicateCheck = editor ? await joinDuplicateCheckEnabled() : true
   const debitNotice = await getMailTemplate("vorankuendigung")
   const debitValues = { Verein: clubName }
   const present = new Set(members.map((member) => member.letter).filter(Boolean))
@@ -105,6 +108,19 @@ export default async function MembersPage({ searchParams }) {
         <div className="alert alert-warning" role="status">
           Die Angaben konnten nicht verschlüsselt gespeichert werden.
         </div>
+      ) : null}
+      {editor ? (
+        <form action={setJoinDuplicateCheck} className="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <p className="mb-0 small">
+            {duplicateCheck
+              ? "Eine bereits gespeicherte E-Mail, IBAN oder ein bereits gespeicherter Kontoinhaber lehnt den Beitritt ab."
+              : "E-Mail, IBAN und Kontoinhaber werden beim Beitritt nicht auf vorhandene Einträge geprüft."}
+          </p>
+          <input type="hidden" name="enabled" value={duplicateCheck ? "0" : "1"} />
+          <button className="btn btn-sm btn-outline-secondary" type="submit">
+            {duplicateCheck ? "Prüfung ausschalten" : "Prüfung einschalten"}
+          </button>
+        </form>
       ) : null}
       {editor || reader ? (
         <div className="d-flex flex-wrap gap-2 mb-3">

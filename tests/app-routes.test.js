@@ -136,6 +136,9 @@ function route(sql) {
   if (sql.includes("file_name, content_type, content")) return ok(state.file ? [state.file] : [])
   if (sql.includes("select id from applications")) return ok(state.ids ?? [])
   if (sql.includes("from mail_templates")) return ok([])
+  if (sql.includes("join_duplicate_check")) {
+    return ok(state.duplicateCheck === false ? [{ join_duplicate_check: false }] : [])
+  }
   if (sql.includes("confirm_hash") && sql.includes("from members")) return ok(state.draft ? [state.draft] : [])
   if (sql.includes("from join_requests")) return ok(state.joinRequest ? [state.joinRequest] : [])
   if (sql.includes("count(*)")) return ok([{ count: 0 }])
@@ -486,12 +489,17 @@ describe("member, statistics, and template pages", () => {
       "/mitglieder/emails",
     ])
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Prüfung ausschalten" })).toBeNull()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
     expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
 
     login({ ...writer, role_label: "Beisitz", members_access: "write" })
     await show(await MembersPage({ searchParams: params({}) }))
     expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Prüfung ausschalten" })).toBeTruthy()
+    state.duplicateCheck = false
+    await show(await MembersPage({ searchParams: params({}) }))
+    expect(screen.getByRole("button", { name: "Prüfung einschalten" })).toBeTruthy()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
 
     login()

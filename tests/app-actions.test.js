@@ -26,6 +26,7 @@ import {
   resendMemberConfirmation,
   restoreMember,
   saveAuditDate,
+  setJoinDuplicateCheck,
   saveMailTemplate,
   saveMember,
   sendAssemblyInvitation,
@@ -362,6 +363,15 @@ describe("board actor and audit date", () => {
     await saveAuditDate(formData({ lastAuditDate: "2024-07-01" }))
     state.auditDate = 0
     await saveAuditDate(formData({}))
+    globalThis.__next.cookies.clear()
+    state.sessionUser = null
+    await expectGo(() => setJoinDuplicateCheck(formData({ enabled: "0" })), "/?hinweis=recht")
+    login({ ...writer, members_access: "read" })
+    await expectGo(() => setJoinDuplicateCheck(formData({ enabled: "0" })), "/?hinweis=recht")
+    login()
+    await expectGo(() => setJoinDuplicateCheck(formData({ enabled: "0" })), "/mitglieder")
+    await expectGo(() => setJoinDuplicateCheck(formData({ enabled: "1" })), "/mitglieder")
+    await expectGo(() => setJoinDuplicateCheck(formData({})), "/mitglieder")
     expect(globalThis.__next.revalidated).toContain("/")
   })
 })

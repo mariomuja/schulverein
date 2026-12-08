@@ -15,6 +15,7 @@ import {
   submitJoinRequest,
 } from "../lib/join.js"
 import { sendPlainMail } from "../lib/mail.mjs"
+import { joinDuplicateCheckEnabled } from "../lib/join-check.js"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
@@ -35,6 +36,9 @@ const user = { id: 4, name: "Neu" }
 function installQuery(state) {
   globalThis.__pg.query.mockImplementation(async (text) => {
     const sql = String(text)
+    if (sql.includes("join_duplicate_check")) {
+      return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
+    }
     if (sql.includes("COUNT(*)")) return { rows: [{ count: state.counts.shift() ?? 0 }], rowCount: 1 }
     if (sql.includes("UPDATE join_nonces")) return { rowCount: state.nonce }
     if (sql.includes("bank_codes")) return { rows: state.bank }
@@ -106,6 +110,14 @@ beforeEach(() => {
 
 describe("join helpers", () => {
   it("baut Mandate und raeumt Anfragen auf", async () => {
+    globalThis.__pg.query.mockResolvedValue({ rows: [] })
+    expect(await joinDuplicateCheckEnabled()).toBe(true)
+    globalThis.__pg.query.mockResolvedValue({ rows: [{}] })
+    expect(await joinDuplicateCheckEnabled()).toBe(true)
+    globalThis.__pg.query.mockResolvedValue({ rows: [{ join_duplicate_check: false }] })
+    expect(await joinDuplicateCheckEnabled()).toBe(false)
+    globalThis.__pg.query.mockResolvedValue({ rows: [{ join_duplicate_check: true }] })
+    expect(await joinDuplicateCheckEnabled()).toBe(true)
     expect(mandateHash("abc")).toHaveLength(20)
     expect(joinMandate({ contributionCents: 2500, accountHolder: "" , givenName: "Ada", familyName: "Zed" })).toMatch(/Ada Zed/)
     expect(joinMandate({ contributionCents: 2500, accountHolder: "Ada", memberNumber: "4" })).toMatch(/4Schulverein/)
@@ -313,6 +325,12 @@ describe("submit join", () => {
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "anders@example.de", iban: germanIban }) }],
     }))
     expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu", email: "neu@example.de" }))).error).toBe("abgelehnt")
+    installQuery(fresh({
+      counts: [0, 0, 0],
+      duplicateCheck: false,
+      members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
+    }))
+    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).toEqual({ ok: true })
   })
 })
 
@@ -384,6 +402,12 @@ describe("confirm join", () => {
     }))
     expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "belegt" })
     installQuery(fresh({
+      duplicateCheck: false,
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+    installQuery(fresh({
       requests: [{ id: 9, payload: encryptMember({ ...data, email: "" }), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       numbers: [],
     }))
@@ -406,6 +430,21 @@ describe("confirm join", () => {
       numbers: [],
     }))
     expect(await confirmJoinRequest(token, mandateHash(bareText))).toEqual({ error: "ungueltig" })
+    const reserved = { ...data, accountHolder: "Ada Zed", memberNumber: "8" }
+    const reservedText = joinMandate(reserved)
+    installQuery(fresh({
+      drafts: [{ id: 3, payload: encryptMember(reserved), confirm_expires_at: new Date(Date.now() + 60000).toISOString() }],
+      numbers: [{ id: 3, payload: encryptMember(reserved) }],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(reservedText))).ok).toBe(true)
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(reserved), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      pendingRequests: [
+        { id: 9, payload: encryptMember(reserved) },
+        { id: 10, payload: encryptMember({ memberNumber: "4" }) },
+      ],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(reservedText))).ok).toBe(true)
     installQuery(fresh())
     globalThis.__pg.query.mockRejectedValue(new Error("db"))
     expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })
