@@ -49,7 +49,7 @@ export async function JoinScreen({ searchParams }) {
   const showForm = !sent && ticket && !ticket.limited
   const challenge = showForm ? await createJoinChallenge(ticket.nonce) : null
   const recent = showForm ? await listRecentApprovedApplications(10) : []
-  const formQr = showForm ? await joinFormQrSvg() : ""
+  const formQr = await joinFormQrSvg()
   const posterHref = lang === "de" ? "/beitritt/plakat" : `/beitritt/plakat?sprache=${lang}`
   const flyerHref = lang === "de" ? "/Flyer_2026.pdf?v=4" : `/join/flyer-${lang}.pdf`
   const flyerName = lang === "de" ? "flyer_2026.pdf" : `flyer-${lang}.pdf`

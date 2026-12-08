@@ -361,6 +361,8 @@ describe("join pages", () => {
     expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
     expect(document.querySelector("input[type='email']")).toBeNull()
     expect(screen.getByRole("button", { name: "E-Mail erneut senden" })).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat']")).toBeTruthy()
+    expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: ["ada@example.com"] }) }))
     expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
@@ -396,12 +398,13 @@ describe("join pages", () => {
     state.ownLoads = 80
     await show(await JoinScreen({ searchParams: params({ hinweis: ["sonst"] }) }))
     expect(screen.getByText(/zu viele Anfragen/)).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat']")).toBeTruthy()
 
     state.ownLoads = 0
     issueJoinForm.mockResolvedValueOnce(null)
     await show(await JoinScreen({ searchParams: params({ sprache: "en" }) }))
     expect(screen.getByText(/I would like/)).toBeTruthy()
-    expect(document.querySelector("a[href='/beitritt/plakat?sprache=en']")).toBeNull()
+    expect(document.querySelector("a[href='/beitritt/plakat?sprache=en']")).toBeTruthy()
 
     state.recent = []
     await show(await JoinScreen({ searchParams: params({ sprache: ["en"] }) }))
