@@ -438,7 +438,7 @@ describe("JoinForm", () => {
     expect(document.querySelector("input[name=issued]").value).toBe("2")
     await submitJoinForm()
     expect(actions.submitJoin).toHaveBeenCalled()
-    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/beitritt?hinweis=gesendet")
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/beitritt?hinweis=gesendet&email=ada%40example.com")
     expect(screen.getByRole("status").textContent).toBe("sent-ok")
   })
 
@@ -448,7 +448,7 @@ describe("JoinForm", () => {
     renderForm({ lang: "en" })
     await fillBase({ iban: AT_IBAN })
     await submitJoinForm()
-    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/beitritt?hinweis=gesendet&sprache=en")
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/beitritt?hinweis=gesendet&email=ada%40example.com&sprache=en")
   })
 
   it("shows the bank lookup, a missing bank, and a stale response", async () => {

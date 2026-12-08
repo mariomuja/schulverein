@@ -39,8 +39,9 @@ export async function JoinScreen({ searchParams }) {
   const lang = joinLanguage(params.sprache)
   const copy = joinCopy(lang)
   const jar = await cookies()
+  const queryMail = String(firstParam(params.email) ?? "").trim()
   const storedMail = String(jar.get("sv_join_mail")?.value ?? "").trim()
-  const sentEmail = validEmail(storedMail) ? storedMail : ""
+  const sentEmail = validEmail(queryMail) ? queryMail : validEmail(storedMail) ? storedMail : ""
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3]
   const ticket = sent ? null : await issueJoinForm()
 
@@ -72,6 +73,7 @@ export async function JoinScreen({ searchParams }) {
           {again === "keine" ? <p className="mb-2">{copy.resendNone}</p> : null}
           <form action={resendJoinMail} className="mt-2">
             {lang !== "de" ? <input type="hidden" name="sprache" value={lang} /> : null}
+            {sentEmail ? <input type="hidden" name="email" value={sentEmail} /> : null}
             <button className="btn btn-outline-primary btn-sm" type="submit">{copy.resend}</button>
           </form>
         </div>

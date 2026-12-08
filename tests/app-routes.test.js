@@ -362,6 +362,14 @@ describe("join pages", () => {
     expect(document.querySelector("input[type='email']")).toBeNull()
     expect(screen.getByRole("button", { name: "E-Mail erneut senden" })).toBeTruthy()
 
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: ["ada@example.com"] }) }))
+    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+    expect(document.querySelector("input[type='email']")).toBeNull()
+    expect(document.querySelector("input[name='email']").value).toBe("ada@example.com")
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: "kein" }) }))
+    expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
+
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "ja" }) }))
     expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()

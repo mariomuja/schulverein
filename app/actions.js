@@ -1046,11 +1046,12 @@ export async function submitJoinFeedback(formData) {
   }
 }
 
-function sentReturnPath(formData, notice) {
+function sentReturnPath(formData, notice, email = "") {
   const language = joinLanguage(formData?.get?.("sprache"))
   const languageQuery = language === "de" ? "" : `&sprache=${language}`
   const again = notice ? `&erneut=${notice}` : ""
-  return `/beitritt?hinweis=gesendet${again}${languageQuery}`
+  const address = validEmail(email) ? `&email=${encodeURIComponent(email)}` : ""
+  return `/beitritt?hinweis=gesendet${again}${address}${languageQuery}`
 }
 
 export async function submitJoin(formData) {
@@ -1083,7 +1084,7 @@ export async function resendJoinMail(formData) {
       : result?.error === "rate"
         ? "rate"
         : "nein"
-  redirect(sentReturnPath(formData, notice))
+  redirect(sentReturnPath(formData, notice, email))
 }
 
 export async function confirmJoin(formData) {

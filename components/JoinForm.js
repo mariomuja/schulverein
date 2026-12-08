@@ -167,6 +167,8 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
       setSending(false)
       const next = new URLSearchParams()
       next.set("hinweis", "gesendet")
+      const sentTo = String(formData.get("email") ?? "").trim()
+      if (validEmail(sentTo)) next.set("email", sentTo)
       if (lang !== "de") next.set("sprache", lang)
       router.replace(`/beitritt?${next}`)
       return
