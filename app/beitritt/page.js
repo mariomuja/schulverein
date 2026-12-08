@@ -1,13 +1,20 @@
 import { Suspense } from "react"
+import { cookies } from "next/headers"
 import JoinFeedback from "../../components/JoinFeedback"
 import JoinForm from "../../components/JoinForm"
 import JoinLanguage from "../../components/JoinLanguage"
 import JoinScope from "../../components/JoinScope"
+import { resendJoinMail } from "../actions"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
-import { joinCopy, joinLanguage, joinLanguages } from "../../lib/join-i18n.mjs"
+import { joinCopy, joinLanguage, joinLanguages, joinMailText } from "../../lib/join-i18n.mjs"
 import { issueJoinForm } from "../../lib/join"
+import { validEmail } from "../../lib/patterns.mjs"
 import { createJoinChallenge } from "../../lib/altcha"
+
+function firstParam(value) {
+  return Array.isArray(value) ? value[0] : value
+}
 
 function fullDate(isoDate) {
   const [year, month, day] = String(isoDate ?? "").split("T")[0].split("-")
@@ -26,10 +33,14 @@ export const metadata = {
 
 export async function JoinScreen({ searchParams }) {
   const params = await searchParams
-  const hint = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis
+  const hint = firstParam(params.hinweis)
+  const again = firstParam(params.erneut)
   const sent = hint === "gesendet"
   const lang = joinLanguage(params.sprache)
   const copy = joinCopy(lang)
+  const jar = await cookies()
+  const storedMail = String(jar.get("sv_join_mail")?.value ?? "").trim()
+  const sentEmail = validEmail(storedMail) ? storedMail : ""
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3]
   const ticket = sent ? null : await issueJoinForm()
 
@@ -54,7 +65,23 @@ export async function JoinScreen({ searchParams }) {
       <p className="join-intro">{copy.intro2}</p>
       {sent ? (
         <div className="alert alert-success" role="status">
-          {copy.sent}
+          <p className="mb-2">{joinMailText(copy.sent, copy.sentAddress, sentEmail)}</p>
+          {again === "ja" ? <p className="mb-2">{joinMailText(copy.resent, copy.sentAddress, sentEmail)}</p> : null}
+          {again === "nein" ? <p className="mb-2">{copy.resendFail}</p> : null}
+          {again === "rate" ? <p className="mb-2">{copy.resendRate}</p> : null}
+          {again === "keine" ? <p className="mb-2">{copy.resendNone}</p> : null}
+          <form action={resendJoinMail} className="mt-2">
+            {lang !== "de" ? <input type="hidden" name="sprache" value={lang} /> : null}
+            {sentEmail ? (
+              <input type="hidden" name="email" value={sentEmail} />
+            ) : (
+              <div className="mb-2">
+                <label className="form-label" htmlFor="join-resend-email">{copy.email}</label>
+                <input id="join-resend-email" className="form-control" type="email" name="email" required autoComplete="email" maxLength={240} />
+              </div>
+            )}
+            <button className="btn btn-outline-primary btn-sm" type="submit">{copy.resend}</button>
+          </form>
         </div>
       ) : null}
       {!sent && ticket?.limited ? (

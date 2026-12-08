@@ -25,7 +25,9 @@ import {
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
-import { confirmJoinRequest, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { joinLanguage } from "../lib/join-i18n.mjs"
+import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
@@ -1044,12 +1046,44 @@ export async function submitJoinFeedback(formData) {
   }
 }
 
+function sentReturnPath(formData, notice) {
+  const language = joinLanguage(formData?.get?.("sprache"))
+  const languageQuery = language === "de" ? "" : `&sprache=${language}`
+  const again = notice ? `&erneut=${notice}` : ""
+  return `/beitritt?hinweis=gesendet${again}${languageQuery}`
+}
+
 export async function submitJoin(formData) {
   const user = await joinRecorder()
   if (!user) return { error: "angaben" }
   const result = await submitJoinRequest(user, formData)
-  if (result?.ok) return { ok: true }
+  if (result?.ok) {
+    const email = String(formData.get("email") ?? "").trim()
+    if (validEmail(email)) {
+      const jar = await cookies()
+      jar.set("sv_join_mail", email, cookieOptions(60 * 60 * 48))
+    }
+    return { ok: true }
+  }
   return result
+}
+
+export async function resendJoinMail(formData) {
+  const jar = await cookies()
+  const typed = String(formData?.get?.("email") ?? "").trim()
+  const stored = String(jar.get("sv_join_mail")?.value ?? "").trim()
+  const email = validEmail(typed) ? typed : stored
+  if (!validEmail(email)) redirect(sentReturnPath(formData, ""))
+  jar.set("sv_join_mail", email, cookieOptions(60 * 60 * 48))
+  const result = await resendJoinConfirmation(email)
+  const notice = result?.ok
+    ? "ja"
+    : result?.error === "keine"
+      ? "keine"
+      : result?.error === "rate"
+        ? "rate"
+        : "nein"
+  redirect(sentReturnPath(formData, notice))
 }
 
 export async function confirmJoin(formData) {

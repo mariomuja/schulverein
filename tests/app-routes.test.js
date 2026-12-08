@@ -356,7 +356,26 @@ describe("join pages", () => {
     expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
     expect(screen.getByText(/Spam-Ordner/)).toBeTruthy()
+    expect(screen.getByLabelText("E-Mail-Adresse")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "E-Mail erneut senden" })).toBeTruthy()
+
+    globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "ja" }) }))
+    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    expect(screen.getByText(/noch einmal/)).toBeTruthy()
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: ["nein"] }) }))
+    expect(screen.getByText(/konnte nicht erneut/)).toBeTruthy()
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "rate" }) }))
+    expect(screen.getByText(/schon mehrmals/)).toBeTruthy()
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "keine" }) }))
+    expect(screen.getByText(/keine offene Bestätigung/)).toBeTruthy()
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", sprache: "en" }) }))
+    expect(screen.getByRole("button", { name: "Send the email again" })).toBeTruthy()
+    expect(document.querySelector("input[name='sprache']").value).toBe("en")
 
     state.ownLoads = 80
     await show(await JoinScreen({ searchParams: params({ hinweis: ["sonst"] }) }))

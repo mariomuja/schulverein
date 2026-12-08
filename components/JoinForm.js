@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
 import { submitJoin } from "../app/actions"
+import { joinMailText } from "../lib/join-i18n.mjs"
 import { ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { validBic, validEmail } from "../lib/patterns.mjs"
 import { readAccountHolder } from "../lib/names"
@@ -186,7 +187,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
   if (sent) {
     return (
       <div className="alert alert-success" role="status">
-        {copy.sent}
+        {joinMailText(copy.sent, copy.sentAddress, email)}
       </div>
     )
   }

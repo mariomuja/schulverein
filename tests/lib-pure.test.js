@@ -11,7 +11,7 @@ import {
   joinIbanState,
   joinMailState,
 } from "../lib/join-form.mjs"
-import { joinCopy, joinFont, joinLanguage, joinLanguages } from "../lib/join-i18n.mjs"
+import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
 import { arrivedNames, chatTime, cleanChatText, freshChatNotices, onlineNotice, onlineRoster } from "../lib/chat.js"
@@ -642,9 +642,20 @@ describe("languages", () => {
     expect(joinLanguage(null)).toBe("de")
     expect(joinLanguage("xx")).toBe("de")
     for (const language of joinLanguages) {
-      expect(joinCopy(language.id).title).toBeTruthy()
-      expect(joinCopy(language.id).privacy1).toMatch(/schulverein@gymnasium-heidberg.de/)
+      const copy = joinCopy(language.id)
+      expect(copy.title).toBeTruthy()
+      expect(copy.privacy1).toMatch(/schulverein@gymnasium-heidberg.de/)
+      expect(copy.sent).toContain("{email}")
+      expect(copy.resent).toContain("{email}")
+      expect(copy.sentAddress).toBeTruthy()
+      expect(copy.resend).toBeTruthy()
+      expect(copy.resendFail).toBeTruthy()
+      expect(copy.resendRate).toBeTruthy()
+      expect(copy.resendNone).toBeTruthy()
     }
+    expect(joinMailText("Hallo {email}", "Fallback", "")).toBe("Hallo Fallback")
+    expect(joinMailText("Hallo {email}", "Fallback", "a@b.de")).toBe("Hallo a@b.de")
+    expect(joinMailText("fertig", "Fallback", "a@b.de")).toBe("fertig")
     expect(joinFont("hi").text).toBe("Nirmala UI")
     expect(joinFont("bn").bold).toBe("Nirmala UI Bold")
     expect(joinFont("zh").text).toBe("Microsoft YaHei")

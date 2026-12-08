@@ -8,6 +8,7 @@ import {
   mandateHash,
   readJoinFields,
   readJoinRequest,
+  resendJoinConfirmation,
   sendConfirmationMail,
   sendJoinFeedback,
   sendWelcomeMail,
@@ -38,6 +39,17 @@ function installQuery(state) {
     const sql = String(text)
     if (sql.includes("join_duplicate_check")) {
       return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
+    }
+    if (sql.includes("FOR UPDATE") && sql.includes("resend_count")) {
+      return { rows: state.resendRows ?? [] }
+    }
+    if (sql.includes("resend_count = resend_count + 1")) {
+      state.resent = (state.resent ?? 0) + 1
+      return { rowCount: 1, rows: [] }
+    }
+    if (sql.includes("GREATEST(resend_count - 1")) {
+      state.restored = true
+      return { rowCount: 1, rows: [] }
     }
     if (sql.includes("COUNT(*)")) return { rows: [{ count: state.counts.shift() ?? 0 }], rowCount: 1 }
     if (sql.includes("UPDATE join_nonces")) return { rowCount: state.nonce }
@@ -448,5 +460,58 @@ describe("confirm join", () => {
     installQuery(fresh())
     globalThis.__pg.query.mockRejectedValue(new Error("db"))
     expect(await confirmJoinRequest(token, "x")).toEqual({ error: "ungueltig" })
+  })
+})
+
+describe("resend join confirmation", () => {
+  it("sendet denselben Antrag erneut und stellt den alten Link wieder her", async () => {
+    const holder = encryptMember({ accountHolder: "Ada Zed", email: "ada@example.com" })
+    expect(await resendJoinConfirmation("kein")).toEqual({ error: "email" })
+    expect(await resendJoinConfirmation("")).toEqual({ error: "email" })
+
+    const missing = fresh()
+    installQuery(missing)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "keine" })
+    expect(sendTemplateMail).not.toHaveBeenCalled()
+
+    const limited = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 5 }],
+    })
+    installQuery(limited)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "rate" })
+    expect(limited.resent ?? 0).toBe(0)
+
+    const broken = fresh({
+      resendRows: [{ id: 9, payload: "kaputt", confirm_hash: "alt", resend_count: 0 }],
+    })
+    installQuery(broken)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
+
+    const sent = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+    })
+    installQuery(sent)
+    expect(await resendJoinConfirmation("Ada@Example.com")).toEqual({ ok: true })
+    expect(sent.resent).toBe(1)
+    expect(sendTemplateMail).toHaveBeenCalledWith(expect.objectContaining({
+      templateId: "beitritt",
+      addresses: ["Ada@Example.com"],
+    }))
+
+    sendTemplateMail.mockResolvedValueOnce(false)
+    const failed = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 1 }],
+    })
+    installQuery(failed)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
+    expect(failed.restored).toBe(true)
+
+    sendTemplateMail.mockResolvedValueOnce(false)
+    const blank = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "", resend_count: 0 }],
+    })
+    installQuery(blank)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
+    expect(blank.restored).toBeUndefined()
   })
 })

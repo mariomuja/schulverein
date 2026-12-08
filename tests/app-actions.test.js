@@ -4,7 +4,7 @@ import { encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { getUser } from "../lib/auth.js"
-import { confirmJoinRequest, joinMandate, mandateHash, submitJoinRequest } from "../lib/join.js"
+import { confirmJoinRequest, joinMandate, mandateHash, resendJoinConfirmation, submitJoinRequest } from "../lib/join.js"
 import {
   addApplication,
   addProtocols,
@@ -23,6 +23,7 @@ import {
   removeReceipt,
   removeUser,
   renewUserToken,
+  resendJoinMail,
   resendMemberConfirmation,
   restoreMember,
   saveAuditDate,
@@ -58,6 +59,7 @@ vi.mock("../lib/join.js", async (importOriginal) => {
   return {
     ...actual,
     confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
+    resendJoinConfirmation: vi.fn((...args) => actual.resendJoinConfirmation(...args)),
     submitJoinRequest: vi.fn((...args) => actual.submitJoinRequest(...args)),
   }
 })
@@ -324,6 +326,7 @@ beforeEach(() => {
   installQuery()
   getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args))
   confirmJoinRequest.mockImplementation((...args) => globalThis.__joinActual.confirmJoinRequest(...args))
+  resendJoinConfirmation.mockImplementation((...args) => globalThis.__joinActual.resendJoinConfirmation(...args))
   submitJoinRequest.mockImplementation((...args) => globalThis.__joinActual.submitJoinRequest(...args))
   sendPlainMail.mockReset()
   sendPlainMail.mockResolvedValue(true)
@@ -1032,6 +1035,29 @@ describe("session, bank, and join actions", () => {
       contribution: "25",
     }))
     expect(accepted).toEqual({ ok: true })
+    expect(globalThis.__next.cookies.get("sv_join_mail")).toBe("ada@example.com")
+    submitJoinRequest.mockResolvedValueOnce({ ok: true })
+    expect(await submitJoin(formData({ email: "kein" }))).toEqual({ ok: true })
+  })
+
+  it("sends the confirmation mail again", async () => {
+    await expectGo(() => resendJoinMail(), "/beitritt?hinweis=gesendet")
+    await expectGo(() => resendJoinMail(formData({ email: "kein" })), "/beitritt?hinweis=gesendet")
+    globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
+    resendJoinConfirmation.mockResolvedValueOnce({ ok: true })
+    await expectGo(() => resendJoinMail(formData({ email: "kein", sprache: "en" })), "/beitritt?hinweis=gesendet&erneut=ja&sprache=en")
+    expect(globalThis.__next.cookies.get("sv_join_mail")).toBe("ada@example.com")
+    resendJoinConfirmation.mockResolvedValueOnce({ ok: true })
+    await expectGo(() => resendJoinMail(formData({ email: "neu@example.com", sprache: "xx" })), "/beitritt?hinweis=gesendet&erneut=ja")
+    expect(globalThis.__next.cookies.get("sv_join_mail")).toBe("neu@example.com")
+    resendJoinConfirmation.mockResolvedValueOnce({ error: "keine" })
+    await expectGo(() => resendJoinMail(formData({ email: "neu@example.com" })), "/beitritt?hinweis=gesendet&erneut=keine")
+    resendJoinConfirmation.mockResolvedValueOnce({ error: "rate" })
+    await expectGo(() => resendJoinMail(formData({ email: "neu@example.com" })), "/beitritt?hinweis=gesendet&erneut=rate")
+    resendJoinConfirmation.mockResolvedValueOnce({ error: "mail" })
+    await expectGo(() => resendJoinMail(formData({ email: "neu@example.com" })), "/beitritt?hinweis=gesendet&erneut=nein")
+    resendJoinConfirmation.mockResolvedValueOnce(undefined)
+    await expectGo(() => resendJoinMail(formData({ email: "neu@example.com" })), "/beitritt?hinweis=gesendet&erneut=nein")
   })
 
   it("confirms a join request and maps every notice", async () => {
