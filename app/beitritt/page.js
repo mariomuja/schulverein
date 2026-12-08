@@ -72,14 +72,6 @@ export async function JoinScreen({ searchParams }) {
           {again === "keine" ? <p className="mb-2">{copy.resendNone}</p> : null}
           <form action={resendJoinMail} className="mt-2">
             {lang !== "de" ? <input type="hidden" name="sprache" value={lang} /> : null}
-            {sentEmail ? (
-              <input type="hidden" name="email" value={sentEmail} />
-            ) : (
-              <div className="mb-2">
-                <label className="form-label" htmlFor="join-resend-email">{copy.email}</label>
-                <input id="join-resend-email" className="form-control" type="email" name="email" required autoComplete="email" maxLength={240} />
-              </div>
-            )}
             <button className="btn btn-outline-primary btn-sm" type="submit">{copy.resend}</button>
           </form>
         </div>

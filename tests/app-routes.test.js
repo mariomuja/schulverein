@@ -358,7 +358,8 @@ describe("join pages", () => {
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
     expect(screen.getByText(/Spam-Ordner/)).toBeTruthy()
-    expect(screen.getByLabelText("E-Mail-Adresse")).toBeTruthy()
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+    expect(document.querySelector("input[type='email']")).toBeNull()
     expect(screen.getByRole("button", { name: "E-Mail erneut senden" })).toBeTruthy()
 
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
