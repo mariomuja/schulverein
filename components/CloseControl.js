@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { setVotingClosed } from "../app/actions"
-import { canManageApplications } from "../lib/access"
+import { canCloseVoting } from "../lib/access"
 import { formatGermanDateTime } from "../lib/money"
 
 const missingReceiptMessage =
@@ -32,7 +32,7 @@ export default function CloseControl({ application, user }) {
     )
   }
 
-  if (!canManageApplications(user)) {
+  if (!canCloseVoting(user)) {
     return <span className="fw-semibold">Nein</span>
   }
 

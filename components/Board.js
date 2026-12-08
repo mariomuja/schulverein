@@ -14,7 +14,9 @@ const hints = {
   antrag: "Der Antrag konnte nicht gespeichert werden. Bitte alle Felder prüfen.",
   nachname: "Beim Antragsteller müssen Vor- und Nachname genannt werden.",
   geschlossen: "Die Abstimmung ist abgeschlossen. Die Stimme kann nicht mehr geändert werden.",
-  schatzmeister: "Nur Vorsitz, stellvertretender Vorsitz oder Schatzmeister können die Abstimmung abschließen.",
+  beschlossen:
+    "Die Mehrheit hat zugestimmt. Der Antragsteller ist informiert, dass der Verein die Kosten trägt. Die Stimme kann nicht mehr geändert werden.",
+  schatzmeister: "Nur der Schatzmeister kann die Abstimmung abschließen.",
   benutzer: "Der Benutzer konnte nicht gespeichert werden. Bitte Name und Rolle prüfen.",
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
   stimmen: "Dieser Förderantrag hat bereits Stimmen und kann nicht entfernt werden.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
+import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -163,6 +163,14 @@ describe("decision and access", () => {
     expect(canManageApplications({ role_label: "Kasse", is_treasurer: true })).toBe(true)
     expect(canManageApplications({ role_label: "Beisitzer", can_write: true, is_treasurer: false })).toBe(false)
     expect(canManageApplications({ role_label: "Kassenprüfung", can_write: true })).toBe(false)
+    expect(canCloseVoting(null)).toBe(false)
+    expect(canCloseVoting({ join_link: true, role_label: "Schatzmeister", is_treasurer: true })).toBe(false)
+    expect(canCloseVoting({ role_label: "Schatzmeisterin", is_treasurer: false })).toBe(true)
+    expect(canCloseVoting({ role_label: "Kasse", is_treasurer: true })).toBe(true)
+    expect(canCloseVoting({ role_label: "Vorsitzender und Schatzmeister" })).toBe(true)
+    expect(canCloseVoting({ role_label: "Stellvertretende Vorsitzende", is_treasurer: false })).toBe(false)
+    expect(canCloseVoting({ role_label: "Vorsitzender", is_treasurer: false })).toBe(false)
+    expect(canCloseVoting({ role_label: "Beisitzer", can_write: true, is_treasurer: false })).toBe(false)
     expect(chosenArea(null)).toBe("read")
     expect(chosenArea("")).toBe("read")
     expect(chosenArea("write")).toBe("write")

@@ -121,6 +121,9 @@ function answer(sql) {
   if (sql.includes("current_amount")) {
     return rows([state.currentAmount ?? { current_amount: 1000000, yes_count: 0, eligible_count: 1 }])
   }
+  if (sql.includes("vote_yes_count")) {
+    return rows([state.voteTally ?? { vote_yes_count: 0, vote_eligible_count: 0 }])
+  }
   if (sql.includes("FROM users") && sql.includes("can_write")) return rows(state.writers)
   if (sql.includes("SELECT payload, deleted_at FROM members")) return rows(state.eventRows)
   if (sql.includes("confirmed_at IS NOT NULL")) return rows(state.confirmedRows)
@@ -632,6 +635,9 @@ describe("aktionen", () => {
     state.sealed = true
     expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })))).url).toContain("geschlossen")
     state.sealed = false
+    state.voteTally = { vote_yes_count: 2, vote_eligible_count: 3 }
+    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "no" })))).url).toContain("beschlossen")
+    state.voteTally = { vote_yes_count: 0, vote_eligible_count: 3 }
     state.previousDecision = "yes"
     await actions.castVote(formData({ applicationId: "4", decision: "no" }))
     state.previousDecision = "no"
@@ -640,6 +646,8 @@ describe("aktionen", () => {
     await actions.castVote(formData({ applicationId: "4", decision: "yes" }))
 
     signIn(reader)
+    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("schatzmeister")
+    signIn({ ...writer, role_label: "Vorsitzende", is_treasurer: false })
     expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("schatzmeister")
     signIn()
     expect((await redirected(() => actions.setVotingClosed(formData({})))).url).toContain("antrag")

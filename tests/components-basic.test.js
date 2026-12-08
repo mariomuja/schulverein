@@ -403,6 +403,14 @@ describe("CloseControl", () => {
     )
     expect(screen.getByRole("button", { name: "Abschließen" })).toBeTruthy()
     view.rerender(
+      h(CloseControl, {
+        user: boardUser({ role_label: "Vorsitzende", is_treasurer: false }),
+        application: application({ files: [{ id: 1 }] }),
+      }),
+    )
+    expect(screen.getByText("Nein")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
+    view.rerender(
       h(
         "div",
         { onClick: () => clicks.push("parent") },
@@ -447,6 +455,25 @@ describe("VoteControl", () => {
       }),
     )
     expect(screen.getByText("Nein")).toBeTruthy()
+    view.rerender(
+      h(VoteControl, {
+        application: application({ approved: true, votes: { 7: "yes" } }),
+        voter: voter(),
+        user: boardUser(),
+      }),
+    )
+    expect(screen.getByText("Ja")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Ich stimme zu" })).toBeNull()
+    view.rerender(
+      h(VoteControl, {
+        application: application({ approved: true, votes: { 7: "no" } }),
+        voter: voter(),
+        user: boardUser(),
+        compact: true,
+      }),
+    )
+    expect(screen.getByText("Nein")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Ich stimme nicht zu" })).toBeNull()
 
     for (const decision of [null, "yes", "no"]) {
       const votes = decision ? { 7: decision } : {}

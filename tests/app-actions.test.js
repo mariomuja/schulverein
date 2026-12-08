@@ -133,6 +133,9 @@ function route(sql, params) {
     if (state.currentMissing) return ok()
     return ok([state.currentAmount ?? { current_amount: 1000000, yes_count: 0, eligible_count: 1 }])
   }
+  if (sql.includes("vote_yes_count")) {
+    return ok([state.voteTally ?? { vote_yes_count: 0, vote_eligible_count: 0 }])
+  }
   if (sql.includes("from users") && sql.includes("can_write")) return ok(state.writers ?? [])
   if (sql.includes("last_audit_date")) {
     if (!Object.prototype.hasOwnProperty.call(state, "auditDate")) return ok()
@@ -564,6 +567,9 @@ describe("receipts and votes", () => {
     state.sealedCount = 1
     await expectGo(() => castVote(formData({ applicationId: "3", decision: "yes" })), "/?hinweis=geschlossen")
     state.sealedCount = 0
+    state.voteTally = { vote_yes_count: 2, vote_eligible_count: 3 }
+    await expectGo(() => castVote(formData({ applicationId: "3", decision: "no" })), "/?hinweis=beschlossen")
+    state.voteTally = { vote_yes_count: 1, vote_eligible_count: 3 }
     await castVote(formData({ applicationId: "3", decision: "yes" }))
     state.previousVote = { decision: "yes" }
     await castVote(formData({ applicationId: "3", decision: "no" }))
@@ -572,11 +578,13 @@ describe("receipts and votes", () => {
     expect(globalThis.__next.revalidated).toContain("/")
   })
 
-  it("seals an application only for chair or treasurer and only with a receipt", async () => {
+  it("seals an application only for the treasurer and only with a receipt", async () => {
     await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
     login({ ...writer, role_label: "Beisitz", can_write: true, is_treasurer: false })
     await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
     login({ ...writer, role_label: "Stellvertretende Vorsitzende", is_treasurer: false })
+    await expectGo(() => setVotingClosed(formData({ applicationId: "3", closed: "true" })), "/?hinweis=schatzmeister")
+    login({ ...writer, role_label: "Schatzmeisterin", is_treasurer: false })
     await expectGo(() => setVotingClosed(formData({ applicationId: "3" })), "/?hinweis=versiegelt")
     login()
     await expectGo(() => setVotingClosed(formData({ applicationId: "3" })), "/?hinweis=versiegelt")

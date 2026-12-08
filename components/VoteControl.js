@@ -19,7 +19,10 @@ function VoteLabel({ text }) {
 export default function VoteControl({ application, voter, user, compact = false }) {
   const decision = application.votes[voter.id] ?? null
   const canEdit =
-    user.can_write && user.id === voter.id && !application.voting_closed
+    user.can_write &&
+    user.id === voter.id &&
+    !application.voting_closed &&
+    !application.approved
 
   if (!canEdit) {
     return <span className="fw-semibold">{label(decision)}</span>

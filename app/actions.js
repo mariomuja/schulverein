@@ -24,7 +24,7 @@ import {
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
+import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
 import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
@@ -460,6 +460,18 @@ export async function castVote(formData) {
     if (existing.rows[0].voting_closed || sealed.rowCount > 0) {
       redirect("/?hinweis=geschlossen")
     }
+    const tally = await q(
+      `SELECT
+         COUNT(*) FILTER (WHERE v.decision = 'yes')::int AS vote_yes_count,
+         COUNT(*)::int AS vote_eligible_count
+       FROM users u
+       LEFT JOIN votes v ON v.user_id = u.id AND v.application_id = $1
+       WHERE u.can_write`,
+      [id],
+    )
+    const yesCount = Number(tally.rows[0]?.vote_yes_count ?? 0)
+    const eligibleCount = Number(tally.rows[0]?.vote_eligible_count ?? 0)
+    if (isApproved(yesCount, eligibleCount)) redirect("/?hinweis=beschlossen")
     const previousVote = await q(
       `SELECT decision FROM votes WHERE application_id = $1 AND user_id = $2`,
       [id, user.id],
@@ -982,7 +994,7 @@ export async function logout() {
 
 export async function setVotingClosed(formData) {
   const user = await boardActor()
-  if (!canManageApplications(user)) redirect("/?hinweis=schatzmeister")
+  if (!canCloseVoting(user)) redirect("/?hinweis=schatzmeister")
 
   const id = applicationId(formData)
   if (!id) redirect("/?hinweis=antrag")
