@@ -29,15 +29,12 @@ export default async function JoinDonePage(props) {
         <h1 className="h4 mb-3">Mitgliedschaft</h1>
         {done ? (
           <div className="alert alert-success" role="status">
-            <p className="mb-2">
+            <p className={resent && welcomeMail ? "mb-2" : "mb-0"}>
               Die E-Mail-Adresse ist bestätigt. Die Mitgliedschaft ist eingetragen und das
               Lastschriftmandat ist erteilt. Der Verein kündigt den Einzug vor der Abbuchung an. Eine
               berechtigte Basislastschrift kannst du innerhalb von acht Wochen nach der Belastung ohne
               Begründung zurückgeben.
             </p>
-            {welcomeMail && !mailFailed ? (
-              <p className={resent ? "mb-2" : "mb-0"}>Die Begrüßungsmail ging an {welcomeMail}.</p>
-            ) : null}
             {resent && welcomeMail ? (
               <p className="mb-0">Die Begrüßungsmail wurde erneut an {welcomeMail} geschickt.</p>
             ) : null}

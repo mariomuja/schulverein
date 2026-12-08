@@ -463,7 +463,7 @@ describe("join pages", () => {
     expect(screen.getByText(/Die E-Mail-Adresse ist bestätigt/)).toBeTruthy()
     globalThis.__next.cookies.set("sv_welcome_mail", "ada@example.com")
     await show(await JoinDonePage({ searchParams: params({ hinweis: "erneut" }) }))
-    expect(screen.getByText(/Die Begrüßungsmail ging an ada@example.com/)).toBeTruthy()
+    expect(screen.queryByText(/Begrüßungsmail ging an/)).toBeNull()
     expect(screen.getByText(/erneut an ada@example.com/)).toBeTruthy()
     await show(await JoinDonePage({ searchParams: params({ hinweis: ["mail"] }) }))
     expect(screen.getByText(/Die Begrüßungsmail an ada@example.com konnte nicht gesendet werden/)).toBeTruthy()
