@@ -731,6 +731,8 @@ describe("NewApplication and EditApplication", () => {
     const view = render(h(NewApplication, { sort: "asc", filter: "offen", className: "extra" }))
     fireEvent.click(screen.getByRole("button", { name: "Neuer Förderantrag" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByLabelText("Antragsteller").type).toBe("email")
+    expect(screen.getByText("Es muss eine gültige E-Mail-Adresse sein.")).toBeTruthy()
     expect(screen.getByLabelText("Datum").value).toBe(new Intl.DateTimeFormat("en-CA", {
       timeZone: "Europe/Berlin",
       year: "numeric",
@@ -775,6 +777,7 @@ describe("NewApplication and EditApplication", () => {
       }),
     )
     expect(screen.getByDisplayValue("Ada Lovelace")).toBeTruthy()
+    expect(screen.getByText("Es muss eine gültige E-Mail-Adresse sein.")).toBeTruthy()
     fireEvent.click(document.querySelector(".modal"))
     expect(onClose).toHaveBeenCalled()
     onClose.mockClear()
@@ -797,7 +800,7 @@ describe("NewApplication and EditApplication", () => {
 async function fillApplicationForm() {
   fireEvent.click(screen.getByRole("button", { name: "Neuer Förderantrag" }))
   fireEvent.change(screen.getByLabelText("Datum"), { target: { value: "2024-06-01" } })
-  fireEvent.change(screen.getByLabelText("Antragsteller"), { target: { value: "Ada Lovelace" } })
+  fireEvent.change(screen.getByLabelText("Antragsteller"), { target: { value: "ada@example.de" } })
   fireEvent.change(screen.getByLabelText("Zweck"), { target: { value: "Buecher" } })
   fireEvent.change(screen.getByLabelText("Höchstbetrag in EUR"), { target: { value: "12,50" } })
 }

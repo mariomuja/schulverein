@@ -109,7 +109,7 @@ describe("Board", () => {
     "recht",
     "datum",
     "antrag",
-    "nachname",
+    "adresse",
     "geschlossen",
     "beschlossen",
     "schatzmeister",
@@ -134,6 +134,8 @@ describe("Board", () => {
     }
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "schatzmeister", sort: "desc", filter: "offen", editId: 1 }))
     expect(screen.getByRole("status").textContent).toContain("Nur der Schatzmeister kann die Abstimmung abschließen.")
+    view.rerender(h(Board, { user: boardUser(), data, hinweis: "adresse", sort: "desc", filter: "offen", editId: 1 }))
+    expect(screen.getByRole("status").textContent).toContain("Beim Antragsteller muss eine gültige E-Mail-Adresse stehen.")
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "beschlossen", sort: "desc", filter: "offen", editId: 1 }))
     expect(screen.getByRole("status").textContent).toContain("Der Antragsteller ist informiert, dass der Verein die Kosten trägt.")
     for (const filter of ["", "offen", "abgeschlossen", "genehmigt"]) {

@@ -86,13 +86,16 @@ export default function EditApplication({ application, sort, filter, onClose }) 
                   <input
                     id={applicantId}
                     className="form-control"
+                    type="email"
                     name="applicant"
                     maxLength={120}
                     defaultValue={application.applicant}
                     required
-                    placeholder="Vor- und Nachname"
-                    autoComplete="name"
+                    placeholder="name@example.de"
+                    autoComplete="email"
+                    inputMode="email"
                   />
+                  <div className="form-text">Es muss eine gültige E-Mail-Adresse sein.</div>
                 </div>
                 <div className="col-12">
                   <label className="form-label" htmlFor={purposeId}>

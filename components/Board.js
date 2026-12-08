@@ -12,7 +12,7 @@ const hints = {
   recht: "Dafür fehlt die Berechtigung.",
   datum: "Bitte ein gültiges Datum wählen.",
   antrag: "Der Antrag konnte nicht gespeichert werden. Bitte alle Felder prüfen.",
-  nachname: "Beim Antragsteller müssen Vor- und Nachname genannt werden.",
+  adresse: "Beim Antragsteller muss eine gültige E-Mail-Adresse stehen.",
   geschlossen: "Die Abstimmung ist abgeschlossen. Die Stimme kann nicht mehr geändert werden.",
   beschlossen:
     "Die Mehrheit hat zugestimmt. Der Antragsteller ist informiert, dass der Verein die Kosten trägt. Die Stimme kann nicht mehr geändert werden.",
@@ -112,7 +112,7 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
               className="board-new-application"
               sort={sort}
               filter={filter}
-              openOnError={!editId && (hinweis === "antrag" || hinweis === "nachname")}
+              openOnError={!editId && (hinweis === "antrag" || hinweis === "adresse")}
             />
           ) : null}
         </div>
@@ -129,7 +129,7 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
           user={user}
           sort={sort}
           filter={filter}
-          editId={hinweis === "antrag" || hinweis === "nachname" ? editId : null}
+          editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
         />
       </div>
 
@@ -139,7 +139,7 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
           user={user}
           sort={sort}
           filter={filter}
-          editId={hinweis === "antrag" || hinweis === "nachname" ? editId : null}
+          editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
         />
       </div>
       </>

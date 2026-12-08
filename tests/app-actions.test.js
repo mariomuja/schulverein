@@ -320,7 +320,7 @@ function storedMember(overrides = {}, row = {}) {
 
 const validApplication = {
   applicationDate: "2024-05-06",
-  applicant: "Ada Lovelace",
+  applicant: "ada@example.de",
   purpose: "Bücher",
   amount: "12,50",
 }
@@ -397,15 +397,15 @@ describe("applications", () => {
     await expectGo(() => addApplication(formData(validApplication)), "/?hinweis=recht")
   })
 
-  it("rejects incomplete applications and a missing family name", async () => {
+  it("rejects incomplete applications and an applicant that is not an email", async () => {
     login()
     await expectGo(
-      () => addApplication(formData({ ...validApplication, applicant: "Ada", sort: "asc", filter: "offen" })),
-      "/?sort=asc&filter=offen&hinweis=nachname",
+      () => addApplication(formData({ ...validApplication, applicant: "Ada Lovelace", sort: "asc", filter: "offen" })),
+      "/?sort=asc&filter=offen&hinweis=adresse",
     )
-    await expectGo(() => addApplication(formData({ ...validApplication, applicant: "Ada" })), "/?hinweis=nachname")
+    await expectGo(() => addApplication(formData({ ...validApplication, applicant: "Ada" })), "/?hinweis=adresse")
     await expectGo(
-      () => addApplication(formData({ applicant: "Ada Lovelace", amount: "12,50" })),
+      () => addApplication(formData({ applicant: "ada@example.de", amount: "12,50" })),
       "/?hinweis=antrag",
     )
     const cases = [
@@ -428,11 +428,11 @@ describe("applications", () => {
     expect(globalThis.__next.revalidated).toContain("/")
     expect(sendPlainMail).toHaveBeenCalledWith(expect.objectContaining({
       to: "schulverein@gymnasium-heidberg.de",
-      subject: "Neuer Förderantrag von Ada Lovelace",
+      subject: "Neuer Förderantrag von ada@example.de",
     }))
     const text = sendPlainMail.mock.calls.at(-1)[0].text
     expect(text).toContain("06.05.24")
-    expect(text).toContain("Ada Lovelace")
+    expect(text).toContain("ada@example.de")
     expect(text).toContain("Bücher")
     expect(text).toContain("12,50 €")
     expect(text).toContain("persönlichen Zugang")
@@ -459,8 +459,8 @@ describe("applications", () => {
     login()
     await expectGo(() => updateApplication(formData({ applicationId: "abc" })), "/?hinweis=antrag")
     await expectGo(
-      () => updateApplication(formData({ ...validApplication, applicationId: "3", applicant: "Ada" })),
-      "/?hinweis=nachname&edit=3",
+      () => updateApplication(formData({ ...validApplication, applicationId: "3", applicant: "Ada Lovelace" })),
+      "/?hinweis=adresse&edit=3",
     )
     await expectGo(
       () => updateApplication(formData({ ...validApplication, applicationId: "3", purpose: "" })),

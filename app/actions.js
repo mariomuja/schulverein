@@ -11,7 +11,7 @@ import { query, withTransaction } from "../lib/db"
 import { reportFailure } from "../lib/failure"
 import { formatEuro, formatGermanDate, parseEuroToCents } from "../lib/money"
 import { boardHref, documentsHref } from "../lib/list-query"
-import { consistentName, givenName, hasGivenAndFamilyName, readAccountHolder } from "../lib/names"
+import { consistentName, givenName, readAccountHolder } from "../lib/names"
 import {
   applicationCreatedText,
   applicationFieldChanges,
@@ -108,12 +108,12 @@ export async function addApplication(formData) {
   const purpose = String(formData.get("purpose") ?? "").trim()
   const amountCents = parseEuroToCents(formData.get("amount"))
 
-  if (applicant.length > 0 && applicant.length <= 120 && !hasGivenAndFamilyName(applicant)) {
+  if (applicant.length > 0 && applicant.length <= 120 && !validEmail(applicant)) {
     redirect(
       boardHref({
         sort: String(formData.get("sort") ?? ""),
         filter: String(formData.get("filter") ?? ""),
-        hinweis: "nachname",
+        hinweis: "adresse",
       }),
     )
   }
@@ -216,8 +216,8 @@ export async function updateApplication(formData) {
       edit: id || "",
     })
 
-  if (applicant.length > 0 && applicant.length <= 120 && !hasGivenAndFamilyName(applicant)) {
-    redirect(path("nachname"))
+  if (applicant.length > 0 && applicant.length <= 120 && !validEmail(applicant)) {
+    redirect(path("adresse"))
   }
 
   if (

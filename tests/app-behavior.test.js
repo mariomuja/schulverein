@@ -581,12 +581,12 @@ describe("aktionen", () => {
     await actions.saveAuditDate(formData({ lastAuditDate: "2020-01-01" }))
     await actions.saveAuditDate(formData({ lastAuditDate: "2021-01-01" }))
 
-    expect((await redirected(() => actions.addApplication(formData({ applicant: "Ada", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("nachname")
+    expect((await redirected(() => actions.addApplication(formData({ applicant: "Ada Lovelace", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("adresse")
     expect((await redirected(() => actions.addApplication(formData({ applicant: "", sort: "asc", filter: "offen" })))).url).toContain("antrag")
-    await actions.addApplication(formData({ applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10,50" }))
+    await actions.addApplication(formData({ applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10,50" }))
     state.failSql = "INSERT INTO applications"
     state.failError = { digest: "NEXT_REDIRECT", url: "/?hinweis=antrag" }
-    await expect(actions.addApplication(formData({ applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT" })
+    await expect(actions.addApplication(formData({ applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT" })
     state.failSql = ""
 
     expect((await redirected(() => actions.removeApplication(formData({})))).url).toContain("antrag")
@@ -595,15 +595,15 @@ describe("aktionen", () => {
     state.deleteRowCount = 1
     await actions.removeApplication(formData({ applicationId: "4" }))
 
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada" })))).url).toContain("nachname")
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Lovelace" })))).url).toContain("adresse")
     expect((await redirected(() => actions.updateApplication(formData({})))).url).toContain("antrag")
     state.updateError = "geaendert"
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("geaendert")
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("geaendert")
     state.updateError = null
     state.updateRowCount = 0
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10", sort: "asc", filter: "offen" })))).url).toContain("geaendert")
+    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10", sort: "asc", filter: "offen" })))).url).toContain("geaendert")
     state.updateRowCount = 1
-    await actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Ahl", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))
+    await actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))
 
     expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4" })))).url).toContain("beleg")
     const data = new FormData()
