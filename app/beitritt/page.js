@@ -8,7 +8,7 @@ import { resendJoinMail } from "../actions"
 import { listRecentApprovedApplications } from "../../lib/board"
 import { joinFormQrSvg } from "../../lib/form-qr"
 import { joinCopy, joinLanguage, joinLanguages, joinMailText } from "../../lib/join-i18n.mjs"
-import { issueJoinForm } from "../../lib/join"
+import { issueJoinForm, readRecentJoinAddress } from "../../lib/join"
 import { validEmail } from "../../lib/patterns.mjs"
 import { createJoinChallenge } from "../../lib/altcha"
 
@@ -41,7 +41,8 @@ export async function JoinScreen({ searchParams }) {
   const jar = await cookies()
   const queryMail = String(firstParam(params.email) ?? "").trim()
   const storedMail = String(jar.get("sv_join_mail")?.value ?? "").trim()
-  const sentEmail = validEmail(queryMail) ? queryMail : validEmail(storedMail) ? storedMail : ""
+  let sentEmail = validEmail(queryMail) ? queryMail : validEmail(storedMail) ? storedMail : ""
+  if (sent && !sentEmail) sentEmail = await readRecentJoinAddress()
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3]
   const ticket = sent ? null : await issueJoinForm()
 

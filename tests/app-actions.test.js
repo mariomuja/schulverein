@@ -170,6 +170,7 @@ function route(sql, params) {
   if (sql.includes("from members") && sql.includes("for update") && sql.includes("confirm_hash")) {
     return ok(state.pendingMember ? [state.pendingMember] : [])
   }
+  if (sql.includes("ip_hash") && sql.includes("from join_requests")) return ok(state.ipJoinRows ?? [])
   if (sql.includes("from join_requests j")) return ok(state.joinRequest ? [state.joinRequest] : [])
   if (sql.includes("confirmed_at is not null") && sql.includes("deleted_at is null") && sql.includes("from members")) {
     return ok(state.memberRecords ?? [])
@@ -1048,6 +1049,13 @@ describe("session, bank, and join actions", () => {
   it("sends the confirmation mail again", async () => {
     await expectGo(() => resendJoinMail(), "/beitritt?hinweis=gesendet&erneut=nein")
     await expectGo(() => resendJoinMail(formData({ email: "kein" })), "/beitritt?hinweis=gesendet&erneut=nein")
+    state.ipJoinRows = [{ payload: "kaputt" }]
+    await expectGo(() => resendJoinMail(formData({})), "/beitritt?hinweis=gesendet&erneut=nein")
+    state.ipJoinRows = [{ payload: encryptMember({ accountHolder: "Ada", email: "ada@example.com" }) }]
+    resendJoinConfirmation.mockResolvedValueOnce({ ok: true })
+    await expectGo(() => resendJoinMail(), "/beitritt?hinweis=gesendet&erneut=ja&email=ada%40example.com")
+    expect(resendJoinConfirmation).toHaveBeenCalledWith("ada@example.com")
+    state.ipJoinRows = []
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
     resendJoinConfirmation.mockResolvedValueOnce({ ok: true })
     await expectGo(() => resendJoinMail(formData({ email: "kein", sprache: "en" })), "/beitritt?hinweis=gesendet&erneut=ja&email=ada%40example.com&sprache=en")

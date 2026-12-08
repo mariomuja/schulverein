@@ -25,7 +25,7 @@ import {
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
-import { confirmJoinRequest, readWelcomeMember, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
@@ -1073,7 +1073,8 @@ export async function resendJoinMail(formData) {
   const jar = await cookies()
   const typed = String(formData?.get?.("email") ?? "").trim()
   const stored = String(jar.get("sv_join_mail")?.value ?? "").trim()
-  const email = validEmail(typed) ? typed : stored
+  let email = validEmail(typed) ? typed : stored
+  if (!validEmail(email)) email = await readRecentJoinAddress()
   if (!validEmail(email)) redirect(sentReturnPath(formData, "nein"))
   jar.set("sv_join_mail", email, cookieOptions(60 * 60 * 48))
   const result = await resendJoinConfirmation(email)

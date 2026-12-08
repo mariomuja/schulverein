@@ -369,6 +369,13 @@ describe("join pages", () => {
     expect(document.querySelector("input[name='email']").value).toBe("ada@example.com")
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: "kein" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
+    state.joinRequest = { payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    state.joinRequest = { payload: "kaputt" }
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
+    delete state.joinRequest
 
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "ja" }) }))

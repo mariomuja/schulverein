@@ -8,6 +8,7 @@ import {
   mandateHash,
   readJoinFields,
   readJoinRequest,
+  readRecentJoinAddress,
   readWelcomeMember,
   resendJoinConfirmation,
   sendConfirmationMail,
@@ -65,6 +66,9 @@ function installQuery(state) {
     if (sql.includes("confirm_hash") && sql.includes("FROM members")) return { rows: state.drafts }
     if (sql.includes("FROM join_requests j")) return { rows: state.requests }
     if (sql.includes("FROM join_requests WHERE confirm_hash")) return { rows: state.requests }
+    if (sql.includes("ip_hash = $1") && sql.includes("FROM join_requests")) {
+      return { rows: state.ipRequests ?? [] }
+    }
     if (sql.includes("FROM join_requests WHERE expires_at")) return { rows: state.pendingRequests ?? [] }
     if (sql.includes("INSERT INTO join_requests")) {
       if (state.insertError) throw new Error("db")
@@ -491,6 +495,15 @@ describe("confirm join", () => {
 describe("resend join confirmation", () => {
   it("sendet denselben Antrag erneut und stellt den alten Link wieder her", async () => {
     const holder = encryptMember({ accountHolder: "Ada Zed", email: "ada@example.com" })
+    expect(await readRecentJoinAddress()).toBe("")
+    installQuery(fresh({
+      ipRequests: [{ payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }],
+    }))
+    expect(await readRecentJoinAddress()).toBe("ada@example.com")
+    installQuery(fresh({ ipRequests: [{ payload: encryptMember({ accountHolder: "Ada" }) }] }))
+    expect(await readRecentJoinAddress()).toBe("")
+    installQuery(fresh({ ipRequests: [{ payload: "kaputt" }] }))
+    expect(await readRecentJoinAddress()).toBe("")
     expect(await resendJoinConfirmation("kein")).toEqual({ error: "email" })
     expect(await resendJoinConfirmation("")).toEqual({ error: "email" })
 
