@@ -86,7 +86,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
   })
   const belowMinimum = creating && contribution.belowMinimum
   const contributionOk = contribution.contributionOk
-  const { holderMissing, nameInvalid } = joinAccountState(fields.accountHolder)
+  const { holderMissing, nameInvalid } = joinAccountState(fields.accountHolder, bank?.name)
   const mail = joinMailState(fields.email)
   const disposable = creating && mail.disposable
   const emailOk = !creating || mail.emailOk
@@ -206,7 +206,7 @@ export default function MemberForm({ member = null, letter = "", startOpen = fal
                         aria-invalid={nameInvalid || undefined}
                         onChange={(event) => setField("accountHolder", event.target.value)}
                       />
-                      <div className="form-text">Genau so schreiben, wie die Bank den Kontoinhaber führt.</div>
+                      <div className="form-text">Vor- und Nachname der Person, der das Konto gehört. Nicht der Name der Bank.</div>
                     </div>
                     {showField("email") ? (
                       <div className="col-12">

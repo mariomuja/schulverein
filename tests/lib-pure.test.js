@@ -20,7 +20,7 @@ import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
-import { consistentName, givenName, hasGivenAndFamilyName, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
+import { accountHolderIsBank, consistentName, givenName, hasGivenAndFamilyName, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
 import { cleanBic, validBic, validEmail } from "../lib/patterns.mjs"
 import { acceptReceipt, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
 import { appendLog, canonicalInstant, proofMatches, sealApplication, sealProof } from "../lib/seal.js"
@@ -76,6 +76,16 @@ describe("names", () => {
     expect(readAccountHolder("")).toBe("")
     expect(readAccountHolder("  Ada  ")).toBe("Ada")
     expect(readAccountHolder("A".repeat(171))).toBe("")
+    expect(accountHolderIsBank("")).toBe(false)
+    expect(accountHolderIsBank("Haspa", "Haspa")).toBe(true)
+    expect(accountHolderIsBank("Haspa Hamburg", "Haspa")).toBe(true)
+    expect(accountHolderIsBank("comdirect bank Quickborn", "Commerzbank")).toBe(true)
+    expect(accountHolderIsBank("Volksbank", "")).toBe(true)
+    expect(accountHolderIsBank("Hamburger Sparkasse", "")).toBe(true)
+    expect(accountHolderIsBank("Kreissparkasse", "")).toBe(true)
+    expect(accountHolderIsBank("Anna Comdirect", "Commerzbank GF comdirect")).toBe(true)
+    expect(accountHolderIsBank("Ada Zed", "")).toBe(false)
+    expect(accountHolderIsBank("Ada Zed", "Commerzbank GF comdirect")).toBe(false)
     expect(listedName("Mueller", "Ada")).toBe("Mueller, Ada")
     expect(listedName("Mueller", "")).toBe("Mueller")
     expect(listedName("", "Ada")).toBe("Ada")
@@ -216,6 +226,10 @@ describe("join form helpers", () => {
     expect(joinContributionState("custom", "10", { allowBelowMinimum: true }).contributionOk).toBe(true)
     expect(joinAccountState("").holderMissing).toBe(true)
     expect(joinAccountState("Ada Zed").holder).toBe("Ada Zed")
+    expect(joinAccountState("Ada Zed").nameInvalid).toBe(false)
+    expect(joinAccountState("A".repeat(171)).nameInvalid).toBe(true)
+    expect(joinAccountState("comdirect bank Quickborn", "Commerzbank").holder).toBe("")
+    expect(joinAccountState("comdirect bank Quickborn", "Commerzbank").nameInvalid).toBe(true)
     expect(joinMailState("a@yopmail.com").disposable).toBe(true)
     expect(joinMailState("ada@example.de").emailOk).toBe(true)
     const german = iban("DE", "200505500000000001")

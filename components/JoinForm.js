@@ -84,7 +84,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
   }, [ticket])
 
   const { belowMinimum, contributionOk } = joinContributionState(choice, amount)
-  const { holder, nameInvalid } = joinAccountState(accountHolder)
+  const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name)
   const { disposable, emailOk } = joinMailState(email)
   const humanReady = !challenge || altchaPayload !== ""
   const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking)

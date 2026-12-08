@@ -251,6 +251,13 @@ describe("submit board member", () => {
   it("nutzt denselben Kern wie der Beitritt", async () => {
     installQuery(fresh())
     expect((await submitBoardMember(user, formData({ accountHolder: "Ada" }))).error).toBe("email")
+    installQuery(fresh())
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "comdirect bank Quickborn",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+    }))).error).toBe("angaben")
     expect((await submitBoardMember(user, formData({
       accountHolder: "Ada Zed",
       email: "a@yopmail.com",
@@ -312,6 +319,7 @@ describe("submit join", () => {
     const open = ticketFields()
     expect((await submitJoinRequest(user, formData({ ...open, fax: "x", client: "1", accountHolder: "Ada" }))).error).toBe("angaben")
     expect((await submitJoinRequest(user, formData({ ...ticketFields(), client: "1" }))).error).toBe("nameform")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "comdirect bank Quickborn" }))).error).toBe("nameform")
     expect((await submitJoinRequest(user, joinForm({ accountHolder: null, fullName: "Ada Zed", email: null, fax: null }))).error).toBe("email")
     expect((await submitJoinRequest(user, joinForm({ email: "a..b@yopmail.com" }))).error).toBe("wegwerf")
     expect((await submitJoinRequest(user, joinForm({ email: "a@yopmail.com" }))).error).toBe("wegwerf")
