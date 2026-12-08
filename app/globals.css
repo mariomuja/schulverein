@@ -947,6 +947,17 @@ table.join-funding {
   border-color: var(--bs-link-color);
 }
 
+.join-fix-notice {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 1199.98px) {
+  .join-fix-notice {
+    width: min(100%, 28rem);
+    margin-left: auto;
+  }
+}
+
 .join-title-row {
   display: flex;
   align-items: flex-start;
