@@ -100,6 +100,19 @@ await db.query(
   `ALTER TABLE join_requests ADD COLUMN IF NOT EXISTS resend_count INTEGER NOT NULL DEFAULT 0`,
 )
 await db.query(`
+  CREATE TABLE IF NOT EXISTS mail_log (
+    id SERIAL PRIMARY KEY,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    purpose TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    smtp_code TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    recipient_mask TEXT NOT NULL
+  )
+`)
+await db.query(`CREATE INDEX IF NOT EXISTS mail_log_occurred_at ON mail_log (occurred_at DESC)`)
+await db.query(`
   CREATE TABLE IF NOT EXISTS join_nonces (
     nonce_hash TEXT PRIMARY KEY,
     ip_hash TEXT NOT NULL,
@@ -176,6 +189,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_requests TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE join_requests_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`)
 }
 
 await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`)

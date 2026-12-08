@@ -2,6 +2,7 @@ import { EventEmitter } from "events"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import net from "net"
 import tls from "tls"
+import { logMail } from "../lib/db.js"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 
 class FakeSocket extends EventEmitter {
@@ -57,8 +58,10 @@ function useMail(port = 587) {
 }
 
 function script(lines, port = 587, options = {}) {
-  const queue = { lines: [...lines], writeError: null, ...options }
-  const connect = (eventName, greet) => {
+  const rounds = options.rounds ?? [lines]
+  let opened = 0
+  let active = null
+  const connect = (eventName, greet, queue) => {
     const socket = new FakeSocket(queue)
     if (!queue.silent) {
       setTimeout(() => {
@@ -68,17 +71,27 @@ function script(lines, port = 587, options = {}) {
     }
     return socket
   }
-  vi.spyOn(net, "connect").mockImplementation(() => connect("connect", true))
-  vi.spyOn(tls, "connect").mockImplementation((options) => {
-    if (options.socket && (queue.upgradeError || queue.upgradeSilent)) {
-      const socket = new FakeSocket(queue)
-      if (queue.upgradeError) setTimeout(() => socket.emit("error", new Error("tls")), 0)
+  const open = (eventName, greet) => {
+    active = {
+      writeError: null,
+      ...options,
+      lines: [...rounds[Math.min(opened, rounds.length - 1)]],
+    }
+    opened += 1
+    return connect(eventName, greet, active)
+  }
+  vi.spyOn(net, "connect").mockImplementation(() => open("connect", true))
+  vi.spyOn(tls, "connect").mockImplementation((tlsOptions) => {
+    if (tlsOptions.socket && (options.upgradeError || options.upgradeSilent)) {
+      const socket = new FakeSocket(active)
+      if (options.upgradeError) setTimeout(() => socket.emit("error", { code: "EPIPE" }), 0)
       return socket
     }
-    return connect("secureConnect", !options.socket)
+    if (tlsOptions.socket) return connect("secureConnect", false, active)
+    return open("secureConnect", true)
   })
   useMail(port)
-  return queue
+  return { get opened() { return opened } }
 }
 
 const handshake = ["220 ready", "250 hello", "220 tls", "250 hello", "334 user", "334 pass", "235 ok"]
@@ -98,9 +111,23 @@ beforeEach(() => {
   delete process.env.MAIL_DATA_TIMEOUT_MS
 })
 
+function mailNotes() {
+  return globalThis.__pg.query.mock.calls
+    .filter((call) => String(call[0]).includes("INSERT INTO mail_log"))
+    .map((call) => call[1])
+}
+
+function errorNotes() {
+  return globalThis.__pg.query.mock.calls
+    .filter((call) => String(call[0]).includes("INSERT INTO error_log"))
+    .map((call) => call[1])
+}
+
 describe("smtp", () => {
   it("sendet ohne Server nichts", async () => {
+    expect(await sendPlainMails(null)).toEqual([])
     expect(await sendPlainMails([{ to: "ada@example.de", subject: "Hi", text: "Text" }])).toEqual([false])
+    expect(mailNotes().some((row) => row[1] === "konfiguration")).toBe(true)
     process.env.MAIL_HOST = "smtp.example.test"
     process.env.MAIL_USER = "mailer"
     process.env.MAIL_PASSWORD = "secret"
@@ -134,8 +161,11 @@ describe("smtp", () => {
   it("bricht bei einer falschen Begruessung ab", async () => {
     script(["220 ready", "500 no"])
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+    expect(errorNotes().some((row) => row[0] === "mail verbindung" && String(row[2]).includes("ehlo 500"))).toBe(true)
+    expect(mailNotes().some((row) => row[1] === "verbindung" && row[2] === "ehlo" && row[3] === "500")).toBe(true)
     script(["nope"])
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+    expect(errorNotes().some((row) => String(row[2]).includes("greeting antwort"))).toBe(true)
   })
 
   it("beendet den Versand wenn die Ruecksetzung scheitert", async () => {
@@ -150,7 +180,11 @@ describe("smtp", () => {
     vi.spyOn(net, "connect").mockImplementation(() => {
       const socket = new EventEmitter()
       socket.destroy = () => {}
-      setTimeout(() => socket.emit("error", new Error("reset")), 0)
+      setTimeout(() => {
+        const error = new Error("reset")
+        error.code = "ECONNRESET"
+        socket.emit("error", error)
+      }, 0)
       return socket
     })
     useMail()
@@ -188,10 +222,37 @@ describe("smtp", () => {
 
     script([...handshake, "250 from", "250 rcpt", "354 go", "250 reset", "221 bye"], 587, { writeError: new Error("write") })
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+    const codedWrite = new Error("")
+    codedWrite.code = "EIO"
+    script([...handshake, "250 from", "250 rcpt", "354 go", "250 reset", "221 bye"], 587, { writeError: codedWrite })
+    expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
 
     script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"], 587, { repeatData: true })
+    expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text", purpose: "beitritt" })).toBe(true)
+    expect(mailNotes().some((row) => row[0] === "beitritt" && row[1] === "angenommen" && row[3] === "250" && row[5] === "a***@example.de")).toBe(true)
+    globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
+    script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(true)
     script(["220 ready"], 587, { errorCommand: "EHLO" })
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+  })
+
+  it("holt eine voruebergehend abgelehnte Mail nach", async () => {
+    script(["220 ready"], 587, {
+      rounds: [
+        [...handshake, "421 spaeter", "250 reset", "221 bye"],
+        [...handshake, "250 from", "250 rcpt", "354 go", "250 2.0.0 OK", "221 bye"],
+      ],
+    })
+    expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(true)
+    expect(mailNotes().some((row) => row[1] === "abgelehnt" && row[3] === "421")).toBe(true)
+    expect(mailNotes().some((row) => row[1] === "angenommen" && String(row[4]).includes("2.0.0 OK"))).toBe(true)
+  })
+
+  it("protokolliert auch leere und fehlgeschlagene Eintraege", async () => {
+    await logMail(null)
+    await logMail({ purpose: " \n ", outcome: "", stage: "", smtpCode: "", detail: "", recipientMask: "" })
+    globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
+    await expect(logMail({ purpose: "beitritt", outcome: "angenommen", stage: "data", smtpCode: "250", detail: "ok", recipientMask: "a***@example.de" })).resolves.toBeUndefined()
   })
 })
