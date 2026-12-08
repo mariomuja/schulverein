@@ -4,7 +4,7 @@ import { encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { getUser } from "../lib/auth.js"
-import { confirmJoinRequest, joinMandate, mandateHash, resendJoinConfirmation, submitJoinRequest } from "../lib/join.js"
+import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
 import {
   addApplication,
   addProtocols,
@@ -25,6 +25,7 @@ import {
   renewUserToken,
   resendJoinMail,
   resendMemberConfirmation,
+  resendWelcomeMail,
   restoreMember,
   saveAuditDate,
   setJoinDuplicateCheck,
@@ -59,7 +60,9 @@ vi.mock("../lib/join.js", async (importOriginal) => {
   return {
     ...actual,
     confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
+    readWelcomeMember: vi.fn((...args) => actual.readWelcomeMember(...args)),
     resendJoinConfirmation: vi.fn((...args) => actual.resendJoinConfirmation(...args)),
+    sendWelcomeMail: vi.fn((...args) => actual.sendWelcomeMail(...args)),
     submitJoinRequest: vi.fn((...args) => actual.submitJoinRequest(...args)),
   }
 })
@@ -326,7 +329,9 @@ beforeEach(() => {
   installQuery()
   getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args))
   confirmJoinRequest.mockImplementation((...args) => globalThis.__joinActual.confirmJoinRequest(...args))
+  readWelcomeMember.mockImplementation((...args) => globalThis.__joinActual.readWelcomeMember(...args))
   resendJoinConfirmation.mockImplementation((...args) => globalThis.__joinActual.resendJoinConfirmation(...args))
+  sendWelcomeMail.mockImplementation((...args) => globalThis.__joinActual.sendWelcomeMail(...args))
   submitJoinRequest.mockImplementation((...args) => globalThis.__joinActual.submitJoinRequest(...args))
   sendPlainMail.mockReset()
   sendPlainMail.mockResolvedValue(true)
@@ -1099,7 +1104,21 @@ describe("session, bank, and join actions", () => {
     state.lockError = false
     await expectGo(() => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })), "/beitritt/bestaetigt")
     expect(globalThis.__next.cookies.get("sv_join_done")).toBe("1")
+    expect(globalThis.__next.cookies.get("sv_welcome_mail")).toBe("ada@example.com")
     expect(globalThis.__next.revalidated).toContain("/mitglieder")
+    confirmJoinRequest.mockResolvedValueOnce({
+      ok: true,
+      welcome: { email: "ada@example.com", accountHolder: "Ada", memberId: 9 },
+    })
+    sendWelcomeMail.mockResolvedValueOnce("partial")
+    await expectGo(() => confirmJoin(formData({ token })), "/beitritt/bestaetigt")
+    confirmJoinRequest.mockResolvedValueOnce({
+      ok: true,
+      welcome: { email: "ada@example.com", accountHolder: "Ada", memberId: 9 },
+    })
+    sendWelcomeMail.mockResolvedValueOnce(false)
+    await expectGo(() => confirmJoin(formData({ token })), "/beitritt/bestaetigt?hinweis=mail")
+    expect(globalThis.__next.cookies.get("sv_welcome_member")).toBe("9")
 
     confirmJoinRequest.mockResolvedValueOnce(null)
     await expectHiddenGo(
@@ -1113,5 +1132,26 @@ describe("session, bank, and join actions", () => {
       () => confirmJoin(formData({ token })),
       `/beitritt/bestaetigen/${token}?hinweis=ungueltig`,
     )
+  })
+
+  it("sends the welcome mail again", async () => {
+    await expectGo(() => resendWelcomeMail(), "/beitritt/bestaetigt")
+    globalThis.__next.cookies.set("sv_welcome_mail", "kein")
+    await expectGo(() => resendWelcomeMail(formData({})), "/beitritt/bestaetigt")
+    globalThis.__next.cookies.set("sv_welcome_mail", "ada@example.com")
+    globalThis.__next.cookies.set("sv_welcome_member", "9")
+    readWelcomeMember.mockResolvedValueOnce(null)
+    await expectGo(() => resendWelcomeMail(formData({})), "/beitritt/bestaetigt?hinweis=weg")
+    readWelcomeMember.mockResolvedValueOnce({ accountHolder: "Ada", email: "ada@example.com" })
+    sendWelcomeMail.mockResolvedValueOnce(false)
+    await expectGo(() => resendWelcomeMail(formData({ notify: "1" })), "/beitritt/bestaetigt?hinweis=mail")
+    expect(sendWelcomeMail).toHaveBeenCalledWith(expect.objectContaining({ notifyClub: true }))
+    readWelcomeMember.mockResolvedValueOnce({ accountHolder: "Ada", email: "ada@example.com" })
+    sendWelcomeMail.mockResolvedValueOnce("partial")
+    await expectGo(() => resendWelcomeMail(formData({})), "/beitritt/bestaetigt?hinweis=erneut")
+    readWelcomeMember.mockResolvedValueOnce({ accountHolder: "Ada", email: "ada@example.com" })
+    sendWelcomeMail.mockResolvedValueOnce(true)
+    await expectGo(() => resendWelcomeMail(), "/beitritt/bestaetigt?hinweis=erneut")
+    expect(sendWelcomeMail).toHaveBeenCalledWith(expect.objectContaining({ notifyClub: false }))
   })
 })

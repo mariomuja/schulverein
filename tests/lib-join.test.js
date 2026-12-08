@@ -8,6 +8,7 @@ import {
   mandateHash,
   readJoinFields,
   readJoinRequest,
+  readWelcomeMember,
   resendJoinConfirmation,
   sendConfirmationMail,
   sendJoinFeedback,
@@ -40,6 +41,9 @@ function installQuery(state) {
     if (sql.includes("join_duplicate_check")) {
       return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
     }
+    if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
+      return { rows: state.welcomeRows ?? [] }
+    }
     if (sql.includes("FOR UPDATE") && sql.includes("resend_count")) {
       return { rows: state.resendRows ?? [] }
     }
@@ -68,7 +72,7 @@ function installQuery(state) {
     }
     if (sql.includes("INSERT INTO members")) {
       if (state.memberInsertError) throw new Error("key")
-      return { rows: [{ id: 9 }], rowCount: 1 }
+      return { rows: state.memberInsertRows ?? [{ id: 9 }], rowCount: 1 }
     }
     if (sql.includes("SET payload = $2, confirm_hash")) return { rowCount: state.draftUpdate ?? 1, rows: [] }
     if (sql.includes("COUNT(*)::int AS count FROM members")) return { rows: [{ count: 3 }] }
@@ -193,6 +197,22 @@ describe("join mail", () => {
     expect(await sendWelcomeMail({ addresses: ["a@b.de", null], accountHolder: "Ada" })).toBe(true)
     sendTemplateMail.mockResolvedValueOnce("partial").mockResolvedValueOnce(true)
     expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe("partial")
+    sendTemplateMail.mockClear()
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"], notifyClub: false })).toBe(true)
+    expect(sendTemplateMail).toHaveBeenCalledTimes(1)
+    expect(await readWelcomeMember(0)).toBeNull()
+    expect(await readWelcomeMember("x")).toBeNull()
+    installQuery(fresh())
+    expect(await readWelcomeMember(4)).toBeNull()
+    installQuery(fresh({
+      welcomeRows: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "ada@example.com" }) }],
+    }))
+    expect(await readWelcomeMember(4)).toEqual({ accountHolder: "Ada Zed", email: "ada@example.com" })
+    installQuery(fresh({ welcomeRows: [{ payload: "kaputt" }] }))
+    expect(await readWelcomeMember(4)).toBeNull()
+    installQuery(fresh({ welcomeRows: [{ payload: encryptMember({}) }] }))
+    expect(await readWelcomeMember(4)).toEqual({ accountHolder: "", email: "" })
   })
 })
 
@@ -419,6 +439,11 @@ describe("confirm join", () => {
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
     expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      memberInsertRows: [{}],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(text))).welcome.memberId).toBeNull()
     installQuery(fresh({
       requests: [{ id: 9, payload: encryptMember({ ...data, email: "" }), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       numbers: [],

@@ -25,7 +25,7 @@ import {
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
-import { confirmJoinRequest, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, readWelcomeMember, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
@@ -1090,24 +1090,47 @@ export async function confirmJoin(formData) {
   const token = String(formData.get("token") ?? "")
   const result = await confirmJoinRequest(token, String(formData.get("mandateHash") ?? ""))
   if (result?.ok) {
-    await sendWelcomeMail({
-      addresses: splitEmails(result.welcome?.email),
-      accountHolder: result.welcome?.accountHolder,
-    })
+    const email = splitEmails(result.welcome?.email).find((item) => validEmail(item)) ?? ""
+    const sent = email
+      ? await sendWelcomeMail({
+        addresses: [email],
+        accountHolder: result.welcome?.accountHolder,
+      })
+      : true
     const jar = await cookies()
-    jar.set("sv_join_done", "1", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 600,
-    })
+    jar.set("sv_join_done", "1", cookieOptions(600))
+    if (email) jar.set("sv_welcome_mail", email, cookieOptions(60 * 60))
+    const memberId = Number(result.welcome?.memberId)
+    if (Number.isInteger(memberId) && memberId > 0) {
+      jar.set("sv_welcome_member", String(memberId), cookieOptions(60 * 60))
+    }
     revalidatePath("/mitglieder")
     revalidatePath("/statistik")
+    if (email && sent !== true && sent !== "partial") {
+      await reportFailure("willkommen mail", Object.assign(new Error("nicht zugestellt"), { code: "mail" }))
+      redirect("/beitritt/bestaetigt?hinweis=mail")
+    }
     redirect("/beitritt/bestaetigt")
   }
   if (!/^[A-Za-z0-9_-]{20,128}$/.test(token)) redirect("/beitritt/bestaetigt")
   const notice = result?.error === "neu" ? "neu" : result?.error === "belegt" ? "belegt" : "ungueltig"
   redirect(`/beitritt/bestaetigen/${token}?hinweis=${notice}`)
+}
+
+export async function resendWelcomeMail(formData) {
+  const jar = await cookies()
+  const email = String(jar.get("sv_welcome_mail")?.value ?? "").trim()
+  const memberId = Number(jar.get("sv_welcome_member")?.value)
+  if (!validEmail(email)) redirect("/beitritt/bestaetigt")
+  const member = await readWelcomeMember(memberId)
+  if (!member) redirect("/beitritt/bestaetigt?hinweis=weg")
+  const sent = await sendWelcomeMail({
+    addresses: [email],
+    accountHolder: member.accountHolder,
+    notifyClub: String(formData?.get?.("notify") ?? "") === "1",
+  })
+  redirect(sent === true || sent === "partial"
+    ? "/beitritt/bestaetigt?hinweis=erneut"
+    : "/beitritt/bestaetigt?hinweis=mail")
 }
 
