@@ -133,7 +133,14 @@ describe("invitation", () => {
       const sql = String(text)
       if (sql.includes("mail_templates")) return { rows: [] }
       if (sql.includes("FROM members")) {
-        return { rows: [{ id: 1, payload: member, confirmed_at: "2024-01-01", confirmation_note: "" }, { id: 2, payload: encryptMember({ givenName: "Bea" }), confirmed_at: "2024-01-01" }] }
+        return {
+          rows: [
+            { id: 1, payload: member, confirmed_at: "2024-01-01", confirmation_note: "" },
+            { id: 2, payload: encryptMember({ givenName: "Bea" }), confirmed_at: "2024-01-01" },
+            { id: 8, payload: encryptMember({ email: "offen@example.de", accountHolder: "Offen Beispiel" }), confirmed_at: null },
+            { id: 9, payload: encryptMember({ email: "weg@example.de", accountHolder: "Weg Beispiel" }), confirmed_at: "2024-01-01", deleted_at: "2024-06-01" },
+          ],
+        }
       }
       if (sql.includes("invitation_deliveries")) return { rows: [] }
       return { rows: [], rowCount: 1 }
@@ -232,11 +239,20 @@ describe("invitation", () => {
     const plain = encryptMember({ email: "ada@example.de" })
     sendPlainMails.mockResolvedValueOnce([true])
     globalThis.__pg.query.mockImplementation(async (text) => {
-      if (String(text).includes("FROM members")) return { rows: [{ id: 1, payload: plain, confirmed_at: "2024-01-01" }] }
+      if (String(text).includes("FROM members")) {
+        return {
+          rows: [
+            { id: 1, payload: plain, confirmed_at: "2024-01-01" },
+            { id: 8, payload: encryptMember({ email: "offen@example.de" }), confirmed_at: null },
+            { id: 9, payload: encryptMember({ email: "weg@example.de" }), confirmed_at: "2024-01-01", deleted_at: "2024-06-01" },
+          ],
+        }
+      }
       if (String(text).includes("SELECT email_hash")) return { rows: [] }
       return { rows: [], rowCount: 1 }
     })
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Neu", body: "Text", agenda })).message).toBe("Die Einladung wurde an 1 Adressen gesendet.")
+    expect(sendPlainMails.mock.calls.at(-1)[0].map((message) => message.to)).toEqual(["ada@example.de"])
 
     const solo = encryptMember({ givenName: "Ada", familyName: "Zed", email: "ada@example.de, bea@example.de" })
     const known = (await import("../lib/secret.js")).hashSecret("invitation:ada@example.de")

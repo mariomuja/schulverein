@@ -756,10 +756,29 @@ describe("route handlers", () => {
     expect(text.trim()).toBe("ada@example.com")
     expect(listed.headers.get("Content-Disposition")).toContain("Mitglieder-E-Mail.txt")
 
+    state.records = [
+      memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),
+      memberRow({ accountHolder: "Bea Offen", familyName: "Offen", givenName: "Bea", email: "bea@example.de" }, { id: 2, confirmed_at: null }),
+      { ...memberRow({ accountHolder: "Cleo Weg", familyName: "Weg", givenName: "Cleo", email: "cleo@example.de" }, { id: 3 }), deleted_at: "2024-06-01" },
+    ]
+    state.joinRequest = {
+      id: 7,
+      payload: encryptMember({
+        accountHolder: "Clara Quante",
+        email: "clara@example.de",
+        iban: "DE89370400440532013000",
+        contributionCents: 2500,
+        memberNumber: "9",
+      }),
+    }
     const sepa = await sepaGet(requestFor("/mitglieder/sepa"))
     expect(sepa.headers.get("Content-Type")).toContain("windows-1252")
     expect(sepa.headers.get("Content-Disposition")).toContain(`SEPA-Einzug-${currentYear()}.csv`)
-    expect((await sepa.arrayBuffer()).byteLength).toBeGreaterThan(10)
+    const sepaText = Buffer.from(await sepa.arrayBuffer()).toString("latin1")
+    expect(sepaText).toContain("Ada Aktiv")
+    expect(sepaText).not.toContain("Bea Offen")
+    expect(sepaText).not.toContain("Cleo Weg")
+    expect(sepaText).not.toContain("Clara Quante")
   })
 
   it("lists changes without showing an iban", async () => {

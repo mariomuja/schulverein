@@ -555,6 +555,9 @@ describe("csv and seal", () => {
     expect(csv.includes("Prüfcode")).toBe(false)
     expect(csv.includes("abc")).toBe(false)
     const sepa = membersToSepaCsv([
+      { iban: german, memberNumber: 8, accountHolder: "Pending Person", pending: true, contributionCents: 2500, joinedOn: "2026-01-01" },
+      { iban: german, memberNumber: 9, accountHolder: "Draft Person", draft: true, contributionCents: 2500, joinedOn: "2026-01-01" },
+      { iban: german, memberNumber: 10, accountHolder: "Deleted Person", deleted: true, contributionCents: 2500, joinedOn: "2026-01-01" },
       { iban: german, memberNumber: 3, accountHolder: "Cleo", givenName: "Cleo", familyName: "Ahl", contributionCents: 100, joinedOn: "2026-01-01", bic: "" },
       { iban: german, memberNumber: "a", accountHolder: "", givenName: "Ada", familyName: "Zed", contributionCents: 2500, joinedOn: "2026-01-02", bic: "" },
       { iban: german, memberNumber: "b", familyName: "Zed", contributionCents: 2500, joinedOn: "2026-01-02", bic: "HASPDEHHXXX" },
@@ -571,6 +574,9 @@ describe("csv and seal", () => {
     expect(sepa).toContain("3Schulverein")
     expect(sepa).toContain("aSchulverein")
     expect(sepa).not.toContain("ungueltig")
+    expect(sepa).not.toContain("Pending Person")
+    expect(sepa).not.toContain("Draft Person")
+    expect(sepa).not.toContain("Deleted Person")
     expect(encodeWindows1252("A€").equals(Buffer.from([65, 63]))).toBe(true)
   })
 

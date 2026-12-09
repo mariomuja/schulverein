@@ -523,6 +523,23 @@ describe("members and board", () => {
       ["antrag-4", "A", true],
     ])
 
+    const active = payload({ accountHolder: "Ada Aktiv", email: "ada@example.de", iban: germanIban, memberNumber: "1", contributionCents: 2500 })
+    const openMember = payload({ accountHolder: "Bea Offen", email: "bea@example.de", iban: germanIban, memberNumber: "2", contributionCents: 2500 })
+    const removed = payload({ accountHolder: "Cleo Weg", email: "cleo@example.de", iban: germanIban, memberNumber: "3", contributionCents: 2500 })
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
+        return {
+          rows: [
+            { id: 1, payload: active, confirmed_at: "2024-01-01", deleted_at: null },
+            { id: 2, payload: openMember, confirmed_at: null, deleted_at: null },
+            { id: 3, payload: removed, confirmed_at: "2024-01-01", deleted_at: "2024-06-01" },
+          ],
+        }
+      }
+      return { rows: [] }
+    })
+    expect((await listMemberRecords()).map((member) => member.accountHolder)).toEqual(["Ada Aktiv"])
+
     const ballots = [
       { user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" },
       { user_id: 2, voter_name: "Bea", voter_role: null, decision: "later" },
