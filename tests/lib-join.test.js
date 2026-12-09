@@ -54,6 +54,9 @@ function installQuery(state) {
     if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.welcomeRows ?? [] }
     }
+    if (sql.includes("FROM members WHERE deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
+      return { rows: state.confirmedMembers ?? [] }
+    }
     if (sql.includes("FOR UPDATE") && sql.includes("resend_count")) {
       return { rows: state.resendRows ?? [] }
     }
@@ -450,6 +453,11 @@ describe("confirm join", () => {
     installQuery(fresh({
       requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
+    }))
+    expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
+    installQuery(fresh({
+      requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
+      confirmedMembers: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
     expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "belegt" })
     installQuery(fresh({

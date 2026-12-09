@@ -1200,11 +1200,14 @@ describe("session, bank, and join actions", () => {
       `/beitritt/bestaetigen/${token}?hinweis=neu`,
     )
     state.memberPayloads = [storedMember()]
+    await expectGo(() => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })), "/beitritt/bestaetigt")
+    state.memberRecords = [storedMember()]
     await expectHiddenGo(
       () => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })),
       `/beitritt/bestaetigen/${token}?hinweis=belegt`,
     )
     state.memberPayloads = []
+    state.memberRecords = []
     state.lockError = true
     await expectHiddenGo(
       () => confirmJoin(formData({ token, mandateHash: mandateHash(mandate) })),
