@@ -46,6 +46,16 @@ function fold(value) {
     .replaceAll("ß", "ss")
 }
 
+function statusNote(member) {
+  if (member.pending) return "noch nicht bestätigt"
+  if (member.draft) return "eMail-Adresse noch nicht bestätigt"
+  return ""
+}
+
+function canOpenMember(member, canEdit) {
+  return canEdit && !member.unreadable && !member.pending
+}
+
 function searchText(member) {
   const amount = member.contributionCents ? formatEuro(member.contributionCents) : ""
   return [
@@ -54,7 +64,7 @@ function searchText(member) {
     entryDate(member.joinedOn),
     member.joinedOn,
     member.email,
-    member.draft ? "eMail-Adresse noch nicht bestätigt" : "",
+    statusNote(member),
     member.confirmationNote,
     amount,
     amount.replace(/\./g, ""),
@@ -371,28 +381,31 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
             <div className="row g-3">
               {rows.map((member) => {
                 const href = editHref(letter, member.id)
+                const note = statusNote(member)
+                const open = canOpenMember(member, canEdit)
+                const shownAsButton = canEdit && !member.pending
                 return (
                   <div className="col-12 col-md-6" key={member.id}>
                     <article
-                      className={`card h-100${canEdit ? " member-row" : ""}`}
-                      role={canEdit ? "button" : undefined}
-                      tabIndex={canEdit && !member.unreadable ? 0 : undefined}
-                      aria-label={canEdit ? `${person(member)} ändern` : undefined}
+                      className={`card h-100${shownAsButton ? " member-row" : ""}`}
+                      role={shownAsButton ? "button" : undefined}
+                      tabIndex={open ? 0 : undefined}
+                      aria-label={shownAsButton ? `${person(member)} ändern` : undefined}
                       aria-disabled={canEdit && member.unreadable ? true : undefined}
                       onClick={(event) => {
-                        if (canEdit && !member.unreadable) openEdit(event, router, href)
+                        if (open) openEdit(event, router, href)
                       }}
                       onKeyDown={(event) => {
-                        if (canEdit && !member.unreadable) openEdit(event, router, href)
+                        if (open) openEdit(event, router, href)
                       }}
                     >
                       <div className="card-body member-card-body">
-                        {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
-                        <h2 className={`h6 ${member.draft ? "mb-1" : "mb-3"}`}>
+                        {canEdit && !member.pending ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
+                        <h2 className={`h6 ${note ? "mb-1" : "mb-3"}`}>
                           {person(member)}
                         </h2>
-                        {member.draft ? (
-                          <p className="small text-warning mb-3">eMail-Adresse noch nicht bestätigt</p>
+                        {note ? (
+                          <p className="small text-warning mb-3">{note}</p>
                         ) : null}
                         <dl className="row mb-0 small">
                           <dt className="col-5">Nr.</dt>
@@ -459,26 +472,29 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 <tbody>
                   {rows.map((member) => {
                     const href = editHref(letter, member.id)
+                    const note = statusNote(member)
+                    const open = canOpenMember(member, canEdit)
+                    const shownAsButton = canEdit && !member.pending
                     return (
                       <tr
                         key={member.id}
-                        className={canEdit ? "member-row" : undefined}
-                        role={canEdit ? "button" : undefined}
-                        tabIndex={canEdit && !member.unreadable ? 0 : undefined}
-                        aria-label={canEdit ? `${person(member)} ändern` : undefined}
+                        className={shownAsButton ? "member-row" : undefined}
+                        role={shownAsButton ? "button" : undefined}
+                        tabIndex={open ? 0 : undefined}
+                        aria-label={shownAsButton ? `${person(member)} ändern` : undefined}
                         aria-disabled={canEdit && member.unreadable ? true : undefined}
                         onClick={(event) => {
-                          if (canEdit && !member.unreadable) openEdit(event, router, href)
+                          if (open) openEdit(event, router, href)
                         }}
                         onKeyDown={(event) => {
-                          if (canEdit && !member.unreadable) openEdit(event, router, href)
+                          if (open) openEdit(event, router, href)
                         }}
                       >
                         <td>{member.memberNumber || "—"}</td>
                         <td className="fw-semibold">
                           {person(member)}
-                          {member.draft ? (
-                            <div className="small fw-normal text-warning">eMail-Adresse noch nicht bestätigt</div>
+                          {note ? (
+                            <div className="small fw-normal text-warning">{note}</div>
                           ) : null}
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
@@ -491,7 +507,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         <td>{member.contributionCents ? `${formatEuro(member.contributionCents)} €` : "—"}</td>
                         {canEdit ? (
                           <td className="member-delete-col">
-                            <DeleteButton member={member} onAsk={setPendingDelete} />
+                            {member.pending ? null : <DeleteButton member={member} onAsk={setPendingDelete} />}
                           </td>
                         ) : null}
                       </tr>

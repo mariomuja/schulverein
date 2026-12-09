@@ -132,6 +132,33 @@ function tableRows() {
 }
 
 describe("MembersList", () => {
+  it("zeigt einen offenen Beitritt ohne Bearbeitung", () => {
+    renderList({
+      members: [{
+        id: "antrag-3",
+        memberNumber: "9",
+        familyName: "",
+        givenName: "",
+        accountHolder: "Clara Quante",
+        email: "clara@example.de",
+        contributionCents: 2500,
+        joinedOn: "",
+        pending: true,
+        draft: false,
+      }],
+      letter: "Q",
+    })
+    expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Clara Quante löschen" })).toBeNull()
+    fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "bestatigt" } })
+    expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
+    globalThis.__next.router.push.mockClear()
+    fireEvent.click(document.querySelector("article"))
+    fireEvent.keyDown(document.querySelector("tbody tr"), { key: "Enter" })
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
+  })
+
   it("filters, sorts, and opens a member from both layouts", () => {
     const view = renderList()
     expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)

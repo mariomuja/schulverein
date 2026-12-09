@@ -17,6 +17,7 @@ import {
   listMemberRecords,
   compareMembers,
   listMembers,
+  listPendingJoins,
   listMembershipEvents,
   markMemberDeleted,
   memberEmailExists,
@@ -425,6 +426,7 @@ describe("members and board", () => {
 
     asJoin()
     await expect(listMembers()).rejects.toThrow("forbidden")
+    await expect(listPendingJoins()).rejects.toThrow("forbidden")
     await expect(listMemberRecords()).rejects.toThrow("forbidden")
     await expect(listDeletedMembers()).rejects.toThrow("forbidden")
     await expect(getMember(1)).rejects.toThrow("forbidden")
@@ -487,6 +489,39 @@ describe("members and board", () => {
       return { rows: [] }
     })
     expect((await getMember(1)).accountHolder).toBe("Bea Ahl")
+
+    const openJoin = payload({
+      accountHolder: "Dr. Esther Maria Quante",
+      familyName: "",
+      givenName: "",
+      email: "a@b.de",
+      memberNumber: "4",
+      contributionCents: 2500,
+    })
+    const namedJoin = payload({
+      accountHolder: "Ada Ahl",
+      familyName: "Ahl",
+      givenName: "Ada",
+      email: "ada@example.de",
+      memberNumber: "5",
+    })
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("FROM join_requests WHERE expires_at > NOW() ORDER BY created_at")) {
+        return {
+          rows: [
+            { id: 3, payload: openJoin },
+            { id: 4, payload: namedJoin },
+            { id: 5, payload: "kaputt" },
+          ],
+        }
+      }
+      return { rows: [] }
+    })
+    const pending = await listPendingJoins()
+    expect(pending.map((member) => [member.id, member.letter, member.pending])).toEqual([
+      ["antrag-3", "Q", true],
+      ["antrag-4", "A", true],
+    ])
 
     const ballots = [
       { user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" },

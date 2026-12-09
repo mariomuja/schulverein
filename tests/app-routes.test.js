@@ -590,6 +590,23 @@ describe("member, statistics, and template pages", () => {
     listMembers.mockResolvedValueOnce([{ id: 3, givenName: "Ada", memberNumber: "3" }])
     await show(await MembersPage({ searchParams: params({}) }))
     expect(screen.getAllByText("Ada").length).toBeGreaterThan(0)
+
+    state.members = [memberRow()]
+    state.joinRequest = {
+      id: 3,
+      payload: encryptMember({
+        accountHolder: "Clara Quante",
+        familyName: "",
+        givenName: "",
+        email: "clara@example.de",
+        contributionCents: 2500,
+        memberNumber: "9",
+      }),
+    }
+    await show(await MembersPage({ searchParams: params({ buchstabe: "Q" }) }))
+    expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
   })
 
   it("renders the unreachable member-tool branches when the guards do not stop", async () => {

@@ -8,7 +8,7 @@ import { setJoinDuplicateCheck } from "../actions"
 import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { joinDuplicateCheckEnabled } from "../../lib/join-check"
-import { familyLetter, getMember, listDeletedMembers, listMembers, nextMemberNumber, withoutBankData } from "../../lib/members"
+import { compareMembers, familyLetter, getMember, listDeletedMembers, listMembers, listPendingJoins, nextMemberNumber, withoutBankData } from "../../lib/members"
 import { invitationContext } from "../../lib/invitation"
 import { clubName, renderMail } from "../../lib/mail-templates.mjs"
 import { getMailTemplate } from "../../lib/outgoing-mail"
@@ -35,6 +35,7 @@ function listedMember(member) {
     letter: member.letter ?? "",
     unreadable: Boolean(member.unreadable),
     draft: Boolean(member.draft),
+    pending: Boolean(member.pending),
     confirmationNote: member.confirmationNote ?? "",
   }
 }
@@ -67,6 +68,7 @@ export default async function MembersPage({ searchParams }) {
   const requested = Array.isArray(params.buchstabe) ? params.buchstabe[0] : params.buchstabe
   const letter = familyLetter(requested)
   const members = await listMembers()
+  const directory = [...members, ...(await listPendingJoins())].sort(compareMembers)
   let deletedMembers = []
   let editing = null
   if (editor) {
@@ -78,8 +80,8 @@ export default async function MembersPage({ searchParams }) {
   const duplicateCheck = editor ? await joinDuplicateCheckEnabled() : true
   const debitNotice = await getMailTemplate("vorankuendigung")
   const debitValues = { Verein: clubName }
-  const present = new Set(members.map((member) => member.letter).filter(Boolean))
-  const shown = letter ? members.filter((member) => member.letter === letter) : members
+  const present = new Set(directory.map((member) => member.letter).filter(Boolean))
+  const shown = letter ? directory.filter((member) => member.letter === letter) : directory
 
   return (
     <>
