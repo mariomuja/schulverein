@@ -363,75 +363,35 @@ describe("EstablishSession", () => {
 })
 
 describe("CloseControl", () => {
-  it("shows a sealed vote, a missing receipt, and the close form", () => {
-    const clicks = []
+  it("shows only the record of an already closed vote", () => {
     const view = render(
-      h(
-        "div",
-        { onClick: () => clicks.push("parent") },
-        h(CloseControl, {
-          user: boardUser(),
-          application: application({
-            voting_closed: true,
-            sealedAt: "2024-06-02T10:00:00Z",
-            sealedByName: "Max",
-            proofOk: false,
-          }),
+      h(CloseControl, {
+        application: application({
+          voting_closed: true,
+          sealedAt: "2024-06-02T10:00:00Z",
+          sealedByName: "Max",
+          proofOk: false,
         }),
-      ),
+      }),
     )
-    expect(screen.getByText("Ja")).toBeTruthy()
+    expect(screen.getByText("Festgeschrieben")).toBeTruthy()
     expect(screen.getByText(/Prüfcode/)).toBeTruthy()
     expect(screen.getByText(/von Max/)).toBeTruthy()
+    expect(screen.queryByText("Ja")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
     view.rerender(
       h(CloseControl, {
-        user: boardUser(),
         application: application({ voting_closed: true, sealedAt: "", sealedByName: "", proofOk: true }),
       }),
     )
+    expect(screen.getByText("Festgeschrieben")).toBeTruthy()
     expect(screen.queryByText(/Prüfcode/)).toBeNull()
-    view.rerender(
-      h(CloseControl, {
-        user: boardUser({ role_label: "Beisitzer", can_write: true, is_treasurer: false }),
-        application: application({ files: [{ id: 1 }] }),
-      }),
-    )
-    expect(screen.getByText("Nein")).toBeTruthy()
+    expect(screen.queryByText(/von /)).toBeNull()
+    view.rerender(h(CloseControl, { application: application() }))
+    expect(screen.queryByText("Festgeschrieben")).toBeNull()
+    expect(screen.queryByText("Ja")).toBeNull()
+    expect(screen.queryByText("Nein")).toBeNull()
     expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
-    view.rerender(
-      h(CloseControl, {
-        user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
-        application: application({ files: [{ id: 1 }] }),
-      }),
-    )
-    expect(screen.getByRole("button", { name: "Abschließen" })).toBeTruthy()
-    view.rerender(
-      h(CloseControl, {
-        user: boardUser({ role_label: "Vorsitzende", is_treasurer: false }),
-        application: application({ files: [{ id: 1 }] }),
-      }),
-    )
-    expect(screen.getByText("Nein")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
-    view.rerender(
-      h(
-        "div",
-        { onClick: () => clicks.push("parent") },
-        h(CloseControl, { user: boardUser(), application: application({ files: undefined }) }),
-      ),
-    )
-    fireEvent.click(screen.getByText("Beleg fehlt"))
-    fireEvent.click(screen.getByRole("button", { name: "Abschließen" }))
-    expect(screen.getByRole("alert").textContent).toContain("Beleg")
-    expect(clicks).toEqual([])
-    view.rerender(
-      h(CloseControl, {
-        user: boardUser(),
-        application: application({ files: [{ id: 3, name: "beleg.pdf" }] }),
-      }),
-    )
-    expect(document.querySelector("input[name=closed]").value).toBe("true")
-    fireEvent.click(document.querySelector(".close-control"))
   })
 })
 

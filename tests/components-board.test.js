@@ -260,6 +260,19 @@ describe("ApplicationCards", () => {
     )
     expect(screen.getByRole("button", { name: "Entfernen" })).toBeTruthy()
     removable.unmount()
+    const quiet = render(
+      h(ApplicationCards, {
+        applications: [application({ hasVotes: false, voters: [], votes: {} })],
+        user: boardUser({ can_write: false }),
+        sort: "asc",
+        filter: "",
+        editId: null,
+      }),
+    )
+    expect(quiet.container.querySelector(".border-top")).toBeNull()
+    expect(screen.queryByText("Nein")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
+    quiet.unmount()
   })
 })
 

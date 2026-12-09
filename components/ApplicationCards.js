@@ -76,12 +76,14 @@ export default function ApplicationCards({
                 </li>
               ))}
             </ul>
-            <div className="border-top pt-2">
-              <CloseControl application={application} user={user} />
-              {user.can_write && !application.hasVotes ? (
-                <RemoveApplication applicationId={application.id} />
-              ) : null}
-            </div>
+            {application.voting_closed || (user.can_write && !application.hasVotes) ? (
+              <div className="border-top pt-2">
+                <CloseControl application={application} />
+                {user.can_write && !application.hasVotes ? (
+                  <RemoveApplication applicationId={application.id} />
+                ) : null}
+              </div>
+            ) : null}
           </div>
       </EditableApplication>
     )
