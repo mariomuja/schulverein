@@ -141,9 +141,6 @@ body {
 
 .resend-link-compact {
   font-size: 0.75rem;
-  line-height: 1.15;
-  white-space: normal;
-  text-align: center;
 }
 
 .member-delete:hover,

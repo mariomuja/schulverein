@@ -122,17 +122,8 @@ function ResendLinkButton({ compact }) {
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      aria-label="Bestätigungslink erneut versenden"
     >
-      {compact ? (
-        <>
-          Bestätigungslink
-          <br />
-          erneut versenden
-        </>
-      ) : (
-        "Bestätigungslink erneut versenden"
-      )}
+      Bestätigungslink erneut versenden
     </button>
   )
 }
