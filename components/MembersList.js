@@ -17,9 +17,10 @@ const columns = [
 const storageKey = "schulverein-member-column-widths"
 const minColumn = 72
 
-function editHref(letter, id) {
+function editHref(letter, id, unconfirmed) {
   const params = new URLSearchParams()
-  if (letter) params.set("buchstabe", letter)
+  if (unconfirmed) params.set("filter", "email")
+  else if (letter) params.set("buchstabe", letter)
   params.set("bearbeiten", String(id))
   return `/mitglieder?${params}`
 }
@@ -156,7 +157,7 @@ function deletedLabel(member) {
   return person(member) || "Ohne Namen"
 }
 
-export default function MembersList({ members, deletedMembers = [], letter, canEdit = false }) {
+export default function MembersList({ members, deletedMembers = [], letter, canEdit = false, unconfirmed = false }) {
   const router = useRouter()
   const wrapRef = useRef(null)
   const tableRef = useRef(null)
@@ -373,14 +374,18 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       ) : null}
       {rows.length === 0 ? (
         <p className="text-secondary mb-0">
-          {query.trim() ? "Keine Mitglieder für diese Suche." : "Keine Mitglieder für diesen Anfangsbuchstaben."}
+          {query.trim()
+            ? "Keine Mitglieder für diese Suche."
+            : unconfirmed
+              ? "Keine Mitglieder mit unbestätigter E-Mail-Adresse."
+              : "Keine Mitglieder für diesen Anfangsbuchstaben."}
         </p>
       ) : (
         <>
           <div className="d-xl-none">
             <div className="row g-3">
               {rows.map((member) => {
-                const href = editHref(letter, member.id)
+                const href = editHref(letter, member.id, unconfirmed)
                 const note = statusNote(member)
                 const open = canOpenMember(member, canEdit)
                 const shownAsButton = canEdit && !member.pending
@@ -471,7 +476,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 </thead>
                 <tbody>
                   {rows.map((member) => {
-                    const href = editHref(letter, member.id)
+                    const href = editHref(letter, member.id, unconfirmed)
                     const note = statusNote(member)
                     const open = canOpenMember(member, canEdit)
                     const shownAsButton = canEdit && !member.pending

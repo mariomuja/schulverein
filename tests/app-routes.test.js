@@ -607,6 +607,20 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
     expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
+
+    state.joinRequest = null
+    state.members = [
+      memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),
+      memberRow({ accountHolder: "Bea Offen", familyName: "Offen", givenName: "Bea", email: "bea@example.de" }, { id: 2, confirmed_at: null }),
+    ]
+    await show(await MembersPage({ searchParams: params({ filter: "email" }) }))
+    const emailFilter = screen.getAllByRole("link", { name: "Noch nicht bestätigte eMail Adresse" }).at(-1)
+    expect(emailFilter.getAttribute("href")).toBe("/mitglieder?filter=email")
+    expect(emailFilter.className).toContain("btn-secondary")
+    expect(emailFilter.getAttribute("aria-current")).toBe("page")
+    expect(screen.getAllByText("Bea Offen").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Ada Aktiv")).toBeNull()
   })
 
   it("renders the unreachable member-tool branches when the guards do not stop", async () => {

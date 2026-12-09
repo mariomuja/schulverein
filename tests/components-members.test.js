@@ -159,6 +159,24 @@ describe("MembersList", () => {
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
   })
 
+  it("keeps the unconfirmed mail filter when opening a member", () => {
+    renderList({
+      members: [{
+        id: 4,
+        familyName: "Offen",
+        givenName: "Bea",
+        email: "bea@example.de",
+        draft: true,
+        accountHolder: "Bea Offen",
+      }],
+      letter: "",
+      unconfirmed: true,
+    })
+    fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[1])
+    expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?filter=email&bearbeiten=4", { scroll: false })
+  })
+
   it("filters, sorts, and opens a member from both layouts", () => {
     const view = renderList()
     expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)
@@ -211,6 +229,8 @@ describe("MembersList", () => {
     fireEvent.keyDown(view.container.querySelector("tbody tr"), { key: "a" })
     view.rerender(h(MembersList, { members: [], letter: "Q", canEdit: false }))
     expect(screen.getByText("Keine Mitglieder für diesen Anfangsbuchstaben.")).toBeTruthy()
+    view.rerender(h(MembersList, { members: [], letter: "", unconfirmed: true, canEdit: false }))
+    expect(screen.getByText("Keine Mitglieder mit unbestätigter E-Mail-Adresse.")).toBeTruthy()
   })
 
   it("asks before deleting and restoring", async () => {
