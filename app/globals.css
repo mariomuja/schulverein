@@ -1177,9 +1177,9 @@ table.join-funding {
 }
 
 .board-chat-dialog.is-android {
-  height: calc(100dvh - 0.5rem);
-  max-height: calc(100dvh - 0.5rem);
-  margin-top: 0.25rem;
+  height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom, 0px));
+  margin-top: 1.25rem;
   margin-bottom: auto;
 }
 
@@ -1195,8 +1195,12 @@ table.join-funding {
 
 .board-chat-dialog.is-android .board-chat-log {
   max-height: none;
-  min-height: 18rem;
+  min-height: 0;
   flex: 1 1 auto;
+}
+
+.board-chat-dialog.is-android .modal-footer {
+  padding-bottom: 1.25rem;
 }
 
 .board-chat-dialog.is-android .modal-body {
