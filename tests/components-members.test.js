@@ -159,7 +159,7 @@ describe("MembersList", () => {
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
   })
 
-  it("keeps the unconfirmed mail filter when opening a member", () => {
+  it("keeps the letter when opening an unconfirmed member", () => {
     renderList({
       members: [{
         id: 4,
@@ -169,12 +169,11 @@ describe("MembersList", () => {
         draft: true,
         accountHolder: "Bea Offen",
       }],
-      letter: "",
-      unconfirmed: true,
+      letter: "O",
     })
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[0])
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[1])
-    expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?filter=email&bearbeiten=4", { scroll: false })
+    expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?buchstabe=O&bearbeiten=4", { scroll: false })
   })
 
   it("filters, sorts, and opens a member from both layouts", () => {
@@ -229,8 +228,8 @@ describe("MembersList", () => {
     fireEvent.keyDown(view.container.querySelector("tbody tr"), { key: "a" })
     view.rerender(h(MembersList, { members: [], letter: "Q", canEdit: false }))
     expect(screen.getByText("Keine Mitglieder für diesen Anfangsbuchstaben.")).toBeTruthy()
-    view.rerender(h(MembersList, { members: [], letter: "", unconfirmed: true, canEdit: false }))
-    expect(screen.getByText("Keine Mitglieder mit nicht bestätigter Mail-Adresse.")).toBeTruthy()
+    view.rerender(h(MembersList, { members: [], letter: "", canEdit: false }))
+    expect(screen.getByText("Keine Mitglieder für diesen Anfangsbuchstaben.")).toBeTruthy()
   })
 
   it("asks before deleting and restoring", async () => {

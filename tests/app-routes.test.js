@@ -622,16 +622,14 @@ describe("member, statistics, and template pages", () => {
         memberNumber: "9",
       }),
     }
-    await show(await MembersPage({ searchParams: params({ filter: "email" }) }))
-    const emailFilter = screen.getAllByRole("link", { name: "nicht bestätigte Mail-Adresse" }).at(-1)
-    expect(emailFilter.getAttribute("href")).toBe("/mitglieder?filter=email")
-    expect(emailFilter.className).toContain("btn-secondary")
-    expect(emailFilter.getAttribute("aria-current")).toBe("page")
-    expect(screen.getAllByText("Bea Offen").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
+    await show(await MembersPage({ searchParams: params({ buchstabe: "Z" }) }))
+    expect(screen.queryByRole("link", { name: "nicht bestätigte Mail-Adresse" })).toBeNull()
+    const cards = [...document.querySelectorAll("article h2")].map((node) => node.textContent)
+    expect(cards[0]).toContain("Clara Quante")
+    expect(cards[1]).toContain("Offen, Bea")
+    expect(cards.some((text) => text.includes("Aktiv, Ada"))).toBe(false)
     expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
-    expect(screen.queryByText("Ada Aktiv")).toBeNull()
   })
 
   it("renders the unreachable member-tool branches when the guards do not stop", async () => {

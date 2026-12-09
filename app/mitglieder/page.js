@@ -64,9 +64,7 @@ export default async function MembersPage({ searchParams }) {
   const params = await searchParams
   const hinweis = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis
   const requested = Array.isArray(params.buchstabe) ? params.buchstabe[0] : params.buchstabe
-  const filter = Array.isArray(params.filter) ? params.filter[0] : params.filter
-  const unconfirmed = filter === "email"
-  const letter = unconfirmed ? "" : familyLetter(requested)
+  const letter = familyLetter(requested)
   const members = await listMembers()
   const directory = [...members, ...(await listPendingJoins())].sort(compareMembers)
   let deletedMembers = []
@@ -80,11 +78,11 @@ export default async function MembersPage({ searchParams }) {
   const debitNotice = await getMailTemplate("vorankuendigung")
   const debitValues = { Verein: clubName }
   const present = new Set(directory.map((member) => member.letter).filter(Boolean))
-  const shown = unconfirmed
-    ? directory.filter((member) => member.draft || member.pending)
-    : letter
-      ? directory.filter((member) => member.letter === letter)
-      : directory
+  const waiting = (member) => member.draft || member.pending
+  const shown = [
+    ...directory.filter(waiting),
+    ...directory.filter((member) => !waiting(member) && (!letter || member.letter === letter)),
+  ]
 
   return (
     <>
@@ -139,18 +137,11 @@ export default async function MembersPage({ searchParams }) {
       ) : null}
       <nav className="d-flex flex-wrap gap-1 mb-3" aria-label="Mitglieder filtern">
             <a
-              className={`btn btn-sm ${letter || unconfirmed ? "btn-outline-secondary" : "btn-secondary"}`}
+              className={`btn btn-sm ${letter ? "btn-outline-secondary" : "btn-secondary"}`}
               href="/mitglieder"
-              aria-current={letter || unconfirmed ? undefined : "page"}
+              aria-current={letter ? undefined : "page"}
             >
               Alle
-            </a>
-            <a
-              className={`btn btn-sm ${unconfirmed ? "btn-secondary" : "btn-outline-secondary"}`}
-              href="/mitglieder?filter=email"
-              aria-current={unconfirmed ? "page" : undefined}
-            >
-              nicht bestätigte Mail-Adresse
             </a>
             {alphabet.map((entry) => (
               present.has(entry) ? (
@@ -178,7 +169,7 @@ export default async function MembersPage({ searchParams }) {
               />
             </div>
           ) : null}
-          <MembersList members={shown.map(listedMember)} deletedMembers={deletedMembers} letter={letter} unconfirmed={unconfirmed} canEdit={editor} />
+          <MembersList members={shown.map(listedMember)} deletedMembers={deletedMembers} letter={letter} canEdit={editor} />
           {editing ? <MemberForm key={editing.id} member={editing} letter={letter} /> : null}
     </>
   )
