@@ -4,7 +4,7 @@ import { encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { getUser } from "../lib/auth.js"
-import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
+import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
 import {
   addApplication,
   addProtocols,
@@ -24,6 +24,7 @@ import {
   removeUser,
   renewUserToken,
   resendJoinMail,
+  resendMandateLink,
   resendMemberConfirmation,
   resendWelcomeMail,
   restoreMember,
@@ -61,6 +62,7 @@ vi.mock("../lib/join.js", async (importOriginal) => {
     confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
     readWelcomeMember: vi.fn((...args) => actual.readWelcomeMember(...args)),
     resendJoinConfirmation: vi.fn((...args) => actual.resendJoinConfirmation(...args)),
+    resendJoinConfirmationById: vi.fn((...args) => actual.resendJoinConfirmationById(...args)),
     sendWelcomeMail: vi.fn((...args) => actual.sendWelcomeMail(...args)),
     submitJoinRequest: vi.fn((...args) => actual.submitJoinRequest(...args)),
   }
@@ -337,6 +339,7 @@ beforeEach(() => {
   confirmJoinRequest.mockImplementation((...args) => globalThis.__joinActual.confirmJoinRequest(...args))
   readWelcomeMember.mockImplementation((...args) => globalThis.__joinActual.readWelcomeMember(...args))
   resendJoinConfirmation.mockImplementation((...args) => globalThis.__joinActual.resendJoinConfirmation(...args))
+  resendJoinConfirmationById.mockImplementation((...args) => globalThis.__joinActual.resendJoinConfirmationById(...args))
   sendWelcomeMail.mockImplementation((...args) => globalThis.__joinActual.sendWelcomeMail(...args))
   submitJoinRequest.mockImplementation((...args) => globalThis.__joinActual.submitJoinRequest(...args))
   sendPlainMail.mockReset()
@@ -835,6 +838,59 @@ describe("members", () => {
     await expectGo(() => saveMember(formData({ ...memberForm, letter: "" })), "/mitglieder")
     expect(globalThis.__next.revalidated).toContain("/mitglieder")
     expect(globalThis.__next.revalidated).toContain("/statistik")
+  })
+
+  it("sends a fresh mandate link from the member list", async () => {
+    await expectGo(() => resendMandateLink(formData({ memberId: "antrag-3" })), "/mitglieder")
+    login({ ...writer, members_access: "read" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "antrag-3", letter: "Q" })), "/mitglieder")
+    login()
+    resendJoinConfirmationById.mockResolvedValueOnce({ ok: true })
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "antrag-3", letter: "Q" })),
+      "/mitglieder?buchstabe=Q&hinweis=link",
+    )
+    resendJoinConfirmationById.mockResolvedValueOnce({ error: "rate" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "antrag-9" })), "/mitglieder?hinweis=rate")
+    resendJoinConfirmationById.mockResolvedValueOnce({ error: "keine" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "antrag-9" })), "/mitglieder?hinweis=bestaetigung")
+    resendJoinConfirmationById.mockResolvedValueOnce(undefined)
+    await expectGo(() => resendMandateLink(formData({ memberId: "antrag-9" })), "/mitglieder?hinweis=bestaetigung")
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "antrag-0", letter: "Q" })),
+      "/mitglieder?buchstabe=Q&hinweis=bestaetigung",
+    )
+    await expectGo(() => resendMandateLink(formData({ memberId: "x" })), "/mitglieder?hinweis=bestaetigung")
+    await expectGo(() => resendMandateLink(formData({ memberId: "0" })), "/mitglieder?hinweis=bestaetigung")
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "4", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=bestaetigung",
+    )
+    state.memberRow = storedMember({}, { confirmed_at: "2024-01-01" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "4" })), "/mitglieder?hinweis=bestaetigung")
+    state.memberRow = storedMember({ email: "" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "4" })), "/mitglieder?hinweis=bestaetigung")
+    state.memberRow = storedMember({ email: "ada@example.com, a@b" })
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "4", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=bestaetigung",
+    )
+    state.memberRow = storedMember()
+    state.draftUpdateCount = 0
+    await expectGo(() => resendMandateLink(formData({ memberId: "4" })), "/mitglieder?hinweis=bestaetigung")
+    state.draftUpdateCount = 1
+    sendPlainMail.mockResolvedValue(false)
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "4", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=zustellung",
+    )
+    sendPlainMail.mockResolvedValue(true)
+    await expectGo(
+      () => resendMandateLink(formData({ memberId: "4", letter: "L" })),
+      "/mitglieder?buchstabe=L&hinweis=link",
+    )
+    state.memberRow = storedMember({ accountHolder: "" })
+    await expectGo(() => resendMandateLink(formData({ memberId: "4" })), "/mitglieder?hinweis=link")
   })
 
   it("resends a draft confirmation", async () => {

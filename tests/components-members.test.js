@@ -30,6 +30,7 @@ const actions = vi.hoisted(() => ({
   saveMember: vi.fn(),
   updateMember: vi.fn(),
   resendMemberConfirmation: vi.fn(),
+  resendMandateLink: vi.fn(),
   lookupBank: vi.fn(),
 }))
 
@@ -132,7 +133,7 @@ function tableRows() {
 }
 
 describe("MembersList", () => {
-  it("zeigt einen offenen Beitritt ohne Bearbeitung", () => {
+  it("zeigt einen offenen Beitritt ohne Bearbeitung", async () => {
     renderList({
       members: [{
         id: "antrag-3",
@@ -151,6 +152,19 @@ describe("MembersList", () => {
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Clara Quante löschen" })).toBeNull()
+    const resend = screen.getAllByRole("button", { name: "Bestätigungslink erneut versenden" })
+    expect(resend).toHaveLength(2)
+    expect(resend[0].querySelector("br")).toBeTruthy()
+    expect(resend[0].className).toContain("resend-link-compact")
+    expect(resend[1].querySelector("br")).toBeNull()
+    expect(resend[0].closest("form").querySelector("[name=memberId]").value).toBe("antrag-3")
+    fireEvent.click(resend[0])
+    fireEvent.keyDown(resend[0], { key: "Enter" })
+    fireEvent.click(resend[1])
+    fireEvent.keyDown(resend[1], { key: " " })
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
+    await submitForm(resend[0].closest("form"))
+    expect(actions.resendMandateLink).toHaveBeenCalled()
     fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "bestatigt" } })
     expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
     globalThis.__next.router.push.mockClear()
@@ -174,6 +188,19 @@ describe("MembersList", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[0])
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[1])
     expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?buchstabe=O&bearbeiten=4", { scroll: false })
+    renderList({
+      members: [{
+        id: 4,
+        familyName: "Offen",
+        givenName: "Bea",
+        email: "bea@example.de",
+        draft: true,
+        accountHolder: "Bea Offen",
+      }],
+      letter: "",
+    })
+    const letters = [...document.querySelectorAll("[name=letter]")].map((node) => node.value)
+    expect(letters.at(-1)).toBe("")
   })
 
   it("filters, sorts, and opens a member from both layouts", () => {

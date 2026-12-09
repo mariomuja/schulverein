@@ -112,6 +112,21 @@ export default async function MembersPage({ searchParams }) {
           Die Angaben konnten nicht verschlüsselt gespeichert werden.
         </div>
       ) : null}
+      {hinweis === "link" ? (
+        <div className="alert alert-warning" role="status">
+          Der Bestätigungslink wurde erneut verschickt.
+        </div>
+      ) : null}
+      {hinweis === "bestaetigung" ? (
+        <div className="alert alert-warning" role="status">
+          Der Bestätigungslink konnte nicht erneut verschickt werden.
+        </div>
+      ) : null}
+      {hinweis === "rate" ? (
+        <div className="alert alert-warning" role="status">
+          Der Bestätigungslink wurde schon mehrmals verschickt. Bitte später noch einmal versuchen.
+        </div>
+      ) : null}
       {editor || reader ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
           {editor ? (

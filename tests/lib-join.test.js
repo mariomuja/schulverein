@@ -11,6 +11,7 @@ import {
   readRecentJoinAddress,
   readWelcomeMember,
   resendJoinConfirmation,
+  resendJoinConfirmationById,
   sendConfirmationMail,
   sendJoinFeedback,
   sendWelcomeMail,
@@ -518,6 +519,25 @@ describe("resend join confirmation", () => {
     expect(await readRecentJoinAddress()).toBe("")
     installQuery(fresh({ ipRequests: [{ payload: "kaputt" }] }))
     expect(await readRecentJoinAddress()).toBe("")
+    expect(await resendJoinConfirmationById("")).toEqual({ error: "keine" })
+    expect(await resendJoinConfirmationById("x")).toEqual({ error: "keine" })
+    expect(await resendJoinConfirmationById(1.5)).toEqual({ error: "keine" })
+    expect(await resendJoinConfirmationById(0)).toEqual({ error: "keine" })
+    expect(await resendJoinConfirmationById(-3)).toEqual({ error: "keine" })
+    installQuery(fresh())
+    expect(await resendJoinConfirmationById(9)).toEqual({ error: "keine" })
+    installQuery(fresh({ pendingRequests: [{ payload: "kaputt" }] }))
+    expect(await resendJoinConfirmationById(9)).toEqual({ error: "mail" })
+    installQuery(fresh({ pendingRequests: [{ payload: encryptMember({ accountHolder: "Ada" }) }] }))
+    expect(await resendJoinConfirmationById(9)).toEqual({ error: "email" })
+    const byId = fresh({
+      pendingRequests: [{ payload: holder }],
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+    })
+    installQuery(byId)
+    expect(await resendJoinConfirmationById(9)).toEqual({ ok: true })
+    expect(byId.resent).toBe(1)
+
     expect(await resendJoinConfirmation("kein")).toEqual({ error: "email" })
     expect(await resendJoinConfirmation("")).toEqual({ error: "email" })
 

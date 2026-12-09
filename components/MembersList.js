@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
-import { deleteMember, restoreMember } from "../app/actions"
+import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
 import { formatEuro } from "../lib/money"
 
 const columns = [
@@ -107,6 +108,48 @@ function openEdit(event, router, href) {
   if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return
   if (event.key === " ") event.preventDefault()
   router.push(href, { scroll: false })
+}
+
+function needsFreshLink(member) {
+  return Boolean(member.pending || member.draft)
+}
+
+function ResendLinkButton({ compact }) {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      className={`btn btn-outline-primary btn-sm${compact ? " resend-link-compact" : ""}`}
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      aria-label="Bestätigungslink erneut versenden"
+    >
+      {compact ? (
+        <>
+          Bestätigungslink
+          <br />
+          erneut versenden
+        </>
+      ) : (
+        "Bestätigungslink erneut versenden"
+      )}
+    </button>
+  )
+}
+
+function ResendLinkForm({ member, letter, compact = false }) {
+  return (
+    <form
+      action={resendMandateLink}
+      className={compact ? "mt-3" : "mt-2"}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <input type="hidden" name="memberId" value={member.id} />
+      <input type="hidden" name="letter" value={letter || ""} />
+      <ResendLinkButton compact={compact} />
+    </form>
+  )
 }
 
 function DeleteButton({ member, onAsk }) {
@@ -426,6 +469,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                             {member.contributionCents ? `${formatEuro(member.contributionCents)} €` : "—"}
                           </dd>
                         </dl>
+                        {canEdit && needsFreshLink(member) ? (
+                          <ResendLinkForm member={member} letter={letter} compact />
+                        ) : null}
                       </div>
                     </article>
                   </div>
@@ -497,6 +543,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           {person(member)}
                           {note ? (
                             <div className="small fw-normal text-warning">{note}</div>
+                          ) : null}
+                          {canEdit && needsFreshLink(member) ? (
+                            <ResendLinkForm member={member} letter={letter} />
                           ) : null}
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>

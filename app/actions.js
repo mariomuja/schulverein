@@ -25,7 +25,7 @@ import {
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
-import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
@@ -823,6 +823,42 @@ export async function saveMember(formData) {
   revalidatePath("/mitglieder")
   revalidatePath("/statistik")
   redirect(memberRedirect(letter, result.notice || ""))
+}
+
+export async function resendMandateLink(formData) {
+  const user = await boardActor()
+  const letter = String(formData.get("letter") ?? "")
+  if (!canEditMembers(user)) redirect("/mitglieder")
+  const raw = String(formData.get("memberId") ?? "")
+  const requestId = raw.startsWith("antrag-") ? Number(raw.slice("antrag-".length)) : 0
+  if (requestId > 0) {
+    const result = await resendJoinConfirmationById(requestId)
+    revalidatePath("/mitglieder")
+    const notice = result?.ok ? "link" : result?.error === "rate" ? "rate" : "bestaetigung"
+    redirect(memberRedirect(letter, notice))
+  }
+  const id = Number(raw)
+  if (!Number.isInteger(id) || id <= 0) redirect(memberRedirect(letter, "bestaetigung"))
+  const existing = await getMember(id)
+  if (!existing?.draft) redirect(memberRedirect(letter, "bestaetigung"))
+  const addresses = splitEmails(existing.email)
+  if (addresses.length === 0 || addresses.some((part) => !validEmail(part))) {
+    redirect(memberRedirect(letter, "bestaetigung"))
+  }
+  const data = { ...existing }
+  delete data.id
+  delete data.draft
+  delete data.confirmationNote
+  const token = randomBytes(32).toString("base64url")
+  const mailing = await sendConfirmationMail({
+    token,
+    addresses,
+    accountHolder: data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(" "),
+  })
+  const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note)
+  if (!saved) redirect(memberRedirect(letter, "bestaetigung"))
+  revalidatePath("/mitglieder")
+  redirect(memberRedirect(letter, mailing.note ? "zustellung" : "link"))
 }
 
 export async function resendMemberConfirmation(formData) {

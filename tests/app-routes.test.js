@@ -577,6 +577,9 @@ describe("member, statistics, and template pages", () => {
       ["austritt-mail", /Austrittsbestätigung/],
       ["keine-mail", /keine E-Mail-Adresse/],
       ["schluessel", /nicht verschlüsselt/],
+      ["link", /erneut verschickt/],
+      ["bestaetigung", /nicht erneut verschickt/],
+      ["rate", /schon mehrmals verschickt/],
     ]
     for (const [hinweis, pattern] of notices) {
       await show(await MembersPage({ searchParams: params({ hinweis, bearbeiten: "0" }) }))
