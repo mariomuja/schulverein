@@ -230,7 +230,7 @@ describe("MembersList", () => {
     view.rerender(h(MembersList, { members: [], letter: "Q", canEdit: false }))
     expect(screen.getByText("Keine Mitglieder für diesen Anfangsbuchstaben.")).toBeTruthy()
     view.rerender(h(MembersList, { members: [], letter: "", unconfirmed: true, canEdit: false }))
-    expect(screen.getByText("Keine Mitglieder mit unbestätigter E-Mail-Adresse.")).toBeTruthy()
+    expect(screen.getByText("Keine Mitglieder mit nicht bestätigter Mail-Adresse.")).toBeTruthy()
   })
 
   it("asks before deleting and restoring", async () => {

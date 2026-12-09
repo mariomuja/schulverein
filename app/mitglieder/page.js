@@ -84,7 +84,7 @@ export default async function MembersPage({ searchParams }) {
   const debitValues = { Verein: clubName }
   const present = new Set(directory.map((member) => member.letter).filter(Boolean))
   const shown = unconfirmed
-    ? directory.filter((member) => member.draft)
+    ? directory.filter((member) => member.draft || member.pending)
     : letter
       ? directory.filter((member) => member.letter === letter)
       : directory
@@ -166,7 +166,7 @@ export default async function MembersPage({ searchParams }) {
               href="/mitglieder?filter=email"
               aria-current={unconfirmed ? "page" : undefined}
             >
-              Noch nicht bestätigte eMail Adresse
+              nicht bestätigte Mail-Adresse
             </a>
             {alphabet.map((entry) => (
               present.has(entry) ? (

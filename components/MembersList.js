@@ -377,7 +377,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
           {query.trim()
             ? "Keine Mitglieder für diese Suche."
             : unconfirmed
-              ? "Keine Mitglieder mit unbestätigter E-Mail-Adresse."
+              ? "Keine Mitglieder mit nicht bestätigter Mail-Adresse."
               : "Keine Mitglieder für diesen Anfangsbuchstaben."}
         </p>
       ) : (
