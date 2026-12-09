@@ -5,9 +5,13 @@ import { useId, useState } from "react"
 export default function FieldHelp({ label, text, align = "start" }) {
   const tipId = useId()
   const [open, setOpen] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
   const end = align === "end"
   return (
-    <span className={`join-help${open ? " is-open" : ""}${end ? " join-help-end" : ""}`}>
+    <span
+      className={`join-help${open ? " is-open" : ""}${dismissed ? " is-dismissed" : ""}${end ? " join-help-end" : ""}`}
+      onPointerLeave={() => setDismissed(false)}
+    >
       <button
         className="join-help-button"
         type="button"
@@ -16,7 +20,8 @@ export default function FieldHelp({ label, text, align = "start" }) {
         aria-describedby={tipId}
         onClick={(event) => {
           event.preventDefault()
-          setOpen((current) => !current)
+          setDismissed(open)
+          setOpen(!open)
         }}
       >
         ?

@@ -858,6 +858,11 @@ body.is-resizing-columns * {
   display: block;
 }
 
+.join-help.is-dismissed .join-help-bubble,
+.join-check .join-help.is-dismissed .join-help-bubble {
+  display: none;
+}
+
 .join-disclosure {
   width: 100%;
   box-sizing: border-box;
