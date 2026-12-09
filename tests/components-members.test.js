@@ -150,6 +150,16 @@ describe("MembersList", () => {
       letter: "Q",
     })
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
+    const help = screen.getByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
+    expect(help.closest("article")).toBeTruthy()
+    expect(help.closest("tbody")).toBeNull()
+    expect(help.closest(".join-help-end")).toBeTruthy()
+    fireEvent.click(help)
+    fireEvent.keyDown(help, { key: " " })
+    expect(screen.getByRole("tooltip").textContent).toBe(
+      "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet.",
+    )
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Clara Quante löschen" })).toBeNull()
     const resend = screen.getAllByRole("button", { name: "Bestätigungslink erneut versenden" })
@@ -206,6 +216,10 @@ describe("MembersList", () => {
       }],
       letter: "O",
     })
+    const help = screen.getByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
+    fireEvent.click(help)
+    fireEvent.keyDown(help, { key: "Enter" })
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[0])
     fireEvent.click(screen.getAllByRole("button", { name: "Offen, Bea ändern" })[1])
     expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder?buchstabe=O&bearbeiten=4", { scroll: false })
@@ -263,7 +277,7 @@ describe("MembersList", () => {
     expect(globalThis.__next.router.push).toHaveBeenCalled()
 
     const original = Element.prototype.closest
-    hooks.closest = (node, sel, fallback) => (sel === ".member-delete" ? node : undefined)
+    hooks.closest = (node, sel) => (sel === ".member-delete, .member-unconfirmed-help" ? node : undefined)
     fireEvent.click(card)
     fireEvent.keyDown(row, { key: "Enter" })
     hooks.closest = null

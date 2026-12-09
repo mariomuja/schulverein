@@ -5,7 +5,11 @@ import { createPortal } from "react-dom"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
 import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
+import FieldHelp from "./FieldHelp"
 import { formatEuro } from "../lib/money"
+
+const unconfirmedHelp =
+  "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet."
 
 const columns = [
   { key: "number", label: "Nr.", className: "col-number" },
@@ -104,7 +108,7 @@ function compareRows(left, right, sort) {
 }
 
 function openEdit(event, router, href) {
-  if (event.target.closest(".member-delete")) return
+  if (event.target.closest(".member-delete, .member-unconfirmed-help")) return
   if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return
   if (event.key === " ") event.preventDefault()
   router.push(href, { scroll: false })
@@ -437,6 +441,19 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       }}
                     >
                       <div className="card-body member-card-body">
+                        {needsFreshLink(member) ? (
+                          <div
+                            className="member-unconfirmed-help"
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            <FieldHelp
+                              label="Hinweis zu unbestätigten Mitgliedern"
+                              text={unconfirmedHelp}
+                              align="end"
+                            />
+                          </div>
+                        ) : null}
                         {canEdit && !member.pending ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
                         <h2 className={`h6 ${note ? "mb-1" : "mb-3"}`}>
                           {person(member)}
