@@ -18,7 +18,7 @@ import {
   submitJoinRequest,
 } from "../lib/join.js"
 import { sendPlainMail } from "../lib/mail.mjs"
-import { joinDuplicateCheckEnabled } from "../lib/join-check.js"
+import { joinDuplicateCheck, joinDuplicateCheckEnabled } from "../lib/join-check.js"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
@@ -27,6 +27,14 @@ vi.mock("../lib/mail.mjs", () => ({
   sendPlainMail: vi.fn(async () => true),
   sendPlainMails: vi.fn(async () => [true]),
 }))
+
+vi.mock("../lib/join-check.js", async () => {
+  const actual = await vi.importActual("../lib/join-check.js")
+  return {
+    ...actual,
+    joinDuplicateCheckEnabled: vi.fn(() => actual.joinDuplicateCheck),
+  }
+})
 
 vi.mock("../lib/outgoing-mail.js", () => ({
   sendTemplateMail: vi.fn(async () => true),
@@ -123,6 +131,8 @@ beforeEach(() => {
   sendPlainMail.mockResolvedValue(true)
   sendTemplateMail.mockReset()
   sendTemplateMail.mockResolvedValue(true)
+  joinDuplicateCheckEnabled.mockReset()
+  joinDuplicateCheckEnabled.mockImplementation(() => joinDuplicateCheck)
   delete process.env.ALTCHA_HMAC_KEY
   globalThis.__next.headers.set("x-forwarded-host", "schulverein.vercel.app")
   globalThis.__next.headers.set("x-forwarded-proto", "https")
@@ -130,14 +140,10 @@ beforeEach(() => {
 
 describe("join helpers", () => {
   it("baut Mandate und raeumt Anfragen auf", async () => {
-    globalThis.__pg.query.mockResolvedValue({ rows: [] })
-    expect(await joinDuplicateCheckEnabled()).toBe(true)
-    globalThis.__pg.query.mockResolvedValue({ rows: [{}] })
-    expect(await joinDuplicateCheckEnabled()).toBe(true)
-    globalThis.__pg.query.mockResolvedValue({ rows: [{ join_duplicate_check: false }] })
-    expect(await joinDuplicateCheckEnabled()).toBe(false)
-    globalThis.__pg.query.mockResolvedValue({ rows: [{ join_duplicate_check: true }] })
-    expect(await joinDuplicateCheckEnabled()).toBe(true)
+    expect(joinDuplicateCheck).toBe(true)
+    expect(joinDuplicateCheckEnabled()).toBe(true)
+    joinDuplicateCheckEnabled.mockReturnValueOnce(false)
+    expect(joinDuplicateCheckEnabled()).toBe(false)
     expect(mandateHash("abc")).toHaveLength(20)
     expect(joinMandate({ contributionCents: 2500, accountHolder: "" , givenName: "Ada", familyName: "Zed" })).toMatch(/Ada Zed/)
     expect(joinMandate({ contributionCents: 2500, accountHolder: "Ada", memberNumber: "4" })).toMatch(/4Schulverein/)
@@ -371,9 +377,9 @@ describe("submit join", () => {
     expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu", email: "neu@example.de" }))).error).toBe("abgelehnt")
     installQuery(fresh({
       counts: [0, 0, 0],
-      duplicateCheck: false,
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
+    joinDuplicateCheckEnabled.mockReturnValueOnce(false)
     expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).toEqual({ ok: true })
   })
 })
@@ -446,10 +452,10 @@ describe("confirm join", () => {
     }))
     expect(await confirmJoinRequest(token, mandateHash(text))).toEqual({ error: "belegt" })
     installQuery(fresh({
-      duplicateCheck: false,
       requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
+    joinDuplicateCheckEnabled.mockReturnValueOnce(false)
     expect((await confirmJoinRequest(token, mandateHash(text))).ok).toBe(true)
     installQuery(fresh({
       requests: [{ id: 9, payload: encryptMember(data), expires_at: new Date(Date.now() + 60000).toISOString(), user_id: 4, user_name: "Neu" }],

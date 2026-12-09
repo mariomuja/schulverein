@@ -541,17 +541,16 @@ describe("member, statistics, and template pages", () => {
       "/mitglieder/emails",
     ])
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Prüfung ausschalten" })).toBeNull()
+    expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
     expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
 
     login({ ...writer, role_label: "Beisitz", members_access: "write" })
     await show(await MembersPage({ searchParams: params({}) }))
     expect(screen.getByText("Neues Mitglied")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Prüfung ausschalten" })).toBeTruthy()
-    state.duplicateCheck = false
-    await show(await MembersPage({ searchParams: params({}) }))
-    expect(screen.getByRole("button", { name: "Prüfung einschalten" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Prüfung ausschalten" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Prüfung einschalten" })).toBeNull()
+    expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
 
     login()

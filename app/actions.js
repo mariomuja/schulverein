@@ -87,18 +87,6 @@ export async function saveAuditDate(formData) {
   revalidatePath("/")
 }
 
-export async function setJoinDuplicateCheck(formData) {
-  const user = await boardUser()
-  if (!canEditMembers(user)) redirect("/?hinweis=recht")
-  const enabled = String(formData.get("enabled") ?? "") === "1"
-  await query(
-    `UPDATE settings SET join_duplicate_check = $1 WHERE id = 1`,
-    [enabled],
-  )
-  revalidatePath("/mitglieder")
-  redirect("/mitglieder")
-}
-
 export async function addApplication(formData) {
   const user = await boardActor()
   if (!canManageApplications(user)) redirect("/?hinweis=recht")
