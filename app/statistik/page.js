@@ -64,11 +64,6 @@ export default async function StatisticsPage() {
             ))}
           </tbody>
         </table>
-        {stats.undated ? (
-          <p className="small text-secondary mb-0">
-            {stats.undated} {stats.undated === 1 ? "Mitglied hat" : "Mitglieder haben"} kein verwendbares Eintrittsdatum und {stats.undated === 1 ? "ist" : "sind"} in der Entwicklung nicht enthalten.
-          </p>
-        ) : null}
       </div>
       <MembershipCharts years={stats.years} />
     </>

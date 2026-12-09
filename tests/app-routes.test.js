@@ -663,14 +663,16 @@ describe("member, statistics, and template pages", () => {
 
     state.events = [{ payload: payload({ joinedOn: "" }), deleted_at: null }]
     await show(await StatisticsPage())
-    expect(screen.getByText(/Mitglied hat/)).toBeTruthy()
+    expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
+    const cells = [...screen.getByText(String(currentYear())).closest("tr").querySelectorAll("td")].map((cell) => cell.textContent)
+    expect(cells.at(-1)).toBe("1")
 
     state.events = [
       { payload: payload({ joinedOn: "nope" }), deleted_at: null },
       { payload: "broken", deleted_at: "2024-02-02" },
     ]
     await show(await StatisticsPage())
-    expect(screen.getByText(/Mitglieder haben/)).toBeTruthy()
+    expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
   })
 
   it("renders mail templates for readers and editors", async () => {

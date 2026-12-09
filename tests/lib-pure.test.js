@@ -441,8 +441,10 @@ describe("membership stats and disposable mail", () => {
       { joinedOn: null, leftOn: "2022-01-01" },
       { joinedOn: "2021-01-01", leftOn: "2020-01-01" },
     ], 2026)
-    expect(stats.undated).toBe(3)
-    expect(stats.years[0].year).toBe(2018)
+    expect(stats.undated).toBe(2)
+    expect(stats.years[0].year).toBe(1980)
+    const counted = membershipStats([{ joinedOn: "", leftOn: "" }, { joinedOn: "1980-01-01", leftOn: "" }], 2026)
+    expect(counted.years.find((row) => row.year === 2026).stock).toBe(2)
     expect(stats.periods[0].label).toBe("2026")
     expect(stats.periods[3].label).toBe("Seit Beginn")
     const empty = membershipStats([], 2026)
