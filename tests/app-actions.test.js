@@ -593,10 +593,27 @@ describe("receipts and votes", () => {
       subject: "Ihr Förderantrag wurde genehmigt",
       purpose: "antrag-genehmigt",
     }))
+    expect(sendPlainMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "schulverein@gymnasium-heidberg.de",
+      subject: "Ihr Förderantrag wurde genehmigt",
+      purpose: "antrag-genehmigt",
+    }))
     const approval = sendPlainMail.mock.calls.at(-1)[0].text
+    expect(approval).toBe(sendPlainMail.mock.calls.at(-2)[0].text)
     expect(approval).toContain("Bücher")
     expect(approval).toContain("12,50 €")
     expect(approval).toContain("schulverein@gymnasium-heidberg.de")
+    sendPlainMail.mockClear()
+    state.applicationMail = {
+      application_applicant: "Schulverein@Gymnasium-Heidberg.de",
+      application_purpose: "Bücher",
+      application_amount: 1250,
+    }
+    await castVote(formData({ applicationId: "3", decision: "yes" }))
+    expect(sendPlainMail).toHaveBeenCalledTimes(1)
+    expect(sendPlainMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "Schulverein@Gymnasium-Heidberg.de",
+    }))
     sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
     await castVote(formData({ applicationId: "3", decision: "yes" }))
     state.applicationMail = null
