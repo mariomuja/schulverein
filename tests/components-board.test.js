@@ -247,6 +247,8 @@ describe("ApplicationCards", () => {
     )
     expect(screen.getAllByText("Antragsteller:").length).toBeGreaterThan(0)
     blank.unmount()
+    expect(screen.queryByText("Festgeschrieben")).toBeNull()
+    expect(screen.queryByText("Abstimmung abgeschlossen")).toBeNull()
     expect(screen.getAllByText(/einverstanden/).length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Entfernen" })).toBeNull()
     const removable = render(
@@ -319,6 +321,8 @@ describe("ApplicationsTable", () => {
       ],
       user: boardUser({ id: 7 }),
     })
+    expect(screen.queryByText("Abstimmung abgeschlossen")).toBeNull()
+    expect(screen.queryByText("Festgeschrieben")).toBeNull()
     expect(screen.getByText("Vorsitzender und")).toBeTruthy()
     expect(screen.getByText("Schriftfuehrung")).toBeTruthy()
     expect(screen.getByText("Gast")).toBeTruthy()

@@ -5,7 +5,6 @@ import { formatEuro, formatGermanDate } from "../lib/money"
 import { givenName } from "../lib/names"
 import { isVoteParticipant, voterColumns } from "../lib/voters"
 import ApplicantAddress from "./ApplicantAddress"
-import CloseControl from "./CloseControl"
 import DateSort from "./DateSort"
 import EditableApplication from "./EditableApplication"
 import RemoveApplication from "./RemoveApplication"
@@ -380,9 +379,7 @@ export default function ApplicationsTable({
               <th>
                 <ColumnHeading text="Genehmigt" />
               </th>
-              <th>
-                <ColumnHeading text="Abstimmung abgeschlossen" />
-              </th>
+              <th aria-label="Entfernen" />
             </tr>
           </thead>
           <tbody>
@@ -437,7 +434,6 @@ export default function ApplicationsTable({
                       <StatusIcon application={application} />
                     </td>
                     <td>
-                      <CloseControl application={application} />
                       {user.can_write && !application.hasVotes ? (
                         <RemoveApplication applicationId={application.id} />
                       ) : null}

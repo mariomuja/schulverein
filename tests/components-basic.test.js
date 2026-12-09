@@ -12,7 +12,6 @@ import { useTestState } from "./helpers.js"
 import { act, application, boardUser, deferred, freezeNullRefs, installBrowser, layout } from "./components-support.js"
 import AuditDateForm from "../components/AuditDateForm.js"
 import ClearOpenAttempt from "../components/ClearOpenAttempt.js"
-import CloseControl from "../components/CloseControl.js"
 import ConfirmJoinButton from "../components/ConfirmJoinButton.js"
 import CopyTokenButton from "../components/CopyTokenButton.js"
 import DateSort from "../components/DateSort.js"
@@ -359,39 +358,6 @@ describe("EstablishSession", () => {
     })
     expect(rejectedCalls).toBe(1)
     expect(screen.getByRole("status").textContent).toContain("stimmt etwas nicht")
-  })
-})
-
-describe("CloseControl", () => {
-  it("shows only the record of an already closed vote", () => {
-    const view = render(
-      h(CloseControl, {
-        application: application({
-          voting_closed: true,
-          sealedAt: "2024-06-02T10:00:00Z",
-          sealedByName: "Max",
-          proofOk: false,
-        }),
-      }),
-    )
-    expect(screen.getByText("Festgeschrieben")).toBeTruthy()
-    expect(screen.getByText(/Prüfcode/)).toBeTruthy()
-    expect(screen.getByText(/von Max/)).toBeTruthy()
-    expect(screen.queryByText("Ja")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
-    view.rerender(
-      h(CloseControl, {
-        application: application({ voting_closed: true, sealedAt: "", sealedByName: "", proofOk: true }),
-      }),
-    )
-    expect(screen.getByText("Festgeschrieben")).toBeTruthy()
-    expect(screen.queryByText(/Prüfcode/)).toBeNull()
-    expect(screen.queryByText(/von /)).toBeNull()
-    view.rerender(h(CloseControl, { application: application() }))
-    expect(screen.queryByText("Festgeschrieben")).toBeNull()
-    expect(screen.queryByText("Ja")).toBeNull()
-    expect(screen.queryByText("Nein")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
   })
 })
 

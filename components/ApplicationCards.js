@@ -3,7 +3,6 @@
 import { formatEuro, formatGermanDate } from "../lib/money"
 import { givenName } from "../lib/names"
 import ApplicantAddress from "./ApplicantAddress"
-import CloseControl from "./CloseControl"
 import EditableApplication from "./EditableApplication"
 import RemoveApplication from "./RemoveApplication"
 import Receipts from "./Receipts"
@@ -76,12 +75,9 @@ export default function ApplicationCards({
                 </li>
               ))}
             </ul>
-            {application.voting_closed || (user.can_write && !application.hasVotes) ? (
+            {user.can_write && !application.hasVotes ? (
               <div className="border-top pt-2">
-                <CloseControl application={application} />
-                {user.can_write && !application.hasVotes ? (
-                  <RemoveApplication applicationId={application.id} />
-                ) : null}
+                <RemoveApplication applicationId={application.id} />
               </div>
             ) : null}
           </div>
