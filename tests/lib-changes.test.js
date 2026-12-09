@@ -4,6 +4,7 @@ import {
   applicationCreatedText,
   applicationFieldChanges,
   changeText,
+  presentChange,
   fullGermanDate,
   hideEmails,
   hideIbans,
@@ -91,15 +92,32 @@ describe("change text", () => {
       { applicationDate: "2024-02-03", applicant: "Ada Ahl", purpose: "Buecher", amountCents: 1000 },
     )
     expect(lines).toEqual([
-      "Förderantrag von Ada Ahl geändert: Datum von „02.01.24“ auf „03.02.24“ geändert.",
-      "Förderantrag von Ada Ahl geändert: Zweck von „Werkstatt“ auf „Buecher“ geändert.",
+      "Datum in Förderantrag geändert.",
+      "Zweck in Förderantrag geändert.",
     ])
+    expect(lines.join(" ")).not.toContain("Ada")
+    expect(lines.join(" ")).not.toContain("Werkstatt")
     const replacedIban = applicationFieldChanges(
       { applicationDate: "2024-01-02", applicant: "Ada Ahl", purpose: `Hinweis ${iban}`, amountCents: 1000 },
       { applicationDate: "2024-01-02", applicant: "Ada Ahl", purpose: "Hinweis DE02120300000000202051", amountCents: 1000 },
     )
-    expect(replacedIban).toEqual(["Förderantrag von Ada Ahl geändert: Zweck geändert."])
+    expect(replacedIban).toEqual(["Zweck in Förderantrag geändert."])
     expect(replacedIban.join(" ")).not.toMatch(/DE89|DE02|3704/)
+    expect(changeText({
+      action: "antrag_geaendert",
+      detail: "Förderantrag von unbekannt geändert: Antragsteller von „Ada Ahl“ auf „leer“ geändert.",
+    })).toBe("Antragsteller in Förderantrag geändert.")
+    expect(presentChange({
+      id: 4,
+      occurred_at: "2026-12-09T20:00:00.000Z",
+      actor_name: "Mario",
+      action: "antrag_geaendert",
+      detail: "Förderantrag von unbekannt geändert: Antragsteller von „Ada Ahl“ auf „leer“ geändert.",
+    }).text).toBe("Mario: Antragsteller in Förderantrag geändert.")
+    expect(changeText({
+      action: "antrag_geaendert",
+      detail: "2024-01-02, Ada Ahl, 1050 Cent.",
+    })).toContain("10,50 €")
     expect(fullGermanDate("2020-05-06")).toBe("06.05.2020")
     expect(fullGermanDate("gestern")).toBe("")
     expect(changeText({ action: "beleg_hinzugefuegt", detail: "beleg.pdf" })).toBe("Beleg „beleg.pdf“ hinzugefügt.")
