@@ -659,6 +659,8 @@ describe("member, statistics, and template pages", () => {
     await show(await StatisticsPage())
     expect(screen.getByText("Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.")).toBeTruthy()
     expect(screen.getByText("Seit Beginn")).toBeTruthy()
+    expect(screen.getByText("Neue Mitglieder").className).toContain("text-center")
+    expect(screen.getByText("2020").closest("tr").querySelectorAll("td")[1].className).toContain("text-center")
     expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
 
     state.events = [{ payload: payload({ joinedOn: "" }), deleted_at: null }]

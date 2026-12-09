@@ -48,7 +48,7 @@ export default async function StatisticsPage() {
           <thead>
             <tr>
               <th>Jahr</th>
-              <th>Neue Mitglieder</th>
+              <th className="text-center">Neue Mitglieder</th>
               <th>Austritte</th>
               <th>Bestand zum Jahresende</th>
             </tr>
@@ -57,7 +57,7 @@ export default async function StatisticsPage() {
             {stats.years.map((row) => (
               <tr key={row.year}>
                 <td>{row.year}</td>
-                <td>{row.added}</td>
+                <td className="text-center">{row.added}</td>
                 <td>{row.left}</td>
                 <td>{row.stock}</td>
               </tr>
