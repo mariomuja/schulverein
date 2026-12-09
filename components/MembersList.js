@@ -114,32 +114,30 @@ function needsFreshLink(member) {
   return Boolean(member.pending || member.draft)
 }
 
-function ResendLinkButton({ compact }) {
-  const { pending } = useFormStatus()
+function ResendLinkTrigger({ compact = false, onAsk, member }) {
   return (
-    <button
-      className={`btn btn-outline-primary btn-sm${compact ? " resend-link-compact" : ""}`}
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-    >
-      Bestätigungslink erneut versenden
-    </button>
-  )
-}
-
-function ResendLinkForm({ member, letter, compact = false }) {
-  return (
-    <form
-      action={resendMandateLink}
+    <div
       className={compact ? "mt-3" : "mt-2"}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <input type="hidden" name="memberId" value={member.id} />
-      <input type="hidden" name="letter" value={letter || ""} />
-      <ResendLinkButton compact={compact} />
-    </form>
+      <button
+        className={`btn btn-outline-primary btn-sm${compact ? " resend-link-compact" : ""}`}
+        type="button"
+        onClick={() => onAsk(member)}
+      >
+        Bestätigungslink erneut versenden
+      </button>
+    </div>
+  )
+}
+
+function ResendSubmit() {
+  const { pending } = useFormStatus()
+  return (
+    <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
+      Senden
+    </button>
   )
 }
 
@@ -204,6 +202,8 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
   const [pendingDelete, setPendingDelete] = useState(null)
   const [selectedDeleted, setSelectedDeleted] = useState("")
   const [pendingRestore, setPendingRestore] = useState(null)
+  const [pendingResend, setPendingResend] = useState(null)
+  const resendTitleId = useId()
   const widthCount = columns.length + (canEdit ? 1 : 0)
   const widthKey = canEdit ? storageKey : `${storageKey}-read`
 
@@ -261,17 +261,18 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
   }, [rows, canEdit, widthKey, widthCount])
 
   useEffect(() => {
-    if (!pendingDelete && !pendingRestore) return undefined
+    if (!pendingDelete && !pendingRestore && !pendingResend) return undefined
     confirmRef.current?.focus()
     function onKeyDown(event) {
       if (event.key === "Escape") {
         setPendingDelete(null)
         setPendingRestore(null)
+        setPendingResend(null)
       }
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [pendingDelete, pendingRestore])
+  }, [pendingDelete, pendingRestore, pendingResend])
 
   const chosenDeleted = deletedMembers.find((member) => String(member.id) === selectedDeleted) ?? null
 
@@ -461,7 +462,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           </dd>
                         </dl>
                         {canEdit && needsFreshLink(member) ? (
-                          <ResendLinkForm member={member} letter={letter} compact />
+                          <ResendLinkTrigger member={member} compact onAsk={setPendingResend} />
                         ) : null}
                       </div>
                     </article>
@@ -536,7 +537,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                             <div className="small fw-normal text-warning">{note}</div>
                           ) : null}
                           {canEdit && needsFreshLink(member) ? (
-                            <ResendLinkForm member={member} letter={letter} />
+                            <ResendLinkTrigger member={member} onAsk={setPendingResend} />
                           ) : null}
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
@@ -641,6 +642,56 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       <button className="btn btn-danger" type="submit">
                         Löschen
                       </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
+      {pendingResend
+        ? createPortal(
+            <>
+              <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingResend(null)} />
+              <div
+                className="modal fade show d-block member-delete-modal"
+                role="presentation"
+                onClick={() => setPendingResend(null)}
+              >
+                <div
+                  ref={confirmRef}
+                  className="modal-dialog modal-dialog-centered"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby={resendTitleId}
+                  tabIndex={-1}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <form action={resendMandateLink} className="modal-content">
+                    <input type="hidden" name="memberId" value={pendingResend.id} />
+                    <input type="hidden" name="letter" value={letter || ""} />
+                    <div className="modal-header">
+                      <h2 className="modal-title h5" id={resendTitleId}>
+                        Bestätigungslink erneut versenden
+                      </h2>
+                      <button
+                        className="btn-close"
+                        type="button"
+                        aria-label="Schließen"
+                        onClick={() => setPendingResend(null)}
+                      />
+                    </div>
+                    <div className="modal-body">
+                      <p className="mb-0">
+                        Dem Interessenten wird eine neue Mail zur Bestätigung der Lastschrift gesendet mit einem frischen Link, der zwei Tage gültig ist.
+                      </p>
+                    </div>
+                    <div className="modal-footer">
+                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPendingResend(null)}>
+                        Abbrechen
+                      </button>
+                      <ResendSubmit />
                     </div>
                   </form>
                 </div>
