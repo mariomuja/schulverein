@@ -43,10 +43,10 @@ const empty = {
 describe("SentMailList", () => {
   it("shows an empty note", () => {
     render(h(SentMailList))
-    expect(screen.getByText("Es wurden noch keine gesendeten Mails abgerufen.")).toBeTruthy()
+    expect(screen.getByText("Im Ordner Gesendet liegen keine Mails.")).toBeTruthy()
     cleanup()
     render(h(SentMailList, { mails: null }))
-    expect(screen.getByText("Es wurden noch keine gesendeten Mails abgerufen.")).toBeTruthy()
+    expect(screen.getByText("Im Ordner Gesendet liegen keine Mails.")).toBeTruthy()
   })
 
   it("opens a hovered row and closes the mail", () => {

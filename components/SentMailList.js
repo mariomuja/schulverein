@@ -19,7 +19,7 @@ export default function SentMailList({ mails = [], moreHref = "" }) {
   }, [selected])
 
   if (!rows.length) {
-    return <p className="text-secondary mb-0">Es wurden noch keine gesendeten Mails abgerufen.</p>
+    return <p className="text-secondary mb-0">Im Ordner Gesendet liegen keine Mails.</p>
   }
 
   const open = (mail) => setSelected(mail)

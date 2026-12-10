@@ -21,7 +21,7 @@ import StatisticsPage from "../app/statistik/page.js"
 import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
 import SentMailsPage from "../app/emails/page.js"
-import { listSentMails, syncSentMailbox } from "../lib/sent-mail.mjs"
+import { listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
@@ -99,6 +99,7 @@ vi.mock("../lib/sent-mail.mjs", async (importOriginal) => {
     ...actual,
     syncSentMailbox: vi.fn((...args) => actual.syncSentMailbox(...args)),
     listSentMails: vi.fn((...args) => actual.listSentMails(...args)),
+    readSentMailbox: vi.fn((...args) => actual.readSentMailbox(...args)),
   }
 })
 
@@ -173,6 +174,14 @@ beforeEach(() => {
   syncSentMailbox.mockImplementation((...args) => globalThis.__sentActual.syncSentMailbox(...args))
   listSentMails.mockReset()
   listSentMails.mockImplementation((...args) => globalThis.__sentActual.listSentMails(...args))
+  readSentMailbox.mockReset()
+  readSentMailbox.mockImplementation(async (limit) => {
+    if (state.imapMails) {
+      const size = sentMailLimit(limit)
+      return { mails: state.imapMails.slice(0, size), more: state.imapMails.length > size, error: "" }
+    }
+    return globalThis.__sentActual.readSentMailbox(limit)
+  })
   redirect.mockImplementation((url) => {
     const error = new Error("redirect")
     error.url = url
@@ -747,23 +756,22 @@ describe("member, statistics, and template pages", () => {
     login()
     await show(await SentMailsPage())
     expect(screen.getByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeTruthy()
-    expect(screen.getByText("Es wurden noch keine gesendeten Mails abgerufen.")).toBeTruthy()
+    expect(screen.getByText("Im Ordner Gesendet liegen keine Mails.")).toBeTruthy()
 
-    syncSentMailbox.mockResolvedValueOnce({ stored: 0, error: "abruf" })
+    readSentMailbox.mockResolvedValueOnce({ mails: [], more: false, error: "abruf" })
     await show(await SentMailsPage())
     expect(screen.getByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeTruthy()
 
-    syncSentMailbox.mockResolvedValueOnce({ stored: 1, error: "" })
-    state.sentMails = [
+    state.imapMails = [
       {
         id: 3,
-        sent_at: "2026-12-09T22:36:00.000Z",
+        sentAt: "09.12.2026, 23:36",
         subject: "Bitte bestätigen",
         sender: "Verein <verein@example.test>",
         recipient: "ada@example.test",
-        copy_to: "kasse@example.test",
+        copyTo: "kasse@example.test",
         body: "Guten Tag",
-        attachments: '["beleg.pdf"]',
+        attachments: ["beleg.pdf"],
       },
     ]
     await show(await SentMailsPage())
@@ -775,15 +783,15 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getByText(/beleg.pdf/)).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
-    state.sentMails = Array.from({ length: 11 }, (_, index) => ({
+    state.imapMails = Array.from({ length: 11 }, (_, index) => ({
       id: index + 1,
-      sent_at: "2026-12-09T22:36:00.000Z",
+      sentAt: "09.12.2026, 23:36",
       subject: `Mail ${index + 1}`,
       sender: "Verein",
       recipient: "ada@example.test",
-      copy_to: "",
+      copyTo: "",
       body: "Text",
-      attachments: "[]",
+      attachments: [],
     }))
     await show(await SentMailsPage({ searchParams: params({}) }))
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
@@ -801,15 +809,15 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" })).toBeTruthy()
 
-    state.sentMails = Array.from({ length: 1001 }, (_, index) => ({
+    state.imapMails = Array.from({ length: 1001 }, (_, index) => ({
       id: index + 1,
-      sent_at: null,
+      sentAt: "",
       subject: "Alt",
       sender: "",
       recipient: "",
-      copy_to: "",
+      copyTo: "",
       body: "",
-      attachments: "[]",
+      attachments: [],
     }))
     await show(await SentMailsPage({ searchParams: params({ anzahl: "1000" }) }))
     expect(screen.getAllByRole("button", { name: /Alt/ })).toHaveLength(1000)

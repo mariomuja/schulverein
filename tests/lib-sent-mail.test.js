@@ -14,6 +14,7 @@ import {
   parseImapList,
   pullSent,
   readHeaders,
+  readSentMailbox,
   searchUids,
   sentMailboxName,
   syncSentMailbox,
@@ -233,6 +234,34 @@ function fetchReply(id, header, structure, body) {
 
 const header = ["Date: Tue, 09 Dec 2026 22:36:00 +0000", "Subject: Hallo", "From: Verein <verein@example.test>", "To: ada@example.test", "Cc: kasse@example.test", "Message-ID: <m@example.test>", "", ""].join("\r\n")
 const structure = '(("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "QUOTED-PRINTABLE" 11 1)("APPLICATION" "PDF" ("NAME" "beleg.pdf") NIL NIL "BASE64" 4) "MIXED")'
+
+function liveReplies({ search, logout = "OK", sent = true, skip = new Set() } = {}) {
+  return (command, id) => {
+    if (command.startsWith("LOGIN")) return `${id} OK\r\n`
+    if (command.startsWith("LIST")) {
+      const line = sent ? '* LIST (\\Sent) "/" "[Gmail]/Sent Mail"\r\n' : '* LIST () "/" "INBOX"\r\n'
+      return `${line}${id} OK\r\n`
+    }
+    if (command.startsWith("SELECT")) return `${id} OK\r\n`
+    if (command.startsWith("UID SEARCH")) return `* SEARCH ${search}\r\n${id} OK\r\n`
+    if (command.startsWith("UID FETCH")) {
+      const uid = Number(command.split(/\s+/)[2])
+      if (skip.has(uid)) return `* 1 EXPUNGE\r\n${id} OK\r\n`
+      const dated = new Map([
+        [5, "Tue, 09 Dec 2026 22:36:00 +0000"],
+        [7, "Wed, 10 Dec 2026 10:00:00 +0000"],
+        [8, "Tue, 09 Dec 2026 22:36:00 +0000"],
+        [9, "not-a-date"],
+      ])
+      const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
+      const body = uid === 5 ? "Siehe\r\n)\r\n" : "Text"
+      const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "To: ada@example.test", "", ""].join("\r\n")
+      return fetchReply(id, head, structure, body)
+    }
+    if (command.startsWith("LOGOUT")) return `${id} ${logout} bye\r\n`
+    return `${id} OK\r\n`
+  }
+}
 
 function replies({ logout = "OK", search = "4 5 6", flagged = true } = {}) {
   return (command, id) => {
@@ -484,5 +513,82 @@ describe("sent mail storage", () => {
     const direct = await syncSentMailbox()
     expect(direct.stored).toBe(1)
     expect(direct.error).toBe("")
+  })
+})
+
+describe("sent mailbox reading", () => {
+  it("lists the newest messages from the sent folder", async () => {
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+    const listed = await readSentMailbox(10, async () => {
+      const sock = scripted(liveReplies({ search: "5 6 7 8 9", skip: new Set([6]) }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(listed.error).toBe("")
+    expect(listed.more).toBe(false)
+    expect(listed.mails.map((mail) => mail.subject)).toEqual(["Mail 7", "Mail 8", "Mail 5", "Mail 9"])
+    expect(listed.mails[2].body).toBe("Siehe")
+    expect(listed.mails[0].sentAt).toMatch(/10\.12\.2026/)
+    expect(listed.mails[0].sentAt).toMatch(/11:00/)
+    expect(listed.mails[3].sentAt).toBe("")
+    expect(listed.mails[0].attachments).toEqual(["beleg.pdf"])
+
+    const many = await readSentMailbox(3, async () => {
+      const sock = scripted(liveReplies({ search: "1 2 3 4 5 6 7 8 9 10 11" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(many.more).toBe(true)
+    expect(many.mails).toHaveLength(10)
+    expect(many.mails.map((mail) => mail.id)).not.toContain(1)
+
+    const quiet = await readSentMailbox(1001, async () => {
+      const sock = scripted(liveReplies({ search: "5", logout: "NO" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(quiet.more).toBe(false)
+    expect(quiet.mails).toHaveLength(1)
+    expect(quiet.mails[0].sender).toBe("Verein")
+  })
+
+  it("reports a missing configuration and a failed fetch", async () => {
+    expect(await readSentMailbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
+    process.env.MAIL_USER = "mailer"
+    expect(await readSentMailbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
+    process.env.MAIL_PASSWORD = "secret"
+    expect(await readSentMailbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
+
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+    expect(await readSentMailbox(10, async () => {
+      throw new Error("tcp")
+    })).toEqual({ mails: [], more: false, error: "abruf" })
+
+    const bye = await readSentMailbox(10, async () => {
+      const sock = scripted(() => "")
+      sock.emitData("* BYE\r\n")
+      return sock
+    })
+    expect(bye.error).toBe("abruf")
+
+    const inbox = await readSentMailbox(10, async () => {
+      const sock = scripted(liveReplies({ search: "", sent: false }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(inbox.error).toBe("abruf")
+
+    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
+      expect(options.port).toBe(993)
+      const sock = scripted(liveReplies({ search: "5" }))
+      sock.emitData("* OK ready\r\n")
+      done()
+      return sock
+    })
+    const direct = await readSentMailbox()
+    expect(direct.error).toBe("")
+    expect(direct.mails).toHaveLength(1)
   })
 })
