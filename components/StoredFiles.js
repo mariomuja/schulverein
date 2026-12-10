@@ -272,7 +272,7 @@ export default function StoredFiles({
             <tbody>
               {files.map((file) => (
                 <tr key={file.id}>
-                  <td>
+                  <td className="small">
                     {canChange ? (
                       <DocumentDate file={file} fields={fields} action={dates.action} />
                     ) : (

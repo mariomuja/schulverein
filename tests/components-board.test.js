@@ -953,7 +953,7 @@ describe("Protocols", () => {
     const files = [{ id: 4, name: "sitzung.pdf", date: "2026-03-15" }]
     const hidden = render(h(Protocols, { files, canChange: false, column: "datum" }))
     expect(screen.getByRole("button", { name: "sitzung.pdf" })).toBeTruthy()
-    expect(screen.getByText("15.03.26")).toBeTruthy()
+    expect(screen.getByText("15.03.26").className).toContain("small")
     expect(screen.queryByLabelText("Datum für sitzung.pdf")).toBeNull()
     expect(screen.getByRole("link", { name: /Datum aufsteigend/ }).getAttribute("href")).toBe("/dokumente?spalte=datum&sort=desc")
     expect(screen.getByRole("link", { name: "Nach Name sortieren, A zuerst." }).getAttribute("href")).toBe("/dokumente")
@@ -971,6 +971,7 @@ describe("Protocols", () => {
     expect(document.querySelector("input[name=sort]").value).toBe("desc")
     expect(document.querySelector("input[name=spalte]").value).toBe("name")
     const date = screen.getByLabelText("Datum für sitzung.pdf")
+    expect(date.closest("td").className).toContain("small")
     expect(date.getAttribute("type")).toBe("date")
     expect(date.value).toBe("2026-03-15")
     const requestSubmit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit").mockImplementation(() => {})
