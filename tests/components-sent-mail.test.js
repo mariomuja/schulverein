@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement as h } from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("react", async () => {
@@ -51,7 +51,7 @@ describe("SentMailList", () => {
 
   it("opens a hovered row and closes the mail", () => {
     const view = render(h(SentMailList, { mails: [full, empty] }))
-    const fullRow = screen.getByRole("button", { name: /Hallo/ })
+    const fullRow = screen.getByText("Hallo").closest("tr")
     expect(fullRow.className).toContain("sent-mail-row")
     expect(screen.queryByText("Guten Tag")).toBeNull()
     fireEvent.keyDown(fullRow, { key: "a" })
@@ -67,7 +67,7 @@ describe("SentMailList", () => {
     fireEvent.click(document.querySelector(".modal-backdrop"))
     expect(screen.queryByRole("dialog")).toBeNull()
 
-    const emptyRow = screen.getByRole("button", { name: /(ohne Betreff)/ })
+    const emptyRow = screen.getByText("(ohne Betreff)").closest("tr")
     fireEvent.keyDown(emptyRow, { key: " " })
     expect(screen.getByText("Diese Mail hat keinen Text.")).toBeTruthy()
     expect(screen.queryByText(/^CC:/)).toBeNull()
@@ -92,7 +92,7 @@ describe("SentMailList", () => {
     render(h(SentMailList, { mails: [full, empty], moreHref: "/emails?anzahl=20" }))
     const link = screen.getByRole("link", { name: "Weitere Mails laden" })
     expect(link.getAttribute("href")).toBe("/emails?anzahl=20")
-    const row = screen.getByRole("button", { name: /Hallo/ })
+    const row = screen.getByText("Hallo").closest("tr")
     expect(row.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     cleanup()
     render(h(SentMailList, { mails: [full], moreHref: "" }))
@@ -105,5 +105,62 @@ describe("SentMailList", () => {
       whenLabel: "Empfangen",
     }))
     expect(screen.getByText("Im Posteingang liegen keine Mails.")).toBeTruthy()
+  })
+
+  it("asks before deleting a mail and leaves the row when the deletion fails", async () => {
+    const onDelete = vi.fn(async () => ({ ok: false, error: "loeschen" }))
+    render(h(SentMailList, { mails: [full, empty], onDelete }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[0])
+    expect(screen.queryByText("Guten Tag")).toBeNull()
+    expect(screen.getByText(/wirklich löschen/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("dialog"))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(onDelete).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[0])
+    fireEvent.click(document.querySelector(".member-delete-backdrop"))
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[0])
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[1])
+    expect(screen.getByText(/\(ohne Betreff\) wirklich löschen/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(onDelete).toHaveBeenCalledWith(full)
+    expect(screen.getByText("Die Mail konnte nicht gelöscht werden.")).toBeTruthy()
+    expect(screen.getByRole("cell", { name: "Hallo" })).toBeTruthy()
+
+    cleanup()
+    const hanging = vi.fn(() => new Promise((resolve) => {
+      hanging.release = resolve
+    }))
+    render(h(SentMailList, { mails: [full], onDelete: hanging }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail löschen" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    })
+    expect(screen.getByRole("button", { name: "Löschen" }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    expect(hanging).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      hanging.release({ ok: true })
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    cleanup()
+    render(h(SentMailList, { mails: [full] }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail löschen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.getByText("Die Mail konnte nicht gelöscht werden.")).toBeTruthy()
   })
 })

@@ -1,9 +1,18 @@
 "use client"
 
 import { useContext, useEffect } from "react"
+import { deleteMailboxMail } from "../app/emails/load.js"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 import SentMailList from "./SentMailList"
 import { MailboxContext } from "./MailboxProvider"
+
+function removeMail(mailbox, folder) {
+  return async (mail) => {
+    const result = await deleteMailboxMail(folder, mail.id)
+    if (result?.ok) mailbox.dismiss(folder, mail.id)
+    return result ?? { ok: false, error: "loeschen" }
+  }
+}
 
 function RefreshButton({ mailbox, sentCount, inboxCount }) {
   if (!mailbox) return null
@@ -67,7 +76,7 @@ export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
           Gesendete Mails können noch nicht abgerufen werden.
         </div>
       ) : null}
-      <SentMailList mails={sent.mails} moreHref={sentHref} caption="" />
+      <SentMailList mails={sent.mails} moreHref={sentHref} caption="" onDelete={removeMail(mailbox, "sent")} />
       {inbox.error === "abruf" ? (
         <div className="alert alert-warning mt-4" role="status">
           Der Posteingang konnte gerade nicht abgerufen werden.
@@ -85,6 +94,7 @@ export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
           caption="Posteingang"
           emptyText="Im Posteingang liegen keine Mails."
           whenLabel="Empfangen"
+          onDelete={removeMail(mailbox, "inbox")}
         />
       </div>
     </>

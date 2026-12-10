@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { cloneElement, createElement, isValidElement } from "react"
+import { cloneElement, createElement, isValidElement, useContext } from "react"
 import { redirected, useTestState } from "./helpers.js"
 import { encryptMember } from "../lib/member-secret.js"
 import { canEditMembers, canReadMembers } from "../lib/access.js"
@@ -21,13 +21,13 @@ import StatisticsPage from "../app/statistik/page.js"
 import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
 import SentMailsPage from "../app/emails/page.js"
-import { loadMailbox } from "../app/emails/load.js"
+import { deleteMailboxMail, loadMailbox } from "../app/emails/load.js"
 import MailboxLists from "../components/MailboxLists.js"
-import MailboxProvider from "../components/MailboxProvider.js"
+import MailboxProvider, { MailboxContext } from "../components/MailboxProvider.js"
 import { clearStoredMailbox } from "../lib/mailbox-store.js"
 import { resetMailboxTask } from "../lib/mailbox-task.js"
 import { inboxLimit, readInbox } from "../lib/inbox.mjs"
-import { listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
+import { deleteImapMessage, listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
@@ -106,6 +106,7 @@ vi.mock("../lib/sent-mail.mjs", async (importOriginal) => {
     syncSentMailbox: vi.fn((...args) => actual.syncSentMailbox(...args)),
     listSentMails: vi.fn((...args) => actual.listSentMails(...args)),
     readSentMailbox: vi.fn((...args) => actual.readSentMailbox(...args)),
+    deleteImapMessage: vi.fn((...args) => actual.deleteImapMessage(...args)),
   }
 })
 
@@ -197,6 +198,8 @@ beforeEach(() => {
     }
     return globalThis.__sentActual.readSentMailbox(limit)
   })
+  deleteImapMessage.mockReset()
+  deleteImapMessage.mockImplementation((...args) => globalThis.__sentActual.deleteImapMessage(...args))
   readInbox.mockReset()
   readInbox.mockImplementation(async (limit) => {
     if (state.inboxMails) {
@@ -220,6 +223,11 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
 })
+
+function ForgetProbe() {
+  const mailbox = useContext(MailboxContext)
+  return createElement("button", { type: "button", onClick: () => mailbox.dismiss("sent", 1) }, "Vergessen")
+}
 
 function login(user = writer) {
   globalThis.__next.cookies.set("sv_session", "board-session")
@@ -1053,6 +1061,99 @@ describe("member, statistics, and template pages", () => {
     const failed = await loadMailbox()
     expect(failed.sent.error).toBe("abruf")
     expect(failed.inbox.error).toBe("abruf")
+  })
+
+  it("deletes a mail after confirmation and drops it from the list", async () => {
+    expect(await deleteMailboxMail("sent", 5)).toEqual({ ok: false, error: "verboten" })
+    login({ ...writer, emails_access: "none" })
+    expect(await deleteMailboxMail("sent", 5)).toEqual({ ok: false, error: "verboten" })
+    login()
+    deleteImapMessage.mockResolvedValueOnce({ ok: true, error: "" })
+    expect(await deleteMailboxMail("sent", 5)).toEqual({ ok: true, error: "" })
+    expect(deleteImapMessage).toHaveBeenCalledWith("sent", 5)
+
+    const untouched = render(createElement(
+      MailboxProvider,
+      { enabled: false },
+      createElement(ForgetProbe),
+    ))
+    fireEvent.click(screen.getByRole("button", { name: "Vergessen" }))
+    untouched.unmount()
+
+    const kept = {
+      id: 3,
+      sentAt: "10.12.2026, 13:10",
+      subject: "Unberuehrt",
+      sender: "Absender",
+      recipient: "",
+      copyTo: "",
+      body: "Hinweis",
+      attachments: [],
+    }
+    const still = render(createElement(
+      MailboxProvider,
+      {
+        enabled: true,
+        initial: {
+          sent: { error: "" },
+          inbox: { mails: [kept], more: false, error: "" },
+          sentCount: 5,
+          inboxCount: 5,
+        },
+      },
+      createElement("div", null, createElement(ForgetProbe), createElement(MailboxLists, { sentCount: 5, inboxCount: 5 })),
+    ))
+    fireEvent.click(screen.getByRole("button", { name: "Vergessen" }))
+    expect(screen.getByText("Unberuehrt")).toBeTruthy()
+    still.unmount()
+
+    const mail = (id, subject, sender) => ({
+      id,
+      sentAt: "10.12.2026, 13:10",
+      subject,
+      sender,
+      recipient: "ada@example.test",
+      copyTo: "",
+      body: "Text",
+      attachments: [],
+    })
+    state.imapMails = [mail(5, "Weg", "Verein"), mail(6, "Bleibt", "Verein")]
+    state.inboxMails = [mail(8, "Eingang", "Absender")]
+    render(createElement(
+      MailboxProvider,
+      { enabled: true },
+      createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }),
+    ))
+    await act(async () => {})
+    deleteImapMessage.mockResolvedValueOnce({ ok: true, error: "" })
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.queryByText("Weg")).toBeNull()
+    expect(screen.getByText("Bleibt")).toBeTruthy()
+    expect(deleteImapMessage).toHaveBeenCalledWith("sent", 5)
+
+    deleteImapMessage.mockResolvedValueOnce({ ok: false, error: "loeschen" })
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[1])
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.getByText("Die Mail konnte nicht gelöscht werden.")).toBeTruthy()
+    expect(screen.getByRole("cell", { name: "Eingang" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+
+    deleteImapMessage.mockResolvedValueOnce({ ok: true, error: "" })
+    fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[1])
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.queryByText("Eingang")).toBeNull()
+    expect(deleteImapMessage).toHaveBeenCalledWith("inbox", 8)
+
+    deleteImapMessage.mockResolvedValueOnce(undefined)
+    fireEvent.click(screen.getByRole("button", { name: "Mail löschen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.getByText("Die Mail konnte nicht gelöscht werden.")).toBeTruthy()
+    expect(screen.getByRole("cell", { name: "Bleibt" })).toBeTruthy()
   })
 })
 

@@ -56,8 +56,25 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     request(sentLimit, inboxLimit, fresh)
   }
 
+  const dismiss = (folder, id) => {
+    setSnapshot((current) => {
+      const key = folder === "inbox" ? "inbox" : "sent"
+      const mails = current?.[key]?.mails
+      if (!Array.isArray(mails)) return current
+      const next = {
+        ...current,
+        [key]: {
+          ...current[key],
+          mails: mails.filter((mail) => String(mail.id) !== String(id)),
+        },
+      }
+      writeStoredMailbox(next)
+      return next
+    })
+  }
+
   return (
-    <MailboxContext.Provider value={{ snapshot, reload, pending }}>
+    <MailboxContext.Provider value={{ snapshot, reload, pending, dismiss }}>
       {children}
     </MailboxContext.Provider>
   )

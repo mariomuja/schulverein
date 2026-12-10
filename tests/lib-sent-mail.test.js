@@ -5,6 +5,7 @@ import {
   createImapSession,
   decodeMimeWords,
   decodeTransfer,
+  deleteImapMessage,
   describeStructure,
   imapHost,
   imapQuote,
@@ -609,5 +610,125 @@ describe("sent mailbox reading", () => {
     const direct = await readSentMailbox()
     expect(direct.error).toBe("")
     expect(direct.mails).toHaveLength(1)
+  })
+})
+
+function deleteReplies({ expunge = "OK", logout = "OK", sent = true, plainExpunge = "OK" } = {}) {
+  return (command, id) => {
+    if (command.startsWith("LOGIN")) return `${id} OK\r\n`
+    if (command.startsWith("LIST")) {
+      const line = sent ? '* LIST (\\Sent) "/" "[Gmail]/Sent Mail"\r\n' : '* LIST () "/" "INBOX"\r\n'
+      return `${line}${id} OK\r\n`
+    }
+    if (command.startsWith("UID STORE")) return `${id} OK\r\n`
+    if (command.startsWith("UID EXPUNGE")) return `${id} ${expunge} expunge\r\n`
+    if (command.startsWith("EXPUNGE")) return `${id} ${plainExpunge} expunge\r\n`
+    if (command.startsWith("LOGOUT")) return `${id} ${logout} bye\r\n`
+    if (command.startsWith("SELECT")) return `${id} OK\r\n`
+    return `${id} OK\r\n`
+  }
+}
+
+describe("imap deletion", () => {
+  it("rejects a bad target and a missing configuration", async () => {
+    expect(await deleteImapMessage("archiv", 4)).toEqual({ ok: false, error: "ungueltig" })
+    expect(await deleteImapMessage("sent", 0)).toEqual({ ok: false, error: "ungueltig" })
+    expect(await deleteImapMessage("inbox", 1.5)).toEqual({ ok: false, error: "ungueltig" })
+    expect(await deleteImapMessage("sent", "nein")).toEqual({ ok: false, error: "ungueltig" })
+    expect(await deleteImapMessage("inbox", 4)).toEqual({ ok: false, error: "konfiguration" })
+    process.env.MAIL_USER = "mailer"
+    expect(await deleteImapMessage("inbox", 4)).toEqual({ ok: false, error: "konfiguration" })
+    process.env.MAIL_PASSWORD = "secret"
+    expect(await deleteImapMessage("inbox", 4)).toEqual({ ok: false, error: "konfiguration" })
+  })
+
+  it("deletes one message and falls back when the server cannot expunge a single uid", async () => {
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+    const updates = []
+    globalThis.__pg.query.mockImplementation(async (sql, params) => {
+      if (String(sql).includes("UPDATE sent_mails")) updates.push(params)
+      return { rows: [], rowCount: 1 }
+    })
+    let active
+    const removed = await deleteImapMessage("sent", 5, async () => {
+      active = scripted(deleteReplies({ logout: "NO" }))
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(removed).toEqual({ ok: true, error: "" })
+    expect(updates).toEqual([["[Gmail]/Sent Mail", 5]])
+    expect(active.writes.some((line) => line.includes("UID STORE 5"))).toBe(true)
+    expect(active.writes.some((line) => line.includes("UID EXPUNGE 5"))).toBe(true)
+    expect(active.writes.some((line) => line.includes(" EXPUNGE\r\n") && !line.includes("UID EXPUNGE"))).toBe(false)
+    expect(active.end).toHaveBeenCalled()
+
+    const fallback = await deleteImapMessage("sent", 5, async () => {
+      active = scripted(deleteReplies({ expunge: "NO" }))
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(fallback).toEqual({ ok: true, error: "" })
+    expect(active.writes.some((line) => line.includes(" EXPUNGE\r\n") && !line.includes("UID EXPUNGE"))).toBe(true)
+
+    const stuck = await deleteImapMessage("inbox", 5, async () => {
+      active = scripted(deleteReplies({ expunge: "NO", plainExpunge: "NO" }))
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(stuck).toEqual({ ok: false, error: "loeschen" })
+
+    updates.length = 0
+    const inbox = await deleteImapMessage("inbox", 8, async () => {
+      active = scripted(deleteReplies())
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(inbox).toEqual({ ok: true, error: "" })
+    expect(updates).toEqual([])
+
+    globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
+    const kept = await deleteImapMessage("sent", 5, async () => {
+      active = scripted(deleteReplies())
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(kept).toEqual({ ok: true, error: "" })
+  })
+
+  it("reports a failed connection and a missing sent folder", async () => {
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+    expect(await deleteImapMessage("sent", 5, async () => {
+      throw new Error("tcp")
+    })).toEqual({ ok: false, error: "loeschen" })
+
+    let active
+    const bye = await deleteImapMessage("sent", 5, async () => {
+      active = scripted(() => "")
+      active.emitData("* BYE\r\n")
+      return active
+    })
+    expect(bye).toEqual({ ok: false, error: "loeschen" })
+    expect(active.end).toHaveBeenCalled()
+
+    const missing = await deleteImapMessage("sent", 5, async () => {
+      active = scripted(deleteReplies({ sent: false }))
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(missing).toEqual({ ok: false, error: "loeschen" })
+
+    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
+      expect(options.port).toBe(993)
+      active = scripted(deleteReplies())
+      active.emitData("* OK ready\r\n")
+      done()
+      return active
+    })
+    const direct = await deleteImapMessage("inbox", 5)
+    expect(direct).toEqual({ ok: true, error: "" })
   })
 })

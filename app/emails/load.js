@@ -3,7 +3,7 @@
 import { canReadSentMails } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { readInbox } from "../../lib/inbox.mjs"
-import { readSentMailbox } from "../../lib/sent-mail.mjs"
+import { deleteImapMessage, readSentMailbox } from "../../lib/sent-mail.mjs"
 
 const empty = { mails: [], more: false, error: "" }
 
@@ -22,4 +22,10 @@ export async function loadMailbox(sentLimit = 5, inboxLimit = 5) {
       inbox: { mails: [], more: false, error: "abruf" },
     }
   }
+}
+
+export async function deleteMailboxMail(folder, uid) {
+  const user = await boardUser()
+  if (!user || !canReadSentMails(user)) return { ok: false, error: "verboten" }
+  return deleteImapMessage(folder, uid)
 }
