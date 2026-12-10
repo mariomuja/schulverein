@@ -1287,10 +1287,13 @@ table.join-funding {
 }
 
 @keyframes courage-fade {
-  from {
+  0% {
+    opacity: 0;
+  }
+  42% {
     opacity: 1;
   }
-  to {
+  100% {
     opacity: 0.2;
   }
 }
