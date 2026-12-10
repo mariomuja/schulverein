@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { courageLines } from "./courage-lines"
 
-export const couragePauseMs = 9000
+export const couragePauseMs = 11000
 
 export { courageLines }
 
