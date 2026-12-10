@@ -51,6 +51,14 @@ export default async function RootLayout({ children }) {
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"
         />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.2.7/latin-500.css"
+        />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.2.7/latin-ext-500.css"
+        />
       </head>
       <body className="d-flex flex-column min-vh-100 bg-light">
         <AppUpdate />
