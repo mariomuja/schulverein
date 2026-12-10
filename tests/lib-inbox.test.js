@@ -42,27 +42,33 @@ function scripted(replyFor) {
   return sock
 }
 
-function fetchReply(id, header, body) {
-  const structure = '("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "8BIT" 4 1)'
-  return `* 1 FETCH (BODY[HEADER] {${Buffer.byteLength(header)}}\r\n${header} BODYSTRUCTURE ${structure} BODY[1] {${Buffer.byteLength(body)}}\r\n${body})\r\n${id} OK\r\n`
-}
-
 function replies({ search = "5 7 9", logout = "OK", skip = new Set() } = {}) {
   return (command, id) => {
-    if (command.startsWith("LOGIN") || command.startsWith("SELECT")) return `${id} OK\r\n`
-    if (command.startsWith("UID SEARCH")) return `* SEARCH ${search}\r\n${id} OK\r\n`
-    if (command.startsWith("UID FETCH")) {
-      const uid = Number(command.split(/\s+/)[2])
-      if (skip.has(uid)) return `* 1 EXPUNGE\r\n${id} OK\r\n`
+    if (command.startsWith("LOGIN")) return `${id} OK\r\n`
+    if (command.startsWith("SELECT")) {
+      const count = search.trim() ? search.trim().split(/\s+/).length : 0
+      return `* ${count} EXISTS\r\n${id} OK\r\n`
+    }
+    if (command.startsWith("FETCH ")) {
+      const [from, to] = command.split(/\s+/)[1].split(":").map(Number)
+      const uids = search.trim() ? search.trim().split(/\s+/).map(Number) : []
       const dated = new Map([
         [5, "Tue, 09 Dec 2026 22:36:00 +0000"],
         [7, "Wed, 10 Dec 2026 10:00:00 +0000"],
         [8, "Tue, 09 Dec 2026 22:36:00 +0000"],
         [9, "not-a-date"],
       ])
-      const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
-      const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "", ""].join("\r\n")
-      return fetchReply(id, head, uid === 5 ? "Siehe" : "Text")
+      const structure = '("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "8BIT" 4 1)'
+      const parts = ["* FLAGS (\\Seen)\r\n", "* 1 FETCH (FLAGS (\\Seen))\r\n"]
+      for (let seq = from; seq <= to; seq += 1) {
+        const uid = uids[seq - 1]
+        if (!uid || skip.has(uid)) continue
+        const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
+        const body = uid === 5 ? "Siehe" : "Text"
+        const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "", ""].join("\r\n")
+        parts.push(`* ${uid} FETCH (UID ${uid} BODY[HEADER] {${Buffer.byteLength(head)}}\r\n${head} BODYSTRUCTURE ${structure} BODY[1] {${Buffer.byteLength(body)}}\r\n${body})\r\n`)
+      }
+      return `${parts.join("")}${id} OK\r\n`
     }
     if (command.startsWith("LOGOUT")) return `${id} ${logout} bye\r\n`
     return `${id} OK\r\n`
@@ -120,6 +126,9 @@ describe("inbox access", () => {
     const many = await readInbox(10, openWith({ search: "1 2 3 4 5 6 7 8 9 10 11" }))
     expect(many.more).toBe(true)
     expect(many.mails).toHaveLength(10)
+
+    const none = await readInbox(5, openWith({ search: "" }))
+    expect(none).toEqual({ mails: [], more: false, error: "" })
   })
 
   it("reports a missing configuration and a failed fetch", async () => {

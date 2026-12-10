@@ -13,6 +13,7 @@ import {
   openImap,
   parseImapList,
   pullSent,
+  mailboxExists,
   readHeaders,
   readSentMailbox,
   searchUids,
@@ -140,6 +141,9 @@ describe("sent mail parsing", () => {
     expect(sentMailboxName(null)).toBe("")
     expect(sentMailboxName(["*", '* LIST () "/" ""', '* LIST () "/" "INBOX"', '* LIST () "/" "INBOX.Gesendet"', '* LIST () "/" "INBOX.Sent"', '* LIST (\\Sent) "/" "[Gmail]/Sent Mail"'])).toBe("[Gmail]/Sent Mail")
     expect(sentMailboxName(['* LIST () "/" INBOX.Sent'])).toBe("INBOX.Sent")
+    expect(mailboxExists(null)).toBe(0)
+    expect(mailboxExists(["* OK"])).toBe(0)
+    expect(mailboxExists(["* 12 EXISTS"])).toBe(12)
     expect(searchUids(null)).toEqual([])
     expect(searchUids(["* FLAGS"])).toEqual([])
     expect(searchUids(["* SEARCH 4 foo 0 5"])).toEqual([4, 5])
@@ -242,21 +246,29 @@ function liveReplies({ search, logout = "OK", sent = true, skip = new Set() } = 
       const line = sent ? '* LIST (\\Sent) "/" "[Gmail]/Sent Mail"\r\n' : '* LIST () "/" "INBOX"\r\n'
       return `${line}${id} OK\r\n`
     }
-    if (command.startsWith("SELECT")) return `${id} OK\r\n`
-    if (command.startsWith("UID SEARCH")) return `* SEARCH ${search}\r\n${id} OK\r\n`
-    if (command.startsWith("UID FETCH")) {
-      const uid = Number(command.split(/\s+/)[2])
-      if (skip.has(uid)) return `* 1 EXPUNGE\r\n${id} OK\r\n`
+    if (command.startsWith("SELECT")) {
+      const count = search.trim() ? search.trim().split(/\s+/).length : 0
+      return `* ${count} EXISTS\r\n${id} OK\r\n`
+    }
+    if (command.startsWith("FETCH ")) {
+      const [from, to] = command.split(/\s+/)[1].split(":").map(Number)
+      const uids = search.trim() ? search.trim().split(/\s+/).map(Number) : []
       const dated = new Map([
         [5, "Tue, 09 Dec 2026 22:36:00 +0000"],
         [7, "Wed, 10 Dec 2026 10:00:00 +0000"],
         [8, "Tue, 09 Dec 2026 22:36:00 +0000"],
         [9, "not-a-date"],
       ])
-      const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
-      const body = uid === 5 ? "Siehe\r\n)\r\n" : "Text"
-      const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "To: ada@example.test", "", ""].join("\r\n")
-      return fetchReply(id, head, structure, body)
+      const parts = ["* FLAGS (\\Seen)\r\n", "* 1 FETCH (FLAGS (\\Seen))\r\n"]
+      for (let seq = from; seq <= to; seq += 1) {
+        const uid = uids[seq - 1]
+        if (!uid || skip.has(uid)) continue
+        const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
+        const body = uid === 5 ? "Siehe\r\n)\r\n" : "Text"
+        const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "To: ada@example.test", "", ""].join("\r\n")
+        parts.push(`* ${uid} FETCH (UID ${uid} BODY[HEADER] {${Buffer.byteLength(head)}}\r\n${head} BODYSTRUCTURE ${structure} BODY[1] {${Buffer.byteLength(body)}}\r\n${body})\r\n`)
+      }
+      return `${parts.join("")}${id} OK\r\n`
     }
     if (command.startsWith("LOGOUT")) return `${id} ${logout} bye\r\n`
     return `${id} OK\r\n`
@@ -552,6 +564,13 @@ describe("sent mailbox reading", () => {
     expect(quiet.more).toBe(false)
     expect(quiet.mails).toHaveLength(1)
     expect(quiet.mails[0].sender).toBe("Verein")
+
+    const none = await readSentMailbox(5, async () => {
+      const sock = scripted(liveReplies({ search: "" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(none).toEqual({ mails: [], more: false, error: "" })
   })
 
   it("reports a missing configuration and a failed fetch", async () => {

@@ -11,8 +11,10 @@ export async function loadMailbox(sentLimit = 5, inboxLimit = 5) {
   const user = await boardUser()
   if (!user || !canReadSentMails(user)) return { sent: empty, inbox: empty }
   try {
-    const sent = await readSentMailbox(sentLimit)
-    const inbox = await readInbox(inboxLimit)
+    const [sent, inbox] = await Promise.all([
+      readSentMailbox(sentLimit),
+      readInbox(inboxLimit),
+    ])
     return { sent, inbox }
   } catch {
     return {
