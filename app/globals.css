@@ -721,6 +721,11 @@ body.is-resizing-columns * {
   opacity: 1;
 }
 
+.vote-missed-note {
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
 @media (max-width: 1199.98px) {
   .vote-btn,
   .close-btn,

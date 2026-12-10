@@ -25,7 +25,14 @@ export default function VoteControl({ application, voter, user, compact = false 
     !application.approved
 
   if (!canEdit) {
-    return <span className="fw-semibold">{label(decision)}</span>
+    const missedApproval = compact && decision == null && application.approved
+    if (!missedApproval) return <span className="fw-semibold">{label(decision)}</span>
+    return (
+      <span className="fw-semibold text-nowrap">
+        <span>{label(decision)}</span>
+        <span className="vote-missed-note"> (Antrag vor Stimmabgabe genehmigt)</span>
+      </span>
+    )
   }
 
   if (compact) {

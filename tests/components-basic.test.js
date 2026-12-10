@@ -469,6 +469,40 @@ describe("VoteControl", () => {
     )
     expect(screen.getByText("Nein")).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Ich stimme nicht zu" })).toBeNull()
+    expect(screen.queryByText("(Antrag vor Stimmabgabe genehmigt)")).toBeNull()
+
+    view.rerender(
+      h(VoteControl, {
+        application: application({ approved: true, votes: {} }),
+        voter: voter(),
+        user: boardUser(),
+        compact: true,
+      }),
+    )
+    expect(screen.getByText("—")).toBeTruthy()
+    const missed = screen.getByText("(Antrag vor Stimmabgabe genehmigt)")
+    expect(missed.className).toContain("vote-missed-note")
+
+    view.rerender(
+      h(VoteControl, {
+        application: application({ approved: true, votes: {} }),
+        voter: voter(),
+        user: boardUser(),
+      }),
+    )
+    expect(screen.getByText("—")).toBeTruthy()
+    expect(screen.queryByText("(Antrag vor Stimmabgabe genehmigt)")).toBeNull()
+
+    view.rerender(
+      h(VoteControl, {
+        application: application({ approved: false, votes: {} }),
+        voter: voter(),
+        user: boardUser({ can_write: false }),
+        compact: true,
+      }),
+    )
+    expect(screen.getByText("—")).toBeTruthy()
+    expect(screen.queryByText("(Antrag vor Stimmabgabe genehmigt)")).toBeNull()
 
     for (const decision of [null, "yes", "no"]) {
       const votes = decision ? { 7: decision } : {}

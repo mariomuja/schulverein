@@ -65,7 +65,7 @@ export default function ApplicationCards({
             ) : null}
             <ul className="list-unstyled mb-2">
               {application.voters.map((writer) => (
-                <li className="d-flex align-items-center gap-2 py-1" key={writer.id}>
+                <li className="d-flex align-items-center flex-nowrap gap-2 py-1" key={writer.id}>
                   <span className="fw-semibold">{givenName(writer.name)}:</span>
                   <VoteControl
                     application={application}
