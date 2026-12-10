@@ -139,7 +139,8 @@ await db.query(`
     content_type TEXT NOT NULL,
     content BYTEA NOT NULL,
     uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    document_date DATE
   );
   CREATE TABLE IF NOT EXISTS audit_log (
     id SERIAL PRIMARY KEY,
@@ -207,6 +208,10 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
+await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
+await db.query(
+  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
+)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(

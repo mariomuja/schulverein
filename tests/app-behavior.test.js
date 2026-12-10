@@ -547,6 +547,7 @@ describe("seiten und routen", () => {
     signIn()
     const empty = await page.default({ searchParams: Promise.resolve({ hinweis: "anders" }) })
     expect(empty.props.children.some((child) => child?.props?.children === "Noch kein Protokoll.")).toBe(true)
+    expect(JSON.stringify(empty)).not.toContain("Fotos und PDF wichtiger Dokumente")
     expect(empty.props.children.some((child) => child?.props?.role === "alert")).toBe(false)
 
     state.protocols = [
@@ -562,6 +563,17 @@ describe("seiten und routen", () => {
     const falling = await page.default({ searchParams: Promise.resolve({ sort: ["desc"] }) })
     expect(names(falling)).toEqual(["2:Sitzung 10.pdf", "3:Sitzung 2.pdf", "1:Sitzung 2.pdf"])
     expect(falling.props.children.find((child) => child?.type?.name === "Protocols").props.canChange).toBe(true)
+    expect(falling.props.children.find((child) => child?.type?.name === "Protocols").props.column).toBe("name")
+
+    state.protocols = [
+      { id: 2, file_name: "Sitzung 10.pdf", document_date: "2024-06-01" },
+      { id: 3, file_name: "Sitzung 2.pdf", document_date: "2024-01-01" },
+      { id: 1, file_name: "Sitzung 2.pdf", document_date: "2024-01-01" },
+    ]
+    const byDate = await page.default({ searchParams: Promise.resolve({ spalte: ["datum"], sort: "desc" }) })
+    expect(names(byDate)).toEqual(["2:Sitzung 10.pdf", "3:Sitzung 2.pdf", "1:Sitzung 2.pdf"])
+    expect(byDate.props.children.find((child) => child?.type?.name === "Protocols").props.column).toBe("datum")
+    expect(byDate.props.children.find((child) => child?.type?.name === "Protocols").props.files[0].date).toBe("2024-06-01")
 
     expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({}) }))).url).toBe("/dokumente")
     expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({ hinweis: "recht" }) }))).url).toBe("/dokumente?hinweis=recht")

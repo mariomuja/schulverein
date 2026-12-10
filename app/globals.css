@@ -648,6 +648,14 @@ body.is-resizing-columns * {
   color: #212529;
 }
 
+.form-control.document-date {
+  width: 11rem;
+  max-width: 100%;
+  min-height: 2.5rem;
+  height: 2.5rem;
+  padding: 0.25rem 0.65rem;
+}
+
 .form-control.audit-date {
   width: 10.5rem;
   max-width: 100%;

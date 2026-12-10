@@ -37,6 +37,7 @@ const actions = vi.hoisted(() => ({
   removeReceipt: vi.fn(),
   addProtocols: vi.fn(),
   removeProtocol: vi.fn(),
+  saveProtocolDate: vi.fn(),
 }))
 
 const pdfGate = vi.hoisted(() => ({
@@ -949,16 +950,32 @@ describe("Receipts", () => {
 
 describe("Protocols", () => {
   it("shows the file name and hides the add icon without write access", () => {
-    const files = [{ id: 4, name: "sitzung.pdf" }]
-    const hidden = render(h(Protocols, { files, canChange: false }))
+    const files = [{ id: 4, name: "sitzung.pdf", date: "2026-03-15" }]
+    const hidden = render(h(Protocols, { files, canChange: false, column: "datum" }))
     expect(screen.getByRole("button", { name: "sitzung.pdf" })).toBeTruthy()
+    expect(screen.getByText("15.03.26")).toBeTruthy()
+    expect(screen.queryByLabelText("Datum für sitzung.pdf")).toBeNull()
+    expect(screen.getByRole("link", { name: /Datum aufsteigend/ }).getAttribute("href")).toBe("/dokumente?spalte=datum&sort=desc")
+    expect(screen.getByRole("link", { name: "Nach Name sortieren, A zuerst." }).getAttribute("href")).toBe("/dokumente")
     expect(screen.queryByLabelText("Protokoll hinzufügen")).toBeNull()
     expect(screen.queryByRole("button", { name: "sitzung.pdf entfernen" })).toBeNull()
     hidden.unmount()
+
+    const blank = render(h(Protocols, { files: [{ id: 5, name: "leer.pdf", date: "" }], canChange: false }))
+    expect(screen.getByText("—")).toBeTruthy()
+    blank.unmount()
 
     render(h(Protocols, { files, canChange: true, sort: "desc" }))
     expect(screen.getByLabelText("Protokoll hinzufügen")).toBeTruthy()
     expect(screen.getByRole("button", { name: "sitzung.pdf entfernen" })).toBeTruthy()
     expect(document.querySelector("input[name=sort]").value).toBe("desc")
+    expect(document.querySelector("input[name=spalte]").value).toBe("name")
+    const date = screen.getByLabelText("Datum für sitzung.pdf")
+    expect(date.getAttribute("type")).toBe("date")
+    expect(date.value).toBe("2026-03-15")
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit").mockImplementation(() => {})
+    fireEvent.change(date, { target: { value: "2026-04-01" } })
+    expect(requestSubmit).toHaveBeenCalled()
+    requestSubmit.mockRestore()
   })
 })

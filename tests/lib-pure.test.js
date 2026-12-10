@@ -13,7 +13,7 @@ import {
 } from "../lib/join-form.mjs"
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
-import { boardHref, cleanFilter, closedLimit, compareDocuments, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
+import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
 import { arrivedNames, chatTime, cleanChatText, freshChatNotices, onlineNotice, onlineRoster } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
@@ -326,9 +326,18 @@ describe("list query, mandate, mail text", () => {
     expect(documentSort("desc")).toBe("desc")
     expect(documentSort(["desc"])).toBe("desc")
     expect(documentSort("auf")).toBe("asc")
+    expect(documentColumn("datum")).toBe("datum")
+    expect(documentColumn(["name"])).toBe("name")
+    expect(documentColumn("Datum")).toBe("name")
+    expect(documentDay("")).toBe("")
+    expect(documentDay(null)).toBe("")
+    expect(documentDay("2026-02-31")).toBeNull()
+    expect(documentDay("06.05.2024")).toBeNull()
+    expect(documentDay("2026-04-01")).toBe("2026-04-01")
     expect(documentsHref()).toBe("/dokumente")
     expect(documentsHref({ sort: "desc", hinweis: "datei" })).toBe("/dokumente?sort=desc&hinweis=datei")
     expect(documentsHref({ hinweis: "recht" })).toBe("/dokumente?hinweis=recht")
+    expect(documentsHref({ column: "datum", sort: "desc", hinweis: "datum" })).toBe("/dokumente?spalte=datum&sort=desc&hinweis=datum")
     const older = { id: 1, name: "Sitzung 2.pdf" }
     const newer = { id: 3, name: "Sitzung 2.pdf" }
     const later = { id: 2, name: "Sitzung 10.pdf" }
@@ -337,6 +346,14 @@ describe("list query, mandate, mail text", () => {
     expect(compareDocuments(older, newer, "asc")).toBeLessThan(0)
     expect(compareDocuments(newer, older, "desc")).toBeLessThan(0)
     expect(compareDocuments({ id: 4 }, { id: 4, name: null }, "asc")).toBe(0)
+    const early = { id: 1, name: "Z.pdf", date: "2024-01-01" }
+    const late = { id: 2, name: "A.pdf", date: "2024-06-01" }
+    const same = { id: 3, name: "A.pdf", date: "2024-01-01" }
+    expect(compareDocuments(early, late, "asc", "datum")).toBeLessThan(0)
+    expect(compareDocuments(late, early, "desc", "datum")).toBeLessThan(0)
+    expect(compareDocuments(early, same, "asc", "datum")).toBeGreaterThan(0)
+    expect(compareDocuments({ id: 5, name: "A", date: "" }, { id: 6, name: "A", date: "2024-01-01" }, "asc", "datum")).toBeLessThan(0)
+    expect(compareDocuments(early, late, "asc", "name")).toBeGreaterThan(0)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Ada/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/DE64ZZZ00000104062/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Mandatsreferenz lautet 7Schulverein/)

@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation"
-import DocumentSort from "../../components/DocumentSort"
 import Protocols from "../../components/Protocols"
 import SectionTabs from "../../components/SectionTabs"
 import { canReadDocuments, canWriteProtocols, openBoardPath } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { query } from "../../lib/db"
-import { compareDocuments, documentSort } from "../../lib/list-query"
+import { compareDocuments, documentColumn, documentSort } from "../../lib/list-query"
 import { maxProtocols } from "../../lib/receipts"
 
 export const dynamic = "force-dynamic"
@@ -17,6 +16,7 @@ export const metadata = {
 const hints = {
   recht: "Dafür fehlt die Berechtigung.",
   datei: `Das Protokoll konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens ${maxProtocols} Dateien.`,
+  datum: "Das Datum konnte nicht gespeichert werden.",
 }
 
 export default async function DocumentsPage({ searchParams }) {
@@ -27,29 +27,30 @@ export default async function DocumentsPage({ searchParams }) {
   const hintKey = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis
   const hint = hints[hintKey] ?? ""
   const sort = documentSort(params?.sort)
+  const column = documentColumn(params?.spalte)
   const { rows } = await query(
-    `SELECT id, file_name
+    `SELECT id, file_name, document_date::text AS document_date
      FROM meeting_protocols`,
   )
   const files = rows
-    .map((row) => ({ id: row.id, name: row.file_name }))
-    .sort((left, right) => compareDocuments(left, right, sort))
+    .map((row) => ({
+      id: row.id,
+      name: row.file_name,
+      date: String(row.document_date ?? "").slice(0, 10),
+    }))
+    .sort((left, right) => compareDocuments(left, right, sort, column))
 
   return (
     <>
       <SectionTabs active="dokumente" />
       <h1 className="h4">Dokumente</h1>
-      <p>Fotos und PDF wichtiger Dokumente.</p>
       {hint ? (
         <div className="alert alert-warning" role="alert">
           {hint}
         </div>
       ) : null}
-      <div className="mb-2">
-        <DocumentSort sort={sort} />
-      </div>
       {files.length === 0 ? <p className="text-secondary">Noch kein Protokoll.</p> : null}
-      <Protocols files={files} sort={sort} canChange={canWriteProtocols(user)} />
+      <Protocols files={files} sort={sort} column={column} canChange={canWriteProtocols(user)} />
     </>
   )
 }

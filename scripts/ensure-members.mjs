@@ -133,6 +133,10 @@ await db.query(`
   )
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`)
+await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
+await db.query(
+  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
+)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(`

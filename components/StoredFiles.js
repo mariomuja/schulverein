@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
+import DocumentSort from "./DocumentSort"
 import { isNavigationError } from "../lib/failure"
+import { formatGermanDate } from "../lib/money"
 import ReceiptPdf from "./ReceiptPdf"
 
 function isPdf(name) {
@@ -158,6 +160,30 @@ function FilePreview({ file, href, loupeHint, onClose }) {
   )
 }
 
+function DocumentDate({ file, fields, action }) {
+  const formRef = useRef(null)
+  const fieldId = `document-date-${file.id}`
+  return (
+    <form action={action} ref={formRef}>
+      {fields.map((field) => (
+        <input key={field.name} type="hidden" name={field.name} value={field.value} />
+      ))}
+      <input type="hidden" name="fileId" value={file.id} />
+      <label className="visually-hidden" htmlFor={fieldId}>
+        Datum für {file.name}
+      </label>
+      <input
+        id={fieldId}
+        className="form-control document-date"
+        type="date"
+        name="documentDate"
+        defaultValue={file.date || ""}
+        onChange={() => formRef.current?.requestSubmit()}
+      />
+    </form>
+  )
+}
+
 function rememberFailure(error) {
   const message = String(error?.message ?? "").slice(0, 180) || "unbekannt"
   const stack = String(error?.stack ?? "").slice(0, 1200)
@@ -180,6 +206,7 @@ export default function StoredFiles({
   addLabel,
   loupeHint,
   icon = "bi-camera",
+  dates = null,
 }) {
   const [preview, setPreview] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -228,7 +255,62 @@ export default function StoredFiles({
           ) : null}
         </>
       ) : null}
-      {files.map((file) => (
+      {dates ? (
+        <div className="table-responsive w-100">
+          <table className="table table-sm bg-white mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>
+                  <DocumentSort sort={dates.sort} column="datum" active={dates.column} />
+                </th>
+                <th>
+                  <DocumentSort sort={dates.sort} column="name" active={dates.column} />
+                </th>
+                {canChange ? <th className="member-delete-col"><span className="visually-hidden">Entfernen</span></th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((file) => (
+                <tr key={file.id}>
+                  <td>
+                    {canChange ? (
+                      <DocumentDate file={file} fields={fields} action={dates.action} />
+                    ) : (
+                      formatGermanDate(file.date) || "—"
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      className="btn btn-link btn-sm receipt-name p-0 text-start"
+                      type="button"
+                      onClick={() => setPreview(file)}
+                    >
+                      {file.name}
+                    </button>
+                  </td>
+                  {canChange ? (
+                    <td className="member-delete-col text-end">
+                      <form action={removeAction}>
+                        {fields.map((field) => (
+                          <input key={field.name} type="hidden" name={field.name} value={field.value} />
+                        ))}
+                        <input type="hidden" name={removeField} value={file.id} />
+                        <button
+                          className="btn btn-link btn-sm receipt-remove p-0"
+                          type="submit"
+                          aria-label={`${file.name} entfernen`}
+                        >
+                          <i className="bi bi-x-lg" aria-hidden="true" />
+                        </button>
+                      </form>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : files.map((file) => (
         <div className="d-flex align-items-start gap-1" key={file.id}>
           <button
             className="btn btn-link btn-sm receipt-name p-0 text-start"

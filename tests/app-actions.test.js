@@ -20,6 +20,7 @@ import {
   lookupBank,
   removeApplication,
   removeProtocol,
+  saveProtocolDate,
   removeReceipt,
   removeUser,
   renewUserToken,
@@ -160,6 +161,7 @@ function route(sql, params) {
   if (sql.includes("delete from application_files")) {
     return state.removedReceipt ?? ok([{ application_id: 3, file_name: "beleg.pdf" }])
   }
+  if (sql.includes("set document_date")) return ok([], state.protocolDateCount ?? 1)
   if (sql.includes("as n from meeting_protocols")) return ok([{ n: state.protocolCount ?? 0 }])
   if (sql.includes("insert into meeting_protocols")) {
     if (state.protocolInsert === "boom") throw new Error("db")
@@ -519,6 +521,7 @@ describe("receipts and votes", () => {
 
   it("stores a protocol only for the chair or deputy", async () => {
     await expectGo(() => addProtocols(formData({})), "/dokumente?hinweis=recht")
+    await expectGo(() => saveProtocolDate(formData({ fileId: "4", documentDate: "2026-04-01" })), "/dokumente?hinweis=recht")
     login({ ...writer, role_label: "Beisitzer", can_write: true })
     await expectGo(
       () => addProtocols(withFiles({}, { files: [receipt("sitzung.pdf")] })),
@@ -547,6 +550,40 @@ describe("receipts and votes", () => {
     }
     await expectGo(() => removeProtocol(formData({ fileId: "0" })), "/dokumente?hinweis=datei")
     await expectGo(() => removeProtocol(formData({ fileId: "0", sort: "desc" })), "/dokumente?sort=desc&hinweis=datei")
+    login({ ...writer, role_label: "Stellvertretende Vorsitzende" })
+    await expectGo(
+      () => saveProtocolDate(formData({ fileId: "0", documentDate: "2026-04-01", sort: "desc", spalte: "datum" })),
+      "/dokumente?spalte=datum&sort=desc&hinweis=datei",
+    )
+    await expectGo(
+      () => saveProtocolDate(formData({ fileId: "4", documentDate: "2026-02-31", spalte: "datum" })),
+      "/dokumente?spalte=datum&hinweis=datum",
+    )
+    await expectGo(
+      () => saveProtocolDate(formData({ fileId: "4", documentDate: "gestern" })),
+      "/dokumente?hinweis=datum",
+    )
+    state.protocolDateCount = 0
+    await expectGo(
+      () => saveProtocolDate(formData({ fileId: "4", documentDate: "2026-04-01" })),
+      "/dokumente?hinweis=datei",
+    )
+    state.protocolDateCount = 1
+    await saveProtocolDate(formData({ fileId: "4", documentDate: "2026-04-01", sort: "desc", spalte: "datum" }))
+    await saveProtocolDate(formData({ fileId: "4", documentDate: "" }))
+    const saved = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).toLowerCase().includes("set document_date = $2"))
+    expect(saved.at(-2)[1]).toEqual([4, "2026-04-01"])
+    expect(saved.at(-1)[1]).toEqual([4, null])
+    globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
+    const dateLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      await expectGo(
+        () => saveProtocolDate(formData({ fileId: "4", documentDate: "2026-04-02", spalte: "name" })),
+        "/dokumente?hinweis=datum",
+      )
+    } finally {
+      dateLog.mockRestore()
+    }
   })
 
   it("casts, changes, and refuses votes", async () => {

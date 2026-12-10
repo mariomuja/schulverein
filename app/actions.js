@@ -10,7 +10,7 @@ import { isApproved } from "../lib/decision"
 import { query, withTransaction } from "../lib/db"
 import { reportFailure } from "../lib/failure"
 import { formatEuro, formatGermanDate, parseEuroToCents } from "../lib/money"
-import { boardHref, documentsHref } from "../lib/list-query"
+import { boardHref, documentDay, documentsHref } from "../lib/list-query"
 import { consistentName, givenName, readAccountHolder } from "../lib/names"
 import {
   applicationCreatedText,
@@ -366,6 +366,7 @@ export async function removeReceipt(formData) {
 function documentPage(formData, hinweis) {
   return documentsHref({
     sort: String(formData.get("sort") ?? ""),
+    column: String(formData.get("spalte") ?? ""),
     hinweis,
   })
 }
@@ -383,8 +384,8 @@ export async function addProtocols(formData) {
       if (count.rows[0].n + prepared.length > maxProtocols) return false
       for (const file of prepared) {
         await q(
-          `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by)
-           VALUES ($1, $2, $3, $4)`,
+          `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by, document_date)
+           VALUES ($1, $2, $3, $4, (NOW() AT TIME ZONE 'Europe/Berlin')::date)`,
           [file.name, file.type, file.bytes, user.id],
         )
         await appendLog(q, {
@@ -400,6 +401,26 @@ export async function addProtocols(formData) {
   } catch (error) {
     await reportFailure("protokoll hinzufuegen", error)
     redirect(documentPage(formData, "datei"))
+  }
+}
+
+export async function saveProtocolDate(formData) {
+  try {
+    const user = await boardActor()
+    if (!canWriteProtocols(user)) redirect(documentPage(formData, "recht"))
+    const id = Number(formData.get("fileId"))
+    if (!Number.isInteger(id) || id <= 0) redirect(documentPage(formData, "datei"))
+    const day = documentDay(formData.get("documentDate"))
+    if (day === null) redirect(documentPage(formData, "datum"))
+    const result = await query(
+      `UPDATE meeting_protocols SET document_date = $2 WHERE id = $1`,
+      [id, day || null],
+    )
+    if (result.rowCount === 0) redirect(documentPage(formData, "datei"))
+    revalidatePath("/dokumente")
+  } catch (error) {
+    await reportFailure("protokoll datum", error)
+    redirect(documentPage(formData, "datum"))
   }
 }
 
