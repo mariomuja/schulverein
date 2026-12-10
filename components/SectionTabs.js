@@ -11,7 +11,8 @@ const tabs = [
   { id: "antraege", href: "/", label: "Förderanträge" },
   { id: "dokumente", href: "/dokumente", label: "Dokumente" },
   { id: "aenderungen", href: "/aenderungen", label: "Änderungen" },
-  { id: "vorlagen", href: "/vorlagen", label: "eMails" },
+  { id: "vorlagen", href: "/vorlagen", label: "Vorlagen" },
+  { id: "emails", href: "/emails", label: "eMails" },
   { id: "statistik", href: "/statistik", label: "Statistik" },
 ]
 
@@ -32,7 +33,7 @@ export default async function SectionTabs({ active }) {
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
-          if (tab.id === "vorlagen") return canReadMails(user)
+          if (tab.id === "vorlagen" || tab.id === "emails") return canReadMails(user)
           if (tab.id === "aenderungen") return canReadChanges(user)
           if (tab.id === "statistik") return canReadStats(user)
           return true

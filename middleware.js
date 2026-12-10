@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 const reserved = new Set([
   "mitglieder",
   "vorlagen",
+  "emails",
   "statistik",
   "aenderungen",
   "export",

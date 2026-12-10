@@ -170,6 +170,21 @@ await db.query(`
     recipient_mask TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS mail_log_occurred_at ON mail_log (occurred_at DESC);
+  CREATE TABLE IF NOT EXISTS sent_mails (
+    id SERIAL PRIMARY KEY,
+    mailbox TEXT NOT NULL,
+    uid BIGINT NOT NULL,
+    message_id TEXT NOT NULL DEFAULT '',
+    sent_at TIMESTAMPTZ,
+    subject TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    recipient TEXT NOT NULL DEFAULT '',
+    copy_to TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    attachments TEXT NOT NULL DEFAULT '[]',
+    UNIQUE (mailbox, uid)
+  );
+  CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC);
   CREATE TABLE IF NOT EXISTS presence (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -392,6 +407,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON chat_messages TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`)

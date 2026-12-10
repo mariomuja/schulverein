@@ -4,6 +4,11 @@ import net from "net"
 import tls from "tls"
 import { logMail } from "../lib/db.js"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
+import { syncSentMailbox } from "../lib/sent-mail.mjs"
+
+vi.mock("../lib/sent-mail.mjs", () => ({
+  syncSentMailbox: vi.fn(async () => ({ stored: 0, error: "" })),
+}))
 
 class FakeSocket extends EventEmitter {
   constructor(queue) {
@@ -109,6 +114,8 @@ beforeEach(() => {
   delete process.env.MAIL_REPLY_TIMEOUT_MS
   delete process.env.MAIL_CONNECT_TIMEOUT_MS
   delete process.env.MAIL_DATA_TIMEOUT_MS
+  syncSentMailbox.mockReset()
+  syncSentMailbox.mockResolvedValue({ stored: 0, error: "" })
 })
 
 function mailNotes() {
@@ -133,9 +140,11 @@ describe("smtp", () => {
     process.env.MAIL_PASSWORD = "secret"
     process.env.MAIL_FROM = "keine-mail"
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+    expect(syncSentMailbox).not.toHaveBeenCalled()
   })
 
   it("stellt eine Mail mit Anhang zu", async () => {
+    syncSentMailbox.mockRejectedValueOnce(new Error("imap"))
     script([...handshake, "250 from", "251 rcpt", "354 go", "250 queued", "500 quit"])
     const sent = await sendPlainMails([
       { to: "nein", subject: "Hi", text: "Text" },
@@ -150,6 +159,7 @@ describe("smtp", () => {
       { to: "ada@example.de", subject: "Hi" },
       { to: "ada@example.de", subject: "Hi", text: "Text", attachment: { content: Buffer.from("pdf") } },
     ])).toEqual([false, true, false, true])
+    expect(syncSentMailbox).toHaveBeenCalled()
   })
 
   it("nimmt eine abgelehnte Zustellung und setzt zurueck", async () => {

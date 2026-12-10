@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { cloneElement, createElement, isValidElement } from "react"
 import { redirected, useTestState } from "./helpers.js"
 import { encryptMember } from "../lib/member-secret.js"
@@ -20,6 +20,8 @@ import MembersPage from "../app/mitglieder/page.js"
 import StatisticsPage from "../app/statistik/page.js"
 import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
+import SentMailsPage from "../app/emails/page.js"
+import { listSentMails, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
@@ -90,6 +92,16 @@ vi.mock("../lib/join.js", async (importOriginal) => {
   }
 })
 
+vi.mock("../lib/sent-mail.mjs", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__sentActual = actual
+  return {
+    ...actual,
+    syncSentMailbox: vi.fn((...args) => actual.syncSentMailbox(...args)),
+    listSentMails: vi.fn((...args) => actual.listSentMails(...args)),
+  }
+})
+
 vi.mock("../lib/outgoing-mail.js", async (importOriginal) => {
   const actual = await importOriginal()
   globalThis.__mailActual = actual
@@ -136,6 +148,7 @@ function route(sql) {
   if (sql.includes("file_name, content_type, content")) return ok(state.file ? [state.file] : [])
   if (sql.includes("select id from applications")) return ok(state.ids ?? [])
   if (sql.includes("from mail_templates")) return ok([])
+  if (sql.includes("from sent_mails")) return ok(state.sentMails ?? [])
   if (sql.includes("join_duplicate_check")) {
     return ok(state.duplicateCheck === false ? [{ join_duplicate_check: false }] : [])
   }
@@ -156,6 +169,10 @@ beforeEach(() => {
   canReadMembers.mockImplementation((user) => globalThis.__accessActual.canReadMembers(user))
   issueJoinForm.mockImplementation((...args) => globalThis.__joinActual.issueJoinForm(...args))
   listMailTemplates.mockImplementation((...args) => globalThis.__mailActual.listMailTemplates(...args))
+  syncSentMailbox.mockReset()
+  syncSentMailbox.mockImplementation((...args) => globalThis.__sentActual.syncSentMailbox(...args))
+  listSentMails.mockReset()
+  listSentMails.mockImplementation((...args) => globalThis.__sentActual.listSentMails(...args))
   redirect.mockImplementation((url) => {
     const error = new Error("redirect")
     error.url = url
@@ -536,10 +553,7 @@ describe("member, statistics, and template pages", () => {
     state.members = [memberRow()]
     await show(await MembersPage({ searchParams: params({ buchstabe: ["A"], hinweis: ["mitglied"] }) }))
     expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
-    expect(screen.getAllByRole("link", { name: "eMails" }).map((link) => link.getAttribute("href"))).toEqual([
-      "/vorlagen",
-      "/mitglieder/emails",
-    ])
+    expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/mitglieder/emails")
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
     expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
     expect(screen.queryByText("Einladung zur Mitgliederversammlung")).toBeNull()
@@ -697,6 +711,41 @@ describe("member, statistics, and template pages", () => {
     listMailTemplates.mockResolvedValueOnce([])
     await show(await MailTemplatesPage({ searchParams: params({}) }))
     expect(screen.queryByLabelText("E-Mail-Vorlage")).toBeNull()
+  })
+
+  it("shows sent mail after the mailbox fetch", async () => {
+    const guest = await redirected(() => SentMailsPage())
+    expect(guest.url).toBe("/")
+
+    login()
+    await show(await SentMailsPage())
+    expect(screen.getByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeTruthy()
+    expect(screen.getByText("Es wurden noch keine gesendeten Mails abgerufen.")).toBeTruthy()
+
+    syncSentMailbox.mockResolvedValueOnce({ stored: 0, error: "abruf" })
+    await show(await SentMailsPage())
+    expect(screen.getByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeTruthy()
+
+    syncSentMailbox.mockResolvedValueOnce({ stored: 1, error: "" })
+    state.sentMails = [
+      {
+        id: 3,
+        sent_at: "2026-12-09T22:36:00.000Z",
+        subject: "Bitte bestätigen",
+        sender: "Verein <verein@example.test>",
+        recipient: "ada@example.test",
+        copy_to: "kasse@example.test",
+        body: "Guten Tag",
+        attachments: '["beleg.pdf"]',
+      },
+    ]
+    await show(await SentMailsPage())
+    expect(screen.queryByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeNull()
+    expect(screen.queryByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Bitte bestätigen/ }))
+    expect(screen.getByText("Guten Tag")).toBeTruthy()
+    expect(screen.getByText(/kasse@example.test/)).toBeTruthy()
+    expect(screen.getByText(/beleg.pdf/)).toBeTruthy()
   })
 })
 

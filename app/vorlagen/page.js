@@ -8,7 +8,7 @@ import { listMailTemplates } from "../../lib/outgoing-mail"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "eMails · Schulverein Gymnasium Heidberg",
+  title: "Vorlagen · Schulverein Gymnasium Heidberg",
 }
 
 export default async function MailTemplatesPage({ searchParams }) {

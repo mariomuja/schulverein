@@ -113,6 +113,23 @@ await db.query(`
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS mail_log_occurred_at ON mail_log (occurred_at DESC)`)
 await db.query(`
+  CREATE TABLE IF NOT EXISTS sent_mails (
+    id SERIAL PRIMARY KEY,
+    mailbox TEXT NOT NULL,
+    uid BIGINT NOT NULL,
+    message_id TEXT NOT NULL DEFAULT '',
+    sent_at TIMESTAMPTZ,
+    subject TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    recipient TEXT NOT NULL DEFAULT '',
+    copy_to TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    attachments TEXT NOT NULL DEFAULT '[]',
+    UNIQUE (mailbox, uid)
+  )
+`)
+await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`)
+await db.query(`
   CREATE TABLE IF NOT EXISTS join_nonces (
     nonce_hash TEXT PRIMARY KEY,
     ip_hash TEXT NOT NULL,
@@ -191,6 +208,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`)
 }
 
 await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`)

@@ -1236,3 +1236,12 @@ table.join-funding {
   line-height: 1;
   padding: 0.15rem;
 }
+
+.sent-mail-row {
+  cursor: pointer;
+}
+
+.sent-mail-body {
+  white-space: pre-wrap;
+  font-family: inherit;
+}
