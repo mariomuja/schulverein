@@ -3,6 +3,7 @@ node_modules
 .env
 .env*.local
 tokens.local.txt
+.inbox-read-token
 .vercel
 .neon
 coverage
