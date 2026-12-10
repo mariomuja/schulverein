@@ -933,6 +933,7 @@ describe("route handlers", () => {
     await show(await ChangesPage())
     expect(screen.getByText("Ada: Ada Adler: IBAN geändert.")).toBeTruthy()
     expect(screen.getByText("Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Weitere Änderungen laden" })).toBeNull()
     expect(screen.queryByText(/Nutzer:|nicht erfasst/)).toBeNull()
     expect(screen.getByText(/11:33/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/DE89|3704/)
@@ -942,6 +943,41 @@ describe("route handlers", () => {
     expect(screen.queryByText(/IBAN geändert/)).toBeNull()
     expect(screen.queryByText(/Nutzer:|nicht erfasst/)).toBeNull()
     expect(screen.getByText("Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.")).toBeTruthy()
+
+    login()
+    state.changes = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      occurred_at: "2026-12-04T09:00:00.000Z",
+      actor_name: "System",
+      action: "antrag_angelegt",
+      detail: `Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Zweck ${index + 1}.`,
+    }))
+    await show(await ChangesPage({ searchParams: params({}) }))
+    expect(document.querySelectorAll(".list-group-item")).toHaveLength(10)
+    expect(screen.queryByText(/Zweck 1\./)).toBeNull()
+    expect(screen.getByRole("link", { name: "Weitere Änderungen laden" }).getAttribute("href")).toBe("/aenderungen?anzahl=20")
+
+    await show(await ChangesPage({ searchParams: params({ anzahl: "20" }) }))
+    expect(document.querySelectorAll(".list-group-item")).toHaveLength(11)
+    expect(screen.queryByRole("link", { name: "Weitere Änderungen laden" })).toBeNull()
+
+    await show(await ChangesPage({ searchParams: params({ anzahl: ["20"] }) }))
+    expect(document.querySelectorAll(".list-group-item")).toHaveLength(11)
+
+    await show(await ChangesPage({ searchParams: params({ anzahl: "nein" }) }))
+    expect(document.querySelectorAll(".list-group-item")).toHaveLength(10)
+    expect(screen.getByRole("link", { name: "Weitere Änderungen laden" })).toBeTruthy()
+
+    state.changes = Array.from({ length: 1001 }, (_, index) => ({
+      id: index + 1,
+      occurred_at: "2026-12-04T09:00:00.000Z",
+      actor_name: "System",
+      action: "antrag_angelegt",
+      detail: `Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Alt ${index + 1}.`,
+    }))
+    await show(await ChangesPage({ searchParams: params({ anzahl: "1000" }) }))
+    expect(document.querySelectorAll(".list-group-item")).toHaveLength(1000)
+    expect(screen.queryByRole("link", { name: "Weitere Änderungen laden" })).toBeNull()
   })
 
   it("lists application ids for a signed-in board user", async () => {

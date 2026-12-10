@@ -3,6 +3,7 @@ import { encryptMember } from "../lib/member-secret.js"
 import {
   applicationCreatedText,
   applicationFieldChanges,
+  changeLimit,
   changeText,
   presentChange,
   fullGermanDate,
@@ -131,6 +132,18 @@ describe("change text", () => {
       action: "antrag_angelegt",
       detail: `2024-01-02, Ada Ahl, 1050 Cent.`,
     })).toContain("10,50 €")
+  })
+})
+
+describe("changeLimit", () => {
+  it("starts at ten and stops at one thousand", () => {
+    expect(changeLimit(undefined)).toBe(10)
+    expect(changeLimit("nein")).toBe(10)
+    expect(changeLimit(3)).toBe(10)
+    expect(changeLimit(10.5)).toBe(10)
+    expect(changeLimit(25)).toBe(25)
+    expect(changeLimit(1000)).toBe(1000)
+    expect(changeLimit(1001)).toBe(1000)
   })
 })
 
