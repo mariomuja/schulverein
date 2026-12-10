@@ -11,7 +11,7 @@ export default function ChatGreeting({ name }) {
           window.dispatchEvent(new Event("sv-open-chat"))
         }}
       >
-        Hallo {name}! Schön, dass du wieder hier bist :-)
+        Hallo {name}! Schön, dass du wieder hier bist.
       </a>
     </p>
   )
