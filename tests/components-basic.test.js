@@ -391,6 +391,7 @@ describe("CloseControl", () => {
       }),
     )
     expect(screen.getByText("Dieser Antrag ist abgeschlossen. Es erfolgen keine weiteren Überweisungen.")).toBeTruthy()
+    expect(screen.queryByText("Weitere Überweisungen nach Vorlage von Belegen möglich.")).toBeNull()
     expect(screen.queryByText("Festgeschrieben")).toBeNull()
     expect(screen.queryByText(/noch nicht/)).toBeNull()
     expect(screen.queryByText(/Prüfcode/)).toBeNull()
@@ -407,6 +408,7 @@ describe("CloseControl", () => {
     )
     expect(screen.queryByText(/noch nicht/)).toBeNull()
     expect(screen.getByRole("button", { name: "Abschließen" })).toBeTruthy()
+    expect(screen.getByText("Weitere Überweisungen nach Vorlage von Belegen möglich.").className).toBe("close-btn-note")
     expect(document.querySelector("input[name=closed]").value).toBe("true")
     fireEvent.click(document.querySelector(".close-control"))
     expect(clicks).toEqual([])
@@ -419,6 +421,7 @@ describe("CloseControl", () => {
       ),
     )
     expect(screen.getByText("Beleg fehlt")).toBeTruthy()
+    expect(screen.getByText("Weitere Überweisungen nach Vorlage von Belegen möglich.").className).toBe("close-btn-note")
     expect(screen.queryByText(/noch nicht/)).toBeNull()
     fireEvent.click(screen.getByText("Beleg fehlt"))
     fireEvent.click(screen.getByRole("button", { name: "Abschließen" }))

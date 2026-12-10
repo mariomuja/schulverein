@@ -7,6 +7,17 @@ import { canCloseVoting } from "../lib/access"
 const missingReceiptMessage =
   "Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist."
 
+const closeNote = "Weitere Überweisungen nach Vorlage von Belegen möglich."
+
+function CloseLabel() {
+  return (
+    <>
+      <span className="d-block">Abschließen</span>
+      <span className="close-btn-note">{closeNote}</span>
+    </>
+  )
+}
+
 export default function CloseControl({ application, user }) {
   const [missingReceipt, setMissingReceipt] = useState(false)
   const hasReceipt = (application.files ?? []).length > 0
@@ -30,8 +41,8 @@ export default function CloseControl({ application, user }) {
   if (!hasReceipt) {
     return (
       <div className="close-control" onClick={keepCardClosed}>
-        <button className="btn close-btn btn-primary" type="button" onClick={() => setMissingReceipt(true)}>
-          Abschließen
+        <button className="btn close-btn btn-primary" type="button" aria-label="Abschließen" onClick={() => setMissingReceipt(true)}>
+          <CloseLabel />
         </button>
         {missingReceipt ? (
           <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">
@@ -48,8 +59,8 @@ export default function CloseControl({ application, user }) {
     <form className="close-control" action={setVotingClosed} onClick={keepCardClosed}>
       <input type="hidden" name="applicationId" value={application.id} />
       <input type="hidden" name="closed" value="true" />
-      <button className="btn close-btn btn-primary" type="submit">
-        Abschließen
+      <button className="btn close-btn btn-primary" type="submit" aria-label="Abschließen">
+        <CloseLabel />
       </button>
     </form>
   )
