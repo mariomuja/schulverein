@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
+import Link from "next/link"
 
-export default function SentMailList({ mails = [] }) {
+export default function SentMailList({ mails = [], moreHref = "" }) {
   const [selected, setSelected] = useState(null)
   const titleId = useId()
   const rows = Array.isArray(mails) ? mails : []
@@ -57,6 +58,11 @@ export default function SentMailList({ mails = [] }) {
           </tbody>
         </table>
       </div>
+      {moreHref ? (
+        <p className="mb-0 mt-2">
+          <Link href={moreHref}>Weitere Mails laden</Link>
+        </p>
+      ) : null}
       {selected
         ? createPortal(
             <>

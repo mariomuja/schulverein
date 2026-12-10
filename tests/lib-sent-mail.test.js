@@ -354,7 +354,10 @@ describe("sent mail storage", () => {
       ],
       rowCount: 5,
     })
-    const rows = await listSentMails()
+    const listed = await listSentMails()
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    expect(listed.more).toBe(false)
+    const rows = listed.mails
     expect(rows[0].sentAt).toMatch(/09\.12\.2026/)
     expect(rows[0].sentAt).toMatch(/23:36/)
     expect(rows[0].subject).toBe("")
@@ -365,8 +368,38 @@ describe("sent mail storage", () => {
     expect(rows[4].attachments).toEqual([])
     expect(rows[1].body).toBe("Text")
 
+    const many = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sent_at: null,
+      subject: `Mail ${index + 1}`,
+      sender: "",
+      recipient: "",
+      copy_to: "",
+      body: "",
+      attachments: "[]",
+    }))
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: many, rowCount: 11 })
+    const page = await listSentMails(10)
+    expect(page.more).toBe(true)
+    expect(page.mails).toHaveLength(10)
+    expect(page.mails[0].subject).toBe("Mail 1")
+
+    globalThis.__pg.query.mockResolvedValue({ rows: [], rowCount: 0 })
+    expect((await listSentMails(25)).more).toBe(false)
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([26])
+    await listSentMails(3)
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    await listSentMails(10.5)
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    await listSentMails("nein")
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    await listSentMails(1000)
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001])
+    await listSentMails(1001)
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001])
+
     globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
-    expect(await listSentMails()).toEqual([])
+    expect(await listSentMails()).toEqual({ mails: [], more: false })
   })
 
   it("stores new mail after a send and reports a failed fetch", async () => {

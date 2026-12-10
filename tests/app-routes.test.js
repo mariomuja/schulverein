@@ -749,6 +749,47 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getByText("Guten Tag")).toBeTruthy()
     expect(screen.getByText(/kasse@example.test/)).toBeTruthy()
     expect(screen.getByText(/beleg.pdf/)).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+
+    state.sentMails = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sent_at: "2026-12-09T22:36:00.000Z",
+      subject: `Mail ${index + 1}`,
+      sender: "Verein",
+      recipient: "ada@example.test",
+      copy_to: "",
+      body: "Text",
+      attachments: "[]",
+    }))
+    await show(await SentMailsPage({ searchParams: params({}) }))
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    expect(screen.queryByRole("button", { name: /Mail 11/ })).toBeNull()
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=20")
+
+    await show(await SentMailsPage({ searchParams: params({ anzahl: "20" }) }))
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
+    expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+
+    await show(await SentMailsPage({ searchParams: params({ anzahl: ["20"] }) }))
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
+
+    await show(await SentMailsPage({ searchParams: params({ anzahl: "nein" }) }))
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" })).toBeTruthy()
+
+    state.sentMails = Array.from({ length: 1001 }, (_, index) => ({
+      id: index + 1,
+      sent_at: null,
+      subject: "Alt",
+      sender: "",
+      recipient: "",
+      copy_to: "",
+      body: "",
+      attachments: "[]",
+    }))
+    await show(await SentMailsPage({ searchParams: params({ anzahl: "1000" }) }))
+    expect(screen.getAllByRole("button", { name: /Alt/ })).toHaveLength(1000)
+    expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
   })
 })
 

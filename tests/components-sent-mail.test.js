@@ -87,4 +87,15 @@ describe("SentMailList", () => {
     view.unmount()
     fireEvent.keyDown(document.body, { key: "Escape" })
   })
+
+  it("shows a link at the end when further mails can be loaded", () => {
+    render(h(SentMailList, { mails: [full, empty], moreHref: "/emails?anzahl=20" }))
+    const link = screen.getByRole("link", { name: "Weitere Mails laden" })
+    expect(link.getAttribute("href")).toBe("/emails?anzahl=20")
+    const row = screen.getByRole("button", { name: /Hallo/ })
+    expect(row.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    render(h(SentMailList, { mails: [full], moreHref: "" }))
+    expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+  })
 })
