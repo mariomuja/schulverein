@@ -212,12 +212,16 @@ describe("CourageBox", () => {
       globalThis.__reactFlags.skipEffect = true
       const waiting = render(h(CourageBox))
       expect(screen.queryByText(courageLines[0].text)).toBeNull()
+      expect(document.querySelector(".courage-box").className).not.toContain("is-fading")
       waiting.unmount()
       globalThis.__reactFlags.skipEffect = false
 
       random.mockReturnValue(0.99)
       const later = Math.floor(0.99 * courageLines.length)
       let view = render(h(CourageBox))
+      const box = document.querySelector(".courage-box")
+      expect(box.className).toContain("is-fading")
+      expect(box.style.getPropertyValue("--courage-pause")).toBe(`${couragePauseMs}ms`)
       expect(screen.getByText(courageLines[later].text)).toBeTruthy()
       await act(async () => {
         await vi.advanceTimersByTimeAsync(couragePauseMs)

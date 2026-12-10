@@ -45,11 +45,15 @@ export default function CourageBox() {
   }, [])
 
   return (
-    <div className="courage-box mb-3">
+    <div
+      className={`courage-box mb-3${line ? " is-fading" : ""}`}
+      key={line ? line.text : "wait"}
+      style={line ? { "--courage-pause": `${couragePauseMs}ms` } : undefined}
+    >
       {line ? (
         <>
           <span className="courage-box-mark" aria-hidden="true">{line.mark}</span>
-          <p className="mb-0" key={line.text}>{line.text}</p>
+          <p className="mb-0">{line.text}</p>
         </>
       ) : null}
     </div>
