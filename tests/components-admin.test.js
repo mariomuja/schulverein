@@ -107,7 +107,7 @@ describe("SectionTabs", () => {
     globalThis.__next.cookies.set("sv_session", "session")
     sessionRows = [dbUser({ role_label: "", members_access: "read", can_write: false })]
     view = render(await SectionTabs({ active: "mitglieder" }))
-    expect(screen.getByText("Max")).toBeTruthy()
+    expect(screen.getByText("Hallo Max! Schön, dass du wieder hier bist :-)")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Mitglieder" }).className).toContain("active")
     expect(screen.getByRole("link", { name: "Vorlagen" }).getAttribute("href")).toBe("/vorlagen")
     expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/emails")
@@ -117,7 +117,8 @@ describe("SectionTabs", () => {
 
     sessionRows = [dbUser({ role_label: "Schatzmeister", members_access: "none" })]
     view = render(await SectionTabs({ active: "statistik" }))
-    expect(screen.getByText(/Schatzmeister/)).toBeTruthy()
+    expect(screen.getByText("Hallo Max! Schön, dass du wieder hier bist :-)")).toBeTruthy()
+    expect(screen.queryByText(/Schatzmeister/)).toBeNull()
     expect(screen.queryByRole("link", { name: "Mitglieder" })).toBeNull()
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()

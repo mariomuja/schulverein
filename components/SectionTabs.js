@@ -31,8 +31,7 @@ export default async function SectionTabs({ active }) {
     <>
       {user ? (
         <p className="mb-2 small text-secondary">
-          {givenName(user.name)}
-          {user.role_label ? ` · ${user.role_label}` : ""}
+          Hallo {givenName(user.name)}! Schön, dass du wieder hier bist :-)
         </p>
       ) : null}
       {onJoinPage ? null : <NewApplicationNotice />}
