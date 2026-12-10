@@ -175,6 +175,9 @@ describe("sent mail parsing", () => {
     expect(invalid.sentAt).toBeNull()
     expect(invalid.subject).toBe("Hallo")
     expect(invalid.body).toBe("Hallo")
+    const umlaut = "Grüße\n"
+    const utf8 = `* 3 FETCH (BODY[HEADER] {${Buffer.byteLength(header)}}\r\n${header} BODYSTRUCTURE ("TEXT" "PLAIN" NIL NIL NIL "8BIT" 1 1) BODY[1] {${Buffer.byteLength(umlaut)}}\r\n${umlaut})`
+    expect(messageFromFetch(3, [utf8], "Sent").body).toBe("Grüße")
     const dated = "Date: Tue, 09 Dec 2026 22:36:00 +0000\r\nTo: ada@example.test\r\nCc: kasse@example.test\r\nMessage-ID: <m@example.test>\r\n\r\n"
     const bare = messageFromFetch(9, [`* 2 FETCH (BODY[HEADER] {${Buffer.byteLength(dated)}}\r\n${dated} BODYSTRUCTURE NIL)`], "")
     expect(bare.sentAt).toBe("2026-12-09T22:36:00.000Z")
@@ -347,7 +350,7 @@ describe("sent mail storage", () => {
     globalThis.__pg.query.mockResolvedValue({
       rows: [
         { id: 1, sent_at: "2026-12-09T22:36:00.000Z", subject: null, sender: null, recipient: null, copy_to: null, body: null, attachments: null },
-        { id: 2, sent_at: null, subject: "Hi", sender: "a", recipient: "b", copy_to: "", body: "Text", attachments: '["","beleg.pdf"]' },
+        { id: 2, sent_at: null, subject: "Hi", sender: "a", recipient: "b", copy_to: "", body: "Siehe (Hinweis)\n)", attachments: '["","beleg.pdf"]' },
         { id: 3, sent_at: null, subject: "", sender: "", recipient: "", copy_to: "", body: "", attachments: ["", "direkt.pdf"] },
         { id: 4, sent_at: null, subject: "", sender: "", recipient: "", copy_to: "", body: "", attachments: '{"a":1}' },
         { id: 5, sent_at: null, subject: "", sender: "", recipient: "", copy_to: "", body: "", attachments: "nope" },
@@ -366,7 +369,7 @@ describe("sent mail storage", () => {
     expect(rows[2].attachments).toEqual(["direkt.pdf"])
     expect(rows[3].attachments).toEqual([])
     expect(rows[4].attachments).toEqual([])
-    expect(rows[1].body).toBe("Text")
+    expect(rows[1].body).toBe("Siehe (Hinweis)")
 
     const many = Array.from({ length: 11 }, (_, index) => ({
       id: index + 1,
