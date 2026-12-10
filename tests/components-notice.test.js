@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, deferred } from "./components-support.js"
 import NewApplicationNotice from "../components/NewApplicationNotice.js"
 import OnlineArrivalNotice from "../components/OnlineArrivalNotice.js"
+import SentMailNotice from "../components/SentMailNotice.js"
 
 vi.mock("react", async () => {
   const actual = await vi.importActual("react")
@@ -204,5 +205,25 @@ describe("OnlineArrivalNotice", () => {
     render(h(OnlineArrivalNotice))
     await settle()
     expect(screen.queryByRole("status")).toBeNull()
+  })
+})
+
+describe("SentMailNotice", () => {
+  it("shows the arrival for five seconds and links to the emails tab", async () => {
+    const view = render(h(SentMailNotice, { count: 1 }))
+    const link = screen.getByRole("link", { name: "Es ist eine neue eMail eingegangen." })
+    expect(link.getAttribute("href")).toBe("/emails")
+    expect(link.className).toContain("alert-warning")
+    await settle(4999)
+    expect(screen.getByRole("link", { name: "Es ist eine neue eMail eingegangen." })).toBeTruthy()
+    await settle(1)
+    expect(screen.queryByRole("link", { name: /eingegangen/ })).toBeNull()
+    view.unmount()
+
+    render(h(SentMailNotice, { count: 4 }))
+    expect(screen.getByRole("link", { name: "Es sind 4 neue eMails eingegangen." })).toBeTruthy()
+    cleanup()
+    render(h(SentMailNotice, { count: 0 }))
+    expect(screen.queryByText(/eingegangen/)).toBeNull()
   })
 })

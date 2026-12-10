@@ -2,6 +2,8 @@ import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
+import SentMailNotice from "./SentMailNotice"
+import { noteAppUse } from "../lib/app-use"
 import { canReadChanges, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
@@ -19,6 +21,11 @@ const tabs = [
 export default async function SectionTabs({ active }) {
   const user = await getUser()
   const onJoinPage = (await headers()).get("x-join-page") === "1"
+  let freshMails = 0
+  if (user) {
+    const arrived = await noteAppUse(user.id)
+    if (!onJoinPage && canReadSentMails(user)) freshMails = arrived
+  }
 
   return (
     <>
@@ -30,6 +37,7 @@ export default async function SectionTabs({ active }) {
       ) : null}
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
+      {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)

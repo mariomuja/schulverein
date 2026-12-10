@@ -35,6 +35,7 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`,
@@ -126,10 +127,12 @@ await db.query(`
     copy_to TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL DEFAULT '',
     attachments TEXT NOT NULL DEFAULT '[]',
+    stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (mailbox, uid)
   )
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`)
+await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
 await db.query(`
   CREATE TABLE IF NOT EXISTS join_nonces (
     nonce_hash TEXT PRIMARY KEY,

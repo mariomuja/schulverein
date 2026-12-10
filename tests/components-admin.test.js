@@ -49,9 +49,15 @@ beforeEach(() => {
   actions.addUser.mockResolvedValue(undefined)
   actions.removeUser.mockResolvedValue(undefined)
   globalThis.__next.searchParams = new URLSearchParams()
+  lastUsedAt = null
+  sentMailCount = 0
   globalThis.__pg.query.mockImplementation(async (text) => {
     const sql = String(text)
     if (sql.includes("FROM sessions")) return { rows: sessionRows, rowCount: sessionRows.length }
+    if (sql.includes("last_used_at FROM")) {
+      return { rows: lastUsedAt ? [{ last_used_at: lastUsedAt }] : [], rowCount: lastUsedAt ? 1 : 0 }
+    }
+    if (sql.includes("FROM sent_mails")) return { rows: [{ count: sentMailCount }], rowCount: 1 }
     if (sql.includes("FROM users")) return { rows: userRows, rowCount: userRows.length }
     return { rows: [], rowCount: 0 }
   })
@@ -65,6 +71,8 @@ afterEach(() => {
 
 let sessionRows = []
 let userRows = []
+let lastUsedAt = null
+let sentMailCount = 0
 
 function dbUser(overrides = {}) {
   return {
@@ -138,6 +146,37 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     view.unmount()
     globalThis.__next.headers.delete("x-join-page")
+  })
+
+  it("shows new mail above the tabs for readers and records every visit", async () => {
+    lastUsedAt = "2026-12-01T10:00:00.000Z"
+    sentMailCount = 1
+    sessionRows = [dbUser()]
+    let view = render(await SectionTabs({ active: "antraege" }))
+    const notice = screen.getByRole("link", { name: "Es ist eine neue eMail eingegangen." })
+    expect(notice.getAttribute("href")).toBe("/emails")
+    expect(notice.className).toContain("alert-warning")
+    const tabs = document.querySelector(".nav-tabs")
+    expect(notice.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("last_used_at = NOW()"))).toBe(true)
+    view.unmount()
+
+    sentMailCount = 2
+    view = render(await SectionTabs({ active: "antraege" }))
+    expect(screen.getByRole("link", { name: "Es sind 2 neue eMails eingegangen." })).toBeTruthy()
+    view.unmount()
+
+    sessionRows = [dbUser({ emails_access: "none" })]
+    view = render(await SectionTabs({ active: "vorlagen" }))
+    expect(screen.queryByText(/eingegangen/)).toBeNull()
+    expect(screen.getByRole("link", { name: "Vorlagen" })).toBeTruthy()
+    view.unmount()
+
+    sessionRows = [dbUser()]
+    globalThis.__next.headers.set("x-join-page", "1")
+    view = render(await SectionTabs({ active: "antraege" }))
+    expect(screen.queryByText(/eingegangen/)).toBeNull()
+    view.unmount()
   })
 })
 

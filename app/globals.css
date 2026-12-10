@@ -308,6 +308,16 @@ body {
   margin-bottom: 0.75rem;
 }
 
+a.sent-mail-notice {
+  color: var(--bs-alert-color);
+  cursor: pointer;
+}
+
+a.sent-mail-notice:hover,
+a.sent-mail-notice:focus-visible {
+  color: var(--bs-alert-color);
+}
+
 .date-sort {
   color: inherit;
   font-weight: 600;
