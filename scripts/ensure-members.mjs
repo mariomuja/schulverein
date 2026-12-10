@@ -260,7 +260,7 @@ for (const template of templateDefaults) {
   )
 }
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  await db.query(`GRANT SELECT, UPDATE ON mail_templates TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON mail_templates TO "${appRole}"`)
 }
 
 await db.query(`

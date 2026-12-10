@@ -207,7 +207,9 @@ function route(sql, params) {
   if (sql.includes("insert into audit_log")) return ok()
   if (sql.includes("from invitation_deliveries")) return ok(state.deliveries ?? [])
   if (sql.includes("insert into invitation_deliveries")) return ok()
-  if (sql.includes("update mail_templates")) return ok([], state.templateUpdateCount ?? 1)
+  if (sql.includes("into mail_templates") || sql.includes("update mail_templates")) {
+    return ok([], state.templateUpdateCount ?? 1)
+  }
   if (sql.includes("from mail_templates")) return ok(state.templates ?? [])
   return null
 }
