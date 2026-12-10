@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
 import FieldHelp from "./FieldHelp"
 import { formatEuro } from "../lib/money"
+import { filingName } from "../lib/names"
 
 const unconfirmedHelp =
   "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet."
@@ -100,7 +101,7 @@ function compareRows(left, right, sort) {
   } else if (sort.key === "contribution") {
     result = (left.contributionCents ?? 0) - (right.contributionCents ?? 0)
   } else {
-    result = fold(left.familyName || left.accountHolder).localeCompare(fold(right.familyName || right.accountHolder), "de")
+    result = fold(filingName(left)).localeCompare(fold(filingName(right)), "de")
     if (!result) result = fold(left.givenName).localeCompare(fold(right.givenName), "de")
   }
   if (sort.key === "joined") return sort.dir === "asc" ? result : -result

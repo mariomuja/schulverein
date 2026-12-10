@@ -20,7 +20,7 @@ import { mandateText } from "../lib/mandate.mjs"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
-import { accountHolderIsBank, consistentName, givenName, hasGivenAndFamilyName, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
+import { accountHolderIsBank, consistentName, familyNameFromHolder, filingName, givenName, hasGivenAndFamilyName, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
 import { cleanBic, validBic, validEmail } from "../lib/patterns.mjs"
 import { acceptReceipt, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
 import { appendLog, canonicalInstant, proofMatches, sealApplication, sealProof } from "../lib/seal.js"
@@ -92,6 +92,13 @@ describe("names", () => {
     expect(givenName("Ada Lovelace")).toBe("Ada")
     expect(givenName("Ada")).toBe("Ada")
     expect(givenName("")).toBe("")
+    expect(familyNameFromHolder("Dr. Esther Maria Quante")).toBe("Quante")
+    expect(familyNameFromHolder("Quante, Esther Maria")).toBe("Quante")
+    expect(familyNameFromHolder("")).toBe("")
+    expect(familyNameFromHolder()).toBe("")
+    expect(filingName({ familyName: "Berg", accountHolder: "Dr. Esther Maria Quante" })).toBe("Berg")
+    expect(filingName({ accountHolder: "Dr. Esther Maria Quante" })).toBe("Quante")
+    expect(filingName()).toBe("")
     expect(hasGivenAndFamilyName("Ada Lovelace")).toBe(true)
     expect(hasGivenAndFamilyName("Ada")).toBe(false)
   })

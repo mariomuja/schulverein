@@ -329,6 +329,9 @@ describe("members and board", () => {
     expect(preserveBankData({ name: "Ada" }, { iban: germanIban, mandateAcceptedAt: "2026-01-01" }).iban).toBe(germanIban)
     expect(compareMembers({ givenName: "Ada" }, {})).toBeGreaterThan(0)
     expect(compareMembers({ accountHolder: "Ada" }, {})).toBeGreaterThan(0)
+    expect(compareMembers({ accountHolder: "Dr. Esther Maria Quante" }, { familyName: "Dahl" })).toBeGreaterThan(0)
+    expect(familyLetter("Dr. Esther Maria Quante")).toBe("D")
+    expect(compareMembers({ familyName: "Quante", givenName: "Clara" }, { accountHolder: "Dr. Esther Maria Quante" })).toBeGreaterThan(0)
     expect(familyLetter()).toBe("")
     expect(familyLetter("")).toBe("")
     expect(familyLetter("äpfel")).toBe("A")
@@ -478,6 +481,7 @@ describe("members and board", () => {
             { id: 7, payload: payload({}) },
             { id: 8, payload: payload({}) },
             { id: 5, payload: "kaputt" },
+            { id: 11, payload: payload({ accountHolder: "Dr. Esther Maria Quante", familyName: "", givenName: "" }), confirmed_at: "2024-01-01" },
           ],
         }
       }
@@ -487,6 +491,7 @@ describe("members and board", () => {
     expect(visible.some((member) => member.unreadable)).toBe(true)
     expect(visible.find((member) => member.id === 1).draft).toBe(true)
     expect(visible.find((member) => member.id === 2).draft).toBe(false)
+    expect(visible.find((member) => member.id === 11).letter).toBe("Q")
     const full = await listMemberRecords()
     expect(full).toHaveLength(1)
     expect(full[0].iban).toBe(germanIban)
