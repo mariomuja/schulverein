@@ -11,6 +11,7 @@ vi.mock("react", async () => {
 import { useTestState } from "./helpers.js"
 import { act, deferred, installBrowser, submitForm } from "./components-support.js"
 import BoardChat from "../components/BoardChat.js"
+import CourageBox, { courageLines } from "../components/CourageBox.js"
 import SectionTabs from "../components/SectionTabs.js"
 import SiteHeader from "../components/SiteHeader.js"
 import UserAdmin from "../components/UserAdmin.js"
@@ -99,7 +100,9 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     const notice = document.querySelector("[data-notice='antrag']")
     const tabList = document.querySelector(".nav-tabs")
+    const cheer = document.querySelector(".courage-box")
     expect(notice.compareDocumentPosition(tabList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tabList.compareDocumentPosition(cheer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
     expect(screen.getByRole("link", { name: "Änderungen" }).className).not.toContain("active")
     view.unmount()
@@ -198,6 +201,28 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "antraege" }))
     expect(screen.queryByText(/eingegangen/)).toBeNull()
     view.unmount()
+  })
+})
+
+describe("CourageBox", () => {
+  it("changes the line every five seconds and stops after it leaves", async () => {
+    vi.useFakeTimers()
+    try {
+      const view = render(h(CourageBox))
+      for (const line of courageLines) {
+        expect(screen.getByText(line.text)).toBeTruthy()
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5000)
+        })
+      }
+      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
+      view.unmount()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000)
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

@@ -1,5 +1,6 @@
 import { headers } from "next/headers"
 import ChatGreeting from "./ChatGreeting"
+import CourageBox from "./CourageBox"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
@@ -34,7 +35,7 @@ export default async function SectionTabs({ active }) {
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
-      <ul className="nav nav-tabs flex-wrap mb-3">
+      <ul className="nav nav-tabs flex-wrap mb-2">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
           if (tab.id === "antraege") return !user || canReadApplications(user)
@@ -56,6 +57,7 @@ export default async function SectionTabs({ active }) {
           </li>
         ))}
       </ul>
+      <CourageBox />
     </>
   )
 }
