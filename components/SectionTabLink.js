@@ -1,6 +1,9 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+
 export default function SectionTabLink({ href, className, current, children }) {
+  const router = useRouter()
   return (
     <a
       className={className}
@@ -18,7 +21,7 @@ export default function SectionTabLink({ href, className, current, children }) {
           return
         }
         event.preventDefault()
-        window.location.assign(href)
+        router.push(href)
       }}
     >
       {children}

@@ -1,7 +1,8 @@
 "use client"
 
-import { createContext, useCallback, useEffect, useRef, useState } from "react"
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { loadMailbox } from "../app/emails/load.js"
+import { clearStoredMailbox, storedMailbox, writeStoredMailbox } from "../lib/mailbox-store.js"
 import { mailboxTask, resetMailboxTask, settleMailbox } from "../lib/mailbox-task.js"
 import { mailWindow } from "../lib/mailbox-view.mjs"
 
@@ -21,22 +22,32 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
   const request = useCallback((sentLimit = 5, inboxLimit = 5, fresh = false) => {
     const sent = mailWindow(sentLimit)
     const inbox = mailWindow(inboxLimit)
-    if (fresh) resetMailboxTask()
+    if (fresh) {
+      resetMailboxTask()
+      clearStoredMailbox()
+    }
     setPending(true)
     settleMailbox(
       mailboxTask(() => loadMailbox(sent, inbox), `${sent}:${inbox}`),
       () => alive.current,
       (result) => {
-        setSnapshot({ ...result, sentCount: sent, inboxCount: inbox })
+        const next = { ...result, sentCount: sent, inboxCount: inbox }
+        writeStoredMailbox(next)
+        setSnapshot(next)
         setPending(false)
       },
       { sent: failedFolder, inbox: failedFolder },
     )
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (initial || !enabled) return undefined
     alive.current = true
+    const remembered = storedMailbox()
+    if (remembered) {
+      setSnapshot(remembered)
+      return undefined
+    }
     request(5, 5, false)
     return undefined
   }, [enabled, initial, request])

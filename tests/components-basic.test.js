@@ -160,18 +160,22 @@ describe("FieldHelp", () => {
 })
 
 describe("SectionTabLink", () => {
-  it("assigns the location for a plain click and ignores modified clicks", () => {
+  it("changes the tab without reloading the page", () => {
+    globalThis.__next.router.push.mockClear()
+    window.location.assign.mockClear()
     render(h(SectionTabLink, { href: "/mitglieder", className: "nav-link", current: true }, "Mitglieder"))
     const link = screen.getByRole("link", { name: "Mitglieder" })
     expect(link.getAttribute("aria-current")).toBe("page")
     fireEvent.click(link)
-    expect(window.location.assign).toHaveBeenCalledWith("/mitglieder")
-    window.location.assign.mockClear()
+    expect(globalThis.__next.router.push).toHaveBeenCalledWith("/mitglieder")
+    expect(window.location.assign).not.toHaveBeenCalled()
+    globalThis.__next.router.push.mockClear()
     for (const extra of [{ button: 2 }, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }]) {
       fireEvent.click(link, extra)
     }
     link.addEventListener("click", (event) => event.preventDefault())
     fireEvent.click(link)
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
     expect(window.location.assign).not.toHaveBeenCalled()
   })
 

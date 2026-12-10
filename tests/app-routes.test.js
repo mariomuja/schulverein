@@ -24,6 +24,7 @@ import SentMailsPage from "../app/emails/page.js"
 import { loadMailbox } from "../app/emails/load.js"
 import MailboxLists from "../components/MailboxLists.js"
 import MailboxProvider from "../components/MailboxProvider.js"
+import { clearStoredMailbox } from "../lib/mailbox-store.js"
 import { resetMailboxTask } from "../lib/mailbox-task.js"
 import { inboxLimit, readInbox } from "../lib/inbox.mjs"
 import { listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
@@ -205,6 +206,7 @@ beforeEach(() => {
     return globalThis.__inboxActual.readInbox(limit)
   })
   resetMailboxTask()
+  clearStoredMailbox()
   redirect.mockImplementation((url) => {
     const error = new Error("redirect")
     error.url = url
@@ -981,6 +983,7 @@ describe("member, statistics, and template pages", () => {
     expect(readSentMailbox).toHaveBeenCalledTimes(1)
 
     resetMailboxTask()
+    clearStoredMailbox()
     state.imapMails = Array.from({ length: 11 }, (_, index) => ({
       id: index + 1,
       sentAt: "10.12.2026, 13:10",
@@ -1032,6 +1035,7 @@ describe("member, statistics, and template pages", () => {
     shown.unmount()
 
     resetMailboxTask()
+    clearStoredMailbox()
     let release
     readSentMailbox.mockImplementationOnce(() => new Promise((resolve) => {
       release = resolve

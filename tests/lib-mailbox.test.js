@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest"
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from "vitest"
+import { clearStoredMailbox, storedMailbox, writeStoredMailbox } from "../lib/mailbox-store.js"
 import { mailboxTask, resetMailboxTask, settleMailbox } from "../lib/mailbox-task.js"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 
@@ -31,6 +33,50 @@ describe("mailbox snapshot", () => {
     await settleMailbox(Promise.resolve("weg"), () => false, (value) => applied.push(value), "nein")
     await settleMailbox(Promise.reject(new Error("weg")), () => false, (value) => applied.push("fehler"), "nein")
     expect(applied).toEqual(["ok", "nein"])
+  })
+
+  it("keeps the mailbox for tab changes and reads again after a reload", () => {
+    clearStoredMailbox()
+    expect(storedMailbox()).toBeNull()
+    const snapshot = { sent: { mails: [], more: false, error: "" }, inbox: { mails: [], more: false, error: "" }, sentCount: 5, inboxCount: 5 }
+    writeStoredMailbox(snapshot)
+    const navigation = vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "navigate" }])
+    expect(storedMailbox()).toEqual(snapshot)
+    navigation.mockReturnValue([{ type: "reload" }])
+    expect(storedMailbox()).toBeNull()
+    navigation.mockReturnValue([])
+    expect(storedMailbox()).toEqual(snapshot)
+    navigation.mockImplementation(() => {
+      throw new Error("kein eintrag")
+    })
+    expect(storedMailbox()).toEqual(snapshot)
+    navigation.mockRestore()
+    writeStoredMailbox({ sent: null })
+    expect(storedMailbox()).toBeNull()
+    sessionStorage.setItem("sv-mailbox", "{")
+    expect(storedMailbox()).toBeNull()
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("voll")
+    })
+    writeStoredMailbox(snapshot)
+    setItem.mockRestore()
+    const removeItem = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("gesperrt")
+    })
+    clearStoredMailbox()
+    removeItem.mockRestore()
+    clearStoredMailbox()
+    expect(storedMailbox()).toBeNull()
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("lesen")
+    })
+    expect(storedMailbox()).toBeNull()
+    getItem.mockRestore()
+    vi.stubGlobal("sessionStorage", undefined)
+    expect(storedMailbox()).toBeNull()
+    writeStoredMailbox(snapshot)
+    clearStoredMailbox()
+    vi.unstubAllGlobals()
   })
 
   it("slices the stored mailbox without reading it again", () => {
