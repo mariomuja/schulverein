@@ -2,7 +2,7 @@ import { headers } from "next/headers"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
-import { canReadChanges, canReadMails, canReadMembers, canReadStats } from "../lib/access"
+import { canReadChanges, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
 
@@ -33,7 +33,8 @@ export default async function SectionTabs({ active }) {
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
-          if (tab.id === "vorlagen" || tab.id === "emails") return canReadMails(user)
+          if (tab.id === "vorlagen") return canReadMails(user)
+          if (tab.id === "emails") return canReadSentMails(user)
           if (tab.id === "aenderungen") return canReadChanges(user)
           if (tab.id === "statistik") return canReadStats(user)
           return true

@@ -13,7 +13,7 @@ const hints = {
   stimme: "Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.",
 }
 
-const readOrNone = new Set(["changesAccess", "statsAccess"])
+const readOrNone = new Set(["changesAccess", "statsAccess", "emailsAccess"])
 
 function storedArea(name, value) {
   if (readOrNone.has(name)) return value === "none" ? "none" : "read"
@@ -333,8 +333,8 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
                           Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
                           Dokumente und Vorlagen haben Leserecht für alle und Schreibrecht für Vorsitz
-                          und stellvertretenden Vorsitz. Änderungen und Statistik haben Leserecht
-                          oder keinen Zugang.
+                          und stellvertretenden Vorsitz. Änderungen, eMails und Statistik haben
+                          Leserecht oder keinen Zugang.
                         </li>
                       </ul>
                     ) : (

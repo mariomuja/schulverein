@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import SectionTabs from "../../components/SectionTabs"
 import SentMailList from "../../components/SentMailList"
+import { canReadSentMails } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { listSentMails, syncSentMailbox } from "../../lib/sent-mail.mjs"
 
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default async function SentMailsPage() {
   const user = await boardUser()
-  if (!user) redirect("/")
+  if (!user || !canReadSentMails(user)) redirect("/")
   const synced = await syncSentMailbox()
   const mails = await listSentMails()
 

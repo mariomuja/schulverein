@@ -717,6 +717,9 @@ describe("member, statistics, and template pages", () => {
     const guest = await redirected(() => SentMailsPage())
     expect(guest.url).toBe("/")
 
+    login({ ...writer, emails_access: "none" })
+    expect((await redirected(() => SentMailsPage())).url).toBe("/")
+
     login()
     await show(await SentMailsPage())
     expect(screen.getByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeTruthy()

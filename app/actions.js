@@ -519,7 +519,7 @@ function cleanName(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ")
 }
 
-const readOrNone = new Set(["changesAccess", "statsAccess"])
+const readOrNone = new Set(["changesAccess", "statsAccess", "emailsAccess"])
 
 function limitArea(name, value) {
   if (!readOrNone.has(name)) return value
@@ -574,13 +574,13 @@ export async function addUser(formData) {
       const inserted = await q(
         `INSERT INTO users (
            name, role_label, can_write, members_access,
-           documents_access, changes_access, mails_access, stats_access,
+           documents_access, changes_access, mails_access, stats_access, emails_access,
            is_treasurer, sort_order, login_token
          )
          VALUES (
-           $1, $2, $3, $4, $5, $6, $7, $8, $9,
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $10
+           $11
          )
          RETURNING id`,
         [
@@ -592,6 +592,7 @@ export async function addUser(formData) {
           areas.changesAccess,
           areas.mailsAccess,
           areas.statsAccess,
+          areas.emailsAccess,
           isTreasurer,
           hashSecret(token),
         ],
@@ -758,7 +759,8 @@ export async function updateUserAccess(formData) {
   const updated = await query(
     `UPDATE users
      SET can_write = $2, members_access = $3,
-         documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7
+         documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
+         emails_access = $8
      WHERE id = $1
      RETURNING name`,
     [
@@ -769,6 +771,7 @@ export async function updateUserAccess(formData) {
       areas.changesAccess,
       areas.mailsAccess,
       areas.statsAccess,
+      areas.emailsAccess,
     ],
   )
   if (!updated.rows[0]) redirect("/?hinweis=benutzer")

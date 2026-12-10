@@ -122,6 +122,13 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "antraege" }))
     expect(screen.queryByRole("link", { name: "Änderungen" })).toBeNull()
     expect(screen.queryByRole("link", { name: "Statistik" })).toBeNull()
+    expect(screen.getByRole("link", { name: "eMails" })).toBeTruthy()
+    view.unmount()
+
+    sessionRows = [dbUser({ emails_access: "none" })]
+    view = render(await SectionTabs({ active: "vorlagen" }))
+    expect(screen.getByRole("link", { name: "Vorlagen" })).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
     view.unmount()
 
     globalThis.__next.headers.set("x-join-page", "1")
@@ -348,6 +355,7 @@ describe("UserAdmin", () => {
     expect(screen.getByText(/Token deaktiviert/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Neuer Benutzer" })).toBeTruthy()
     expect(screen.getByText(/Dokumente und Vorlagen haben Leserecht/)).toBeTruthy()
+    expect(screen.getByText(/Änderungen, eMails und Statistik haben Leserecht/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Benutzer hinzufügen" })).toBeNull()
     expect(document.getElementById("applications-3")).toBeNull()
     expect(document.getElementById("changesAccess-4")).toBeNull()
@@ -366,6 +374,9 @@ describe("UserAdmin", () => {
     expect(document.getElementById("changesAccess-4").value).toBe("none")
     expect(document.getElementById("statsAccess-4").value).toBe("read")
     expect([...document.getElementById("changesAccess-3").options].map((option) => option.value)).toEqual(["none", "read"])
+    expect(screen.getAllByLabelText("eMails")).toHaveLength(2)
+    expect(document.getElementById("emailsAccess-4").value).toBe("read")
+    expect([...document.getElementById("emailsAccess-3").options].map((option) => option.value)).toEqual(["none", "read"])
 
     fireEvent.change(document.getElementById("applications-3"), { target: { value: "read" } })
     await act(async () => {
@@ -458,6 +469,8 @@ describe("UserAdmin", () => {
     expect(document.getElementById("documentsAccess").value).toBe("write")
     expect(document.getElementById("changesAccess").value).toBe("read")
     expect(document.getElementById("mailsAccess").value).toBe("write")
+    expect(document.getElementById("emailsAccess").value).toBe("read")
+    expect([...document.getElementById("emailsAccess").options].map((option) => option.value)).toEqual(["none", "read"])
     expect(document.getElementById("statsAccess").value).toBe("read")
     fireEvent.change(document.getElementById("documentsAccess"), { target: { value: "read" } })
     expect(document.getElementById("documentsAccess").value).toBe("read")

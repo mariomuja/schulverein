@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
+import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -180,6 +180,7 @@ describe("decision and access", () => {
       documentsAccess: "write",
       changesAccess: "read",
       mailsAccess: "write",
+      emailsAccess: "read",
       statsAccess: "read",
     })
     expect(boardAreasForRole("Kasse").documentsAccess).toBe("read")
@@ -197,6 +198,10 @@ describe("decision and access", () => {
     expect(canReadChanges({ changes_access: "none" })).toBe(false)
     expect(canReadChanges({ changes_access: "write" })).toBe(true)
     expect(canReadMails({ mails_access: "read" })).toBe(true)
+    expect(canReadSentMails(null)).toBe(false)
+    expect(canReadSentMails({ emails_access: "none" })).toBe(false)
+    expect(canReadSentMails({ emails_access: "read" })).toBe(true)
+    expect(canReadSentMails({ emails_access: "write" })).toBe(true)
     expect(canReadStats({ stats_access: "write" })).toBe(true)
     expect(canReadStats({ stats_access: "none" })).toBe(false)
     expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
