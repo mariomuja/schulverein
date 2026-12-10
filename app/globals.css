@@ -118,6 +118,19 @@ body {
   padding-right: 2.75rem;
 }
 
+.member-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.5rem;
+  row-gap: 0.15rem;
+}
+
+.member-fields dt,
+.member-fields dd {
+  margin: 0;
+  text-align: left;
+}
+
 .member-delete {
   display: inline-flex;
   align-items: center;

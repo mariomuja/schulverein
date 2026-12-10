@@ -462,20 +462,20 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         {note ? (
                           <p className="small text-warning mb-3">{note}</p>
                         ) : null}
-                        <dl className="row mb-0 small">
-                          <dt className="col-5">Nr.</dt>
-                          <dd className="col-7">{member.memberNumber || "—"}</dd>
-                          <dt className="col-5">Eintritt</dt>
-                          <dd className="col-7">{entryDate(member.joinedOn)}</dd>
-                          <dt className="col-5">E-Mail</dt>
-                          <dd className="col-7 text-break">
+                        <dl className="member-fields mb-0 small">
+                          <dt>Nr.</dt>
+                          <dd>{member.memberNumber || "—"}</dd>
+                          <dt>Eintritt</dt>
+                          <dd>{entryDate(member.joinedOn)}</dd>
+                          <dt>E-Mail</dt>
+                          <dd className="text-break">
                             {member.email || "—"}
                             {member.confirmationNote ? (
                               <div className="text-warning">{member.confirmationNote}</div>
                             ) : null}
                           </dd>
-                          <dt className="col-5">Beitrag</dt>
-                          <dd className="col-7 mb-0">
+                          <dt>Beitrag</dt>
+                          <dd>
                             {member.contributionCents ? `${formatEuro(member.contributionCents)} €` : "—"}
                           </dd>
                         </dl>

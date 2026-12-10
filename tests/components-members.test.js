@@ -150,6 +150,7 @@ describe("MembersList", () => {
       letter: "Q",
     })
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
+    expect(document.querySelector(".member-fields dt").className).not.toContain("col-")
     const help = screen.getByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
     expect(help.closest("article")).toBeTruthy()
     expect(help.closest("tbody")).toBeNull()
