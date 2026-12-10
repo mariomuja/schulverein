@@ -12,8 +12,8 @@ const closeNote = "Weitere Überweisungen möglich."
 function CloseLabel() {
   return (
     <>
-      <span className="d-block">Abschließen</span>
-      <span className="close-btn-note">{closeNote}</span>
+      <span className="d-block w-100 text-center">Abschließen</span>
+      <span className="close-btn-note d-block w-100 text-center">{closeNote}</span>
     </>
   )
 }
