@@ -1245,6 +1245,18 @@ table.join-funding {
   }
 }
 
+.nav-tabs {
+  border-bottom: 0;
+}
+
+.nav-tabs .nav-link {
+  margin-bottom: 0;
+}
+
+.nav-tabs .nav-link.active {
+  border-bottom-color: transparent;
+}
+
 .courage-box {
   display: flex;
   align-items: center;
