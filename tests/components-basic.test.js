@@ -421,11 +421,11 @@ describe("CloseControl", () => {
         h(CloseControl, { user: boardUser(), application: application({ files: undefined }) }),
       ),
     )
-    expect(screen.getByText("Beleg fehlt")).toBeTruthy()
+    expect(screen.queryByText("Beleg fehlt")).toBeNull()
     expect(screen.getByText("(weitere Überweisungen nicht mehr möglich)").className).toContain("close-btn-note")
     expect(screen.getByText("(weitere Überweisungen nicht mehr möglich)").className).toContain("text-center")
     expect(screen.queryByText(/noch nicht/)).toBeNull()
-    fireEvent.click(screen.getByText("Beleg fehlt"))
+    fireEvent.click(document.querySelector(".close-control"))
     fireEvent.click(screen.getByRole("button", { name: "Abschließen" }))
     expect(screen.getByRole("alert").textContent).toContain("Beleg")
     expect(clicks).toEqual([])

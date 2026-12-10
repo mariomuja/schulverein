@@ -48,9 +48,7 @@ export default function CloseControl({ application, user }) {
           <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">
             {missingReceiptMessage}
           </div>
-        ) : (
-          <div className="small text-secondary mt-1">Beleg fehlt</div>
-        )}
+        ) : null}
       </div>
     )
   }
