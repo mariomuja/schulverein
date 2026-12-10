@@ -134,6 +134,7 @@ await db.query(`
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
+await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(`
   CREATE TABLE IF NOT EXISTS join_nonces (
     nonce_hash TEXT PRIMARY KEY,

@@ -52,7 +52,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
   return (
     <>
       <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => setOpen(true)}>
-        Einladung zur Mitgliederversammlung
+        Mail an alle Mitglieder
       </button>
       {open && mounted
         ? createPortal(

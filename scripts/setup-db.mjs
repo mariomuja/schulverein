@@ -183,6 +183,7 @@ await db.query(`
     body TEXT NOT NULL DEFAULT '',
     attachments TEXT NOT NULL DEFAULT '[]',
     stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (mailbox, uid)
   );
   CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC);
@@ -207,6 +208,7 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NO
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
+await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`,
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
