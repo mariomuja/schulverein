@@ -7,7 +7,7 @@ import { canCloseVoting } from "../lib/access"
 const missingReceiptMessage =
   "Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist."
 
-const closeNote = "Weitere Überweisungen möglich."
+const closeNote = "(weitere Überweisungen nicht mehr möglich)"
 
 function CloseLabel() {
   return (
