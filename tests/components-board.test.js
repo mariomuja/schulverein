@@ -265,15 +265,16 @@ describe("ApplicationCards", () => {
     const quiet = render(
       h(ApplicationCards, {
         applications: [application({ hasVotes: false, voters: [], votes: {} })],
-        user: boardUser({ can_write: false }),
+        user: boardUser({ can_write: false, role_label: "Beisitzer", is_treasurer: false }),
         sort: "asc",
         filter: "",
         editId: null,
       }),
     )
-    expect(quiet.container.querySelector(".border-top")).toBeNull()
-    expect(screen.queryByText("Nein")).toBeNull()
-    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
+    expect(quiet.container.querySelector(".border-top")).toBeTruthy()
+    expect(quiet.container.textContent).toContain("noch nicht")
+    expect(quiet.container.querySelector("strong").textContent).toBe("abgeschlossen")
+    expect(quiet.container.querySelector("button")).toBeNull()
     quiet.unmount()
   })
 })
@@ -321,7 +322,7 @@ describe("ApplicationsTable", () => {
       ],
       user: boardUser({ id: 7 }),
     })
-    expect(screen.queryByText("Abstimmung abgeschlossen")).toBeNull()
+    expect(screen.getByRole("columnheader", { name: "Abstimmung abgeschlossen" })).toBeTruthy()
     expect(screen.queryByText("Festgeschrieben")).toBeNull()
     expect(screen.getByText("Vorsitzender und")).toBeTruthy()
     expect(screen.getByText("Schriftfuehrung")).toBeTruthy()

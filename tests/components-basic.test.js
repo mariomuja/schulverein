@@ -12,6 +12,7 @@ import { useTestState } from "./helpers.js"
 import { act, application, boardUser, deferred, freezeNullRefs, installBrowser, layout } from "./components-support.js"
 import AuditDateForm from "../components/AuditDateForm.js"
 import ClearOpenAttempt from "../components/ClearOpenAttempt.js"
+import CloseControl from "../components/CloseControl.js"
 import ConfirmJoinButton from "../components/ConfirmJoinButton.js"
 import CopyTokenButton from "../components/CopyTokenButton.js"
 import DateSort from "../components/DateSort.js"
@@ -358,6 +359,71 @@ describe("EstablishSession", () => {
     })
     expect(rejectedCalls).toBe(1)
     expect(screen.getByRole("status").textContent).toContain("stimmt etwas nicht")
+  })
+})
+
+describe("CloseControl", () => {
+  it("shows the close switch to the treasurer and the status text to everyone else", () => {
+    const clicks = []
+    const view = render(
+      h(
+        "div",
+        { onClick: () => clicks.push("parent") },
+        h(CloseControl, {
+          user: boardUser({ role_label: "Beisitzer", can_write: true, is_treasurer: false }),
+          application: application({ files: [{ id: 1 }] }),
+        }),
+      ),
+    )
+    expect(screen.getByText("abgeschlossen").tagName).toBe("STRONG")
+    expect(screen.getByText(/noch nicht/).textContent).toContain("genehmigten Höchstbetrag")
+    expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
+
+    view.rerender(
+      h(CloseControl, {
+        user: boardUser({ role_label: "Vorsitzende", is_treasurer: false }),
+        application: application({
+          voting_closed: true,
+          sealedAt: "2024-06-02T10:00:00Z",
+          sealedByName: "Max",
+          proofOk: false,
+        }),
+      }),
+    )
+    expect(screen.getByText("Dieser Antrag ist abgeschlossen. Es erfolgen keine weiteren Überweisungen.")).toBeTruthy()
+    expect(screen.queryByText("Festgeschrieben")).toBeNull()
+    expect(screen.queryByText(/noch nicht/)).toBeNull()
+    expect(screen.queryByText(/Prüfcode/)).toBeNull()
+
+    view.rerender(
+      h(
+        "div",
+        { onClick: () => clicks.push("parent") },
+        h(CloseControl, {
+          user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
+          application: application({ files: [{ id: 1 }] }),
+        }),
+      ),
+    )
+    expect(screen.queryByText(/noch nicht/)).toBeNull()
+    expect(screen.getByRole("button", { name: "Abschließen" })).toBeTruthy()
+    expect(document.querySelector("input[name=closed]").value).toBe("true")
+    fireEvent.click(document.querySelector(".close-control"))
+    expect(clicks).toEqual([])
+
+    view.rerender(
+      h(
+        "div",
+        { onClick: () => clicks.push("parent") },
+        h(CloseControl, { user: boardUser(), application: application({ files: undefined }) }),
+      ),
+    )
+    expect(screen.getByText("Beleg fehlt")).toBeTruthy()
+    expect(screen.queryByText(/noch nicht/)).toBeNull()
+    fireEvent.click(screen.getByText("Beleg fehlt"))
+    fireEvent.click(screen.getByRole("button", { name: "Abschließen" }))
+    expect(screen.getByRole("alert").textContent).toContain("Beleg")
+    expect(clicks).toEqual([])
   })
 })
 
