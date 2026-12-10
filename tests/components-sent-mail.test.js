@@ -97,5 +97,13 @@ describe("SentMailList", () => {
     cleanup()
     render(h(SentMailList, { mails: [full], moreHref: "" }))
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+    cleanup()
+    render(h(SentMailList, {
+      mails: [],
+      caption: "Posteingang",
+      emptyText: "Im Posteingang liegen keine Mails.",
+      whenLabel: "Empfangen",
+    }))
+    expect(screen.getByText("Im Posteingang liegen keine Mails.")).toBeTruthy()
   })
 })

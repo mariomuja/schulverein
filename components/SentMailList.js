@@ -4,7 +4,13 @@ import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 
-export default function SentMailList({ mails = [], moreHref = "" }) {
+export default function SentMailList({
+  mails = [],
+  moreHref = "",
+  caption = "Gesendete Mails",
+  emptyText = "Im Ordner Gesendet liegen keine Mails.",
+  whenLabel = "Gesendet",
+}) {
   const [selected, setSelected] = useState(null)
   const titleId = useId()
   const rows = Array.isArray(mails) ? mails : []
@@ -19,7 +25,7 @@ export default function SentMailList({ mails = [], moreHref = "" }) {
   }, [selected])
 
   if (!rows.length) {
-    return <p className="text-secondary mb-0">Im Ordner Gesendet liegen keine Mails.</p>
+    return <p className="text-secondary mb-0">{emptyText}</p>
   }
 
   const open = (mail) => setSelected(mail)
@@ -29,10 +35,10 @@ export default function SentMailList({ mails = [], moreHref = "" }) {
     <>
       <div className="table-responsive">
         <table className="table table-hover table-sm bg-white mb-0">
-          <caption className="caption-top text-body">Gesendete Mails</caption>
+          <caption className="caption-top text-body">{caption}</caption>
           <thead>
             <tr>
-              <th>Gesendet</th>
+              <th>{whenLabel}</th>
               <th>Betreff</th>
             </tr>
           </thead>
@@ -84,7 +90,7 @@ export default function SentMailList({ mails = [], moreHref = "" }) {
                     </div>
                     <div className="modal-body">
                       <p className="mb-1">
-                        <span className="text-secondary">Gesendet: </span>
+                        <span className="text-secondary">{whenLabel}: </span>
                         {selected.sentAt || "—"}
                       </p>
                       <p className="mb-1">

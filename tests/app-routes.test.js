@@ -21,6 +21,7 @@ import StatisticsPage from "../app/statistik/page.js"
 import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
 import SentMailsPage from "../app/emails/page.js"
+import { inboxLimit, readInbox } from "../lib/inbox.mjs"
 import { listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
@@ -103,6 +104,15 @@ vi.mock("../lib/sent-mail.mjs", async (importOriginal) => {
   }
 })
 
+vi.mock("../lib/inbox.mjs", async (importOriginal) => {
+  const actual = await importOriginal()
+  globalThis.__inboxActual = actual
+  return {
+    ...actual,
+    readInbox: vi.fn((...args) => actual.readInbox(...args)),
+  }
+})
+
 vi.mock("../lib/outgoing-mail.js", async (importOriginal) => {
   const actual = await importOriginal()
   globalThis.__mailActual = actual
@@ -181,6 +191,14 @@ beforeEach(() => {
       return { mails: state.imapMails.slice(0, size), more: state.imapMails.length > size, error: "" }
     }
     return globalThis.__sentActual.readSentMailbox(limit)
+  })
+  readInbox.mockReset()
+  readInbox.mockImplementation(async (limit) => {
+    if (state.inboxMails) {
+      const size = inboxLimit(limit)
+      return { mails: state.inboxMails.slice(0, size), more: state.inboxMails.length > size, error: "" }
+    }
+    return globalThis.__inboxActual.readInbox(limit)
   })
   redirect.mockImplementation((url) => {
     const error = new Error("redirect")
@@ -822,6 +840,45 @@ describe("member, statistics, and template pages", () => {
     await show(await SentMailsPage({ searchParams: params({ anzahl: "1000" }) }))
     expect(screen.getAllByRole("button", { name: /Alt/ })).toHaveLength(1000)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+
+    state.imapMails = [state.imapMails[0]]
+    state.inboxMails = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sentAt: "10.12.2026, 12:03",
+      subject: `Eingang ${index + 1}`,
+      sender: "Absender",
+      recipient: "",
+      copyTo: "",
+      body: "Hinweis",
+      attachments: [],
+    }))
+    await show(await SentMailsPage({ searchParams: params({}) }))
+    expect(screen.getByText("Posteingang")).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(10)
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?eingang=20")
+    fireEvent.click(screen.getByRole("button", { name: /Eingang 1/ }))
+    expect(screen.getByText("Empfangen:")).toBeTruthy()
+
+    await show(await SentMailsPage({ searchParams: params({ eingang: "20", anzahl: "20" }) }))
+    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(11)
+    expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
+
+    state.imapMails = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sentAt: "09.12.2026, 23:36",
+      subject: `Mail ${index + 1}`,
+      sender: "Verein",
+      recipient: "ada@example.test",
+      copyTo: "",
+      body: "Text",
+      attachments: [],
+    }))
+    await show(await SentMailsPage({ searchParams: params({ eingang: "20" }) }))
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=20&eingang=20")
+
+    readInbox.mockResolvedValueOnce({ mails: [], more: false, error: "abruf" })
+    await show(await SentMailsPage())
+    expect(screen.getByText("Der Posteingang konnte gerade nicht abgerufen werden.")).toBeTruthy()
   })
 })
 

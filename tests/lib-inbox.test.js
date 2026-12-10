@@ -89,13 +89,14 @@ describe("inbox access", () => {
     expect(inboxAuthorized(`Bearer ${"b".repeat(32)}`, secret)).toBe(false)
     process.env.INBOX_READ_TOKEN = secret
     expect(inboxAuthorized(`Bearer ${secret}`)).toBe(true)
-    expect(inboxLimit(undefined)).toBe(20)
-    expect(inboxLimit(0)).toBe(20)
-    expect(inboxLimit(1.5)).toBe(20)
-    expect(inboxLimit("nein")).toBe(20)
-    expect(inboxLimit(1)).toBe(1)
+    expect(inboxLimit(undefined)).toBe(10)
+    expect(inboxLimit(0)).toBe(10)
+    expect(inboxLimit(1.5)).toBe(10)
+    expect(inboxLimit("nein")).toBe(10)
+    expect(inboxLimit(1)).toBe(10)
     expect(inboxLimit(40)).toBe(40)
-    expect(inboxLimit(41)).toBe(40)
+    expect(inboxLimit(41)).toBe(41)
+    expect(inboxLimit(1001)).toBe(1000)
   })
 
   it("reads the newest inbox messages", async () => {
@@ -108,24 +109,29 @@ describe("inbox access", () => {
     expect(listed.mails[0].sentAt).toMatch(/10\.12\.2026/)
     expect(listed.mails[0].sender).toBe("Verein")
     expect(listed.mails[0].body).toBe("Text")
+    expect(listed.more).toBe(false)
 
     const quiet = await readInbox(1, openWith({ search: "5", logout: "NO" }))
     expect(quiet.mails).toHaveLength(1)
     expect(quiet.mails[0].body).toBe("Siehe")
     expect(quiet.error).toBe("")
+
+    const many = await readInbox(10, openWith({ search: "1 2 3 4 5 6 7 8 9 10 11" }))
+    expect(many.more).toBe(true)
+    expect(many.mails).toHaveLength(10)
   })
 
   it("reports a missing configuration and a failed fetch", async () => {
-    expect(await readInbox()).toEqual({ mails: [], error: "konfiguration" })
+    expect(await readInbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
     process.env.MAIL_USER = "mailer"
-    expect(await readInbox()).toEqual({ mails: [], error: "konfiguration" })
+    expect(await readInbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
     process.env.MAIL_PASSWORD = "secret"
-    expect(await readInbox()).toEqual({ mails: [], error: "konfiguration" })
+    expect(await readInbox()).toEqual({ mails: [], more: false, error: "konfiguration" })
 
     process.env.MAIL_IMAP_HOST = "imap.example.test"
     expect(await readInbox(20, async () => {
       throw new Error("tcp")
-    })).toEqual({ mails: [], error: "abruf" })
+    })).toEqual({ mails: [], more: false, error: "abruf" })
 
     const bye = await readInbox(20, async () => {
       const sock = scripted(() => "")
