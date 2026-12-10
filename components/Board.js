@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { canManageApplications } from "../lib/access"
-import { boardHref } from "../lib/list-query"
+import { boardHref, limitClosed } from "../lib/list-query"
 import SectionTabs from "./SectionTabs"
 import ApplicationCards from "./ApplicationCards"
 import ApplicationsTable from "./ApplicationsTable"
@@ -65,11 +65,12 @@ function ExportLinks({ sort, primary = false }) {
   )
 }
 
-export default function Board({ user, data, hinweis, sort, filter = "", editId = null }) {
+export default function Board({ user, data, hinweis, sort, filter = "", editId = null, closedCount = 10 }) {
   const message = hints[hinweis]
-  const applications = data.applications.filter((application) =>
-    matchesFilter(application, filter),
-  )
+  const filtered = data.applications.filter((application) => matchesFilter(application, filter))
+  const limited = limitClosed(filtered, closedCount, { sort, filter })
+  const applications = limited.applications
+  const moreHref = limited.moreHref
 
   return (
     <>
@@ -142,6 +143,11 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
           editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
         />
       </div>
+      {moreHref ? (
+        <p className="mb-0 mt-2">
+          <Link href={moreHref}>Weitere Anträge laden</Link>
+        </p>
+      ) : null}
       </>
       )}
     </>

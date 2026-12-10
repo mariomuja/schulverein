@@ -341,6 +341,8 @@ describe("layout and home", () => {
     await show(invalid)
     expect(screen.queryByRole("alert")).toBeNull()
     await HomeScreen({ searchParams: params({ edit: "abc" }) })
+    await HomeScreen({ searchParams: params({ anzahl: "15" }) })
+    await HomeScreen({ searchParams: params({ anzahl: ["20"] }) })
   })
 })
 

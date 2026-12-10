@@ -13,7 +13,7 @@ import {
 } from "../lib/join-form.mjs"
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
-import { boardHref, cleanFilter, compareDocuments, documentSort, documentsHref } from "../lib/list-query.js"
+import { boardHref, cleanFilter, closedLimit, compareDocuments, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
 import { arrivedNames, chatTime, cleanChatText, freshChatNotices, onlineNotice, onlineRoster } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
@@ -281,6 +281,35 @@ describe("list query, mandate, mail text", () => {
     expect(boardHref()).toBe("/")
     expect(boardHref({ sort: "asc", filter: "genehmigt", hinweis: "ok", edit: 4 })).toBe("/?sort=asc&filter=genehmigt&hinweis=ok&edit=4")
     expect(boardHref({ filter: "nein" })).toBe("/")
+    expect(boardHref({ anzahl: 10 })).toBe("/")
+    expect(boardHref({ sort: "asc", filter: "offen", anzahl: 20 })).toBe("/?sort=asc&filter=offen&anzahl=20")
+    expect(boardHref({ anzahl: "x" })).toBe("/")
+    expect(closedLimit(undefined)).toBe(10)
+    expect(closedLimit("nein")).toBe(10)
+    expect(closedLimit(3)).toBe(10)
+    expect(closedLimit(10.5)).toBe(10)
+    expect(closedLimit(25)).toBe(25)
+    expect(closedLimit(1001)).toBe(1000)
+    const openApplication = { id: 1, application_date: "2024-01-01", voting_closed: false }
+    const sameDay = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 2,
+      application_date: "2024-02-01",
+      voting_closed: true,
+    }))
+    const early = { id: 99, application_date: "2023-12-01", voting_closed: true }
+    const listed = [sameDay[0], openApplication, early, ...sameDay.slice(1)]
+    const first = limitClosed(listed, 10, { sort: "asc" })
+    expect(first.applications.map((item) => item.id)).toEqual([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(first.moreHref).toBe("/?sort=asc&anzahl=20")
+    const all = limitClosed(listed, 20)
+    expect(all.applications).toHaveLength(13)
+    expect(all.moreHref).toBe("")
+    const capped = limitClosed(
+      Array.from({ length: 1001 }, (_, index) => ({ id: index + 1, application_date: "2024-03-01", voting_closed: true })),
+      1000,
+    )
+    expect(capped.applications).toHaveLength(1000)
+    expect(capped.moreHref).toBe("")
     expect(documentSort("desc")).toBe("desc")
     expect(documentSort(["desc"])).toBe("desc")
     expect(documentSort("auf")).toBe("asc")

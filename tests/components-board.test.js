@@ -200,6 +200,42 @@ describe("Board", () => {
     expect(screen.getByRole("button", { name: "Neuer Förderantrag" })).toBeTruthy()
   })
 
+  it("keeps every open application and the ten newest closed ones", () => {
+    const open = [1, 2].map((id) => application({
+      id,
+      applicant: `Offen ${id}`,
+      application_date: `2024-01-0${id}`,
+      voting_closed: false,
+    }))
+    const closed = Array.from({ length: 11 }, (_, index) => application({
+      id: index + 10,
+      applicant: `Zu ${index + 1}`,
+      application_date: `2024-02-${String(index + 1).padStart(2, "0")}`,
+      voting_closed: true,
+      sealed: true,
+    }))
+    const data = { applications: [...closed].reverse().concat(open.slice().reverse()), writers: writers() }
+    const view = render(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "", editId: null }))
+    expect(screen.getAllByText("Offen 1").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Offen 2").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Zu 11").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Zu 1")).toBeNull()
+    expect(screen.getByRole("link", { name: "Weitere Anträge laden" }).getAttribute("href")).toBe("/?anzahl=20")
+
+    view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "", editId: null, closedCount: 20 }))
+    expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
+
+    view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "asc", filter: "abgeschlossen", editId: null }))
+    expect(screen.queryByText("Offen 1")).toBeNull()
+    expect(screen.queryByText("Zu 1")).toBeNull()
+    expect(screen.getByRole("link", { name: "Weitere Anträge laden" }).getAttribute("href")).toBe("/?sort=asc&filter=abgeschlossen&anzahl=20")
+
+    view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "offen", editId: null }))
+    expect(screen.queryByText("Zu 11")).toBeNull()
+    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
+  })
+
   it("waits to show the pdf date until the page is mounted", () => {
     globalThis.__reactFlags.skipEffect = true
     render(h(Board, { user: boardUser(), data: { applications: [], writers: [] }, hinweis: "", sort: "asc", filter: "", editId: null }))

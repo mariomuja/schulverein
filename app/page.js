@@ -1,7 +1,7 @@
 import Board from "../components/Board"
 import { boardUser } from "../lib/auth"
 import { loadBoard } from "../lib/board"
-import { cleanFilter } from "../lib/list-query"
+import { cleanFilter, closedLimit } from "../lib/list-query"
 
 export const dynamic = "force-dynamic"
 
@@ -12,6 +12,8 @@ export async function HomeScreen({ searchParams }) {
   const filter = cleanFilter(Array.isArray(params.filter) ? params.filter[0] : params.filter)
   const edit = Number(Array.isArray(params.edit) ? params.edit[0] : params.edit)
   const editId = Number.isInteger(edit) && edit > 0 ? edit : null
+  const requested = Array.isArray(params.anzahl) ? params.anzahl[0] : params.anzahl
+  const closedCount = closedLimit(requested)
   const user = await boardUser()
 
   if (!user) {
@@ -24,7 +26,7 @@ export async function HomeScreen({ searchParams }) {
   }
 
   const data = await loadBoard(sort)
-  return <Board user={user} data={data} hinweis={hinweis} sort={sort} filter={filter} editId={editId} />
+  return <Board user={user} data={data} hinweis={hinweis} sort={sort} filter={filter} editId={editId} closedCount={closedCount} />
 }
 
 export default function Page({ searchParams }) {
