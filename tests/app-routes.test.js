@@ -673,7 +673,11 @@ describe("member, statistics, and template pages", () => {
     login()
     state.events = [{ payload: payload({ joinedOn: "2020-01-02" }), deleted_at: null }]
     await show(await StatisticsPage())
-    expect(screen.getByText("Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.")).toBeTruthy()
+    const intro = screen.getByText("Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.")
+    const chart = screen.getByText("Eintritte je Jahr")
+    const periods = screen.getByText("Eintritte und Austritte nach Zeitraum")
+    expect(intro.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(chart.compareDocumentPosition(periods) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText("Seit Beginn")).toBeTruthy()
     expect(screen.getByText("Neue Mitglieder").className).toContain("text-center")
     expect(screen.getByText("2020").closest("tr").querySelectorAll("td")[1].className).toContain("text-center")

@@ -29,7 +29,7 @@ export default function MembershipCharts({ years }) {
   })
 
   return (
-    <div className="row g-3">
+    <div className="row g-3 mb-4">
       <div className="col-12 col-xl-6">
         <div className="card h-100">
           <div className="card-body">
