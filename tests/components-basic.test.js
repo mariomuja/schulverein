@@ -670,6 +670,8 @@ describe("MembershipCharts", () => {
     expect(document.querySelectorAll("circle").length).toBe(8)
     const counts = [...screen.getByLabelText("Säulen der Eintritte je Jahr").querySelectorAll("text")]
     expect(counts.filter((node) => node.getAttribute("font-size") === "10").map((node) => node.textContent)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"])
+    const stocks = [...screen.getByLabelText("Verlauf des Mitgliederbestands").querySelectorAll("text")]
+    expect(stocks.filter((node) => node.getAttribute("font-size") === "10").map((node) => node.textContent)).toEqual(["0", "3", "6", "9", "12", "15", "18", "21"])
   })
 })
 

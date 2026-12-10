@@ -68,6 +68,21 @@ export default function MembershipCharts({ years }) {
                 const [x, y] = points[index].split(",")
                 return <circle key={row.year} cx={x} cy={y} r="4" fill={colors[index % colors.length]}><title>{`${row.year}: ${row.stock}`}</title></circle>
               })}
+              {years.map((row, index) => {
+                const y = Number(points[index].split(",")[1])
+                return (
+                  <text
+                    key={`${row.year}-stock`}
+                    x={pad + index * slot + slot / 2}
+                    y={Math.max(12, y - 10)}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#212529"
+                  >
+                    {row.stock}
+                  </text>
+                )
+              })}
               {years.map((row, index) => (
                 <text key={`${row.year}-label`} x={pad + index * slot + slot / 2} y={height - 8} textAnchor="middle" fontSize="11" fill="#495057">
                   {row.year}
