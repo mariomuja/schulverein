@@ -53,6 +53,7 @@ describe("SentMailList", () => {
     const view = render(h(SentMailList, { mails: [full, empty] }))
     const fullRow = screen.getByText("Hallo").closest("tr")
     expect(fullRow.className).toContain("sent-mail-row")
+    expect(screen.getByText("09.12.2026, 23:36").className).toContain("small")
     expect(screen.queryByText("Guten Tag")).toBeNull()
     fireEvent.keyDown(fullRow, { key: "a" })
     expect(screen.queryByRole("dialog")).toBeNull()

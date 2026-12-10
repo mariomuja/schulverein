@@ -88,7 +88,7 @@ export default function SentMailList({
                   }
                 }}
               >
-                <td className="text-nowrap">{mail.sentAt || "—"}</td>
+                <td className="text-nowrap small">{mail.sentAt || "—"}</td>
                 <td>{mail.subject || "(ohne Betreff)"}</td>
                 <td className="member-delete-col text-end">
                   <button
