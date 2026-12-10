@@ -35,7 +35,7 @@ export default function SentMailList({
     <>
       <div className="table-responsive">
         <table className="table table-hover table-sm bg-white mb-0">
-          <caption className="caption-top text-body">{caption}</caption>
+          {caption ? <caption className="caption-top text-body">{caption}</caption> : null}
           <thead>
             <tr>
               <th>{whenLabel}</th>

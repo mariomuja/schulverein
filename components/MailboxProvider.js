@@ -1,13 +1,19 @@
 "use client"
 
-import { createContext, useEffect, useState } from "react"
+import { createContext, useEffect, useRef, useState } from "react"
 import { loadMailbox } from "../app/emails/load.js"
-import { mailboxTask } from "../lib/mailbox-task.js"
+import { mailboxTask, resetMailboxTask } from "../lib/mailbox-task.js"
 
 export const MailboxContext = createContext(null)
 
 export default function MailboxProvider({ enabled = false, initial, children }) {
   const [snapshot, setSnapshot] = useState(initial ?? null)
+  const [pending, setPending] = useState(false)
+  const alive = useRef(true)
+
+  useEffect(() => () => {
+    alive.current = false
+  }, [])
 
   useEffect(() => {
     if (initial || !enabled) return undefined
@@ -20,5 +26,19 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     }
   }, [enabled, initial])
 
-  return <MailboxContext.Provider value={snapshot}>{children}</MailboxContext.Provider>
+  const reload = () => {
+    setPending(true)
+    resetMailboxTask()
+    mailboxTask(loadMailbox).then((result) => {
+      if (!alive.current) return
+      setSnapshot(result)
+      setPending(false)
+    })
+  }
+
+  return (
+    <MailboxContext.Provider value={{ snapshot, reload, pending }}>
+      {children}
+    </MailboxContext.Provider>
+  )
 }

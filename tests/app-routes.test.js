@@ -805,6 +805,10 @@ describe("member, statistics, and template pages", () => {
 
     login()
     await showMails()
+    const refresh = screen.getByRole("button", { name: "Aktualisieren" })
+    expect(refresh.className).toContain("small")
+    expect(refresh.parentElement.className).toContain("justify-content-between")
+    expect(screen.getByText("Gesendete Mails")).toBeTruthy()
     expect(screen.getByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeTruthy()
     expect(screen.getByText("Im Ordner Gesendet liegen keine Mails.")).toBeTruthy()
 
@@ -913,6 +917,37 @@ describe("member, statistics, and template pages", () => {
     state.inboxMails = []
     await showMails()
     expect(screen.getByText("Der Posteingang konnte gerade nicht abgerufen werden.")).toBeTruthy()
+
+    readSentMailbox.mockClear()
+    readInbox.mockClear()
+    delete state.sentError
+    delete state.inboxError
+    state.imapMails = [{
+      id: 8,
+      sentAt: "10.12.2026, 13:10",
+      subject: "Frisch",
+      sender: "Verein",
+      recipient: "ada@example.test",
+      copyTo: "",
+      body: "Neu",
+      attachments: [],
+    }]
+    state.inboxMails = []
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }))
+    await act(async () => {})
+    expect(screen.getByRole("button", { name: /Frisch/ })).toBeTruthy()
+    expect(readSentMailbox).toHaveBeenCalledTimes(1)
+
+    let releaseSent
+    readSentMailbox.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseSent = resolve
+    }))
+    fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }))
+    expect(screen.getByRole("button", { name: "Aktualisieren" }).disabled).toBe(true)
+    cleanup()
+    await act(async () => {
+      releaseSent({ mails: [], more: false, error: "" })
+    })
 
     render(createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }))
     expect(screen.getByText("Die Mails werden abgerufen.")).toBeTruthy()

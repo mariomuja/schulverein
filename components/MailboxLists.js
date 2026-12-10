@@ -6,7 +6,8 @@ import SentMailList from "./SentMailList"
 import { MailboxContext } from "./MailboxProvider"
 
 export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
-  const snapshot = useContext(MailboxContext)
+  const mailbox = useContext(MailboxContext)
+  const snapshot = mailbox?.snapshot
   if (!snapshot) {
     return <p className="text-secondary mb-0">Die Mails werden abgerufen.</p>
   }
@@ -17,6 +18,17 @@ export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
 
   return (
     <>
+      <div className="d-flex justify-content-between align-items-baseline gap-3 mb-2">
+        <span className="text-body">Gesendete Mails</span>
+        <button
+          className="btn btn-outline-secondary btn-sm py-0 px-2 small"
+          type="button"
+          onClick={mailbox.reload}
+          disabled={mailbox.pending}
+        >
+          Aktualisieren
+        </button>
+      </div>
       {sent.error === "abruf" ? (
         <div className="alert alert-warning" role="status">
           Die gesendeten Mails konnten gerade nicht abgerufen werden.
@@ -27,7 +39,7 @@ export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
           Gesendete Mails können noch nicht abgerufen werden.
         </div>
       ) : null}
-      <SentMailList mails={sent.mails} moreHref={sentHref} />
+      <SentMailList mails={sent.mails} moreHref={sentHref} caption="" />
       {inbox.error === "abruf" ? (
         <div className="alert alert-warning mt-4" role="status">
           Der Posteingang konnte gerade nicht abgerufen werden.
