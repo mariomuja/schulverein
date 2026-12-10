@@ -437,8 +437,7 @@ describe("AltchaCheck", () => {
 describe("JoinForm", () => {
   it("sends a valid German contribution and updates the seal", async () => {
     const view = renderForm()
-    expect(screen.getByText(/einen Fehler behoben/)).toBeTruthy()
-    expect(document.querySelector(".join-fix-notice").className).toContain("alert-warning")
+    expect(screen.queryByText(/einen Fehler behoben/)).toBeNull()
     expect(document.querySelector("input[name=client]")).toBeTruthy()
     expect(document.querySelector("noscript")).toBeTruthy()
     await fillBase()

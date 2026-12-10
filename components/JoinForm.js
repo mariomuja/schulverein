@@ -206,9 +206,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
   return (
     <form action={send} className="card shadow-sm position-relative h-100 d-flex flex-column" autoComplete="on" onSubmit={guard}>
       <div className="card-body flex-grow-1">
-        <div className="alert alert-warning join-fix-notice" role="status">
-          Wir haben am 8.12.2026 um 14:55 Uhr einen Fehler behoben. Wir bitten um Entschuldigung, wenn Sie den Vorgang nicht abschließen konnten. Bitte versuchen Sie es erneut. LG, Euer Schulverein
-        </div>
         <noscript>
           <div className="alert alert-warning" role="alert">
             {copy.javascript}
