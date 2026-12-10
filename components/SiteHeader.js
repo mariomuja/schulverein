@@ -41,7 +41,7 @@ export default async function SiteHeader() {
           <div className="d-flex align-items-center gap-2">
             <BoardChat />
             <form action={logout}>
-              <button className="btn btn-outline-secondary logout-btn" type="submit">
+              <button className="logout-btn" type="submit">
                 Abmelden
               </button>
             </form>

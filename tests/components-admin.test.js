@@ -218,7 +218,7 @@ describe("SiteHeader", () => {
 
     globalThis.__next.headers.delete("x-join-page")
     view = render(await SiteHeader())
-    expect(screen.getByRole("button", { name: "Abmelden" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Abmelden" }).className).toBe("logout-btn")
     expect(screen.getByRole("button", { name: "Chat" })).toBeTruthy()
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Benutzerverwaltung" }))

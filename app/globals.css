@@ -660,6 +660,15 @@ body.is-resizing-columns * {
 
 .logout-btn {
   min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #212529;
+}
+
+.logout-btn:hover,
+.logout-btn:focus-visible {
+  color: #0d6efd;
 }
 
 .token-link-backdrop {
