@@ -1,15 +1,53 @@
 "use client"
 
-import { useContext } from "react"
+import { useContext, useEffect } from "react"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 import SentMailList from "./SentMailList"
 import { MailboxContext } from "./MailboxProvider"
 
+function RefreshButton({ mailbox, sentCount, inboxCount }) {
+  if (!mailbox) return null
+  return (
+    <div className="d-flex justify-content-between align-items-baseline gap-3 mb-2">
+      <span className="text-body">Gesendete Mails</span>
+      <button
+        className="btn btn-outline-secondary btn-sm py-0 px-2 small"
+        type="button"
+        onClick={() => mailbox.reload(sentCount, inboxCount, true)}
+        disabled={mailbox.pending}
+      >
+        Aktualisieren
+      </button>
+    </div>
+  )
+}
+
 export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
   const mailbox = useContext(MailboxContext)
   const snapshot = mailbox?.snapshot
+  const pending = Boolean(mailbox?.pending)
+
+  useEffect(() => {
+    if (!mailbox || !snapshot || pending) return undefined
+    if (!Number.isInteger(snapshot.sentCount) || !Number.isInteger(snapshot.inboxCount)) return undefined
+    const sentNeed = sentCount > snapshot.sentCount && Boolean(snapshot.sent?.more)
+    const inboxNeed = inboxCount > snapshot.inboxCount && Boolean(snapshot.inbox?.more)
+    if (!sentNeed && !inboxNeed) return undefined
+    mailbox.reload(
+      sentNeed ? sentCount : snapshot.sentCount,
+      inboxNeed ? inboxCount : snapshot.inboxCount,
+      false,
+    )
+    return undefined
+  }, [mailbox, snapshot, pending, sentCount, inboxCount])
+
   if (!snapshot) {
-    return <p className="text-secondary mb-0">Die Mails werden abgerufen.</p>
+    return (
+      <>
+        <RefreshButton mailbox={mailbox} sentCount={sentCount} inboxCount={inboxCount} />
+        <p className="text-secondary mb-0">Die Mails werden abgerufen.</p>
+      </>
+    )
   }
   const sent = mailboxSlice(snapshot.sent, sentCount)
   const inbox = mailboxSlice(snapshot.inbox, inboxCount)
@@ -18,17 +56,7 @@ export default function MailboxLists({ sentCount = 5, inboxCount = 5 }) {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-baseline gap-3 mb-2">
-        <span className="text-body">Gesendete Mails</span>
-        <button
-          className="btn btn-outline-secondary btn-sm py-0 px-2 small"
-          type="button"
-          onClick={mailbox.reload}
-          disabled={mailbox.pending}
-        >
-          Aktualisieren
-        </button>
-      </div>
+      <RefreshButton mailbox={mailbox} sentCount={sentCount} inboxCount={inboxCount} />
       {sent.error === "abruf" ? (
         <div className="alert alert-warning" role="status">
           Die gesendeten Mails konnten gerade nicht abgerufen werden.

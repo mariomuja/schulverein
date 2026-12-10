@@ -3,17 +3,16 @@
 import { canReadSentMails } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { readInbox } from "../../lib/inbox.mjs"
-import { mailboxHold } from "../../lib/mailbox-view.mjs"
 import { readSentMailbox } from "../../lib/sent-mail.mjs"
 
 const empty = { mails: [], more: false, error: "" }
 
-export async function loadMailbox() {
+export async function loadMailbox(sentLimit = 5, inboxLimit = 5) {
   const user = await boardUser()
   if (!user || !canReadSentMails(user)) return { sent: empty, inbox: empty }
   try {
-    const sent = await readSentMailbox(mailboxHold)
-    const inbox = await readInbox(mailboxHold)
+    const sent = await readSentMailbox(sentLimit)
+    const inbox = await readInbox(inboxLimit)
     return { sent, inbox }
   } catch {
     return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { mailboxTask, resetMailboxTask } from "../lib/mailbox-task.js"
+import { mailboxTask, resetMailboxTask, settleMailbox } from "../lib/mailbox-task.js"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 
 describe("mailbox snapshot", () => {
@@ -17,8 +17,20 @@ describe("mailbox snapshot", () => {
     expect(await first).toBe("geladen")
     expect(await second).toBe("geladen")
     expect(calls).toBe(1)
+    expect(await mailboxTask(async () => {
+      calls += 1
+      return "weiter"
+    }, "10")).toBe("weiter")
+    expect(calls).toBe(2)
     resetMailboxTask()
     expect(await mailboxTask(async () => "neu")).toBe("neu")
+
+    const applied = []
+    await settleMailbox(Promise.resolve("ok"), () => true, (value) => applied.push(value), "nein")
+    await settleMailbox(Promise.reject(new Error("abbruch")), () => true, (value) => applied.push(value), "nein")
+    await settleMailbox(Promise.resolve("weg"), () => false, (value) => applied.push(value), "nein")
+    await settleMailbox(Promise.reject(new Error("weg")), () => false, (value) => applied.push("fehler"), "nein")
+    expect(applied).toEqual(["ok", "nein"])
   })
 
   it("slices the stored mailbox without reading it again", () => {

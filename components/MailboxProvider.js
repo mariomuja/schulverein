@@ -1,10 +1,13 @@
 "use client"
 
-import { createContext, useEffect, useRef, useState } from "react"
+import { createContext, useCallback, useEffect, useRef, useState } from "react"
 import { loadMailbox } from "../app/emails/load.js"
-import { mailboxTask, resetMailboxTask } from "../lib/mailbox-task.js"
+import { mailboxTask, resetMailboxTask, settleMailbox } from "../lib/mailbox-task.js"
+import { mailWindow } from "../lib/mailbox-view.mjs"
 
 export const MailboxContext = createContext(null)
+
+const failedFolder = { mails: [], more: false, error: "abruf" }
 
 export default function MailboxProvider({ enabled = false, initial, children }) {
   const [snapshot, setSnapshot] = useState(initial ?? null)
@@ -15,25 +18,31 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     alive.current = false
   }, [])
 
+  const request = useCallback((sentLimit = 5, inboxLimit = 5, fresh = false) => {
+    const sent = mailWindow(sentLimit)
+    const inbox = mailWindow(inboxLimit)
+    if (fresh) resetMailboxTask()
+    setPending(true)
+    settleMailbox(
+      mailboxTask(() => loadMailbox(sent, inbox), `${sent}:${inbox}`),
+      () => alive.current,
+      (result) => {
+        setSnapshot({ ...result, sentCount: sent, inboxCount: inbox })
+        setPending(false)
+      },
+      { sent: failedFolder, inbox: failedFolder },
+    )
+  }, [])
+
   useEffect(() => {
     if (initial || !enabled) return undefined
-    let active = true
-    mailboxTask(loadMailbox).then((result) => {
-      if (active) setSnapshot(result)
-    })
-    return () => {
-      active = false
-    }
-  }, [enabled, initial])
+    alive.current = true
+    request(5, 5, false)
+    return undefined
+  }, [enabled, initial, request])
 
-  const reload = () => {
-    setPending(true)
-    resetMailboxTask()
-    mailboxTask(loadMailbox).then((result) => {
-      if (!alive.current) return
-      setSnapshot(result)
-      setPending(false)
-    })
+  const reload = (sentLimit = 5, inboxLimit = 5, fresh = true) => {
+    request(sentLimit, inboxLimit, fresh)
   }
 
   return (

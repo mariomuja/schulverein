@@ -974,11 +974,62 @@ describe("member, statistics, and template pages", () => {
     await show(await RootLayout({ children: createElement("p", null, "App") }))
     await act(async () => {})
     expect(readSentMailbox).toHaveBeenCalledTimes(1)
-    expect(readSentMailbox).toHaveBeenCalledWith(1000)
+    expect(readSentMailbox).toHaveBeenCalledWith(5)
     expect(readInbox).toHaveBeenCalledTimes(1)
-    expect(readInbox).toHaveBeenCalledWith(1000)
+    expect(readInbox).toHaveBeenCalledWith(5)
     await show(await RootLayout({ children: createElement("p", null, "Nochmals") }))
     expect(readSentMailbox).toHaveBeenCalledTimes(1)
+
+    resetMailboxTask()
+    state.imapMails = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sentAt: "10.12.2026, 13:10",
+      subject: `Mail ${index + 1}`,
+      sender: "Verein",
+      recipient: "ada@example.test",
+      copyTo: "",
+      body: "Text",
+      attachments: [],
+    }))
+    state.inboxMails = Array.from({ length: 11 }, (_, index) => ({
+      id: index + 1,
+      sentAt: "10.12.2026, 13:10",
+      subject: `Eingang ${index + 1}`,
+      sender: "Absender",
+      recipient: "",
+      copyTo: "",
+      body: "Hinweis",
+      attachments: [],
+    }))
+    const shown = render(createElement(
+      MailboxProvider,
+      { enabled: true },
+      createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }),
+    ))
+    await act(async () => {})
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
+    readSentMailbox.mockClear()
+    readInbox.mockClear()
+    await act(async () => {
+      shown.rerender(createElement(
+        MailboxProvider,
+        { enabled: true },
+        createElement(MailboxLists, { sentCount: 10, inboxCount: 5 }),
+      ))
+    })
+    expect(readSentMailbox).toHaveBeenCalledWith(10)
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    readSentMailbox.mockClear()
+    readInbox.mockClear()
+    await act(async () => {
+      shown.rerender(createElement(
+        MailboxProvider,
+        { enabled: true },
+        createElement(MailboxLists, { sentCount: 10, inboxCount: 10 }),
+      ))
+    })
+    expect(readInbox).toHaveBeenCalledWith(10)
+    shown.unmount()
 
     resetMailboxTask()
     let release
