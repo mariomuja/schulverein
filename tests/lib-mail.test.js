@@ -262,7 +262,11 @@ describe("smtp", () => {
     })).toBe(true)
     const recipients = copied.writes.filter((line) => line.startsWith("RCPT TO:"))
     expect(recipients).toEqual(["RCPT TO:<ada@example.de>\r\n", "RCPT TO:<schulverein@gymnasium-heidberg.de>\r\n"])
-    expect(copied.writes.find((line) => line.startsWith("From:"))).toContain("Cc: schulverein@gymnasium-heidberg.de")
+    const copiedBody = copied.writes.find((line) => line.startsWith("From:"))
+    expect(copiedBody).toContain('From: "Schulverein des Gymnasiums Heidberg e.V." <mailer@example.test>')
+    expect(copiedBody).toContain("Content-Transfer-Encoding: quoted-printable")
+    expect(copiedBody).toContain("Message-ID: <")
+    expect(copiedBody).toContain("Cc: schulverein@gymnasium-heidberg.de")
 
     const same = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
     expect(await sendPlainMail({ to: "ada@example.de", cc: "Ada@example.de", subject: "Hi", text: "Text" })).toBe(true)
@@ -272,6 +276,18 @@ describe("smtp", () => {
     const skipped = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
     expect(await sendPlainMail({ to: "ada@example.de", cc: "nein", subject: "Hi", text: "Text" })).toBe(true)
     expect(skipped.writes.filter((line) => line.startsWith("RCPT TO:"))).toHaveLength(1)
+  })
+
+  it("kodiert den Text so, dass die Signatur erhalten bleibt", async () => {
+    const sent = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    const text = `Grüße= \nab cd\n${"A".repeat(90)}`
+    expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text })).toBe(true)
+    const body = sent.writes.find((line) => line.startsWith("From:"))
+    expect(body).toContain("=C3=BC")
+    expect(body).toContain("=3D")
+    expect(body).toContain("=20")
+    expect(body).toContain("ab cd")
+    expect(body).toMatch(/A{10,}=\r\nA+/)
   })
 
   it("holt eine voruebergehend abgelehnte Mail nach", async () => {
