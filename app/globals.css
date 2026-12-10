@@ -1286,8 +1286,51 @@ table.join-funding {
   min-width: 0;
 }
 
+.courage-flip {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  perspective: 32rem;
+}
+
+.courage-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.6s ease;
+}
+
+.courage-flip.is-flipped .courage-flip-inner {
+  transform: rotateX(180deg);
+}
+
+.courage-flip-face {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+}
+
+.courage-flip-back {
+  transform: rotateX(180deg);
+}
+
 .courage-box.is-fading {
   animation: courage-fade var(--courage-pause, 7s) linear forwards;
+}
+
+.courage-box.is-held {
+  animation: none;
+  opacity: 1;
 }
 
 @keyframes courage-fade {
@@ -1305,6 +1348,10 @@ table.join-funding {
 @media (prefers-reduced-motion: reduce) {
   .courage-box.is-fading {
     animation: none;
+  }
+
+  .courage-flip-inner {
+    transition: none;
   }
 }
 

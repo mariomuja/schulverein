@@ -232,6 +232,29 @@ describe("CourageBox", () => {
 
       expect(courageLines.length).toBeGreaterThanOrEqual(300)
       expect(new Set(courageLines.map((line) => line.text)).size).toBe(courageLines.length)
+      expect(courageLines[0].language).toBe("de")
+      expect(courageLines.some((line) => line.language !== "de" && line.german)).toBe(true)
+      random.mockReturnValue(0)
+      view = render(h(CourageBox))
+      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
+      expect(screen.queryByRole("button", { name: /Auf Deutsch zeigen/ })).toBeNull()
+      view.unmount()
+
+      const foreignIndex = courageLines.findIndex((line) => line.language !== "de")
+      const foreign = courageLines[foreignIndex]
+      random.mockReturnValue((foreignIndex + 0.2) / courageLines.length)
+      view = render(h(CourageBox))
+      const translate = screen.getByRole("button", { name: `${foreign.text}. Auf Deutsch zeigen.` })
+      fireEvent.click(translate)
+      expect(translate.className).toContain("is-flipped")
+      expect(document.querySelector(".courage-box").className).toContain("is-held")
+      expect(translate.getAttribute("aria-label")).toBe(foreign.german)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(couragePauseMs)
+      })
+      expect(document.querySelector(".is-flipped")).toBeNull()
+      view.unmount()
+
       random.mockReturnValue(0)
       view = render(h(CourageBox))
       expect(screen.getByText(courageLines[0].text)).toBeTruthy()

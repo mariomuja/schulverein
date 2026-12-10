@@ -424,19 +424,32 @@ const spanish = [
   "Buena noticia: aquí estás.",
 ]
 
+const tongues = [
+  { id: "de", lines: german },
+  { id: "en", lines: english },
+  { id: "fr", lines: french },
+  { id: "it", lines: italian },
+  { id: "es", lines: spanish },
+]
+
 function weave(columns) {
-  const count = columns[0].length
+  const count = columns[0].lines.length
   const lines = []
   for (let i = 0; i < count; i += 1) {
     for (let language = 0; language < columns.length; language += 1) {
       const column = columns[language]
-      lines.push(column[(i + language * 17) % column.length])
+      const source = (i + language * 17) % column.lines.length
+      lines.push({
+        text: column.lines[source],
+        german: columns[0].lines[source],
+        language: column.id,
+      })
     }
   }
   return lines
 }
 
-export const courageLines = weave([german, english, french, italian, spanish]).map((text, index) => ({
+export const courageLines = weave(tongues).map((line, index) => ({
   mark: marks[index % marks.length],
-  text,
+  ...line,
 }))
