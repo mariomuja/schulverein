@@ -332,7 +332,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                         <li>
                           <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
                           Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
-                          Dokumente und eMails haben Leserecht für alle und Schreibrecht für Vorsitz
+                          Dokumente und Vorlagen haben Leserecht für alle und Schreibrecht für Vorsitz
                           und stellvertretenden Vorsitz. Änderungen und Statistik haben Leserecht
                           oder keinen Zugang.
                         </li>

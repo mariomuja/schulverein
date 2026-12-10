@@ -347,6 +347,7 @@ describe("UserAdmin", () => {
     expect(screen.getByText("Hat bereits abgestimmt")).toBeTruthy()
     expect(screen.getByText(/Token deaktiviert/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Neuer Benutzer" })).toBeTruthy()
+    expect(screen.getByText(/Dokumente und Vorlagen haben Leserecht/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Benutzer hinzufügen" })).toBeNull()
     expect(document.getElementById("applications-3")).toBeNull()
     expect(document.getElementById("changesAccess-4")).toBeNull()
@@ -360,6 +361,7 @@ describe("UserAdmin", () => {
 
     openRights(4)
     openRights(3)
+    expect(screen.getAllByLabelText("Vorlagen").length).toBeGreaterThan(0)
     expect(screen.getAllByText("Leserecht").length).toBeGreaterThan(0)
     expect(document.getElementById("changesAccess-4").value).toBe("none")
     expect(document.getElementById("statsAccess-4").value).toBe("read")
