@@ -235,7 +235,6 @@ describe("seiten und routen", () => {
     const csv = await import("../app/export/route.js")
     const pdfRoute = await import("../app/export/pdf/route.js")
     const receipt = await import("../app/beleg/[id]/route.js")
-    const emails = await import("../app/mitglieder/emails/route.js")
     const sepa = await import("../app/mitglieder/sepa/route.js")
     const poster = await import("../app/beitritt/plakat/route.js")
     const context = (id) => ({ params: Promise.resolve({ id }) })
@@ -245,12 +244,10 @@ describe("seiten und routen", () => {
     expect((await ids.GET()).status).toBe(401)
     expect((await call(csv.GET, "http://localhost/export")).status).toBe(302)
     expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).status).toBe(302)
-    expect((await call(emails.GET, "http://localhost/mitglieder/emails")).status).toBe(302)
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
     expect((await call(receipt.GET, "http://localhost/beleg/1", "1")).status).toBe(302)
 
     signIn(guest)
-    expect((await call(emails.GET, "http://localhost/mitglieder/emails")).status).toBe(302)
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
 
     signIn()
@@ -267,15 +264,6 @@ describe("seiten und routen", () => {
     state.file = { file_name: "beleg.bin", content_type: "text/plain", content: Buffer.from("bin") }
     expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).headers.get("content-type")).toBe("application/octet-stream")
 
-    const many = Array.from({ length: 101 }, (_, index) => `m${index}@example.de`).join(" ")
-    state.confirmedRows = [storedMember({ email: many })]
-    const mailFile = await call(emails.GET, "http://localhost/mitglieder/emails")
-    const mailText = await mailFile.text()
-    expect(mailText).not.toContain("Tranche")
-    expect(mailText).toContain("m0@example.de")
-    expect(mailText).toContain("m100@example.de")
-    state.confirmedRows = []
-    expect((await (await call(emails.GET, "http://localhost/mitglieder/emails")).text()).trim()).toBe("")
     state.confirmedRows = [storedMember()]
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).headers.get("content-type")).toContain("windows-1252")
 

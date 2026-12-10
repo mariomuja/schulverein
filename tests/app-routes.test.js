@@ -33,7 +33,6 @@ import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
 import { GET as exportGet } from "../app/export/route.js"
 import { GET as exportPdfGet } from "../app/export/pdf/route.js"
-import { GET as emailsGet } from "../app/mitglieder/emails/route.js"
 import { GET as sepaGet } from "../app/mitglieder/sepa/route.js"
 import { GET as applicationsGet } from "../app/api/antraege/route.js"
 vi.mock("../components/SiteHeader.js", () => ({
@@ -640,7 +639,7 @@ describe("member, statistics, and template pages", () => {
     state.members = [memberRow()]
     await show(await MembersPage({ searchParams: params({ buchstabe: ["A"], hinweis: ["mitglied"] }) }))
     expect(screen.getByText(/nicht gespeichert/)).toBeTruthy()
-    expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/mitglieder/emails")
+    expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
     expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
     expect(screen.queryByText("Mail an alle")).toBeNull()
@@ -1226,25 +1225,12 @@ describe("route handlers", () => {
     expect(invalidDate.headers.get("Content-Type")).toBe("application/pdf")
   })
 
-  it("downloads member emails and a SEPA file", async () => {
+  it("downloads a SEPA file", async () => {
     login({ ...writer, members_access: "none", role_label: "Beisitz" })
-    const denied = await emailsGet(requestFor("/mitglieder/emails"))
-    expect(denied.headers.get("location")).toBe("https://example.test/statistik")
     const deniedSepa = await sepaGet(requestFor("/mitglieder/sepa"))
     expect(deniedSepa.status).toBeGreaterThanOrEqual(300)
 
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
-    const empty = await emailsGet(requestFor("/mitglieder/emails"))
-    const emptyText = await empty.text()
-    expect(emptyText).not.toContain("Tranche")
-    expect(emptyText.trim()).toBe("")
-    state.records = [memberRow({ email: "ada@example.com, ada@example.com" })]
-    const listed = await emailsGet(requestFor("/mitglieder/emails"))
-    const text = await listed.text()
-    expect(text).not.toContain("Tranche")
-    expect(text.trim()).toBe("ada@example.com")
-    expect(listed.headers.get("Content-Disposition")).toContain("Mitglieder-E-Mail.txt")
-
     state.records = [
       memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),
       memberRow({ accountHolder: "Bea Offen", familyName: "Offen", givenName: "Bea", email: "bea@example.de" }, { id: 2, confirmed_at: null }),
