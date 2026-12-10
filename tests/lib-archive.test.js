@@ -117,7 +117,10 @@ describe("invitation", () => {
     expect(readAgenda(pdfFile(Buffer.from("%PDF-1.4"))).filename).toBe("Einladung.pdf")
     expect(readAgenda({ size: 8, arrayBuffer: async () => Buffer.from("%PDF-") }).error).toBe("pdf")
     const agenda = readAgenda(pdfFile(Buffer.from("%PDF-1.4")))
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", testAddress: "ada@example.de" })).error).toMatch(/Einladung als PDF/)
+    const plain = await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", testAddress: "ada@example.de" })
+    expect(plain.message).toMatch(/Testmail wurde gesendet/)
+    expect(sendPlainMails.mock.calls.at(-1)[0][0].attachment).toBeUndefined()
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "all", subject: "Einladung", body: "Text" })).error).toMatch(/Einladung als PDF/)
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", agenda })).error).toMatch(/E-Mail/)
     expect((await deliverInvitation({
       user: { id: 1, name: "Ada" },

@@ -684,7 +684,7 @@ describe("InvitationDialog", () => {
     expect(dialog).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Betreff"), { target: { value: "Neu" } })
     fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Inhalt" } })
-    expect(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }).disabled).toBe(true)
+    expect(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }).disabled).toBe(false)
     const agendaInput = screen.getByLabelText("Einladung als PDF")
     Object.defineProperty(agendaInput, "files", {
       configurable: true,

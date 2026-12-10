@@ -170,7 +170,8 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                             type="submit"
                             name="mode"
                             value="test"
-                            disabled={pending || !hasAgenda}
+                            disabled={pending}
+                            formNoValidate
                             onClick={(event) => rejectTestAddress(event, event.currentTarget.form)}
                           >
                             {pending ? "Wird gesendet …" : "Test an diese Mail-Adresse"}
