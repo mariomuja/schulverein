@@ -11,7 +11,7 @@ vi.mock("react", async () => {
 import { useTestState } from "./helpers.js"
 import { act, deferred, installBrowser, submitForm } from "./components-support.js"
 import BoardChat from "../components/BoardChat.js"
-import CourageBox, { courageLines } from "../components/CourageBox.js"
+import CourageBox, { courageLines, couragePauseMs } from "../components/CourageBox.js"
 import SectionTabs from "../components/SectionTabs.js"
 import SiteHeader from "../components/SiteHeader.js"
 import UserAdmin from "../components/UserAdmin.js"
@@ -205,22 +205,42 @@ describe("SectionTabs", () => {
 })
 
 describe("CourageBox", () => {
-  it("changes the line every five seconds and stops after it leaves", async () => {
+  it("starts on a chosen line, changes after seven seconds, and stops after it leaves", async () => {
     vi.useFakeTimers()
+    const random = vi.spyOn(Math, "random")
     try {
-      const view = render(h(CourageBox))
+      globalThis.__reactFlags.skipEffect = true
+      const waiting = render(h(CourageBox))
+      expect(screen.queryByText(courageLines[0].text)).toBeNull()
+      waiting.unmount()
+      globalThis.__reactFlags.skipEffect = false
+
+      random.mockReturnValue(0.99)
+      const later = Math.floor(0.99 * courageLines.length)
+      let view = render(h(CourageBox))
+      expect(screen.getByText(courageLines[later].text)).toBeTruthy()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(couragePauseMs)
+      })
+      expect(screen.getByText(courageLines[(later + 1) % courageLines.length].text)).toBeTruthy()
+      view.unmount()
+
+      random.mockReturnValue(0)
+      view = render(h(CourageBox))
       for (const line of courageLines) {
         expect(screen.getByText(line.text)).toBeTruthy()
         await act(async () => {
-          await vi.advanceTimersByTimeAsync(5000)
+          await vi.advanceTimersByTimeAsync(couragePauseMs)
         })
       }
       expect(screen.getByText(courageLines[0].text)).toBeTruthy()
       view.unmount()
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(5000)
+        await vi.advanceTimersByTimeAsync(couragePauseMs)
       })
     } finally {
+      random.mockRestore()
+      globalThis.__reactFlags.skipEffect = false
       vi.useRealTimers()
     }
   })
