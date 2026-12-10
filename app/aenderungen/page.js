@@ -30,10 +30,10 @@ export default async function ChangesPage({ searchParams } = {}) {
         <p className="text-secondary">Bisher sind keine Änderungen verzeichnet.</p>
       ) : (
         <>
-          <ul className="list-group">
+          <ul className="list-group small">
             {shown.map((change) => (
               <li className="list-group-item" key={change.id}>
-                <div className="small text-secondary">
+                <div className="text-secondary">
                   <time dateTime={change.at}>{change.when}</time>
                 </div>
                 <div>{change.text}</div>

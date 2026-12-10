@@ -1283,7 +1283,7 @@ describe("route handlers", () => {
       },
     ]
     await show(await ChangesPage())
-    expect(screen.getByText("Ada: Ada Adler: IBAN geändert.")).toBeTruthy()
+    expect(screen.getByText("Ada: Ada Adler: IBAN geändert.").closest(".list-group").className).toContain("small")
     expect(screen.getByText("Neuer Förderantrag von Ada Ahl vom 04.12.26 über 25,00 € für Werkstatt.")).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Weitere Änderungen laden" })).toBeNull()
     expect(screen.queryByText(/Nutzer:|nicht erfasst/)).toBeNull()
