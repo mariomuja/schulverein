@@ -661,10 +661,16 @@ body.is-resizing-columns * {
   color: #212529;
 }
 
+.document-date-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .document-date {
   box-sizing: content-box;
-  width: calc(10ch + 1.25em);
-  max-width: 100%;
+  width: calc(12ch + 2.25em);
+  min-width: calc(12ch + 2.25em);
+  max-width: none;
   height: auto;
   min-height: 0;
   margin: 0;
@@ -676,7 +682,6 @@ body.is-resizing-columns * {
   color: inherit;
   font: inherit;
   line-height: inherit;
-  field-sizing: content;
 }
 
 .document-date:focus,

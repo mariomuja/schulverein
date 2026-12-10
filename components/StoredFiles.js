@@ -260,7 +260,7 @@ export default function StoredFiles({
           <table className="table table-sm bg-white mb-0 align-middle">
             <thead>
               <tr>
-                <th>
+                <th className="document-date-col">
                   <DocumentSort sort={dates.sort} column="datum" active={dates.column} />
                 </th>
                 <th>
@@ -272,7 +272,7 @@ export default function StoredFiles({
             <tbody>
               {files.map((file) => (
                 <tr key={file.id}>
-                  <td className="small">
+                  <td className="small document-date-col">
                     {canChange ? (
                       <DocumentDate file={file} fields={fields} action={dates.action} />
                     ) : (
