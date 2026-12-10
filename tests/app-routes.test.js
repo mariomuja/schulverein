@@ -643,7 +643,7 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/mitglieder/emails")
     expect(screen.queryByText("Neues Mitglied")).toBeNull()
     expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
-    expect(screen.queryByText("Mail an alle Mitglieder")).toBeNull()
+    expect(screen.queryByText("Mail an alle")).toBeNull()
     expect(screen.getByRole("link", { name: "A" })).toBeTruthy()
 
     login({ ...writer, role_label: "Beisitz", members_access: "write" })
@@ -652,7 +652,7 @@ describe("member, statistics, and template pages", () => {
     expect(screen.queryByRole("button", { name: "Prüfung ausschalten" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Prüfung einschalten" })).toBeNull()
     expect(screen.queryByText(/bereits gespeicherte E-Mail/)).toBeNull()
-    expect(screen.queryByText("Mail an alle Mitglieder")).toBeNull()
+    expect(screen.queryByText("Mail an alle")).toBeNull()
 
     login()
     state.members = [
@@ -667,7 +667,9 @@ describe("member, statistics, and template pages", () => {
     }))
     expect(screen.getByText(/Bestätigungsmail konnte nicht zugestellt werden/)).toBeTruthy()
     expect(screen.getByText("Neues Mitglied")).toBeTruthy()
-    expect(screen.getByText("Mail an alle Mitglieder")).toBeTruthy()
+    const mailAll = screen.getByRole("button", { name: "Mail an alle" })
+    expect(mailAll.className).toContain("btn-primary")
+    expect(screen.getByRole("button", { name: "Neues Mitglied" }).parentElement).toBe(mailAll.parentElement)
     expect(screen.getByText("Mitglied ändern")).toBeTruthy()
     expect(screen.getByRole("link", { name: "B" }).className).toContain("btn-outline-secondary")
     expect(screen.getByRole("link", { name: "A" }).getAttribute("aria-current")).toBe("page")

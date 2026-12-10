@@ -50,8 +50,8 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
 
   return (
     <>
-      <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => setOpen(true)}>
-        Mail an alle Mitglieder
+      <button className="btn btn-sm btn-primary" type="button" onClick={() => setOpen(true)}>
+        Mail an alle
       </button>
       {open && mounted
         ? createPortal(

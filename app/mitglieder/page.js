@@ -127,13 +127,20 @@ export default async function MembersPage({ searchParams }) {
           Der Bestätigungslink wurde schon mehrmals verschickt. Bitte später noch einmal versuchen.
         </div>
       ) : null}
-      {editor || reader ? (
+      {editor || reader || invitation ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
           {editor ? (
             <MemberForm
               letter={letter}
               usedFields={usedMemberFields(members)}
               nextNumber={await nextMemberNumber()}
+            />
+          ) : null}
+          {invitation ? (
+            <InvitationDialog
+              subject={invitation.subject}
+              body={invitation.body}
+              recipientCount={invitation.recipientCount}
             />
           ) : null}
           {reader ? (
@@ -175,15 +182,6 @@ export default async function MembersPage({ searchParams }) {
               )
             ))}
           </nav>
-          {invitation ? (
-            <div className="mb-3">
-              <InvitationDialog
-                subject={invitation.subject}
-                body={invitation.body}
-                recipientCount={invitation.recipientCount}
-              />
-            </div>
-          ) : null}
           <MembersList members={shown.map(listedMember)} deletedMembers={deletedMembers} letter={letter} canEdit={editor} />
           {editing ? <MemberForm key={editing.id} member={editing} letter={letter} /> : null}
     </>

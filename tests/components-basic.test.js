@@ -695,7 +695,7 @@ describe("InvitationDialog", () => {
   it("sends a test, confirms every recipient, and blocks escape while pending", async () => {
     const view = render(h(InvitationDialog, { subject: "Betreff", body: "Text", recipientCount: 0 }))
     expect(screen.queryByRole("dialog")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Mail an alle Mitglieder" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail an alle" }))
     const dialog = screen.getByRole("dialog")
     expect(dialog).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Betreff"), { target: { value: "Neu" } })
@@ -716,14 +716,14 @@ describe("InvitationDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
 
     view.rerender(h(InvitationDialog, { subject: "Betreff", body: "Text", recipientCount: 3 }))
-    fireEvent.click(screen.getByRole("button", { name: "Mail an alle Mitglieder" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail an alle" }))
     fireEvent.click(document.querySelector(".modal"))
     expect(screen.queryByRole("dialog")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Mail an alle Mitglieder" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail an alle" }))
     fireEvent.click(screen.getByRole("dialog"))
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Mail an alle Mitglieder" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail an alle" }))
     fireEvent.click(screen.getByRole("button", { name: "An alle Mitglieder senden" }))
     expect(screen.getByText(/3 Mitglieder/)).toBeTruthy()
     const pendingAll = deferred()
@@ -777,7 +777,7 @@ describe("InvitationDialog", () => {
   it("keeps the dialog unmounted until the portal exists", async () => {
     globalThis.__reactFlags.skipEffect = true
     render(h(InvitationDialog, { subject: "S", body: "B", recipientCount: 2 }))
-    fireEvent.click(screen.getByRole("button", { name: "Mail an alle Mitglieder" }))
+    fireEvent.click(screen.getByRole("button", { name: "Mail an alle" }))
     expect(screen.queryByRole("dialog")).toBeNull()
     globalThis.__reactFlags.skipEffect = false
   })
