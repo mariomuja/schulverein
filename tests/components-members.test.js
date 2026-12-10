@@ -93,7 +93,7 @@ const members = [
     joinedOn: "bad",
     email: "oz@example.com",
     contributionCents: null,
-    accountHolder: "Backup",
+    accountHolder: "Özgür Müller",
   },
   {
     id: 5,
@@ -160,8 +160,8 @@ describe("MembersList", () => {
       "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet.",
     )
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
-    expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Clara Quante löschen" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Quante, Clara ändern" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Quante, Clara löschen" })).toBeNull()
     const resend = screen.getAllByRole("button", { name: "Bestätigungslink erneut versenden" })
     expect(resend).toHaveLength(2)
     expect(resend[0].querySelector("br")).toBeNull()
@@ -197,7 +197,7 @@ describe("MembersList", () => {
     await submitForm(screen.getByRole("dialog").querySelector("form"))
     expect(actions.resendMandateLink).toHaveBeenCalled()
     fireEvent.change(screen.getByLabelText("Suchen"), { target: { value: "bestatigt" } })
-    expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Quante, Clara").length).toBeGreaterThan(0)
     globalThis.__next.router.push.mockClear()
     fireEvent.click(document.querySelector("article"))
     fireEvent.keyDown(document.querySelector("tbody tr"), { key: "Enter" })

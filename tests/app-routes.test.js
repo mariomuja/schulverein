@@ -709,8 +709,8 @@ describe("member, statistics, and template pages", () => {
     }
     await show(await MembersPage({ searchParams: params({ buchstabe: "Q" }) }))
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Clara Quante").length).toBeGreaterThan(0)
-    expect(screen.queryByRole("button", { name: "Clara Quante ändern" })).toBeNull()
+    expect(screen.getAllByText("Quante, Clara").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: "Quante, Clara ändern" })).toBeNull()
 
     state.members = [
       memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),
@@ -730,7 +730,7 @@ describe("member, statistics, and template pages", () => {
     await show(await MembersPage({ searchParams: params({ buchstabe: "Z" }) }))
     expect(screen.queryByRole("link", { name: "nicht bestätigte Mail-Adresse" })).toBeNull()
     const cards = [...document.querySelectorAll("article h2")].map((node) => node.textContent)
-    expect(cards[0]).toContain("Clara Quante")
+    expect(cards[0]).toContain("Quante, Clara")
     expect(cards[1]).toContain("Offen, Bea")
     expect(cards.some((text) => text.includes("Aktiv, Ada"))).toBe(false)
     expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)

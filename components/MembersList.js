@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
 import FieldHelp from "./FieldHelp"
 import { formatEuro } from "../lib/money"
-import { filingName } from "../lib/names"
+import { filingName, listedAccountHolder } from "../lib/names"
 
 const unconfirmedHelp =
   "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet."
@@ -38,9 +38,9 @@ function entryDate(value) {
 
 function person(member) {
   if (member.unreadable) return "Nicht lesbar"
-  const listed = [member.familyName, member.givenName].filter(Boolean).join(", ")
-  if (listed) return listed
-  return String(member.accountHolder ?? "").trim()
+  const holder = listedAccountHolder(member.accountHolder)
+  if (holder) return holder
+  return [member.familyName, member.givenName].filter(Boolean).join(", ")
 }
 
 function fold(value) {
