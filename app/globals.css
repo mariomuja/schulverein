@@ -1291,7 +1291,7 @@ table.join-funding {
     opacity: 1;
   }
   to {
-    opacity: 0;
+    opacity: 0.2;
   }
 }
 
