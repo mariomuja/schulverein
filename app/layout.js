@@ -53,11 +53,11 @@ export default async function RootLayout({ children }) {
         />
         <link
           rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.2.7/latin-500.css"
+          href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.2.8/latin-400.css"
         />
         <link
           rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5.2.7/latin-ext-500.css"
+          href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.2.8/latin-ext-400.css"
         />
       </head>
       <body className="d-flex flex-column min-vh-100 bg-light">
