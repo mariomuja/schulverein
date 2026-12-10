@@ -705,6 +705,18 @@ describe("users", () => {
     expect(state.lastUserInsert[8]).toBe("read")
     await expectGo(() => addUser(formData({ name: "Ida Beispiel", documentsAccess: "nein" })), "/?hinweis=benutzer")
     await expectGo(() => addUser(formData({ name: "Gesa Beispiel", documentsAccess: "none" })), "/?hinweis=benutzer")
+    const hiddenAreas = await addUser(formData({
+      name: "Jule Beispiel",
+      roles: ["beisitz"],
+      applicationsAccess: "none",
+      documentsAccess: "none",
+      mailsAccess: "none",
+    }))
+    expect(hiddenAreas.name).toBe("Jule")
+    expect(state.lastUserInsert[2]).toBe(false)
+    expect(state.lastUserInsert[4]).toBe("none")
+    expect(state.lastUserInsert[6]).toBe("none")
+    expect(state.lastUserInsert[11]).toBe("none")
     expect(none.name).toBe("Dora")
     assertHttps(none.loginUrl)
   })

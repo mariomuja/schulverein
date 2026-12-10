@@ -522,8 +522,9 @@ function cleanName(value) {
 const readOrNone = new Set(["changesAccess", "statsAccess", "emailsAccess"])
 
 function limitArea(name, value) {
-  if (!readOrNone.has(name)) return value
-  return value === "none" ? "none" : "read"
+  if (readOrNone.has(name)) return value === "none" ? "none" : "read"
+  if (value === "none" || value === "read" || value === "write") return value
+  return "read"
 }
 
 function postedAreas(formData, fallback = null) {
@@ -534,18 +535,28 @@ function postedAreas(formData, fallback = null) {
       continue
     }
     const chosen = chosenArea(formData.get(name))
-    if (!chosen || (!readOrNone.has(name) && chosen === "none")) return null
+    if (!chosen) return null
     values[name] = limitArea(name, chosen)
   }
   return values
 }
 
+function applicationsChoice(formData) {
+  const posted = String(formData.get("applicationsAccess") ?? "")
+  if (posted === "none" || posted === "read" || posted === "write") return posted
+  if (formData.get("canWrite") === "on") return "write"
+  return "read"
+}
+
+function applicationLabel(level) {
+  if (level === "none") return "kein Zugang"
+  if (level === "write") return "Schreibrecht"
+  return "Leserecht"
+}
+
 function areaSentence(values) {
   return boardAreas
-    .map(([name, , label]) => {
-      if (readOrNone.has(name)) return `${label} ${values[name] === "none" ? "kein Zugang" : "Leserecht"}`
-      return `${label} ${values[name] === "write" ? "Schreibrecht" : "Leserecht"}`
-    })
+    .map(([name, , label]) => `${label} ${applicationLabel(values[name])}`)
     .join(", ")
 }
 
@@ -556,7 +567,8 @@ export async function addUser(formData) {
   const name = givenName(cleanName(formData.get("name")))
   const roleIds = [...new Set(formData.getAll("roles").map(String))].filter((id) => boardRoles.some(([roleId]) => roleId === id))
   const roleLabel = roleLabelFromIds(roleIds)
-  const canWrite = formData.get("applicationsAccess") === "write" || formData.get("canWrite") === "on"
+  const applicationsAccess = applicationsChoice(formData)
+  const canWrite = applicationsAccess === "write"
   const membersAccess = ["read", "write"].includes(String(formData.get("membersAccess")))
     ? String(formData.get("membersAccess"))
     : "none"
@@ -575,12 +587,12 @@ export async function addUser(formData) {
         `INSERT INTO users (
            name, role_label, can_write, members_access,
            documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token
+           is_treasurer, sort_order, login_token, applications_access
          )
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11
+           $11, $12
          )
          RETURNING id`,
         [
@@ -595,12 +607,13 @@ export async function addUser(formData) {
           areas.emailsAccess,
           isTreasurer,
           hashSecret(token),
+          applicationsAccess,
         ],
       )
       await appendLog(q, {
         user,
         action: "benutzer_angelegt",
-        detail: `${name}, ${roleLabel}, Förderanträge ${canWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
+        detail: `${name}, ${roleLabel}, Förderanträge ${applicationLabel(applicationsAccess)}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
       })
       return inserted.rows[0]
     })
@@ -749,7 +762,8 @@ export async function updateUserAccess(formData) {
   const user = await boardActor()
   if (!canAdministerUsers(user)) redirect("/?hinweis=recht")
   const id = userId(formData)
-  const applicationsWrite = formData.get("applicationsAccess") === "write"
+  const applicationsAccess = applicationsChoice(formData)
+  const applicationsWrite = applicationsAccess === "write"
   const membersAccess = String(formData.get("membersAccess") ?? "none")
   const areas = postedAreas(formData)
   if (!id || !["none", "read", "write"].includes(membersAccess) || !areas) redirect("/?hinweis=benutzer")
@@ -760,7 +774,7 @@ export async function updateUserAccess(formData) {
     `UPDATE users
      SET can_write = $2, members_access = $3,
          documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
-         emails_access = $8
+         emails_access = $8, applications_access = $9
      WHERE id = $1
      RETURNING name`,
     [
@@ -772,6 +786,7 @@ export async function updateUserAccess(formData) {
       areas.mailsAccess,
       areas.statsAccess,
       areas.emailsAccess,
+      applicationsAccess,
     ],
   )
   if (!updated.rows[0]) redirect("/?hinweis=benutzer")
@@ -781,7 +796,7 @@ export async function updateUserAccess(formData) {
     [
       user.id,
       user.name,
-      `${updated.rows[0].name}: Förderanträge ${applicationsWrite ? "Schreibrecht" : "Leserecht"}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
+      `${updated.rows[0].name}: Förderanträge ${applicationLabel(applicationsAccess)}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
     ],
   )
   revalidatePath("/", "layout")

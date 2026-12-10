@@ -35,6 +35,7 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(
@@ -166,6 +167,7 @@ await db.query(`
          OR NEW.mails_access IS DISTINCT FROM OLD.mails_access
          OR NEW.stats_access IS DISTINCT FROM OLD.stats_access
          OR NEW.emails_access IS DISTINCT FROM OLD.emails_access
+         OR NEW.applications_access IS DISTINCT FROM OLD.applications_access
          OR NEW.is_treasurer IS DISTINCT FROM OLD.is_treasurer
          OR NEW.sort_order IS DISTINCT FROM OLD.sort_order
          OR NEW.join_link IS DISTINCT FROM OLD.join_link THEN

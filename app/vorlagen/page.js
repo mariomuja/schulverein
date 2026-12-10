@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import MailTemplates from "../../components/MailTemplates"
 import SectionTabs from "../../components/SectionTabs"
-import { canWriteMails } from "../../lib/access"
+import { canReadMails, canWriteMails, openBoardPath } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { listMailTemplates } from "../../lib/outgoing-mail"
 
@@ -14,6 +14,7 @@ export const metadata = {
 export default async function MailTemplatesPage({ searchParams }) {
   const user = await boardUser()
   if (!user) redirect("/")
+  if (!canReadMails(user)) redirect(openBoardPath(user) || "/")
   const params = await searchParams
   const hinweis = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis
   const requested = Array.isArray(params.vorlage) ? params.vorlage[0] : params.vorlage

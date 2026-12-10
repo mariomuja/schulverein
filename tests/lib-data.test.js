@@ -221,7 +221,7 @@ describe("origin and mail templates", () => {
           rows: [
             { id: 1, name: "Ada", role_label: "Vorsitz", can_write: true, members_access: "write", has_voted: true, token_active: true, join_link: false, changes_access: "write", stats_access: "none" },
             { id: 2, name: "Bea", role_label: "Kasse", can_write: false, members_access: "read", has_voted: false, token_active: false, join_link: false, emails_access: "none" },
-            { id: 3, name: "Cleo", role_label: "Beirat", can_write: false, members_access: "sonst", has_voted: false, token_active: false, join_link: false },
+            { id: 3, name: "Cleo", role_label: "Beirat", can_write: false, members_access: "sonst", has_voted: false, token_active: false, join_link: false, documents_access: "none", mails_access: "none", applications_access: "none" },
             { id: 10, name: "Neu", role_label: "Link", can_write: false, members_access: "read", has_voted: false, token_active: true, join_link: true },
           ],
         }
@@ -239,7 +239,14 @@ describe("origin and mail templates", () => {
     expect(links[1].emailsAccess).toBe("none")
     expect(links[1].changesAccess).toBe("read")
     expect(links[1].statsAccess).toBe("read")
+    expect(links[0].applicationsAccess).toBe("write")
+    expect(links[0].canWrite).toBe(true)
+    expect(links[1].applicationsAccess).toBe("read")
+    expect(links[1].canWrite).toBe(false)
     expect(links[2].membersAccess).toBe("none")
+    expect(links[2].documentsAccess).toBe("none")
+    expect(links[2].mailsAccess).toBe("none")
+    expect(links[2].applicationsAccess).toBe("none")
 
     globalThis.__pg.query.mockRejectedValueOnce(new Error("fehlt"))
     const defaults = await listMailTemplates()

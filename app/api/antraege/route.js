@@ -1,4 +1,4 @@
-import { canReadMembers } from "../../../lib/access"
+import { canReadApplications, canReadMembers } from "../../../lib/access"
 import { boardUser } from "../../../lib/auth"
 import { query } from "../../../lib/db"
 
@@ -10,7 +10,9 @@ export async function GET() {
     return Response.json({ ids: [], members: [] }, { status: 401, headers: { "Cache-Control": "no-store" } })
   }
 
-  const applications = await query(`SELECT id FROM applications ORDER BY id`)
+  const applications = canReadApplications(user)
+    ? await query(`SELECT id FROM applications ORDER BY id`)
+    : { rows: [] }
   const members = canReadMembers(user)
     ? await query(`/* neu-mitglieder */ SELECT id FROM members WHERE deleted_at IS NULL ORDER BY id`)
     : { rows: [] }

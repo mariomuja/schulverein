@@ -1,4 +1,7 @@
+import { redirect } from "next/navigation"
 import Board from "../components/Board"
+import SectionTabs from "../components/SectionTabs"
+import { canReadApplications, openBoardPath } from "../lib/access"
 import { boardUser } from "../lib/auth"
 import { loadBoard } from "../lib/board"
 import { cleanFilter, closedLimit } from "../lib/list-query"
@@ -22,6 +25,17 @@ export async function HomeScreen({ searchParams }) {
         Da stimmt etwas nicht... nutze für die Anmeldung den persönlichen Link,
         der dir zugesendet wurde.
       </div>
+    )
+  }
+
+  if (!canReadApplications(user)) {
+    const next = openBoardPath(user)
+    if (next) redirect(next)
+    return (
+      <>
+        <SectionTabs active="" />
+        <p className="text-secondary">Für dieses Konto ist kein Bereich freigeschaltet.</p>
+      </>
     )
   }
 

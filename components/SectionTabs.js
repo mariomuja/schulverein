@@ -4,7 +4,7 @@ import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
 import SentMailNotice from "./SentMailNotice"
 import { noteAppUse } from "../lib/app-use"
-import { canReadChanges, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
+import { canReadApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
 
@@ -41,6 +41,8 @@ export default async function SectionTabs({ active }) {
       <ul className="nav nav-tabs flex-wrap mb-3">
         {tabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
+          if (tab.id === "antraege") return !user || canReadApplications(user)
+          if (tab.id === "dokumente") return !user || canReadDocuments(user)
           if (tab.id === "vorlagen") return canReadMails(user)
           if (tab.id === "emails") return canReadSentMails(user)
           if (tab.id === "aenderungen") return canReadChanges(user)

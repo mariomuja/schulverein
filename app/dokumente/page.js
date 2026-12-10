@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import DocumentSort from "../../components/DocumentSort"
 import Protocols from "../../components/Protocols"
 import SectionTabs from "../../components/SectionTabs"
-import { canWriteProtocols } from "../../lib/access"
+import { canReadDocuments, canWriteProtocols, openBoardPath } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
 import { query } from "../../lib/db"
 import { compareDocuments, documentSort } from "../../lib/list-query"
@@ -22,6 +22,7 @@ const hints = {
 export default async function DocumentsPage({ searchParams }) {
   const user = await boardUser()
   if (!user) redirect("/")
+  if (!canReadDocuments(user)) redirect(openBoardPath(user) || "/")
   const params = await searchParams
   const hintKey = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis
   const hint = hints[hintKey] ?? ""

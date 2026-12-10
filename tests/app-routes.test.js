@@ -343,6 +343,22 @@ describe("layout and home", () => {
     await HomeScreen({ searchParams: params({ edit: "abc" }) })
     await HomeScreen({ searchParams: params({ anzahl: "15" }) })
     await HomeScreen({ searchParams: params({ anzahl: ["20"] }) })
+    login({ ...writer, applications_access: "none" })
+    expect((await redirected(() => HomeScreen({ searchParams: params({}) }))).url).toBe("/mitglieder")
+    login({
+      ...writer,
+      role_label: "Beisitz",
+      can_write: false,
+      applications_access: "none",
+      members_access: "none",
+      documents_access: "none",
+      changes_access: "none",
+      mails_access: "none",
+      emails_access: "none",
+      stats_access: "none",
+    })
+    await show(await HomeScreen({ searchParams: params({}) }))
+    expect(screen.getByText("Für dieses Konto ist kein Bereich freigeschaltet.")).toBeTruthy()
   })
 })
 
@@ -700,6 +716,8 @@ describe("member, statistics, and template pages", () => {
   it("renders mail templates for readers and editors", async () => {
     const guest = await redirected(() => MailTemplatesPage({ searchParams: params({}) }))
     expect(guest.url).toBe("/")
+    login({ ...writer, members_access: "none", role_label: "Beisitz", mails_access: "none" })
+    expect((await redirected(() => MailTemplatesPage({ searchParams: params({}) }))).url).toBe("/")
     login({ ...writer, members_access: "none", role_label: "Beisitz" })
     await show(await MailTemplatesPage({ searchParams: params({}) }))
     expect(screen.queryByRole("button", { name: "Speichern" })).toBeNull()
@@ -999,5 +1017,7 @@ describe("route handlers", () => {
     expect(await response.json()).toEqual({ ids: [3, 8], members: [5] })
     login({ ...writer, members_access: "none" })
     expect(await (await applicationsGet()).json()).toEqual({ ids: [3, 8], members: [] })
+    login({ ...writer, applications_access: "none" })
+    expect(await (await applicationsGet()).json()).toEqual({ ids: [], members: [5] })
   })
 })

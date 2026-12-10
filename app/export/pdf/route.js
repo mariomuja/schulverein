@@ -1,3 +1,4 @@
+import { canReadApplications } from "../../../lib/access"
 import { boardUser } from "../../../lib/auth"
 import { loadBoard } from "../../../lib/board"
 import { buildTreasurerPdf } from "../../../lib/treasurer-pdf"
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic"
 
 export async function GET(request) {
   const user = await boardUser()
-  if (!user) {
+  if (!user || !canReadApplications(user)) {
     return Response.redirect(new URL("/", request.url))
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, roleLabelFromIds } from "../lib/access.js"
+import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -193,7 +193,20 @@ describe("decision and access", () => {
     expect(areaLevel({ changes_access: "write" }, "changes_access")).toBe("read")
     expect(areaLevel({ changes_access: "sonst" }, "changes_access")).toBe("read")
     expect(areaLevel({ stats_access: "none" }, "stats_access")).toBe("none")
+    expect(areaLevel({ documents_access: "none" }, "documents_access")).toBe("none")
+    expect(areaLevel({ mails_access: "none", role_label: "Vorsitz" }, "mails_access")).toBe("none")
     expect(canReadDocuments({})).toBe(true)
+    expect(canReadDocuments({ documents_access: "none" })).toBe(false)
+    expect(canReadMails({ mails_access: "none" })).toBe(false)
+    expect(applicationsLevel({ can_write: true })).toBe("write")
+    expect(applicationsLevel({ can_write: false })).toBe("read")
+    expect(applicationsLevel({ can_write: true, applications_access: "none" })).toBe("none")
+    expect(canReadApplications(null)).toBe(false)
+    expect(canReadApplications({ can_write: false })).toBe(true)
+    expect(canReadApplications({ applications_access: "none" })).toBe(false)
+    expect(openBoardPath({ can_write: true })).toBe("/")
+    expect(openBoardPath({ applications_access: "none", members_access: "read" })).toBe("/mitglieder")
+    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none" })).toBe("")
     expect(canReadChanges(null)).toBe(false)
     expect(canReadChanges({ changes_access: "none" })).toBe(false)
     expect(canReadChanges({ changes_access: "write" })).toBe(true)

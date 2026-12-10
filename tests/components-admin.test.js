@@ -139,6 +139,20 @@ describe("SectionTabs", () => {
     expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
     view.unmount()
 
+    sessionRows = [dbUser({
+      applications_access: "none",
+      documents_access: "none",
+      mails_access: "none",
+      can_write: true,
+    })]
+    view = render(await SectionTabs({ active: "statistik" }))
+    expect(screen.queryByRole("link", { name: "Förderanträge" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Dokumente" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Vorlagen" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Statistik" })).toBeTruthy()
+    view.unmount()
+
+    sessionRows = [dbUser()]
     globalThis.__next.headers.set("x-join-page", "1")
     view = render(await SectionTabs({ active: "antraege" }))
     expect(document.querySelector("[data-notice='antrag']")).toBeNull()
@@ -393,7 +407,8 @@ describe("UserAdmin", () => {
     expect(screen.getByText("Hat bereits abgestimmt")).toBeTruthy()
     expect(screen.getByText(/Token deaktiviert/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Neuer Benutzer" })).toBeTruthy()
-    expect(screen.getByText(/Dokumente und Vorlagen haben Leserecht/)).toBeTruthy()
+    expect(screen.getByText(/Förderanträge, Dokumente/)).toBeTruthy()
+    expect(screen.getByText(/und Vorlagen kein Zugang, Leserecht oder Schreibrecht/)).toBeTruthy()
     expect(screen.getByText(/Änderungen, eMails und Statistik haben Leserecht/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Benutzer hinzufügen" })).toBeNull()
     expect(document.getElementById("applications-3")).toBeNull()
@@ -416,6 +431,9 @@ describe("UserAdmin", () => {
     expect(screen.getAllByLabelText("eMails")).toHaveLength(2)
     expect(document.getElementById("emailsAccess-4").value).toBe("read")
     expect([...document.getElementById("emailsAccess-3").options].map((option) => option.value)).toEqual(["none", "read"])
+    expect([...document.getElementById("applications-3").options].map((option) => option.value)).toEqual(["none", "read", "write"])
+    expect([...document.getElementById("documentsAccess-3").options].map((option) => option.value)).toEqual(["none", "read", "write"])
+    expect([...document.getElementById("mailsAccess-3").options].map((option) => option.value)).toEqual(["none", "read", "write"])
 
     fireEvent.change(document.getElementById("applications-3"), { target: { value: "read" } })
     await act(async () => {
@@ -510,6 +528,9 @@ describe("UserAdmin", () => {
     expect(document.getElementById("mailsAccess").value).toBe("write")
     expect(document.getElementById("emailsAccess").value).toBe("read")
     expect([...document.getElementById("emailsAccess").options].map((option) => option.value)).toEqual(["none", "read"])
+    expect([...document.getElementById("applicationsAccess").options].map((option) => option.value)).toEqual(["none", "read", "write"])
+    expect([...document.getElementById("documentsAccess").options].map((option) => option.value)).toEqual(["none", "read", "write"])
+    expect([...document.getElementById("mailsAccess").options].map((option) => option.value)).toEqual(["none", "read", "write"])
     expect(document.getElementById("statsAccess").value).toBe("read")
     fireEvent.change(document.getElementById("documentsAccess"), { target: { value: "read" } })
     expect(document.getElementById("documentsAccess").value).toBe("read")

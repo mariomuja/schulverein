@@ -566,6 +566,8 @@ describe("seiten und routen", () => {
     expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({}) }))).url).toBe("/dokumente")
     expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({ hinweis: "recht" }) }))).url).toBe("/dokumente?hinweis=recht")
     expect((await redirected(() => legacy.default({ searchParams: Promise.resolve({ sort: ["desc"], hinweis: ["datei"] }) }))).url).toBe("/dokumente?sort=desc&hinweis=datei")
+    signIn({ ...writer, documents_access: "none" })
+    expect((await redirected(() => page.default({ searchParams: Promise.resolve({}) }))).url).toBe("/")
   })
 })
 

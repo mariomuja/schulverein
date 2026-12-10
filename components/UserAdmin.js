@@ -17,7 +17,15 @@ const readOrNone = new Set(["changesAccess", "statsAccess", "emailsAccess"])
 
 function storedArea(name, value) {
   if (readOrNone.has(name)) return value === "none" ? "none" : "read"
+  if (value === "none") return "none"
   return value === "write" ? "write" : "read"
+}
+
+function applicationChoice(account) {
+  if (account.applicationsAccess === "none" || account.applicationsAccess === "read" || account.applicationsAccess === "write") {
+    return account.applicationsAccess
+  }
+  return account.canWrite ? "write" : "read"
 }
 
 function AreaOptions({ name }) {
@@ -31,6 +39,7 @@ function AreaOptions({ name }) {
   }
   return (
     <>
+      <option value="none">Kein Zugang</option>
       <option value="read">Leserecht</option>
       <option value="write">Schreibrecht</option>
     </>
@@ -39,7 +48,7 @@ function AreaOptions({ name }) {
 
 function AccessForm({ account }) {
   const router = useRouter()
-  const initialApplications = account.canWrite ? "write" : "read"
+  const initialApplications = applicationChoice(account)
   const initialMembers = account.membersAccess ?? "none"
   const initialAreas = Object.fromEntries(boardAreas.map(([name]) => [name, storedArea(name, account[name])]))
   const applicationsValue = useRef(initialApplications)
@@ -88,6 +97,7 @@ function AccessForm({ account }) {
             save(next, membersValue.current, areasValue.current)
           }}
         >
+          <option value="none">Kein Zugang</option>
           <option value="read">Leserecht</option>
           <option value="write">Schreibrecht</option>
         </select>
@@ -330,10 +340,9 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           hat.
                         </li>
                         <li>
-                          <span className="fw-semibold">Rechte:</span> für Förderanträge Leserecht oder
-                          Schreibrecht, für Mitglieder kein Zugang, Leserecht oder Schreibrecht.
-                          Dokumente und Vorlagen haben Leserecht für alle und Schreibrecht für Vorsitz
-                          und stellvertretenden Vorsitz. Änderungen, eMails und Statistik haben
+                          <span className="fw-semibold">Rechte:</span> für Förderanträge, Dokumente
+                          und Vorlagen kein Zugang, Leserecht oder Schreibrecht. Für Mitglieder kein
+                          Zugang, Leserecht oder Schreibrecht. Änderungen, eMails und Statistik haben
                           Leserecht oder keinen Zugang.
                         </li>
                       </ul>
@@ -363,7 +372,11 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           ) : (
                             <>
                               {account.roleLabel ? `${account.roleLabel} · ` : ""}
-                              {account.canWrite ? "Schreibrecht" : "Leserecht"}
+                              {applicationChoice(account) === "none"
+                                ? "Kein Zugang"
+                                : account.canWrite
+                                  ? "Schreibrecht"
+                                  : "Leserecht"}
                               {!account.tokenActive ? " · Token deaktiviert" : ""}
                             </>
                           )}
@@ -518,6 +531,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                             Förderanträge
                           </label>
                           <select id="applicationsAccess" className="form-select" name="applicationsAccess" defaultValue="read">
+                            <option value="none">Kein Zugang</option>
                             <option value="read">Leserecht</option>
                             <option value="write">Schreibrecht</option>
                           </select>
