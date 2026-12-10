@@ -191,6 +191,7 @@ describe("invitation", () => {
       testAddress: "ada@example.de",
     })
     expect(sent.message).toMatch(/Testmail wurde gesendet/)
+    expect(sendPlainMails.mock.calls.at(-1)[0][0].cc).toBeUndefined()
 
     sendPlainMails.mockResolvedValueOnce([false])
     expect((await deliverInvitation({
@@ -256,6 +257,7 @@ describe("invitation", () => {
     })
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, subject: "Neu", body: "Text", agenda })).message).toBe("Die Einladung wurde an 1 Adressen gesendet.")
     expect(sendPlainMails.mock.calls.at(-1)[0].map((message) => message.to)).toEqual(["ada@example.de"])
+    expect(sendPlainMails.mock.calls.at(-1)[0][0].cc).toBe("schulverein@gymnasium-heidberg.de")
 
     const solo = encryptMember({ givenName: "Ada", familyName: "Zed", email: "ada@example.de, bea@example.de" })
     const known = (await import("../lib/secret.js")).hashSecret("invitation:ada@example.de")

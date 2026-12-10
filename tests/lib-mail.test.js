@@ -29,6 +29,8 @@ class FakeSocket extends EventEmitter {
       this.emit("error", new Error("reset"))
       return true
     }
+    this.queue.writes = this.queue.writes ?? []
+    this.queue.writes.push(text)
     done?.()
     if (text.startsWith("From:") && this.queue.holdData) return true
     this.flush()
@@ -96,7 +98,10 @@ function script(lines, port = 587, options = {}) {
     return open("secureConnect", true)
   })
   useMail(port)
-  return { get opened() { return opened } }
+  return {
+    get opened() { return opened },
+    get writes() { return active?.writes ?? [] },
+  }
 }
 
 const handshake = ["220 ready", "250 hello", "220 tls", "250 hello", "334 user", "334 pass", "235 ok"]
@@ -245,6 +250,28 @@ describe("smtp", () => {
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(true)
     script(["220 ready"], 587, { errorCommand: "EHLO" })
     expect(await sendPlainMail({ to: "ada@example.de", subject: "Hi", text: "Text" })).toBe(false)
+  })
+
+  it("setzt die Kopie nur, wenn sie eine andere Adresse ist", async () => {
+    const copied = script([...handshake, "250 from", "250 rcpt", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    expect(await sendPlainMail({
+      to: "ada@example.de",
+      cc: "schulverein@gymnasium-heidberg.de",
+      subject: "Hi",
+      text: "Text",
+    })).toBe(true)
+    const recipients = copied.writes.filter((line) => line.startsWith("RCPT TO:"))
+    expect(recipients).toEqual(["RCPT TO:<ada@example.de>\r\n", "RCPT TO:<schulverein@gymnasium-heidberg.de>\r\n"])
+    expect(copied.writes.find((line) => line.startsWith("From:"))).toContain("Cc: schulverein@gymnasium-heidberg.de")
+
+    const same = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    expect(await sendPlainMail({ to: "ada@example.de", cc: "Ada@example.de", subject: "Hi", text: "Text" })).toBe(true)
+    expect(same.writes.filter((line) => line.startsWith("RCPT TO:"))).toEqual(["RCPT TO:<ada@example.de>\r\n"])
+    expect(same.writes.find((line) => line.startsWith("From:"))).not.toContain("Cc:")
+
+    const skipped = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    expect(await sendPlainMail({ to: "ada@example.de", cc: "nein", subject: "Hi", text: "Text" })).toBe(true)
+    expect(skipped.writes.filter((line) => line.startsWith("RCPT TO:"))).toHaveLength(1)
   })
 
   it("holt eine voruebergehend abgelehnte Mail nach", async () => {
