@@ -1,6 +1,9 @@
 import { headers } from "next/headers"
 import JoinImpressum from "../components/JoinImpressum"
+import MailboxProvider from "../components/MailboxProvider"
 import SiteHeader from "../components/SiteHeader"
+import { canReadSentMails } from "../lib/access"
+import { getUser } from "../lib/auth"
 import { joinCopy, joinLanguage } from "../lib/join-i18n.mjs"
 import "./globals.css"
 
@@ -33,6 +36,8 @@ export default async function RootLayout({ children }) {
   const joinForm = headerList.get("x-join-form") === "1"
   const lang = joinLanguage(onJoinPage ? headerList.get("x-join-lang") : "de")
   const copy = joinCopy(lang)
+  const user = onJoinPage ? null : await getUser()
+  const emails = Boolean(user && canReadSentMails(user))
 
   return (
     <html lang="de" translate={joinForm ? "no" : undefined}>
@@ -47,11 +52,12 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body className="d-flex flex-column min-vh-100 bg-light">
-        <SiteHeader />
-        <main className="container-xl px-3 py-3 py-md-4 flex-grow-1">
-          {children}
-        </main>
-        <footer className="site-footer text-center text-secondary bg-white border-top">
+        <MailboxProvider enabled={emails}>
+          <SiteHeader />
+          <main className="container-xl px-3 py-3 py-md-4 flex-grow-1">
+            {children}
+          </main>
+          <footer className="site-footer text-center text-secondary bg-white border-top">
           <div>Schulverein des Gymnasiums Heidberg e.V.</div>
           <div>
             <a
@@ -62,7 +68,8 @@ export default async function RootLayout({ children }) {
             </a>
           </div>
           <JoinImpressum copy={copy} lang={lang} />
-        </footer>
+          </footer>
+        </MailboxProvider>
       </body>
     </html>
   )

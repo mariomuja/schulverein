@@ -21,6 +21,10 @@ import StatisticsPage from "../app/statistik/page.js"
 import ChangesPage from "../app/aenderungen/page.js"
 import MailTemplatesPage from "../app/vorlagen/page.js"
 import SentMailsPage from "../app/emails/page.js"
+import { loadMailbox } from "../app/emails/load.js"
+import MailboxLists from "../components/MailboxLists.js"
+import MailboxProvider from "../components/MailboxProvider.js"
+import { resetMailboxTask } from "../lib/mailbox-task.js"
 import { inboxLimit, readInbox } from "../lib/inbox.mjs"
 import { listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
@@ -200,6 +204,7 @@ beforeEach(() => {
     }
     return globalThis.__inboxActual.readInbox(limit)
   })
+  resetMailboxTask()
   redirect.mockImplementation((url) => {
     const error = new Error("redirect")
     error.url = url
@@ -261,6 +266,33 @@ async function draw(element) {
 
 async function show(element) {
   await draw(element)
+}
+
+function storedMailbox() {
+  return {
+    sent: {
+      mails: state.imapMails ?? [],
+      more: Boolean(state.sentMore),
+      error: Object.prototype.hasOwnProperty.call(state, "sentError")
+        ? state.sentError
+        : (state.imapMails ? "" : "konfiguration"),
+    },
+    inbox: {
+      mails: state.inboxMails ?? [],
+      more: Boolean(state.inboxMore),
+      error: Object.prototype.hasOwnProperty.call(state, "inboxError")
+        ? state.inboxError
+        : (state.inboxMails ? "" : "konfiguration"),
+    },
+  }
+}
+
+async function showMails(search = {}) {
+  await show(createElement(
+    MailboxProvider,
+    { initial: storedMailbox() },
+    await SentMailsPage({ searchParams: params(search) }),
+  ))
 }
 
 async function expectMissing(run) {
@@ -772,13 +804,14 @@ describe("member, statistics, and template pages", () => {
     expect((await redirected(() => SentMailsPage())).url).toBe("/")
 
     login()
-    await show(await SentMailsPage())
+    await showMails()
     expect(screen.getByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeTruthy()
     expect(screen.getByText("Im Ordner Gesendet liegen keine Mails.")).toBeTruthy()
 
-    readSentMailbox.mockResolvedValueOnce({ mails: [], more: false, error: "abruf" })
-    await show(await SentMailsPage())
+    state.sentError = "abruf"
+    await showMails()
     expect(screen.getByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeTruthy()
+    delete state.sentError
 
     state.imapMails = [
       {
@@ -792,7 +825,7 @@ describe("member, statistics, and template pages", () => {
         attachments: ["beleg.pdf"],
       },
     ]
-    await show(await SentMailsPage())
+    await showMails()
     expect(screen.queryByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeNull()
     expect(screen.queryByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /Bitte bestätigen/ }))
@@ -811,19 +844,19 @@ describe("member, statistics, and template pages", () => {
       body: "Text",
       attachments: [],
     }))
-    await show(await SentMailsPage({ searchParams: params({}) }))
+    await showMails()
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
     expect(screen.queryByRole("button", { name: /Mail 11/ })).toBeNull()
     expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=10")
 
-    await show(await SentMailsPage({ searchParams: params({ anzahl: "20" }) }))
+    await showMails({ anzahl: "20" })
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
-    await show(await SentMailsPage({ searchParams: params({ anzahl: ["20"] }) }))
+    await showMails({ anzahl: ["20"] })
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
 
-    await show(await SentMailsPage({ searchParams: params({ anzahl: "nein" }) }))
+    await showMails({ anzahl: "nein" })
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" })).toBeTruthy()
 
@@ -837,7 +870,7 @@ describe("member, statistics, and template pages", () => {
       body: "",
       attachments: [],
     }))
-    await show(await SentMailsPage({ searchParams: params({ anzahl: "1000" }) }))
+    await showMails({ anzahl: "1000" })
     expect(screen.getAllByRole("button", { name: /Alt/ })).toHaveLength(1000)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
@@ -852,14 +885,14 @@ describe("member, statistics, and template pages", () => {
       body: "Hinweis",
       attachments: [],
     }))
-    await show(await SentMailsPage({ searchParams: params({}) }))
+    await showMails()
     expect(screen.getByText("Posteingang")).toBeTruthy()
     expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(5)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?eingang=10")
     fireEvent.click(screen.getByRole("button", { name: /Eingang 1/ }))
     expect(screen.getByText("Empfangen:")).toBeTruthy()
 
-    await show(await SentMailsPage({ searchParams: params({ eingang: "20", anzahl: "20" }) }))
+    await showMails({ eingang: "20", anzahl: "20" })
     expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(11)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
@@ -873,12 +906,63 @@ describe("member, statistics, and template pages", () => {
       body: "Text",
       attachments: [],
     }))
-    await show(await SentMailsPage({ searchParams: params({ eingang: "20" }) }))
+    await showMails({ eingang: "20" })
     expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=10&eingang=20")
 
-    readInbox.mockResolvedValueOnce({ mails: [], more: false, error: "abruf" })
-    await show(await SentMailsPage())
+    state.inboxError = "abruf"
+    state.inboxMails = []
+    await showMails()
     expect(screen.getByText("Der Posteingang konnte gerade nicht abgerufen werden.")).toBeTruthy()
+
+    render(createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }))
+    expect(screen.getByText("Die Mails werden abgerufen.")).toBeTruthy()
+  })
+
+  it("reads the mailbox once when the app loads", async () => {
+    expect(await loadMailbox()).toEqual({
+      sent: { mails: [], more: false, error: "" },
+      inbox: { mails: [], more: false, error: "" },
+    })
+
+    login({ ...writer, emails_access: "none" })
+    expect(await loadMailbox()).toEqual({
+      sent: { mails: [], more: false, error: "" },
+      inbox: { mails: [], more: false, error: "" },
+    })
+    expect(readSentMailbox).not.toHaveBeenCalled()
+
+    login()
+    globalThis.__next.headers.delete("x-join-page")
+    globalThis.__next.cookies.delete("sv_join")
+    readSentMailbox.mockClear()
+    readInbox.mockClear()
+    await show(await RootLayout({ children: createElement("p", null, "App") }))
+    await act(async () => {})
+    expect(readSentMailbox).toHaveBeenCalledTimes(1)
+    expect(readSentMailbox).toHaveBeenCalledWith(1000)
+    expect(readInbox).toHaveBeenCalledTimes(1)
+    expect(readInbox).toHaveBeenCalledWith(1000)
+    await show(await RootLayout({ children: createElement("p", null, "Nochmals") }))
+    expect(readSentMailbox).toHaveBeenCalledTimes(1)
+
+    resetMailboxTask()
+    let release
+    readSentMailbox.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    const view = render(createElement(MailboxProvider, { enabled: true }, createElement("span", null, "Warten")))
+    view.unmount()
+    await act(async () => {
+      release({ mails: [], more: false, error: "" })
+    })
+
+    resetMailboxTask()
+    readSentMailbox.mockImplementationOnce(async () => {
+      throw new Error("imap")
+    })
+    const failed = await loadMailbox()
+    expect(failed.sent.error).toBe("abruf")
+    expect(failed.inbox.error).toBe("abruf")
   })
 })
 
