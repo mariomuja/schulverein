@@ -693,6 +693,9 @@ describe("InvitationDialog", () => {
     fireEvent.change(agendaInput)
     expect(screen.getByRole("button", { name: /Test an diese Mail-Adresse/ }).disabled).toBe(false)
     expect(screen.getByRole("button", { name: "An alle Mitglieder senden" }).disabled).toBe(true)
+    view.rerender(h(InvitationDialog, { subject: "Betreff", body: "Text", recipientCount: 3 }))
+    expect(screen.getByRole("button", { name: "An alle Mitglieder senden" }).disabled).toBe(false)
+    view.rerender(h(InvitationDialog, { subject: "Betreff", body: "Text", recipientCount: 0 }))
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("dialog")).toBeNull()
 

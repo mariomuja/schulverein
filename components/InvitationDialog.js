@@ -11,7 +11,6 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
   const [confirmAll, setConfirmAll] = useState(false)
   const [draftSubject, setDraftSubject] = useState(subject)
   const [draftBody, setDraftBody] = useState(body)
-  const [hasAgenda, setHasAgenda] = useState(false)
   const [addressError, setAddressError] = useState("")
   const [state, action, pending] = useActionState(sendAssemblyInvitation, null)
   const titleId = useId()
@@ -115,12 +114,6 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                         name="agenda"
                         type="file"
                         accept="application/pdf,.pdf"
-                        required
-                        onChange={(event) => {
-                          const file = event.currentTarget.files?.[0]
-                          const name = String(file?.name ?? "")
-                          setHasAgenda(Boolean(file) && file.size > 0 && name.toLowerCase().endsWith(".pdf"))
-                        }}
                       />
                       <div className="form-text">Die Datei wird der E-Mail angehängt.</div>
                     </div>
@@ -131,7 +124,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                           <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setConfirmAll(false)} disabled={pending}>
                             Abbrechen
                           </button>
-                          <button className="btn btn-primary btn-sm" type="submit" name="mode" value="all" disabled={pending || recipientCount < 1 || !hasAgenda}>
+                          <button className="btn btn-primary btn-sm" type="submit" name="mode" value="all" disabled={pending || recipientCount < 1}>
                             {pending ? "Wird gesendet …" : "Senden"}
                           </button>
                         </div>
@@ -186,7 +179,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       <button
                         className="btn btn-primary"
                         type="button"
-                        disabled={pending || recipientCount < 1 || !hasAgenda}
+                        disabled={pending || recipientCount < 1}
                         onClick={() => setConfirmAll(true)}
                       >
                         An alle Mitglieder senden

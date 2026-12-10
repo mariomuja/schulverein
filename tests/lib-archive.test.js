@@ -120,7 +120,7 @@ describe("invitation", () => {
     const plain = await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", testAddress: "ada@example.de" })
     expect(plain.message).toMatch(/Testmail wurde gesendet/)
     expect(sendPlainMails.mock.calls.at(-1)[0][0].attachment).toBeUndefined()
-    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "all", subject: "Einladung", body: "Text" })).error).toMatch(/Einladung als PDF/)
+    expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "all", subject: "Einladung", body: "Text" })).error).toMatch(/keine Mitglieder/)
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" }, mode: "test", subject: "Einladung", body: "Text", agenda })).error).toMatch(/E-Mail/)
     expect((await deliverInvitation({
       user: { id: 1, name: "Ada" },
