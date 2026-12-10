@@ -86,6 +86,12 @@ describe("middleware", () => {
     }
   })
 
+  it("lets a join session read the app version", () => {
+    const response = call({ pathname: "/api/version", cookie: "join-session" })
+    expect(response.status).toBe(200)
+    expect(response.headers.get("location")).toBeNull()
+  })
+
   it("rejects blocked non-GET requests from a join session", () => {
     const post = call({ pathname: "/mitglieder", method: "POST", cookie: "join-session" })
     expect(post.status).toBe(403)

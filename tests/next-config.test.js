@@ -4,6 +4,7 @@ const originalNodeEnv = process.env.NODE_ENV
 
 afterEach(() => {
   process.env.NODE_ENV = originalNodeEnv
+  delete process.env.VERCEL_GIT_COMMIT_SHA
   vi.resetModules()
 })
 
@@ -43,16 +44,24 @@ describe("next.config", () => {
   })
 
   it("allows unsafe-eval in development and omits HSTS", async () => {
+    delete process.env.VERCEL_GIT_COMMIT_SHA
     const loaded = await loadConfig("development")
     const rules = await loaded.default.headers()
     const headers = headerMap(rules)
     expect(headers["Strict-Transport-Security"]).toBeUndefined()
     expect(headers["Content-Security-Policy"]).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+    expect(loaded.default.env.NEXT_PUBLIC_APP_VERSION).toBe("")
     expect(headers["Cache-Control"]).toBeUndefined()
     expect(rules.find((rule) => rule.source === "/:token").headers[0]).toEqual({
       key: "Cache-Control",
       value: "private, no-store",
     })
     expect(rules.find((rule) => rule.source === "/beitritt/:path*").headers[0].value).toBe("private, no-store")
+  })
+
+  it("publishes the git commit as the app version", async () => {
+    process.env.VERCEL_GIT_COMMIT_SHA = "abc123"
+    const loaded = await loadConfig("production")
+    expect(loaded.default.env.NEXT_PUBLIC_APP_VERSION).toBe("abc123")
   })
 })

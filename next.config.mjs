@@ -35,6 +35,9 @@ if (process.env.NODE_ENV === "production") {
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "",
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "12mb",

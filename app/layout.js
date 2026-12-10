@@ -1,4 +1,5 @@
 import { headers } from "next/headers"
+import AppUpdate from "../components/AppUpdate"
 import JoinImpressum from "../components/JoinImpressum"
 import MailboxProvider from "../components/MailboxProvider"
 import SiteHeader from "../components/SiteHeader"
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body className="d-flex flex-column min-vh-100 bg-light">
+        <AppUpdate />
         <MailboxProvider enabled={emails}>
           <SiteHeader />
           <main className="container-xl px-3 py-3 py-md-4 flex-grow-1">

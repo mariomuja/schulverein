@@ -38,6 +38,7 @@ export function middleware(request) {
     requestHeaders.set("x-join-form", "1")
   }
   const forward = () => NextResponse.next({ request: { headers: requestHeaders } })
+  if (pathname === "/api/version") return forward()
   const joinSession = request.cookies.get("sv_join")?.value
   if (!joinSession) return forward()
   if (joinPathAllowed(pathname)) return forward()
