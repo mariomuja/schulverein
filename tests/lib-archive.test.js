@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { buildTreasurerPdf, pdfStart } from "../lib/treasurer-pdf.js"
 import { joinPosterPdf } from "../lib/join-poster.js"
 import { encryptMember } from "../lib/member-secret.js"
-import { deliverInvitation, invitationContext, readAgenda } from "../lib/invitation.js"
+import { countInvitationRecipients, deliverInvitation, invitationContext, readAgenda } from "../lib/invitation.js"
 import { sendPlainMails } from "../lib/mail.mjs"
 import { resetAppState } from "./helpers.js"
 
@@ -150,6 +150,13 @@ describe("invitation", () => {
     })
     const context = await invitationContext()
     expect(context.recipientCount).toBe(1)
+    expect(countInvitationRecipients(null)).toBe(0)
+    expect(countInvitationRecipients([
+      { draft: true, email: "a@b.de" },
+      { email: "nein" },
+      { email: "a@b" },
+      { email: "ada@example.de" },
+    ])).toBe(1)
     expect(context.subject).toMatch(/Mitgliederversammlung/)
 
     expect((await deliverInvitation({ user: { id: 1, name: "Ada" } })).error).toMatch(/Betreff/)

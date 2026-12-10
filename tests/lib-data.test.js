@@ -18,6 +18,7 @@ import {
   compareMembers,
   listMembers,
   listPendingJoins,
+  memberDirectory,
   listMembershipEvents,
   markMemberDeleted,
   memberEmailExists,
@@ -446,6 +447,7 @@ describe("members and board", () => {
     await expect(listPendingJoins()).rejects.toThrow("forbidden")
     await expect(listMemberRecords()).rejects.toThrow("forbidden")
     await expect(listDeletedMembers()).rejects.toThrow("forbidden")
+    await expect(memberDirectory()).rejects.toThrow("forbidden")
     await expect(getMember(1)).rejects.toThrow("forbidden")
     await expect(listMembershipEvents()).rejects.toThrow("forbidden")
     await expect(loadBoard()).rejects.toThrow("forbidden")
@@ -556,6 +558,33 @@ describe("members and board", () => {
       return { rows: [] }
     })
     expect((await listMemberRecords()).map((member) => member.accountHolder)).toEqual(["Ada Aktiv"])
+
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("join_requests")) return { rows: [{ id: 3, payload: openJoin }, { id: 5, payload: "kaputt" }] }
+      if (sql.includes("deleted_at IS NOT NULL")) return { rows: [{ id: 9, payload: removed }, { id: 10, payload: "kaputt" }] }
+      if (sql.includes("deleted_at IS NULL")) {
+        return { rows: [{ id: 1, payload: active, confirmed_at: "2024-01-01", confirmation_note: "" }, { id: 2, payload: "kaputt" }] }
+      }
+      return { rows: [] }
+    })
+    const directory = await memberDirectory({ deleted: true })
+    expect(directory.members.find((member) => member.id === 1).accountHolder).toBe("Ada Aktiv")
+    expect(directory.members.some((member) => member.unreadable)).toBe(true)
+    expect(directory.pending.map((member) => member.id)).toEqual(["antrag-3"])
+    expect(directory.deleted.find((member) => member.id === 9).accountHolder).toBe("Cleo Weg")
+    expect(directory.deleted.some((member) => member.unreadable)).toBe(true)
+    expect(directory.nextNumber).toBe("5")
+    const seen = []
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      seen.push(sql)
+      if (sql.includes("join_requests")) return { rows: [] }
+      if (sql.includes("deleted_at IS NULL")) return { rows: [{ id: 1, payload: active, confirmed_at: "2024-01-01" }] }
+      return { rows: [] }
+    })
+    expect((await memberDirectory()).nextNumber).toBe("2")
+    expect(seen.some((sql) => sql.includes("deleted_at IS NOT NULL"))).toBe(false)
 
     const ballots = [
       { user_id: 1, voter_name: "Ada", voter_role: "Vorsitz", decision: "yes" },

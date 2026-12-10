@@ -6,10 +6,10 @@ import SectionTabs from "../../components/SectionTabs"
 import SepaDownload from "../../components/SepaDownload"
 import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/access"
 import { boardUser } from "../../lib/auth"
-import { compareMembers, familyLetter, getMember, listDeletedMembers, listMembers, listPendingJoins, nextMemberNumber, withoutBankData } from "../../lib/members"
-import { invitationContext } from "../../lib/invitation"
+import { compareMembers, familyLetter, getMember, memberDirectory, withoutBankData } from "../../lib/members"
+import { countInvitationRecipients } from "../../lib/invitation"
 import { clubName, renderMail } from "../../lib/mail-templates.mjs"
-import { getMailTemplate } from "../../lib/outgoing-mail"
+import { listMailTemplates } from "../../lib/outgoing-mail"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -65,23 +65,27 @@ export default async function MembersPage({ searchParams }) {
   const hinweis = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis
   const requested = Array.isArray(params.buchstabe) ? params.buchstabe[0] : params.buchstabe
   const letter = familyLetter(requested)
-  const members = await listMembers()
-  const directory = [...members, ...(await listPendingJoins())].sort(compareMembers)
-  let deletedMembers = []
-  let editing = null
-  if (editor) {
-    deletedMembers = await listDeletedMembers()
-    const editId = Number(Array.isArray(params.bearbeiten) ? params.bearbeiten[0] : params.bearbeiten)
-    if (Number.isInteger(editId) && editId > 0) editing = withoutBankData(await getMember(editId))
-  }
-  const invitation = canInviteAssembly(user) ? await invitationContext() : null
-  const debitNotice = await getMailTemplate("vorankuendigung")
+  const editId = Number(Array.isArray(params.bearbeiten) ? params.bearbeiten[0] : params.bearbeiten)
+  const [directory, templates, editingRow] = await Promise.all([
+    memberDirectory({ deleted: editor }),
+    listMailTemplates(),
+    editor && Number.isInteger(editId) && editId > 0 ? getMember(editId) : null,
+  ])
+  const members = directory.members
+  const deletedMembers = editor ? directory.deleted : []
+  const editing = withoutBankData(editingRow)
+  const shownDirectory = [...members, ...directory.pending].sort(compareMembers)
+  const assembly = templates.find((template) => template.id === "versammlung")
+  const invitation = canInviteAssembly(user) && assembly
+    ? { subject: assembly.subject, body: assembly.body, recipientCount: countInvitationRecipients(members) }
+    : null
+  const debitNotice = templates.find((template) => template.id === "vorankuendigung")
   const debitValues = { Verein: clubName }
-  const present = new Set(directory.map((member) => member.letter).filter(Boolean))
+  const present = new Set(shownDirectory.map((member) => member.letter).filter(Boolean))
   const waiting = (member) => member.draft || member.pending
   const shown = [
-    ...directory.filter(waiting),
-    ...directory.filter((member) => !waiting(member) && (!letter || member.letter === letter)),
+    ...shownDirectory.filter(waiting),
+    ...shownDirectory.filter((member) => !waiting(member) && (!letter || member.letter === letter)),
   ]
 
   return (
@@ -133,7 +137,7 @@ export default async function MembersPage({ searchParams }) {
             <MemberForm
               letter={letter}
               usedFields={usedMemberFields(members)}
-              nextNumber={await nextMemberNumber()}
+              nextNumber={directory.nextNumber}
             />
           ) : null}
           {invitation ? (
