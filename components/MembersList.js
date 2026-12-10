@@ -380,37 +380,6 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
           autoComplete="off"
         />
       </div>
-      {canEdit ? (
-      <div className="deleted-members-bar d-flex flex-column flex-xl-row align-items-xl-center gap-2 mb-3">
-        <label className="form-label small mb-0 text-nowrap" htmlFor="deleted-members">
-          Gelöschte Mitglieder
-        </label>
-        <select
-          id="deleted-members"
-          className="form-select form-select-sm deleted-members-select"
-          value={deletedMembers.some((member) => String(member.id) === selectedDeleted) ? selectedDeleted : ""}
-          onChange={(event) => setSelectedDeleted(event.target.value)}
-          disabled={deletedMembers.length === 0}
-        >
-          <option value="">{deletedMembers.length === 0 ? "Keine gelöschten Mitglieder" : "Bitte wählen"}</option>
-          {deletedMembers.map((member) => (
-            <option key={member.id} value={member.id}>
-              {deletedLabel(member)}
-            </option>
-          ))}
-        </select>
-        {deletedMembers.length > 0 ? (
-          <button
-            className="btn btn-outline-primary btn-sm text-nowrap"
-            type="button"
-            disabled={!chosenDeleted}
-            onClick={() => setPendingRestore(chosenDeleted)}
-          >
-            Löschen rückgängig
-          </button>
-        ) : null}
-      </div>
-      ) : null}
       {rows.length === 0 ? (
         <p className="text-secondary mb-0">
           {query.trim()
@@ -597,6 +566,37 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
           </div>
         </>
       )}
+      {canEdit ? (
+        <div className="deleted-members-bar d-flex flex-column flex-xl-row align-items-xl-center gap-2 mt-3 mb-0">
+          <label className="form-label small mb-0 text-nowrap" htmlFor="deleted-members">
+            Gelöschte Mitglieder
+          </label>
+          <select
+            id="deleted-members"
+            className="form-select form-select-sm deleted-members-select"
+            value={deletedMembers.some((member) => String(member.id) === selectedDeleted) ? selectedDeleted : ""}
+            onChange={(event) => setSelectedDeleted(event.target.value)}
+            disabled={deletedMembers.length === 0}
+          >
+            <option value="">{deletedMembers.length === 0 ? "Keine gelöschten Mitglieder" : "Bitte wählen"}</option>
+            {deletedMembers.map((member) => (
+              <option key={member.id} value={member.id}>
+                {deletedLabel(member)}
+              </option>
+            ))}
+          </select>
+          {deletedMembers.length > 0 ? (
+            <button
+              className="btn btn-outline-primary btn-sm text-nowrap"
+              type="button"
+              disabled={!chosenDeleted}
+              onClick={() => setPendingRestore(chosenDeleted)}
+            >
+              Löschen rückgängig
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {pendingDelete
         ? createPortal(
             <>

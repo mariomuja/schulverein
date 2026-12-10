@@ -303,6 +303,9 @@ describe("MembersList", () => {
       { id: 11, familyName: "", givenName: "", accountHolder: "  ", email: "" },
     ]
     renderList({ deletedMembers: deleted, letter: "B" })
+    const membersEnd = document.querySelector("tbody")
+    const deletedLabel = screen.getByText("Gelöschte Mitglieder")
+    expect(membersEnd.compareDocumentPosition(deletedLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Gelöschte Mitglieder"), { target: { value: "999" } })
     expect(screen.getByLabelText("Gelöschte Mitglieder").value).toBe("")
     fireEvent.change(screen.getByLabelText("Gelöschte Mitglieder"), { target: { value: "9" } })
