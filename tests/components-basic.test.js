@@ -668,6 +668,8 @@ describe("MembershipCharts", () => {
     view.rerender(h(MembershipCharts, { years }))
     expect(document.querySelectorAll("rect").length).toBe(8)
     expect(document.querySelectorAll("circle").length).toBe(8)
+    const counts = [...screen.getByLabelText("Säulen der Eintritte je Jahr").querySelectorAll("text")]
+    expect(counts.filter((node) => node.getAttribute("font-size") === "10").map((node) => node.textContent)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"])
   })
 })
 

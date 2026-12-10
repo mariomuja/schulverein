@@ -40,6 +40,15 @@ export default function MembershipCharts({ years }) {
                   <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} fill={bar.color} rx="3">
                     <title>{`${bar.label}: ${bar.added}`}</title>
                   </rect>
+                  <text
+                    x={bar.x + bar.width / 2}
+                    y={Math.max(12, bar.y - 6)}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#212529"
+                  >
+                    {bar.added}
+                  </text>
                   <text x={bar.x + bar.width / 2} y={height - 8} textAnchor="middle" fontSize="11" fill="#495057">
                     {bar.label}
                   </text>
