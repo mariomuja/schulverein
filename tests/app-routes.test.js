@@ -812,9 +812,9 @@ describe("member, statistics, and template pages", () => {
       attachments: [],
     }))
     await show(await SentMailsPage({ searchParams: params({}) }))
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
     expect(screen.queryByRole("button", { name: /Mail 11/ })).toBeNull()
-    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=20")
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=10")
 
     await show(await SentMailsPage({ searchParams: params({ anzahl: "20" }) }))
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
@@ -824,7 +824,7 @@ describe("member, statistics, and template pages", () => {
     expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
 
     await show(await SentMailsPage({ searchParams: params({ anzahl: "nein" }) }))
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" })).toBeTruthy()
 
     state.imapMails = Array.from({ length: 1001 }, (_, index) => ({
@@ -854,8 +854,8 @@ describe("member, statistics, and template pages", () => {
     }))
     await show(await SentMailsPage({ searchParams: params({}) }))
     expect(screen.getByText("Posteingang")).toBeTruthy()
-    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(10)
-    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?eingang=20")
+    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(5)
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?eingang=10")
     fireEvent.click(screen.getByRole("button", { name: /Eingang 1/ }))
     expect(screen.getByText("Empfangen:")).toBeTruthy()
 
@@ -874,7 +874,7 @@ describe("member, statistics, and template pages", () => {
       attachments: [],
     }))
     await show(await SentMailsPage({ searchParams: params({ eingang: "20" }) }))
-    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=20&eingang=20")
+    expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=10&eingang=20")
 
     readInbox.mockResolvedValueOnce({ mails: [], more: false, error: "abruf" })
     await show(await SentMailsPage())

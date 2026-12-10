@@ -14,8 +14,8 @@ export const metadata = {
 
 function emailsHref(sentCount, inboxCount) {
   const params = new URLSearchParams()
-  if (sentCount > 10) params.set("anzahl", String(sentCount))
-  if (inboxCount > 10) params.set("eingang", String(inboxCount))
+  if (sentCount > 5) params.set("anzahl", String(sentCount))
+  if (inboxCount > 5) params.set("eingang", String(inboxCount))
   const query = params.toString()
   return query ? `/emails?${query}` : "/emails"
 }
@@ -30,8 +30,8 @@ export default async function SentMailsPage({ searchParams } = {}) {
   const inboxVisible = inboxLimit(requestedInbox)
   const loaded = await readSentMailbox(visible)
   const inbox = await readInbox(inboxVisible)
-  const next = sentMailLimit(visible + 10)
-  const inboxNext = inboxLimit(inboxVisible + 10)
+  const next = sentMailLimit(visible + 5)
+  const inboxNext = inboxLimit(inboxVisible + 5)
   const moreHref = loaded.more && next > visible ? emailsHref(next, inboxVisible) : ""
   const inboxMoreHref = inbox.more && inboxNext > inboxVisible ? emailsHref(visible, inboxNext) : ""
 

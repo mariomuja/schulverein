@@ -420,11 +420,11 @@ describe("sent mail storage", () => {
     expect((await listSentMails(25)).more).toBe(false)
     expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([26])
     await listSentMails(3)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
     await listSentMails(10.5)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
     await listSentMails("nein")
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
     await listSentMails(1000)
     expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001])
     await listSentMails(1001)
@@ -541,7 +541,7 @@ describe("sent mailbox reading", () => {
       return sock
     })
     expect(many.more).toBe(true)
-    expect(many.mails).toHaveLength(10)
+    expect(many.mails).toHaveLength(5)
     expect(many.mails.map((mail) => mail.id)).not.toContain(1)
 
     const quiet = await readSentMailbox(1001, async () => {
