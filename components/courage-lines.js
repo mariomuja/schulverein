@@ -424,12 +424,52 @@ const spanish = [
   "Buena noticia: aquí estás.",
 ]
 
+const schulverein = [
+  ["Der Schulverein sagt danke. Und meint es.", "The Schulverein says thank you. And means it.", "Le Schulverein dit merci. Et il le pense.", "Il Schulverein dice grazie. E lo pensa davvero.", "El Schulverein dice gracias. Y lo dice en serio."],
+  ["Ohne dich wäre der Schulverein nur ein Ordner.", "Without you the Schulverein would just be a folder.", "Sans toi, le Schulverein ne serait qu'un classeur.", "Senza di te il Schulverein sarebbe solo un raccoglitore.", "Sin ti el Schulverein sería solo una carpeta."],
+  ["Dein Einsatz hält den Schulverein wach.", "Your effort keeps the Schulverein awake.", "Ton engagement tient le Schulverein éveillé.", "Il tuo impegno tiene sveglio il Schulverein.", "Tu esfuerzo mantiene despierto al Schulverein."],
+  ["Der Schulverein applaudiert. Die Satzung auch.", "The Schulverein applauds. So does the statute.", "Le Schulverein applaudit. Les statuts aussi.", "Il Schulverein applaude. Anche lo statuto.", "El Schulverein aplaude. Los estatutos también."],
+  ["Der Schulverein schuldet dir ein Eis.", "The Schulverein owes you an ice cream.", "Le Schulverein te doit une glace.", "Il Schulverein ti deve un gelato.", "El Schulverein te debe un helado."],
+  ["Der Schulverein steht stramm. Wegen dir.", "The Schulverein stands to attention. Because of you.", "Le Schulverein se met au garde-à-vous. Grâce à toi.", "Il Schulverein si mette sull'attenti. Per merito tuo.", "El Schulverein se cuadra. Por ti."],
+  ["Danke, dass du den Schulverein am Laufen hältst.", "Thank you for keeping the Schulverein running.", "Merci de faire tourner le Schulverein.", "Grazie per tenere in moto il Schulverein.", "Gracias por mantener en marcha al Schulverein."],
+  ["Der Schulverein hat heute gute Laune. Deinetwegen.", "The Schulverein is in a good mood. Because of you.", "Le Schulverein est de bonne humeur. Grâce à toi.", "Il Schulverein è di buon umore. Per merito tuo.", "El Schulverein está de buen humor. Por ti."],
+  ["Der Schulverein schreibt deinen Namen auf die Danke-Liste.", "The Schulverein writes your name on the thank-you list.", "Le Schulverein écrit ton nom sur la liste des mercis.", "Il Schulverein scrive il tuo nome sulla lista dei grazie.", "El Schulverein escribe tu nombre en la lista de gracias."],
+  ["Der Schulverein verbeugt sich. Fast zu tief.", "The Schulverein bows. Almost too deeply.", "Le Schulverein s'incline. Presque trop bas.", "Il Schulverein si inchina. Quasi troppo.", "El Schulverein hace una reverencia. Casi demasiado baja."],
+  ["Du hältst den Schulverein zusammen. Mit Humor.", "You hold the Schulverein together. With humor.", "Tu tiens le Schulverein ensemble. Avec humour.", "Tieni insieme il Schulverein. Con umorismo.", "Mantienes unido al Schulverein. Con humor."],
+  ["Der Schulverein hebt beide Daumen. Zur Sicherheit.", "The Schulverein gives two thumbs up. To be safe.", "Le Schulverein lève les deux pouces. Pour être sûr.", "Il Schulverein alza entrambi i pollici. Per sicurezza.", "El Schulverein levanta los dos pulgares. Por si acaso."],
+  ["Der Schulverein hat dir einen Keks versprochen.", "The Schulverein promised you a biscuit.", "Le Schulverein t'a promis un biscuit.", "Il Schulverein ti ha promesso un biscotto.", "El Schulverein te prometió una galleta."],
+  ["Du machst den Schulverein lebendig. Die Liste auch.", "You make the Schulverein lively. The list too.", "Tu rends le Schulverein vivant. La liste aussi.", "Rendi vivo il Schulverein. Anche l'elenco.", "Haces vivo al Schulverein. La lista también."],
+  ["Der Schulverein rollt einen kurzen roten Teppich aus.", "The Schulverein rolls out a short red carpet.", "Le Schulverein déroule un court tapis rouge.", "Il Schulverein stende un tappeto rosso corto.", "El Schulverein extiende una alfombra roja corta."],
+  ["Der Schulverein sagt: bleib genau so aktiv.", "The Schulverein says: stay exactly this active.", "Le Schulverein dit : reste exactement aussi actif.", "Il Schulverein dice: resta attivo proprio così.", "El Schulverein dice: sigue igual de activo."],
+  ["Ohne dich würde der Schulverein nur Protokolle stapeln.", "Without you the Schulverein would only stack minutes.", "Sans toi, le Schulverein n'empilerait que des procès-verbaux.", "Senza di te il Schulverein impilerebbe solo verbali.", "Sin ti el Schulverein solo apilaría actas."],
+  ["Der Schulverein ist stolz. Ein bisschen zu stolz.", "The Schulverein is proud. A little too proud.", "Le Schulverein est fier. Un peu trop fier.", "Il Schulverein è fiero. Un po' troppo.", "El Schulverein está orgulloso. Un poco demasiado."],
+  ["Der Schulverein schickt dir unsichtbares Konfetti.", "The Schulverein sends you invisible confetti.", "Le Schulverein t'envoie des confettis invisibles.", "Il Schulverein ti manda coriandoli invisibili.", "El Schulverein te manda confeti invisible."],
+  ["Der Schulverein tanzt im Stillen. Ein kleiner Walzer.", "The Schulverein dances quietly. A tiny waltz.", "Le Schulverein danse en silence. Une petite valse.", "Il Schulverein balla in silenzio. Un piccolo valzer.", "El Schulverein baila en silencio. Un vals pequeño."],
+  ["Der Schulverein sagt danke, bevor du fragst.", "The Schulverein says thank you before you ask.", "Le Schulverein dit merci avant que tu demandes.", "Il Schulverein dice grazie prima che tu chieda.", "El Schulverein dice gracias antes de que preguntes."],
+  ["Der Schulverein pfeift vor Freude. Leise, im Flur.", "The Schulverein whistles with joy. Softly, in the hall.", "Le Schulverein siffle de joie. Tout doux, dans le couloir.", "Il Schulverein fischietta di gioia. Piano, in corridoio.", "El Schulverein silba de alegría. Bajito, en el pasillo."],
+  ["Der Schulverein grinst. Das kommt selten vor.", "The Schulverein grins. That rarely happens.", "Le Schulverein sourit. Cela arrive rarement.", "Il Schulverein sorride. Capita di rado.", "El Schulverein sonríe. Eso pasa poco."],
+  ["Der Schulverein backt dir einen unsichtbaren Kuchen.", "The Schulverein bakes you an invisible cake.", "Le Schulverein te cuit un gâteau invisible.", "Il Schulverein ti cuoce una torta invisibile.", "El Schulverein te hornea un pastel invisible."],
+  ["Der Schulverein winkt dir zu. Mit beiden Armen.", "The Schulverein waves. With both arms.", "Le Schulverein te fait signe. Avec les deux bras.", "Il Schulverein ti saluta. Con tutte e due le braccia.", "El Schulverein te saluda. Con los dos brazos."],
+  ["Du bist das freundliche Herz des Schulvereins.", "You are the friendly heart of the Schulverein.", "Tu es le cœur amical du Schulverein.", "Sei il cuore gentile del Schulverein.", "Eres el corazón amable del Schulverein."],
+  ["Der Schulverein dankt dir. Heute und beim nächsten Kaffee.", "The Schulverein thanks you. Today and at the next coffee.", "Le Schulverein te remercie. Aujourd'hui et au prochain café.", "Il Schulverein ti ringrazia. Oggi e al prossimo caffè.", "El Schulverein te da las gracias. Hoy y en el próximo café."],
+]
+
+function mixIn(base, extra) {
+  const mixed = []
+  const gap = 3
+  for (let i = 0; i < base.length; i += 1) {
+    mixed.push(base[i])
+    if ((i + 1) % gap === 0) mixed.push(extra[(i + 1) / gap - 1])
+  }
+  return mixed
+}
+
 const tongues = [
-  { id: "de", lines: german },
-  { id: "en", lines: english },
-  { id: "fr", lines: french },
-  { id: "it", lines: italian },
-  { id: "es", lines: spanish },
+  { id: "de", lines: mixIn(german, schulverein.map((row) => row[0])) },
+  { id: "en", lines: mixIn(english, schulverein.map((row) => row[1])) },
+  { id: "fr", lines: mixIn(french, schulverein.map((row) => row[2])) },
+  { id: "it", lines: mixIn(italian, schulverein.map((row) => row[3])) },
+  { id: "es", lines: mixIn(spanish, schulverein.map((row) => row[4])) },
 ]
 
 function weave(columns) {

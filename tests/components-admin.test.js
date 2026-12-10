@@ -233,6 +233,8 @@ describe("CourageBox", () => {
       expect(courageLines.length).toBeGreaterThanOrEqual(300)
       expect(new Set(courageLines.map((line) => line.text)).size).toBe(courageLines.length)
       expect(courageLines[0].language).toBe("de")
+      expect(courageLines.some((line) => line.text === "Du schaffst das.")).toBe(true)
+      expect(courageLines.some((line) => line.text.includes("Schulverein"))).toBe(true)
       expect(courageLines.some((line) => line.language !== "de" && line.german)).toBe(true)
       random.mockReturnValue(0)
       view = render(h(CourageBox))
