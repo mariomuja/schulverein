@@ -174,7 +174,7 @@ function DocumentDate({ file, fields, action }) {
       </label>
       <input
         id={fieldId}
-        className="form-control document-date"
+        className="document-date"
         type="date"
         name="documentDate"
         defaultValue={file.date || ""}

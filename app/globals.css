@@ -648,12 +648,38 @@ body.is-resizing-columns * {
   color: #212529;
 }
 
-.form-control.document-date {
-  width: 11rem;
+.document-date {
+  box-sizing: content-box;
+  width: calc(10ch + 1.25em);
   max-width: 100%;
-  min-height: 2.5rem;
-  height: 2.5rem;
-  padding: 0.25rem 0.65rem;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  field-sizing: content;
+}
+
+.document-date:focus,
+.document-date:focus-visible {
+  outline: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.document-date::-webkit-datetime-edit {
+  padding: 0;
+}
+
+.document-date::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
 }
 
 .form-control.audit-date {
