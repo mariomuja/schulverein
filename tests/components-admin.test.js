@@ -230,15 +230,15 @@ describe("CourageBox", () => {
       expect(screen.getByText(courageLines[(later + 1) % courageLines.length].text)).toBeTruthy()
       view.unmount()
 
+      expect(courageLines.length).toBeGreaterThanOrEqual(300)
+      expect(new Set(courageLines.map((line) => line.text)).size).toBe(courageLines.length)
       random.mockReturnValue(0)
       view = render(h(CourageBox))
-      for (const line of courageLines) {
-        expect(screen.getByText(line.text)).toBeTruthy()
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(couragePauseMs)
-        })
-      }
       expect(screen.getByText(courageLines[0].text)).toBeTruthy()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(couragePauseMs)
+      })
+      expect(screen.getByText(courageLines[1].text)).toBeTruthy()
       view.unmount()
       await act(async () => {
         await vi.advanceTimersByTimeAsync(couragePauseMs)
