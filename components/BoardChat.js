@@ -49,6 +49,14 @@ export default function BoardChat() {
   useEffect(() => setMounted(true), [])
 
   useEffect(() => {
+    function openFromGreeting() {
+      setOpen(true)
+    }
+    window.addEventListener("sv-open-chat", openFromGreeting)
+    return () => window.removeEventListener("sv-open-chat", openFromGreeting)
+  }, [])
+
+  useEffect(() => {
     let stopped = false
 
     async function load() {

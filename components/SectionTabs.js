@@ -1,4 +1,5 @@
 import { headers } from "next/headers"
+import ChatGreeting from "./ChatGreeting"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
@@ -29,11 +30,7 @@ export default async function SectionTabs({ active }) {
 
   return (
     <>
-      {user ? (
-        <p className="mb-2 small text-secondary">
-          Hallo {givenName(user.name)}! Schön, dass du wieder hier bist :-)
-        </p>
-      ) : null}
+      {user ? <ChatGreeting name={givenName(user.name)} /> : null}
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}

@@ -1245,6 +1245,19 @@ table.join-funding {
   }
 }
 
+.chat-greeting {
+  color: #0a3d7a;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.chat-greeting:hover,
+.chat-greeting:focus,
+.chat-greeting:active {
+  color: #08325f;
+  text-decoration: none;
+}
+
 .board-chat-button {
   display: inline-flex;
   align-items: center;
