@@ -273,7 +273,7 @@ describe("ApplicationCards", () => {
     )
     expect(quiet.container.querySelector(".border-top")).toBeTruthy()
     expect(quiet.container.textContent).toContain("noch nicht")
-    expect(quiet.container.querySelector("strong").textContent).toBe("abgeschlossen")
+    expect(quiet.container.querySelector("strong").textContent).toBe("nicht")
     expect(quiet.container.querySelector("button")).toBeNull()
     quiet.unmount()
   })

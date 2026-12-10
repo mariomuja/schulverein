@@ -18,7 +18,7 @@ export default function CloseControl({ application, user }) {
   if (!canCloseVoting(user)) {
     return (
       <p className="mb-0">
-        Dieser Antrag ist noch nicht <strong>abgeschlossen</strong>. Nach Vorlage von Belegen können weitere Überweisungen folgen (bis zum genehmigten Höchstbetrag).
+        Dieser Antrag ist noch <strong>nicht</strong> abgeschlossen. Nach Vorlage von Belegen können weitere Überweisungen folgen (bis zum genehmigten Höchstbetrag).
       </p>
     )
   }

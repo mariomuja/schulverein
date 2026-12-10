@@ -375,7 +375,7 @@ describe("CloseControl", () => {
         }),
       ),
     )
-    expect(screen.getByText("abgeschlossen").tagName).toBe("STRONG")
+    expect(screen.getByText("nicht").tagName).toBe("STRONG")
     expect(screen.getByText(/noch nicht/).textContent).toContain("genehmigten Höchstbetrag")
     expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
 
