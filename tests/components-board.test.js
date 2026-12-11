@@ -13,6 +13,7 @@ import {
   act,
   application,
   boardUser,
+  DE_IBAN,
   deferred,
   freezeNullRefs,
   hooks,
@@ -38,6 +39,8 @@ const actions = vi.hoisted(() => ({
   addProtocols: vi.fn(),
   removeProtocol: vi.fn(),
   saveProtocolDate: vi.fn(),
+  saveApplicationPayment: vi.fn(),
+  lookupBank: vi.fn(),
 }))
 
 const pdfGate = vi.hoisted(() => ({
@@ -64,6 +67,8 @@ beforeEach(() => {
   for (const fn of Object.values(actions)) fn.mockReset()
   actions.addReceipts.mockResolvedValue(undefined)
   actions.removeReceipt.mockResolvedValue(undefined)
+  actions.saveApplicationPayment.mockResolvedValue({ ok: true })
+  actions.lookupBank.mockResolvedValue({ name: "VR Bank" })
   pdfGate.getDocument.mockReset()
 })
 
@@ -313,6 +318,51 @@ describe("ApplicationCards", () => {
     expect(quiet.container.querySelector("strong").textContent).toBe("nicht")
     expect(quiet.container.querySelector("button")).toBeNull()
     quiet.unmount()
+  })
+
+  it("keeps payment editable for the treasurer role after approval", async () => {
+    const closed = application({
+      voting_closed: true,
+      sealed: true,
+      approved: true,
+      voters: [{ id: 7, name: "Max Mustermann", role_label: "Schatzmeister" }],
+    })
+    const view = render(h(ApplicationCards, {
+      applications: [closed],
+      user: boardUser({ role_label: "Schatzmeister", is_treasurer: false, can_write: false }),
+      sort: "asc",
+      filter: "",
+      editId: null,
+    }))
+    const supplier = screen.getByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" })
+    expect(supplier.disabled).toBe(false)
+    expect(screen.getByText("Abstimmung").closest("details").querySelector("summary").textContent).toContain("Abstimmung")
+    fireEvent.click(supplier)
+    expect(actions.saveApplicationPayment).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
+    const iban = screen.getByLabelText("IBAN")
+    fireEvent.change(iban, { target: { value: "DE00" } })
+    fireEvent.blur(iban)
+    expect(screen.getByRole("alert").textContent).toContain("IBAN")
+    fireEvent.change(iban, { target: { value: DE_IBAN } })
+    fireEvent.blur(iban)
+    expect(iban.value).toBe("•••• 6789")
+    fireEvent.focus(iban)
+    expect(iban.value).toBe(DE_IBAN)
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    fireEvent.click(screen.getByRole("button", { name: "IBAN kopieren" }))
+    expect(writeText).toHaveBeenCalledWith(DE_IBAN)
+    view.unmount()
+
+    render(h(ApplicationCards, {
+      applications: [closed],
+      user: boardUser({ role_label: "Beisitzer", is_treasurer: false, can_write: true }),
+      sort: "asc",
+      filter: "",
+      editId: null,
+    }))
+    expect(screen.getByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" }).disabled).toBe(true)
   })
 })
 

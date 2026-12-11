@@ -25,7 +25,7 @@ export default function EditableApplication({
 
   function onClick(event) {
     if (!enabled) return
-    if (event.target.closest("button, a, input, textarea, select, label, .close-control")) return
+    if (event.target.closest("button, a, input, textarea, select, label, summary, .application-fold, .close-control")) return
     setOpen(true)
   }
 

@@ -29,6 +29,7 @@ import {
   resendMemberConfirmation,
   resendWelcomeMail,
   restoreMember,
+  saveApplicationPayment,
   saveAuditDate,
   saveMailTemplate,
   saveMember,
@@ -389,6 +390,31 @@ describe("board actor and audit date", () => {
 })
 
 describe("applications", () => {
+  it("stores payment for the treasurer role and rejects everyone else", async () => {
+    login({ ...writer, role_label: "Beisitzer", can_write: true, is_treasurer: false })
+    expect(await saveApplicationPayment(formData({ applicationId: "4", paymentTarget: "supplier" }))).toEqual({ error: "recht" })
+    login({ ...writer, role_label: "Schatzmeisterin", is_treasurer: false })
+    expect(await saveApplicationPayment(formData({ applicationId: "4", paymentTarget: "sonst" }))).toEqual({ error: "zahlung" })
+    expect(await saveApplicationPayment(formData({ applicationId: "0", paymentTarget: "supplier" }))).toEqual({ error: "antrag" })
+    expect(await saveApplicationPayment(formData({
+      applicationId: "4",
+      paymentTarget: "account",
+      accountHolder: "Lieferant GmbH",
+      iban: "DE00",
+    }))).toEqual({ error: "iban" })
+    when("set payment_target", ok([], 0))
+    expect(await saveApplicationPayment(formData({ applicationId: "4", paymentTarget: "supplier" }))).toEqual({ error: "antrag" })
+    state.overrides.length = 0
+    when("set payment_target", ok([], 1))
+    expect(await saveApplicationPayment(formData({
+      applicationId: "4",
+      paymentTarget: "account",
+      accountHolder: "  Lieferant   GmbH ",
+      iban: "DE41500105170123456789",
+    }))).toEqual({ ok: true })
+    expect(state.seen.some((sql) => sql.includes("insert into audit_log"))).toBe(true)
+  })
+
   it("rejects writers without permission", async () => {
     for (const action of [addApplication, removeApplication, updateApplication]) {
       await expectGo(() => action(formData(validApplication)), "/?hinweis=recht")

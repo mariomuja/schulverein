@@ -1,8 +1,11 @@
 "use client"
 
+import { canCloseVoting } from "../lib/access"
 import { formatEuro, formatGermanDate } from "../lib/money"
 import { givenName } from "../lib/names"
 import ApplicantAddress from "./ApplicantAddress"
+import ApplicationFold from "./ApplicationFold"
+import ApplicationPayment from "./ApplicationPayment"
 import CloseControl from "./CloseControl"
 import EditableApplication from "./EditableApplication"
 import RemoveApplication from "./RemoveApplication"
@@ -57,25 +60,30 @@ export default function ApplicationCards({
               <div className="small text-secondary mb-1">Beleg</div>
               <Receipts application={application} user={user} />
             </div>
-            {user.can_write ? (
-              <p className="mb-2">
-                Bist du einverstanden, dass der Schulverein die Kosten für den
-                angegebenen Zweck bis zum angegebenen Höchstbetrag übernimmt?
-              </p>
-            ) : null}
-            <ul className="list-unstyled mb-2">
-              {application.voters.map((writer) => (
-                <li className="d-flex align-items-center flex-nowrap gap-2 py-1" key={writer.id}>
-                  <span className="fw-semibold">{givenName(writer.name)}:</span>
-                  <VoteControl
-                    application={application}
-                    voter={writer}
-                    user={user}
-                    compact
-                  />
-                </li>
-              ))}
-            </ul>
+            <ApplicationFold title="Abstimmung">
+              {user.can_write ? (
+                <p className="mb-2">
+                  Bist du einverstanden, dass der Schulverein die Kosten für den
+                  angegebenen Zweck bis zum angegebenen Höchstbetrag übernimmt?
+                </p>
+              ) : null}
+              <ul className="list-unstyled mb-0">
+                {application.voters.map((writer) => (
+                  <li className="d-flex align-items-center flex-nowrap gap-2 py-1" key={writer.id}>
+                    <span className="fw-semibold">{givenName(writer.name)}:</span>
+                    <VoteControl
+                      application={application}
+                      voter={writer}
+                      user={user}
+                      compact
+                    />
+                  </li>
+                ))}
+              </ul>
+            </ApplicationFold>
+            <ApplicationFold title="Zahlung">
+              <ApplicationPayment application={application} canEdit={canCloseVoting(user)} />
+            </ApplicationFold>
             <div className="border-top pt-2">
               <CloseControl application={application} user={user} />
               {user.can_write && !application.hasVotes ? (

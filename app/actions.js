@@ -31,6 +31,7 @@ import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
 import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
+import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
@@ -446,6 +447,49 @@ export async function removeProtocol(formData) {
   })
   if (removed.rowCount === 0) redirect(documentPage(formData, "datei"))
   revalidatePath("/dokumente")
+}
+
+export async function saveApplicationPayment(formData) {
+  const user = await boardActor()
+  if (!canCloseVoting(user)) return { error: "recht" }
+
+  const id = applicationId(formData)
+  const target = String(formData.get("paymentTarget") ?? "")
+  if (!id) return { error: "antrag" }
+  if (target !== "supplier" && target !== "account") return { error: "zahlung" }
+
+  const holder = String(formData.get("accountHolder") ?? "").trim().replace(/\s+/g, " ").slice(0, 170)
+  const rawIban = String(formData.get("iban") ?? "")
+  if (rawIban.trim() !== "" && ibanEntryState(rawIban) !== "valid") return { error: "iban" }
+  const iban = rawIban.trim() === "" ? "" : cleanIban(rawIban)
+  const tail = iban.slice(-4)
+
+  try {
+    const updated = await withTransaction(async (q) => {
+      const result = await q(
+        `UPDATE applications
+         SET payment_target = $2, payment_holder = $3, payment_iban = $4
+         WHERE id = $1`,
+        [id, target, holder, iban],
+      )
+      if (result.rowCount === 0) return result
+      await appendLog(q, {
+        user,
+        action: "zahlung",
+        applicationId: id,
+        detail: target === "supplier"
+          ? "Zahlung auf das Konto des Lieferanten."
+          : `Zahlung auf angegebenes Konto${tail ? `, endet auf ${tail}` : ""}.`,
+      })
+      return result
+    })
+    if (updated.rowCount === 0) return { error: "antrag" }
+  } catch (error) {
+    await reportFailure("antragszahlung", error)
+    return { error: "zahlung" }
+  }
+  revalidatePath("/")
+  return { ok: true }
 }
 
 export async function castVote(formData) {

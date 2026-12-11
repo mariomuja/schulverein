@@ -1,7 +1,10 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { Fragment, useEffect, useRef } from "react"
+import { canCloseVoting } from "../lib/access"
 import { formatEuro, formatGermanDate } from "../lib/money"
+import ApplicationFold from "./ApplicationFold"
+import ApplicationPayment from "./ApplicationPayment"
 import { givenName } from "../lib/names"
 import { isVoteParticipant, voterColumns } from "../lib/voters"
 import ApplicantAddress from "./ApplicantAddress"
@@ -389,8 +392,8 @@ export default function ApplicationsTable({
             {applications.map((application) => {
               const editable = user.can_write && !application.sealed && !application.voting_closed
               return (
+                <Fragment key={application.id}>
                 <EditableApplication
-                  key={application.id}
                   as="tr"
                   className={editable ? "application-editable" : undefined}
                   enabled={editable}
@@ -444,6 +447,14 @@ export default function ApplicationsTable({
                     </td>
                   </>
                 </EditableApplication>
+                <tr>
+                  <td colSpan={columnCount}>
+                    <ApplicationFold title="Zahlung">
+                      <ApplicationPayment application={application} canEdit={canCloseVoting(user)} />
+                    </ApplicationFold>
+                  </td>
+                </tr>
+                </Fragment>
               )
             })}
           </tbody>

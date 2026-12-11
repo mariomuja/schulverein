@@ -445,6 +445,43 @@ a.sent-mail-notice:focus-visible {
   cursor: pointer;
 }
 
+.application-fold {
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  background: #fff;
+}
+
+.application-fold-summary {
+  min-height: 2.75rem;
+  padding: 0.65rem 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.application-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.application-fold-summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1rem;
+}
+
+.application-fold[open] > .application-fold-summary::before {
+  content: "▾";
+}
+
+.application-fold-body {
+  padding: 0 0.85rem 0.85rem;
+}
+
+.payment-bank {
+  background-color: #e9ecef;
+  color: #495057;
+}
+
 .application-card-editable {
   cursor: pointer;
 }

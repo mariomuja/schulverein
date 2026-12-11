@@ -1,0 +1,184 @@
+"use client"
+
+import { useEffect, useId, useState } from "react"
+import { saveApplicationPayment } from "../app/actions"
+import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
+import useJoinBankLookup from "./useJoinBankLookup"
+
+const ibanInvalidText =
+  "Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet."
+
+function tail(iban) {
+  const clean = cleanIban(iban)
+  return clean.length >= 4 ? clean.slice(-4) : ""
+}
+
+export default function ApplicationPayment({ application, canEdit }) {
+  const titleId = useId()
+  const { bank, looking, bankMissing, resolveBank } = useJoinBankLookup()
+  const [target, setTarget] = useState(application.payment_target === "account" || application.payment_target === "supplier" ? application.payment_target : "")
+  const [holder, setHolder] = useState(application.payment_holder ?? "")
+  const [iban, setIban] = useState(application.payment_iban ?? "")
+  const [ibanInvalid, setIbanInvalid] = useState(false)
+  const [masked, setMasked] = useState(Boolean(String(application.payment_iban ?? "").trim()))
+  const [copied, setCopied] = useState(false)
+  const [notice, setNotice] = useState("")
+
+  useEffect(() => {
+    if (application.payment_iban) resolveBank(application.payment_iban)
+  }, [application.id])
+
+  async function save(next) {
+    if (!canEdit) return
+    const result = await saveApplicationPayment(next)
+    if (result?.error === "iban") setIbanInvalid(true)
+    else if (result?.error) setNotice("Die Zahlung konnte nicht gespeichert werden.")
+    else setNotice("")
+  }
+
+  function payload(nextTarget, nextHolder, nextIban) {
+    const data = new FormData()
+    data.set("applicationId", String(application.id))
+    data.set("paymentTarget", nextTarget)
+    data.set("accountHolder", nextHolder)
+    data.set("iban", nextIban)
+    return data
+  }
+
+  function choose(nextTarget) {
+    setTarget(nextTarget)
+    const state = ibanEntryState(iban)
+    const stored = state === "valid" || state === "empty" ? iban : (application.payment_iban ?? "")
+    save(payload(nextTarget, holder, stored))
+  }
+
+  const shownIban = masked && ibanEntryState(iban) === "valid" ? `•••• ${tail(iban)}` : iban
+  const bankText = looking ? "Bank wird geprüft …" : (bank?.name ?? "")
+
+  return (
+    <fieldset className="border-0 m-0 min-w-0 p-0" disabled={!canEdit}>
+      <legend className="visually-hidden">Zahlung</legend>
+      <div className="form-check mb-2">
+        <input
+          className="form-check-input"
+          type="radio"
+          name={`payment-${application.id}`}
+          id={`${titleId}-supplier`}
+          checked={target === "supplier"}
+          disabled={!canEdit}
+          onChange={() => choose("supplier")}
+        />
+        <label className="form-check-label" htmlFor={`${titleId}-supplier`}>
+          auf das Konto des Lieferanten (siehe Rechnung)
+        </label>
+      </div>
+      <div className="form-check mb-2">
+        <input
+          className="form-check-input"
+          type="radio"
+          name={`payment-${application.id}`}
+          id={`${titleId}-account`}
+          checked={target === "account"}
+          disabled={!canEdit}
+          onChange={() => choose("account")}
+        />
+        <label className="form-check-label" htmlFor={`${titleId}-account`}>
+          auf dieses Konto:
+        </label>
+      </div>
+      {target === "account" ? (
+        <div className="d-flex flex-column gap-2">
+          <div>
+            <label className="form-label" htmlFor={`${titleId}-holder`}>
+              Kontoinhaber
+            </label>
+            <input
+              id={`${titleId}-holder`}
+              className="form-control"
+              value={holder}
+              maxLength={170}
+              autoComplete="off"
+              onChange={(event) => setHolder(event.target.value)}
+              onBlur={() => {
+                const state = ibanEntryState(iban)
+                if (state === "invalid" || state === "partial") return
+                save(payload("account", holder, iban))
+              }}
+            />
+          </div>
+          <div>
+            <label className="form-label" htmlFor={`${titleId}-iban`}>
+              IBAN
+            </label>
+            <div className="input-group">
+              <input
+                id={`${titleId}-iban`}
+                className={`form-control${ibanInvalid ? " is-invalid" : ""}`}
+                value={shownIban}
+                maxLength={42}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-invalid={ibanInvalid || undefined}
+                onFocus={() => setMasked(false)}
+                onChange={(event) => {
+                  const next = event.target.value
+                  setIban(next)
+                  setMasked(false)
+                  setIbanInvalid(ibanEntryState(next) === "invalid")
+                  resolveBank(next)
+                }}
+                onBlur={(event) => {
+                  const next = masked ? iban : event.target.value
+                  const state = ibanEntryState(next)
+                  setIban(next)
+                  setIbanInvalid(state === "invalid" || state === "partial")
+                  if (state === "valid") setMasked(true)
+                  if (state === "valid" || state === "empty") save(payload("account", holder, next))
+                }}
+              />
+              {canEdit && ibanEntryState(iban) === "valid" ? (
+                <button
+                  className="btn btn-outline-secondary"
+                  type="button"
+                  aria-label="IBAN kopieren"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(cleanIban(iban))
+                      setCopied(true)
+                    } catch {
+                      setCopied(false)
+                    }
+                  }}
+                >
+                  <i className="bi bi-clipboard" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+            {ibanInvalid ? (
+              <div className="invalid-feedback d-block" role="alert">{ibanInvalidText}</div>
+            ) : null}
+            {copied ? <div className="form-text mb-0">IBAN kopiert.</div> : null}
+          </div>
+          <div>
+            <label className="form-label" htmlFor={`${titleId}-bank`}>
+              Bank
+            </label>
+            <input
+              id={`${titleId}-bank`}
+              className="form-control payment-bank"
+              value={bankText}
+              readOnly
+              tabIndex={-1}
+              aria-invalid={bankMissing || undefined}
+            />
+            {bankMissing ? (
+              <div className="invalid-feedback d-block">Zu dieser deutschen IBAN ist keine Bank hinterlegt.</div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {notice ? <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">{notice}</div> : null}
+    </fieldset>
+  )
+}

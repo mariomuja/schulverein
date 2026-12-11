@@ -209,6 +209,9 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NO
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`)
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`)
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`)
 await db.query(
   `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
 )
@@ -241,8 +244,7 @@ await db.query(`
       RETURN OLD;
     END IF;
     IF EXISTS (SELECT 1 FROM vote_records WHERE application_id = OLD.id) THEN
-      IF OLD.voting_closed
-         OR NEW.application_date IS DISTINCT FROM OLD.application_date
+      IF NEW.application_date IS DISTINCT FROM OLD.application_date
          OR NEW.applicant IS DISTINCT FROM OLD.applicant
          OR NEW.purpose IS DISTINCT FROM OLD.purpose
          OR NEW.amount_cents IS DISTINCT FROM OLD.amount_cents
