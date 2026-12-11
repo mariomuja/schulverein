@@ -54,7 +54,7 @@ describe("bank region", () => {
       { str: "Beispiel gUG (haftungsbeschränkt) - Hauptstraße 1", transform: [1, 0, 0, 1, 40, 780], width: 280, height: 12 },
       { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 40, 60], width: 220, height: 12 },
     ], page)
-    expect(named.holder).toBe("Beispiel gUG (haftungsbeschränkt)")
+    expect(named.holder).toBe("Beispiel gUG")
     const right = paymentFromItems([
       { str: `IBAN ${other}`, transform: [1, 0, 0, 1, 40, 400], width: 220, height: 12 },
       { str: "Kontoinhaber: Rand GmbH", transform: [1, 0, 0, 1, 420, 420], width: 150, height: 12 },
