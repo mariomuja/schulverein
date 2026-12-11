@@ -91,7 +91,14 @@ export default function ApplicationPayment({ application, canEdit }) {
                 }
               }}
             >
-              {reading ? <span className="spinner-border" role="status" aria-hidden="true" /> : "aus Beleg entnehmen"}
+              {reading ? (
+                <span className="spinner-border" role="status" aria-hidden="true" />
+              ) : (
+                <span className="d-flex flex-column align-items-start">
+                  <span>aus Beleg entnehmen</span>
+                  <span className="small">(kann einen Moment dauern)</span>
+                </span>
+              )}
             </button>
           ) : null}
           {application.has_payment_snippet ? (

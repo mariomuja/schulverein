@@ -385,7 +385,8 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
+    expect(screen.getByText("(kann einen Moment dauern)")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /aus Beleg entnehmen/ }))
     const pending = screen.getByRole("button", { name: "Beleg wird gelesen" })
     expect(pending.disabled).toBe(true)
     expect(pending.querySelector(".spinner-border")).toBeTruthy()
@@ -399,10 +400,10 @@ describe("ApplicationCards", () => {
     expect(screen.getByLabelText("IBAN").value).toBe(DE_IBAN)
     expect(actions.saveApplicationPayment).toHaveBeenCalled()
     actions.readInvoicePayment.mockResolvedValueOnce({ ok: true, iban: DE_IBAN, holder: "", several: true })
-    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: /aus Beleg entnehmen/ }))
     expect(await screen.findByText(/Mehrere Konten/)).toBeTruthy()
     actions.readInvoicePayment.mockResolvedValueOnce({ error: "ocr" })
-    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: /aus Beleg entnehmen/ }))
     expect(await screen.findByText(/nicht gelesen/)).toBeTruthy()
     view.unmount()
 
@@ -414,7 +415,7 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: /aus Beleg entnehmen/ }))
     expect(await screen.findByText(/kein Beleg/)).toBeTruthy()
   })
 
