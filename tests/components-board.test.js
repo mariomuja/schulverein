@@ -319,7 +319,7 @@ describe("ApplicationCards", () => {
     expect(quiet.container.querySelector(".border-top")).toBeTruthy()
     expect(quiet.container.textContent).toContain("noch nicht")
     expect(quiet.container.querySelector("strong").textContent).toBe("nicht")
-    expect(quiet.container.querySelector("button")).toBeNull()
+    expect(quiet.container.querySelector("button:not(.payment-copy)")).toBeNull()
     quiet.unmount()
   })
 
@@ -337,12 +337,9 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    const supplier = screen.getByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" })
-    expect(supplier.disabled).toBe(false)
+    expect(screen.queryByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" })).toBeNull()
+    expect(screen.getByText("auf dieses Konto:")).toBeTruthy()
     expect(screen.getByText("Abstimmung").closest("details").querySelector("summary").textContent).toContain("Abstimmung")
-    fireEvent.click(supplier)
-    expect(actions.saveApplicationPayment).toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
     expect(screen.getByRole("button", { name: "IBAN kopieren" })).toBeTruthy()
     const iban = screen.getByLabelText("IBAN")
     fireEvent.change(iban, { target: { value: "DE00" } })
@@ -350,9 +347,8 @@ describe("ApplicationCards", () => {
     expect(screen.getByRole("alert").textContent).toContain("IBAN")
     fireEvent.change(iban, { target: { value: DE_IBAN } })
     fireEvent.blur(iban)
-    expect(iban.value).toBe("•••• 6789")
-    fireEvent.focus(iban)
     expect(iban.value).toBe(DE_IBAN)
+    expect(actions.saveApplicationPayment).toHaveBeenCalled()
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
     fireEvent.click(screen.getByRole("button", { name: "IBAN kopieren" }))
@@ -366,7 +362,7 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    expect(screen.getByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" }).disabled).toBe(true)
+    expect(screen.getByLabelText("IBAN").disabled).toBe(true)
     locked.unmount()
   })
 
@@ -384,10 +380,9 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
     fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByDisplayValue("Lieferant GmbH")).toBeTruthy()
-    expect(screen.getByLabelText("IBAN").value).toBe("•••• 6789")
+    expect(screen.getByLabelText("IBAN").value).toBe(DE_IBAN)
     expect(actions.saveApplicationPayment).toHaveBeenCalled()
     actions.readInvoicePayment.mockResolvedValueOnce({ ok: true, iban: DE_IBAN, holder: "", several: true })
     fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
@@ -405,7 +400,6 @@ describe("ApplicationCards", () => {
       filter: "",
       editId: null,
     }))
-    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
     fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByText(/kein Beleg/)).toBeTruthy()
   })

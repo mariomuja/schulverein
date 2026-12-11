@@ -16,20 +16,13 @@ function invoiceNotice(error) {
   return "In den Belegen wurde keine IBAN erkannt."
 }
 
-function tail(iban) {
-  const clean = cleanIban(iban)
-  return clean.length >= 4 ? clean.slice(-4) : ""
-}
-
 export default function ApplicationPayment({ application, canEdit }) {
   const titleId = useId()
   const router = useRouter()
   const { bank, looking, bankMissing, resolveBank } = useJoinBankLookup()
-  const [target, setTarget] = useState(application.payment_target === "account" || application.payment_target === "supplier" ? application.payment_target : "")
   const [holder, setHolder] = useState(application.payment_holder ?? "")
   const [iban, setIban] = useState(application.payment_iban ?? "")
   const [ibanInvalid, setIbanInvalid] = useState(false)
-  const [masked, setMasked] = useState(Boolean(String(application.payment_iban ?? "").trim()))
   const [copied, setCopied] = useState(false)
   const [reading, setReading] = useState(false)
   const [snippetOpen, setSnippetOpen] = useState(false)
@@ -37,11 +30,8 @@ export default function ApplicationPayment({ application, canEdit }) {
   const storedKey = `${application.id}|${application.payment_target ?? ""}|${application.payment_holder ?? ""}|${application.payment_iban ?? ""}`
 
   useEffect(() => {
-    const nextTarget = application.payment_target === "account" || application.payment_target === "supplier" ? application.payment_target : ""
-    setTarget(nextTarget)
     setHolder(application.payment_holder ?? "")
     setIban(application.payment_iban ?? "")
-    setMasked(Boolean(String(application.payment_iban ?? "").trim()))
     setIbanInvalid(false)
     if (application.payment_iban) resolveBank(application.payment_iban)
   }, [storedKey])
@@ -63,49 +53,13 @@ export default function ApplicationPayment({ application, canEdit }) {
     return data
   }
 
-  function choose(nextTarget) {
-    setTarget(nextTarget)
-    const state = ibanEntryState(iban)
-    const stored = state === "valid" || state === "empty" ? iban : (application.payment_iban ?? "")
-    save(payload(nextTarget, holder, stored))
-  }
-
-  const shownIban = masked && ibanEntryState(iban) === "valid" ? `•••• ${tail(iban)}` : iban
   const bankText = looking ? "Bank wird geprüft …" : (bank?.name ?? "")
 
   return (
     <fieldset className="border-0 m-0 min-w-0 p-0">
       <legend className="visually-hidden">Zahlung</legend>
-      <div className="form-check mb-2">
-        <input
-          className="form-check-input"
-          type="radio"
-          name={`payment-${application.id}`}
-          id={`${titleId}-supplier`}
-          checked={target === "supplier"}
-          disabled={!canEdit}
-          onChange={() => choose("supplier")}
-        />
-        <label className="form-check-label" htmlFor={`${titleId}-supplier`}>
-          auf das Konto des Lieferanten (siehe Rechnung)
-        </label>
-      </div>
-      <div className="form-check mb-2">
-        <input
-          className="form-check-input"
-          type="radio"
-          name={`payment-${application.id}`}
-          id={`${titleId}-account`}
-          checked={target === "account"}
-          disabled={!canEdit}
-          onChange={() => choose("account")}
-        />
-        <label className="form-check-label" htmlFor={`${titleId}-account`}>
-          auf dieses Konto:
-        </label>
-      </div>
-      {target === "account" ? (
-        <div className="d-flex flex-column gap-2">
+      <p className="mb-2">auf dieses Konto:</p>
+      <div className="d-flex flex-column gap-2">
           {canEdit ? (
             <button
               className="btn btn-outline-primary w-100 text-wrap"
@@ -123,7 +77,6 @@ export default function ApplicationPayment({ application, canEdit }) {
                   const nextHolder = result.holder ? String(result.holder).slice(0, 170) : holder
                   setHolder(nextHolder)
                   setIban(result.iban)
-                  setMasked(true)
                   setIbanInvalid(false)
                   setCopied(false)
                   resolveBank(result.iban)
@@ -183,27 +136,24 @@ export default function ApplicationPayment({ application, canEdit }) {
               <input
                 id={`${titleId}-iban`}
                 className={`form-control${ibanInvalid ? " is-invalid" : ""}`}
-                value={shownIban}
+                value={iban}
                 disabled={!canEdit}
                 maxLength={42}
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
                 aria-invalid={ibanInvalid || undefined}
-                onFocus={() => setMasked(false)}
                 onChange={(event) => {
                   const next = event.target.value
                   setIban(next)
-                  setMasked(false)
                   setIbanInvalid(ibanEntryState(next) === "invalid")
                   resolveBank(next)
                 }}
                 onBlur={(event) => {
-                  const next = masked ? iban : event.target.value
+                  const next = event.target.value
                   const state = ibanEntryState(next)
                   setIban(next)
                   setIbanInvalid(state === "invalid" || state === "partial")
-                  if (state === "valid") setMasked(true)
                   if (state === "valid" || state === "empty") save(payload("account", holder, next))
                 }}
               />
@@ -247,8 +197,7 @@ export default function ApplicationPayment({ application, canEdit }) {
               <div className="invalid-feedback d-block">Zu dieser deutschen IBAN ist keine Bank hinterlegt.</div>
             ) : null}
           </div>
-        </div>
-      ) : null}
+      </div>
       {notice ? <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">{notice}</div> : null}
     </fieldset>
   )

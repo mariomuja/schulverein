@@ -409,7 +409,7 @@ describe("applications", () => {
       iban: "DE00",
     }))).toEqual({ error: "iban" })
     when("set payment_target", ok([], 0))
-    expect(await saveApplicationPayment(formData({ applicationId: "4", paymentTarget: "supplier" }))).toEqual({ error: "antrag" })
+    expect(await saveApplicationPayment(formData({ applicationId: "4", paymentTarget: "account" }))).toEqual({ error: "antrag" })
     state.overrides.length = 0
     when("set payment_target", ok([], 1))
     expect(await saveApplicationPayment(formData({

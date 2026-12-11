@@ -466,7 +466,7 @@ export async function saveApplicationPayment(formData) {
   const id = applicationId(formData)
   const target = String(formData.get("paymentTarget") ?? "")
   if (!id) return { error: "antrag" }
-  if (target !== "supplier" && target !== "account") return { error: "zahlung" }
+  if (target !== "account") return { error: "zahlung" }
 
   const holder = String(formData.get("accountHolder") ?? "").trim().replace(/\s+/g, " ").slice(0, 170)
   const rawIban = String(formData.get("iban") ?? "")
@@ -487,9 +487,7 @@ export async function saveApplicationPayment(formData) {
         user,
         action: "zahlung",
         applicationId: id,
-        detail: target === "supplier"
-          ? "Zahlung auf das Konto des Lieferanten."
-          : `Zahlung auf angegebenes Konto${tail ? `, endet auf ${tail}` : ""}.`,
+        detail: `Zahlung auf angegebenes Konto${tail ? `, endet auf ${tail}` : ""}.`,
       })
       return result
     })
