@@ -29,7 +29,7 @@ import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoi
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
-import { decryptMember } from "../lib/member-secret"
+import { decryptMember, encryptIban } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet"
@@ -480,7 +480,7 @@ export async function saveApplicationPayment(formData) {
         `UPDATE applications
          SET payment_target = $2, payment_holder = $3, payment_iban = $4
          WHERE id = $1`,
-        [id, target, holder, iban],
+        [id, target, holder, encryptIban(iban)],
       )
       if (result.rowCount === 0) return result
       await appendLog(q, {
@@ -512,7 +512,7 @@ async function storeClippedPayment(id, user, files) {
            payment_iban = $3,
            payment_snippet = COALESCE($4, payment_snippet)
        WHERE id = $1`,
-      [id, found.holder ?? "", found.iban, found.png ?? null],
+      [id, found.holder ?? "", encryptIban(found.iban), found.png ?? null],
     )
     if (result.rowCount === 0) return null
     await appendLog(q, {

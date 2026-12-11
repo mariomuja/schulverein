@@ -7,9 +7,9 @@ process.env.DATABASE_URL = "postgres://unit-test.invalid/schulverein"
 
 vi.mock("pg", () => {
   const query = vi.fn(async () => ({ rows: [], rowCount: 0 }))
-  const clientQuery = vi.fn(async (text) => {
+  const clientQuery = vi.fn(async (text, params) => {
     if (text === "BEGIN" || text === "COMMIT" || text === "ROLLBACK") return { rows: [], rowCount: 0 }
-    return query(text)
+    return query(text, params)
   })
   globalThis.__pg = { query, clientQuery, connects: 0 }
   class Pool {

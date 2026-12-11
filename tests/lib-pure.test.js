@@ -17,7 +17,7 @@ import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, 
 import { arrivedNames, chatTime, cleanChatText, freshChatNotices, onlineNotice, onlineRoster } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
-import { decryptMember, encryptMember } from "../lib/member-secret.js"
+import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
 import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
 import { accountHolderIsBank, consistentName, familyNameFromHolder, filingName, givenName, hasGivenAndFamilyName, listedAccountHolder, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
@@ -555,6 +555,17 @@ describe("secrets and join seal", () => {
     expect(() => decryptMember()).toThrow()
     process.env.MEMBER_DATA_KEY = "zu-kurz"
     expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
+    process.env.MEMBER_DATA_KEY = saved
+    const hiddenIban = encryptIban("DE41500105170123456789")
+    expect(hiddenIban.startsWith("iban:")).toBe(true)
+    expect(hiddenIban).not.toContain("DE41500105170123456789")
+    expect(decryptIban(hiddenIban)).toBe("DE41500105170123456789")
+    expect(encryptIban("")).toBe("")
+    expect(decryptIban(null)).toBe("")
+    expect(decryptIban("DE00")).toBe("DE00")
+    expect(() => decryptIban("iban:kurz")).toThrow(/iban/)
+    delete process.env.MEMBER_DATA_KEY
+    expect(() => encryptIban("DE41500105170123456789")).toThrow(/MEMBER_DATA_KEY/)
     process.env.MEMBER_DATA_KEY = saved
   })
 

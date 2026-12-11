@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { formData, redirected, useTestState } from "./helpers.js"
-import { encryptMember } from "../lib/member-secret.js"
+import { decryptIban, encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet.js"
@@ -418,6 +418,9 @@ describe("applications", () => {
       accountHolder: "  Lieferant   GmbH ",
       iban: "DE41500105170123456789",
     }))).toEqual({ ok: true })
+    const stored = [...globalThis.__pg.query.mock.calls].reverse().find((call) => String(call[0]).includes("payment_iban"))
+    expect(stored[1][3].startsWith("iban:")).toBe(true)
+    expect(decryptIban(stored[1][3])).toBe("DE41500105170123456789")
     expect(state.seen.some((sql) => sql.includes("insert into audit_log"))).toBe(true)
   })
 
@@ -444,6 +447,8 @@ describe("applications", () => {
       several: true,
       snippet: true,
     })
+    const clipped = [...globalThis.__pg.query.mock.calls].reverse().find((call) => String(call[0]).includes("payment_snippet"))
+    expect(decryptIban(clipped[1][2])).toBe("DE41500105170123456789")
     clipInvoiceFiles.mockRejectedValueOnce(new Error("down"))
     expect(await readInvoicePayment(4)).toEqual({ error: "ocr" })
   })

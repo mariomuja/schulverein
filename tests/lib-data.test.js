@@ -6,7 +6,7 @@ import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/
 import { query, withTransaction } from "../lib/db.js"
 import { joinFormQrSvg } from "../lib/form-qr.js"
 import { createLoginSession, isJoinLoginToken, tokenMatchesSession } from "../lib/login.js"
-import { encryptMember } from "../lib/member-secret.js"
+import { encryptIban, encryptMember } from "../lib/member-secret.js"
 import {
   countMembers,
   ensureMemberNumber,
@@ -623,7 +623,7 @@ describe("members and board", () => {
         return {
           rows: [
             { id: 4, application_date: "2026-01-02", applicant: "alt", purpose: "alt", amount_cents: 1, voting_closed: false },
-            { id: 5, application_date: "2026-01-02", applicant: "neu", purpose: "neu", amount_cents: 2, voting_closed: false },
+            { id: 5, application_date: "2026-01-02", applicant: "neu", purpose: "neu", amount_cents: 2, voting_closed: false, payment_iban: encryptIban("DE41500105170123456789") },
             { id: 3, application_date: "2026-01-01", applicant: "frueh", purpose: "frueh", amount_cents: 3, voting_closed: false },
           ],
         }
@@ -659,12 +659,13 @@ describe("members and board", () => {
     expect(board.applications.map((item) => item.id)).toEqual([3, 4, 5])
     expect(board.applications.find((item) => item.id === 4).proofOk).toBe(true)
     expect(board.applications.find((item) => item.id === 4).sealedAt).toBeTruthy()
+    expect(board.applications.find((item) => item.id === 5).payment_iban).toBe("DE41500105170123456789")
     const desc = await loadBoard("desc")
     expect(desc.applications[0].id).not.toBe(3)
     globalThis.__pg.query.mockImplementation(async (text) => {
       const sql = String(text)
       if (sql.includes("FROM users")) return { rows: [] }
-      if (sql.includes("FROM applications")) return { rows: [{ id: 4, application_date: "2026-01-02", applicant: "a", purpose: "p", amount_cents: 1, voting_closed: false }] }
+      if (sql.includes("FROM applications")) return { rows: [{ id: 4, application_date: "2026-01-02", applicant: "a", purpose: "p", amount_cents: 1, voting_closed: false, payment_iban: "iban:ab" }] }
       if (sql.includes("FROM vote_records")) {
         return { rows: [{ application_id: 4, application_date: "2026-01-02", applicant: "a", purpose: "p", amount_cents: 1, eligible_count: 0, yes_count: 0, no_count: 0, approved: false, proof: "falsch", closed_at: "2026-02-01T10:00:00Z", closed_by_name: "Ada", closed_by_role: "", adopted: true }] }
       }
@@ -674,6 +675,7 @@ describe("members and board", () => {
     const broken = await loadBoard()
     expect(broken.applications[0].proofOk).toBe(false)
     expect(broken.applications[0].sealedAt).toBeNull()
+    expect(broken.applications[0].payment_iban).toBe("")
 
     globalThis.__pg.query.mockResolvedValue({
       rows: [
