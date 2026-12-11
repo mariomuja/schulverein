@@ -439,10 +439,8 @@ const schulverein = [
   ["Der Schulverein hebt beide Daumen. Zur Sicherheit.", "The Schulverein gives two thumbs up. To be safe.", "Le Schulverein lève les deux pouces. Pour être sûr.", "Il Schulverein alza entrambi i pollici. Per sicurezza.", "El Schulverein levanta los dos pulgares. Por si acaso."],
   ["Der Schulverein hat dir einen Keks versprochen.", "The Schulverein promised you a biscuit.", "Le Schulverein t'a promis un biscuit.", "Il Schulverein ti ha promesso un biscotto.", "El Schulverein te prometió una galleta."],
   ["Du machst den Schulverein lebendig. Die Liste auch.", "You make the Schulverein lively. The list too.", "Tu rends le Schulverein vivant. La liste aussi.", "Rendi vivo il Schulverein. Anche l'elenco.", "Haces vivo al Schulverein. La lista también."],
-  ["Der Schulverein rollt einen kurzen roten Teppich aus.", "The Schulverein rolls out a short red carpet.", "Le Schulverein déroule un court tapis rouge.", "Il Schulverein stende un tappeto rosso corto.", "El Schulverein extiende una alfombra roja corta."],
   ["Der Schulverein sagt: bleib genau so aktiv.", "The Schulverein says: stay exactly this active.", "Le Schulverein dit : reste exactement aussi actif.", "Il Schulverein dice: resta attivo proprio così.", "El Schulverein dice: sigue igual de activo."],
   ["Ohne dich würde der Schulverein nur Protokolle stapeln.", "Without you the Schulverein would only stack minutes.", "Sans toi, le Schulverein n'empilerait que des procès-verbaux.", "Senza di te il Schulverein impilerebbe solo verbali.", "Sin ti el Schulverein solo apilaría actas."],
-  ["Der Schulverein ist stolz. Ein bisschen zu stolz.", "The Schulverein is proud. A little too proud.", "Le Schulverein est fier. Un peu trop fier.", "Il Schulverein è fiero. Un po' troppo.", "El Schulverein está orgulloso. Un poco demasiado."],
   ["Der Schulverein schickt dir unsichtbares Konfetti.", "The Schulverein sends you invisible confetti.", "Le Schulverein t'envoie des confettis invisibles.", "Il Schulverein ti manda coriandoli invisibili.", "El Schulverein te manda confeti invisible."],
   ["Der Schulverein tanzt im Stillen. Ein kleiner Walzer.", "The Schulverein dances quietly. A tiny waltz.", "Le Schulverein danse en silence. Une petite valse.", "Il Schulverein balla in silenzio. Un piccolo valzer.", "El Schulverein baila en silencio. Un vals pequeño."],
   ["Der Schulverein sagt danke, bevor du fragst.", "The Schulverein says thank you before you ask.", "Le Schulverein dit merci avant que tu demandes.", "Il Schulverein dice grazie prima che tu chieda.", "El Schulverein dice gracias antes de que preguntes."],
@@ -454,22 +452,69 @@ const schulverein = [
   ["Der Schulverein dankt dir. Heute und beim nächsten Kaffee.", "The Schulverein thanks you. Today and at the next coffee.", "Le Schulverein te remercie. Aujourd'hui et au prochain café.", "Il Schulverein ti ringrazia. Oggi e al prossimo caffè.", "El Schulverein te da las gracias. Hoy y en el próximo café."],
 ]
 
+const jokes = [
+  ["Ich fragte mich, warum der Baseball immer größer wurde. Dann traf er mich.", "I wondered why the baseball kept getting bigger. Then it hit me.", "Je me demandais pourquoi la balle grossissait. Puis elle m'a touché.", "Mi chiedevo perché la palla da baseball crescesse. Poi mi ha preso.", "Me preguntaba por qué la pelota crecía. Entonces me dio."],
+  ["Die Zeit fliegt wie ein Pfeil. Die Fruchtfliege steht auf Banane.", "Time flies like an arrow. Fruit flies like a banana.", "Le temps file comme une flèche. La mouche du fruit aime la banane.", "Il tempo vola come una freccia. Il moscerino ama la banana.", "El tiempo vuela como una flecha. La mosca de la fruta prefiere el plátano."],
+  ["Ich kann allem widerstehen, außer der Versuchung.", "I can resist everything except temptation.", "Je peux résister à tout, sauf à la tentation.", "Posso resistere a tutto, tranne alla tentazione.", "Puedo resistirlo todo, menos la tentación."],
+  ["Der frühe Vogel fängt den Wurm. Die zweite Maus kriegt den Käse.", "The early bird gets the worm. The second mouse gets the cheese.", "Le premier oiseau a le ver. La deuxième souris a le fromage.", "Il primo uccello prende il verme. Il secondo topo prende il formaggio.", "El pájaro madrugador coge el gusano. El segundo ratón se queda el queso."],
+  ["Ich war mal bei der Bank. Dann verlor ich das Interesse.", "I used to work at a bank, but I lost interest.", "Je travaillais à la banque, puis j'ai perdu les intérêts.", "Lavoravo in banca, poi ho perso gli interessi.", "Trabajaba en un banco, pero perdí el interés."],
+  ["Ich lese ein Buch über Schwerelosigkeit. Es lässt sich nicht weglegen.", "I'm reading a book about anti-gravity. I can't put it down.", "Je lis un livre sur l'apesanteur. Impossible de le poser.", "Leggo un libro sull'assenza di gravità. Non riesco a posarlo.", "Leo un libro sobre antigravedad. No puedo dejarlo."],
+  ["Parallelen haben so viel gemeinsam. Schade, dass sie sich nie treffen.", "Parallel lines have so much in common. Shame they'll never meet.", "Les parallèles ont tant en commun. Dommage qu'elles ne se croisent jamais.", "Le rette parallele hanno tanto in comune. Peccato che non si incontrino.", "Las paralelas tienen mucho en común. Lástima que no se encuentren."],
+  ["Ich mache eine Meeresdiät. Ich sehe Essen und esse es.", "I'm on a seafood diet. I see food and I eat it.", "Je suis au régime fruits de mer. Je vois à manger, je mange.", "Sono a dieta di mare. Vedo cibo e lo mangio.", "Estoy a dieta de mar. Veo comida y me la como."],
+  ["Ich habe einen Staubsauger gekauft. Jetzt verstaubt er.", "I bought a vacuum cleaner. Now it's gathering dust.", "J'ai acheté un aspirateur. Maintenant il prend la poussière.", "Ho comprato un aspirapolvere. Adesso prende polvere.", "Compré una aspiradora. Ahora junta polvo."],
+  ["Mein Hund jagte Radfahrer. Ich habe ihm das Fahrrad weggenommen.", "My dog chased people on a bike, so I took his bike away.", "Mon chien courait après les vélos, alors je lui ai pris le sien.", "Il mio cane inseguiva i ciclisti, così gli ho tolto la bici.", "Mi perro perseguía ciclistas, así que le quité la bici."],
+  ["Witze über Arbeitslose kenne ich. Keiner davon arbeitet.", "I know jokes about unemployment. None of them work.", "Je connais des blagues sur le chômage. Aucune ne travaille.", "Conosco battute sui disoccupati. Nessuna funziona.", "Sé chistes sobre el paro. Ninguno trabaja."],
+  ["Die Erddrehung macht mir wirklich den Tag.", "The Earth's rotation really makes my day.", "La rotation de la Terre me fait vraiment la journée.", "La rotazione della Terra mi fa proprio la giornata.", "La rotación de la Tierra me alegra el día de verdad."],
+  ["Mit 25 Buchstaben bin ich befreundet. Das Y kenne ich nicht.", "I'm friends with 25 letters. I don't know Y.", "Je suis ami avec 25 lettres. Le Y, je ne le connais pas.", "Sono amico di 25 lettere. La Y non la conosco.", "Soy amigo de 25 letras. La Y no la conozco."],
+  ["Ein neues Gehirn wollte ich nicht. Dann habe ich es mir anders überlegt.", "I didn't want a brain transplant. Then I changed my mind.", "Je ne voulais pas d'un nouveau cerveau. Puis j'ai changé d'avis.", "Non volevo un cervello nuovo. Poi ho cambiato idea.", "No quería un cerebro nuevo. Luego cambié de opinión."],
+  ["Der klaustrophobische Astronaut brauchte einfach etwas Raum.", "The claustrophobic astronaut just needed a little space.", "L'astronaute claustrophobe avait juste besoin d'espace.", "L'astronauta claustrofobico aveva solo bisogno di spazio.", "Al astronauta claustrofóbico solo le faltaba espacio."],
+  ["Ich war mal unentschlossen. Inzwischen bin ich mir nicht mehr sicher.", "I used to be indecisive. Now I'm not so sure.", "J'étais indécis. Maintenant je n'en suis plus si sûr.", "Ero indeciso. Adesso non ne sono più così sicuro.", "Antes era indeciso. Ahora ya no estoy tan seguro."],
+  ["Wissenschaftler trauen Atomen nicht. Die denken sich alles aus.", "Scientists don't trust atoms. They make up everything.", "Les scientifiques se méfient des atomes. Ils inventent tout.", "Gli scienziati non si fidano degli atomi. Si inventano tutto.", "Los científicos no se fían de los átomos. Se lo inventan todo."],
+  ["Ich sagte, die Augenbrauen seien zu hoch. Sie schaute überrascht.", "I said her eyebrows were too high. She looked surprised.", "J'ai dit que ses sourcils étaient trop hauts. Elle a eu l'air surprise.", "Ho detto che le sopracciglia erano troppo alte. Lei è rimasta sorpresa.", "Dije que las cejas estaban muy altas. Se quedó sorprendida."],
+  ["Aufzüge mag ich nicht. Ich gehe die Sache stufenweise an.", "I'm scared of elevators, so I'm taking steps to avoid them.", "J'ai peur des ascenseurs, alors j'y vais par étapes.", "Ho paura degli ascensori, quindi procedo per gradi.", "Me dan miedo los ascensores, así que lo hago por etapas."],
+  ["Einen Bauwitz hätte ich. Ich bin aber noch dabei.", "I have a construction joke. I'm still working on it.", "J'ai une blague de chantier. Elle est encore en travaux.", "Ho una battuta sull'edilizia. È ancora in cantiere.", "Tengo un chiste de obras. Sigue en construcción."],
+  ["Mein Minderwertigkeitskomplex ist auch nicht besonders gut.", "My inferiority complex isn't a very good one either.", "Mon complexe d'infériorité n'est pas terrible non plus.", "Anche il mio complesso di inferiorità non è un granché.", "Mi complejo de inferioridad tampoco es gran cosa."],
+  ["An manchen Tagen bist du die Taube, an manchen die Statue.", "Some days you are the pigeon, and some days the statue.", "Certains jours tu es le pigeon, d'autres la statue.", "Certi giorni sei il piccione, altri la statua.", "Unos días eres la paloma y otros la estatua."],
+  ["Mein Portemonnaie ist eine Zwiebel. Beim Öffnen weine ich.", "My wallet is an onion. I cry when I open it.", "Mon portefeuille est un oignon. Je pleure en l'ouvrant.", "Il portafoglio è una cipolla. Piango quando lo apro.", "Mi cartera es una cebolla. Lloro al abrirla."],
+  ["Licht ist schneller als Schall. Manche wirken hell, bis sie reden.", "Light is faster than sound. Some people seem bright until they speak.", "La lumière va plus vite que le son. Certains ont l'air brillants jusqu'à ce qu'ils parlent.", "La luce è più veloce del suono. Alcuni sembrano brillanti finché non parlano.", "La luz es más rápida que el sonido. Algunos parecen brillantes hasta que hablan."],
+  ["Wer im Rahmen seiner Mittel lebt, hat zu wenig Fantasie.", "Anyone who lives within their means lacks imagination.", "Vivre selon ses moyens, c'est manquer d'imagination.", "Chi vive nei propri mezzi ha poca fantasia.", "Quien vive según sus medios tiene poca imaginación."],
+  ["Ich bin nicht faul. Ich bin im Energiesparmodus.", "I'm not lazy. I'm on energy-saving mode.", "Je ne suis pas paresseux. Je suis en mode économie d'énergie.", "Non sono pigro. Sono in risparmio energetico.", "No soy vago. Estoy en modo ahorro."],
+  ["Ich brauche keinen Friseur. Das Kissen frisiert mich jeden Morgen neu.", "I don't need a hairdresser. My pillow restyles me every morning.", "Pas besoin de coiffeur. L'oreiller me coiffe chaque matin.", "Non mi serve il parrucchiere. Il cuscino mi pettina ogni mattina.", "No necesito peluquero. La almohada me peina cada mañana."],
+  ["Im Bett fällt mir plötzlich alles ein, was ich vergessen habe.", "In bed I suddenly remember everything I forgot to do.", "Au lit, je me rappelle soudain tout ce que j'ai oublié.", "A letto mi torna in mente tutto quello che ho dimenticato.", "En la cama recuerdo de golpe todo lo que olvidé."],
+  ["Die Schlummertaste und ich sind fest zusammen.", "The snooze button and I are in a committed relationship.", "Le bouton snooze et moi, c'est du sérieux.", "Il tasto posponi e io stiamo insieme sul serio.", "El botón de posponer y yo vamos en serio."],
+  ["Ich habe es so sicher versteckt, dass ich selbst nicht mehr rankomme.", "I hid it somewhere so safe that even I can't get in.", "Je l'ai rangé dans un endroit si sûr que moi-même je n'y entre plus.", "L'ho messo in un posto così sicuro che non ci entro più nemmeno io.", "Lo guardé tan a buen recaudo que ni yo puedo entrar."],
+  ["Einen Witz über einen Bleistift hätte ich. Der ist aber stumpf.", "I have a pencil joke, but it's pointless.", "J'ai une blague sur un crayon, mais elle n'a pas de pointe.", "Ho una battuta sulla matita, ma è senza punta.", "Tengo un chiste sobre un lápiz, pero no tiene punta."],
+  ["Eine Termite betritt die Bar und fragt, ob der Tresen zart ist.", "A termite walks into a bar and asks if the bar is tender.", "Une termite entre au bar et demande si le comptoir est tendre.", "Una termite entra nel bar e chiede se il bancone è tenero.", "Una termita entra al bar y pregunta si la barra está tierna."],
+]
+
 function mixIn(base, extra) {
   const mixed = []
-  const gap = 3
+  let placed = 0
   for (let i = 0; i < base.length; i += 1) {
     mixed.push(base[i])
-    if ((i + 1) % gap === 0) mixed.push(extra[(i + 1) / gap - 1])
+    const due = Math.floor(((i + 1) * extra.length) / base.length)
+    while (placed < due) {
+      mixed.push(extra[placed])
+      placed += 1
+    }
+  }
+  while (placed < extra.length) {
+    mixed.push(extra[placed])
+    placed += 1
   }
   return mixed
 }
 
+function column(rows, index) {
+  return rows.map((row) => row[index])
+}
+
 const tongues = [
-  { id: "de", lines: mixIn(german, schulverein.map((row) => row[0])) },
-  { id: "en", lines: mixIn(english, schulverein.map((row) => row[1])) },
-  { id: "fr", lines: mixIn(french, schulverein.map((row) => row[2])) },
-  { id: "it", lines: mixIn(italian, schulverein.map((row) => row[3])) },
-  { id: "es", lines: mixIn(spanish, schulverein.map((row) => row[4])) },
+  { id: "de", lines: mixIn(german, column(schulverein, 0).concat(column(jokes, 0))) },
+  { id: "en", lines: mixIn(english, column(schulverein, 1).concat(column(jokes, 1))) },
+  { id: "fr", lines: mixIn(french, column(schulverein, 2).concat(column(jokes, 2))) },
+  { id: "it", lines: mixIn(italian, column(schulverein, 3).concat(column(jokes, 3))) },
+  { id: "es", lines: mixIn(spanish, column(schulverein, 4).concat(column(jokes, 4))) },
 ]
 
 function weave(columns) {
