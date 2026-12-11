@@ -62,9 +62,11 @@ export default function ApplicationPayment({ application, canEdit }) {
       <div className="d-flex flex-column gap-2">
           {canEdit ? (
             <button
-              className="btn btn-outline-primary w-100 text-wrap"
+              className={`btn btn-outline-primary w-100 text-wrap${reading ? " d-flex justify-content-center" : ""}`}
               type="button"
               disabled={reading}
+              aria-busy={reading || undefined}
+              aria-label={reading ? "Beleg wird gelesen" : undefined}
               onClick={async () => {
                 setReading(true)
                 setNotice("")
@@ -89,7 +91,7 @@ export default function ApplicationPayment({ application, canEdit }) {
                 }
               }}
             >
-              {reading ? "Beleg wird gelesen …" : "aus Beleg entnehmen"}
+              {reading ? <span className="spinner-border" role="status" aria-hidden="true" /> : "aus Beleg entnehmen"}
             </button>
           ) : null}
           {application.has_payment_snippet ? (

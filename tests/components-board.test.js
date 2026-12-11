@@ -367,12 +367,10 @@ describe("ApplicationCards", () => {
   })
 
   it("fills the account fields from an invoice", async () => {
-    actions.readInvoicePayment.mockResolvedValue({
-      ok: true,
-      iban: DE_IBAN,
-      holder: "Lieferant GmbH",
-      several: false,
-    })
+    let finishRead
+    actions.readInvoicePayment.mockImplementationOnce(() => new Promise((resolve) => {
+      finishRead = resolve
+    }))
     const view = render(h(ApplicationCards, {
       applications: [application({ voters: [] })],
       user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
@@ -381,6 +379,15 @@ describe("ApplicationCards", () => {
       editId: null,
     }))
     fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
+    const pending = screen.getByRole("button", { name: "Beleg wird gelesen" })
+    expect(pending.disabled).toBe(true)
+    expect(pending.querySelector(".spinner-border")).toBeTruthy()
+    finishRead({
+      ok: true,
+      iban: DE_IBAN,
+      holder: "Lieferant GmbH",
+      several: false,
+    })
     expect(await screen.findByDisplayValue("Lieferant GmbH")).toBeTruthy()
     expect(screen.getByLabelText("IBAN").value).toBe(DE_IBAN)
     expect(actions.saveApplicationPayment).toHaveBeenCalled()
