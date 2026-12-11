@@ -84,7 +84,7 @@ export default function ApplicationCards({
             <ApplicationFold title="Zahlung">
               <ApplicationPayment application={application} canEdit={canCloseVoting(user)} />
             </ApplicationFold>
-            <div className="border-top pt-2">
+            <div className={application.voting_closed ? "" : "border-top pt-2"}>
               <CloseControl application={application} user={user} />
               {user.can_write && !application.hasVotes ? (
                 <RemoveApplication applicationId={application.id} />

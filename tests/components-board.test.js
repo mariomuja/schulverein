@@ -266,6 +266,7 @@ describe("ApplicationCards", () => {
       }),
     )
     expect(screen.getByText("Ada Lovelace")).toBeTruthy()
+    expect(screen.getByText(/Dieser Antrag ist abgeschlossen/).parentElement.className).not.toContain("border-top")
     expect(screen.queryByRole("link", { name: "Ada Lovelace" })).toBeNull()
     const mailed = render(
       h(ApplicationCards, {
