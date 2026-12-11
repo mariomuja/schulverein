@@ -60,7 +60,8 @@ body {
   overflow-wrap: anywhere;
 }
 
-.member-search {
+.member-search,
+.application-search {
   width: 100%;
 }
 
@@ -69,7 +70,8 @@ body {
 }
 
 @media (min-width: 1200px) {
-  .member-search {
+  .member-search,
+  .application-search {
     width: 18rem;
   }
 

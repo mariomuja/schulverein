@@ -229,6 +229,13 @@ describe("Board", () => {
     expect(screen.getAllByText("Zu 11").length).toBeGreaterThan(0)
     expect(screen.queryByText("Zu 1")).toBeNull()
     expect(screen.getByRole("link", { name: "Weitere Anträge laden" }).getAttribute("href")).toBe("/?anzahl=20")
+    fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "2024-02-01" } })
+    expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Zu 11")).toBeNull()
+    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
+    fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "gibt es nicht" } })
+    expect(screen.getByText("Keine Förderanträge für diese Suche.")).toBeTruthy()
+    fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "" } })
 
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "", editId: null, closedCount: 20 }))
     expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)

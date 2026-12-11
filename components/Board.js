@@ -1,9 +1,8 @@
 import Link from "next/link"
 import { canManageApplications } from "../lib/access"
-import { boardHref, limitClosed } from "../lib/list-query"
+import { boardHref } from "../lib/list-query"
 import SectionTabs from "./SectionTabs"
-import ApplicationCards from "./ApplicationCards"
-import ApplicationsTable from "./ApplicationsTable"
+import ApplicationSearch from "./ApplicationSearch"
 import DateSort from "./DateSort"
 import NewApplication from "./NewApplication"
 import PdfExportButton from "./PdfExportButton"
@@ -68,9 +67,6 @@ function ExportLinks({ sort, primary = false }) {
 export default function Board({ user, data, hinweis, sort, filter = "", editId = null, closedCount = 10 }) {
   const message = hints[hinweis]
   const filtered = data.applications.filter((application) => matchesFilter(application, filter))
-  const limited = limitClosed(filtered, closedCount, { sort, filter })
-  const applications = limited.applications
-  const moreHref = limited.moreHref
 
   return (
     <>
@@ -119,37 +115,15 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
         </div>
       </div>
 
-      {applications.length === 0 ? (
-        <p className="text-secondary">Keine Förderanträge in dieser Ansicht.</p>
-      ) : (
-      <>
-      <div className="d-none d-xl-block">
-        <ApplicationsTable
-          applications={applications}
-          writers={data.writers}
-          user={user}
-          sort={sort}
-          filter={filter}
-          editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
-        />
-      </div>
-
-      <div className="d-xl-none">
-        <ApplicationCards
-          applications={applications}
-          user={user}
-          sort={sort}
-          filter={filter}
-          editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
-        />
-      </div>
-      {moreHref ? (
-        <p className="mb-0 mt-2">
-          <Link href={moreHref}>Weitere Anträge laden</Link>
-        </p>
-      ) : null}
-      </>
-      )}
+      <ApplicationSearch
+        applications={filtered}
+        writers={data.writers}
+        user={user}
+        sort={sort}
+        filter={filter}
+        editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
+        closedCount={closedCount}
+      />
     </>
   )
 }
