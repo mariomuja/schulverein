@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts } from "pdf-lib"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { paymentFromInvoiceText } from "../lib/invoice-payment.mjs"
+import { paymentFromInvoiceText, providerFromText } from "../lib/invoice-payment.mjs"
 import { jpegStreams, readInvoiceFiles } from "../lib/read-invoice.js"
 
 const gate = vi.hoisted(() => ({
@@ -58,6 +58,11 @@ describe("paymentFromInvoiceText", () => {
   it("leaves the holder empty when the line is only a label", () => {
     const found = paymentFromInvoiceText(`Kontoinhaber:\nIBAN ${invoiceIban}`)
     expect(found.holder).toBe("")
+    expect(providerFromText("Beispiel gUG (haftungsbeschränkt) - Hauptstraße 1 - 20095 Hamburg")).toBe("Beispiel gUG (haftungsbeschränkt)")
+    expect(providerFromText("Beispiel gUG (haftungsbeschränkt) + Hauptstraße 1")).toBe("Beispiel gUG (haftungsbeschränkt)")
+    const named = paymentFromInvoiceText(`Beispiel gUG (haftungsbeschränkt) - Hauptstraße 1\nIBAN ${invoiceIban}`)
+    expect(named.holder).toBe("Beispiel gUG (haftungsbeschränkt)")
+    expect(paymentFromInvoiceText(`Bank Beispielbank\nIBAN ${invoiceIban}`).holder).toBe("")
   })
 })
 
