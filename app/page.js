@@ -7,6 +7,7 @@ import { loadBoard } from "../lib/board"
 import { cleanFilter, closedLimit } from "../lib/list-query"
 
 export const dynamic = "force-dynamic"
+export const maxDuration = 60
 
 export async function HomeScreen({ searchParams }) {
   const params = await searchParams

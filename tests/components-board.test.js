@@ -40,6 +40,7 @@ const actions = vi.hoisted(() => ({
   removeProtocol: vi.fn(),
   saveProtocolDate: vi.fn(),
   saveApplicationPayment: vi.fn(),
+  readInvoicePayment: vi.fn(),
   lookupBank: vi.fn(),
 }))
 
@@ -68,6 +69,7 @@ beforeEach(() => {
   actions.addReceipts.mockResolvedValue(undefined)
   actions.removeReceipt.mockResolvedValue(undefined)
   actions.saveApplicationPayment.mockResolvedValue({ ok: true })
+  actions.readInvoicePayment.mockResolvedValue({ error: "keine" })
   actions.lookupBank.mockResolvedValue({ name: "VR Bank" })
   pdfGate.getDocument.mockReset()
 })
@@ -355,7 +357,7 @@ describe("ApplicationCards", () => {
     expect(writeText).toHaveBeenCalledWith(DE_IBAN)
     view.unmount()
 
-    render(h(ApplicationCards, {
+    const locked = render(h(ApplicationCards, {
       applications: [closed],
       user: boardUser({ role_label: "Beisitzer", is_treasurer: false, can_write: true }),
       sort: "asc",
@@ -363,6 +365,47 @@ describe("ApplicationCards", () => {
       editId: null,
     }))
     expect(screen.getByRole("radio", { name: "auf das Konto des Lieferanten (siehe Rechnung)" }).disabled).toBe(true)
+    locked.unmount()
+  })
+
+  it("fills the account fields from an invoice", async () => {
+    actions.readInvoicePayment.mockResolvedValue({
+      ok: true,
+      iban: DE_IBAN,
+      holder: "Lieferant GmbH",
+      several: false,
+    })
+    const view = render(h(ApplicationCards, {
+      applications: [application({ voters: [] })],
+      user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
+      sort: "asc",
+      filter: "",
+      editId: null,
+    }))
+    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    expect(await screen.findByDisplayValue("Lieferant GmbH")).toBeTruthy()
+    expect(screen.getByLabelText("IBAN").value).toBe("•••• 6789")
+    expect(actions.saveApplicationPayment).toHaveBeenCalled()
+    actions.readInvoicePayment.mockResolvedValueOnce({ ok: true, iban: DE_IBAN, holder: "", several: true })
+    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    expect(await screen.findByText(/Mehrere Konten/)).toBeTruthy()
+    actions.readInvoicePayment.mockResolvedValueOnce({ error: "ocr" })
+    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    expect(await screen.findByText(/nicht gelesen/)).toBeTruthy()
+    view.unmount()
+
+    actions.readInvoicePayment.mockResolvedValue({ error: "beleg" })
+    render(h(ApplicationCards, {
+      applications: [application({ voters: [] })],
+      user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
+      sort: "asc",
+      filter: "",
+      editId: null,
+    }))
+    fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    expect(await screen.findByText(/kein Beleg/)).toBeTruthy()
   })
 })
 

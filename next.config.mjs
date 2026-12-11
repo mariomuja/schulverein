@@ -38,6 +38,7 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "",
   },
+  serverExternalPackages: ["tesseract.js"],
   experimental: {
     serverActions: {
       bodySizeLimit: "12mb",

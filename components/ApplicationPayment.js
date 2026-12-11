@@ -1,12 +1,18 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
-import { saveApplicationPayment } from "../app/actions"
+import { readInvoicePayment, saveApplicationPayment } from "../app/actions"
 import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import useJoinBankLookup from "./useJoinBankLookup"
 
 const ibanInvalidText =
   "Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet."
+
+function invoiceNotice(error) {
+  if (error === "beleg") return "Es ist kein Beleg angehängt."
+  if (error === "ocr") return "Die Rechnung konnte nicht gelesen werden."
+  return "In den Belegen wurde keine IBAN erkannt."
+}
 
 function tail(iban) {
   const clean = cleanIban(iban)
@@ -22,6 +28,7 @@ export default function ApplicationPayment({ application, canEdit }) {
   const [ibanInvalid, setIbanInvalid] = useState(false)
   const [masked, setMasked] = useState(Boolean(String(application.payment_iban ?? "").trim()))
   const [copied, setCopied] = useState(false)
+  const [reading, setReading] = useState(false)
   const [notice, setNotice] = useState("")
 
   useEffect(() => {
@@ -88,6 +95,38 @@ export default function ApplicationPayment({ application, canEdit }) {
       </div>
       {target === "account" ? (
         <div className="d-flex flex-column gap-2">
+          {canEdit ? (
+            <button
+              className="btn btn-outline-primary w-100 text-wrap"
+              type="button"
+              disabled={reading}
+              onClick={async () => {
+                setReading(true)
+                setNotice("")
+                try {
+                  const result = await readInvoicePayment(application.id)
+                  if (!result?.ok || !result.iban) {
+                    setNotice(invoiceNotice(result?.error))
+                    return
+                  }
+                  const nextHolder = result.holder ? String(result.holder).slice(0, 170) : holder
+                  setHolder(nextHolder)
+                  setIban(result.iban)
+                  setMasked(true)
+                  setIbanInvalid(false)
+                  setCopied(false)
+                  resolveBank(result.iban)
+                  if (result.several) setNotice("Mehrere Konten gefunden. Eingetragen ist das erste.")
+                  else if (!result.holder) setNotice("Der Kontoinhaber wurde nicht erkannt.")
+                  await save(payload("account", nextHolder, result.iban))
+                } finally {
+                  setReading(false)
+                }
+              }}
+            >
+              {reading ? "Rechnung wird gelesen …" : "aus der Rechnung entnehmen"}
+            </button>
+          ) : null}
           <div>
             <label className="form-label" htmlFor={`${titleId}-holder`}>
               Kontoinhaber

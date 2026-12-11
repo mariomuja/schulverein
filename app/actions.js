@@ -32,6 +32,7 @@ import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFro
 import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
+import { readInvoiceFiles } from "../lib/read-invoice"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
@@ -490,6 +491,39 @@ export async function saveApplicationPayment(formData) {
   }
   revalidatePath("/")
   return { ok: true }
+}
+
+export async function readInvoicePayment(applicationId) {
+  const user = await boardActor()
+  if (!canCloseVoting(user)) return { error: "recht" }
+  const id = Number(applicationId)
+  if (!Number.isInteger(id) || id <= 0) return { error: "antrag" }
+
+  try {
+    const files = await query(
+      `SELECT file_name, content_type, content
+       FROM application_files
+       WHERE application_id = $1
+       ORDER BY id`,
+      [id],
+    )
+    if (!files.rows.length) return { error: "beleg" }
+    const found = await readInvoiceFiles(files.rows.map((row) => ({
+      name: row.file_name,
+      type: row.content_type,
+      content: row.content,
+    })))
+    if (!found?.iban) return { error: "keine" }
+    return {
+      ok: true,
+      iban: found.iban,
+      holder: found.holder,
+      several: found.several === true,
+    }
+  } catch {
+    await reportFailure("rechnungsocr", new Error("ocr"))
+    return { error: "ocr" }
+  }
 }
 
 export async function castVote(formData) {
