@@ -63,7 +63,7 @@ export default function ApplicationPayment({ application, canEdit }) {
   const bankText = looking ? "Bank wird geprüft …" : (bank?.name ?? "")
 
   return (
-    <fieldset className="border-0 m-0 min-w-0 p-0" disabled={!canEdit}>
+    <fieldset className="border-0 m-0 min-w-0 p-0">
       <legend className="visually-hidden">Zahlung</legend>
       <div className="form-check mb-2">
         <input
@@ -135,6 +135,7 @@ export default function ApplicationPayment({ application, canEdit }) {
               id={`${titleId}-holder`}
               className="form-control"
               value={holder}
+              disabled={!canEdit}
               maxLength={170}
               autoComplete="off"
               onChange={(event) => setHolder(event.target.value)}
@@ -149,11 +150,12 @@ export default function ApplicationPayment({ application, canEdit }) {
             <label className="form-label" htmlFor={`${titleId}-iban`}>
               IBAN
             </label>
-            <div className="input-group">
+            <div className="input-group payment-iban-group">
               <input
                 id={`${titleId}-iban`}
                 className={`form-control${ibanInvalid ? " is-invalid" : ""}`}
                 value={shownIban}
+                disabled={!canEdit}
                 maxLength={42}
                 autoComplete="off"
                 autoCapitalize="characters"
@@ -176,23 +178,24 @@ export default function ApplicationPayment({ application, canEdit }) {
                   if (state === "valid" || state === "empty") save(payload("account", holder, next))
                 }}
               />
-              {canEdit && ibanEntryState(iban) === "valid" ? (
-                <button
-                  className="btn btn-outline-secondary"
-                  type="button"
-                  aria-label="IBAN kopieren"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(cleanIban(iban))
-                      setCopied(true)
-                    } catch {
-                      setCopied(false)
-                    }
-                  }}
-                >
-                  <i className="bi bi-clipboard" aria-hidden="true" />
-                </button>
-              ) : null}
+              <button
+                className="btn btn-outline-secondary payment-copy"
+                type="button"
+                aria-label="IBAN kopieren"
+                disabled={!cleanIban(iban)}
+                onClick={async () => {
+                  const full = cleanIban(iban)
+                  if (!full) return
+                  try {
+                    await navigator.clipboard.writeText(full)
+                    setCopied(true)
+                  } catch {
+                    setCopied(false)
+                  }
+                }}
+              >
+                <i className="bi bi-clipboard" aria-hidden="true" />
+              </button>
             </div>
             {ibanInvalid ? (
               <div className="invalid-feedback d-block" role="alert">{ibanInvalidText}</div>

@@ -342,6 +342,7 @@ describe("ApplicationCards", () => {
     fireEvent.click(supplier)
     expect(actions.saveApplicationPayment).toHaveBeenCalled()
     fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
+    expect(screen.getByRole("button", { name: "IBAN kopieren" })).toBeTruthy()
     const iban = screen.getByLabelText("IBAN")
     fireEvent.change(iban, { target: { value: "DE00" } })
     fireEvent.blur(iban)
