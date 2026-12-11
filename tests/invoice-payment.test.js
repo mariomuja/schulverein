@@ -32,6 +32,8 @@ describe("paymentFromInvoiceText", () => {
   it("reads the labeled account and ignores an invalid number", () => {
     expect(paymentFromInvoiceText("")).toBeNull()
     expect(paymentFromInvoiceText("IBAN DE00")).toBeNull()
+    expect(paymentFromInvoiceText(`USt-ID DE334908967\nIBAN ${invoiceIban}`).iban).toBe(invoiceIban)
+    expect(paymentFromInvoiceText(`DE41 5001 0517 0123 4567 89`).iban).toBe(invoiceIban)
     const found = paymentFromInvoiceText(
       `Altes Konto ${otherIban}\nKontoinhaber: Lieferant GmbH\nIBAN: DE41 5001 0517 0123 4567 89`,
     )

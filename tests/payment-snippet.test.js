@@ -72,8 +72,18 @@ describe("bank region", () => {
     ], invoiceIban)
     expect(columns.x0).toBeGreaterThan(50)
     expect(columns.x1).toBeLessThan(260)
-    expect(columns.y1).toBeGreaterThan(117)
+    expect(columns.y1).toBeGreaterThan(78)
+    expect(columns.y1).toBeLessThan(110)
     expect(columns.y0).toBeLessThan(48)
+    const wide = bankRegionFromItems([
+      { str: `Amtsgericht Charlottenburg IBAN ${invoiceIban} 1/1`, transform: [1, 0, 0, 1, 30, 40], width: 420, height: 12 },
+      { str: "Bank Beispielbank", transform: [1, 0, 0, 1, 200, 56], width: 110, height: 12 },
+      { str: "Stornierung weit oben", transform: [1, 0, 0, 1, 30, 160], width: 300, height: 12 },
+    ], invoiceIban)
+    expect(wide.x0).toBeGreaterThan(180)
+    expect(wide.x1).toBeLessThan(430)
+    expect(wide.y1).toBeLessThan(80)
+    expect(wide.y0).toBeGreaterThan(30)
   })
 })
 
@@ -103,9 +113,9 @@ describe("clipInvoiceFiles", () => {
         text: `Kontoinhaber Foto GmbH\nIBAN ${invoiceIban}`,
         blocks: [{
           paragraphs: [{
-            lines: [
-              { text: "Kontoinhaber Foto GmbH", bbox: { x0: 8, y0: 8, x1: 180, y1: 28 } },
-              { text: `IBAN ${invoiceIban}`, bbox: { x0: 8, y0: 36, x1: 200, y1: 56 } },
+              lines: [
+              { text: "Bank Foto", bbox: { x0: 4, y0: 2, x1: 70, y1: 12 } },
+              { text: `IBAN ${invoiceIban}`, bbox: { x0: 4, y0: 16, x1: 110, y1: 28 } },
             ],
           }],
         }],
@@ -115,5 +125,26 @@ describe("clipInvoiceFiles", () => {
     expect(found.iban).toBe(invoiceIban)
     expect(found.png[0]).toBe(0x89)
     expect(gate.terminate).toHaveBeenCalled()
+  })
+
+  it("reads the iban from the bottom-right of a photo when the whole page has none", async () => {
+    const canvas = createCanvas(400, 300)
+    const png = canvas.toBuffer("image/png")
+    gate.recognize
+      .mockResolvedValueOnce({ data: { text: "Rechnung ohne Konto", blocks: [] } })
+      .mockResolvedValueOnce({
+        data: {
+          text: `IBAN ${invoiceIban}`,
+          blocks: [{
+            paragraphs: [{
+              lines: [{ text: `IBAN ${invoiceIban}`, bbox: { x0: 8, y0: 8, x1: 140, y1: 24 } }],
+            }],
+          }],
+        },
+      })
+    const found = await clipInvoiceFiles([{ name: "beleg.jpg", type: "image/jpeg", content: png }])
+    expect(found.iban).toBe(invoiceIban)
+    expect(found.png[0]).toBe(0x89)
+    expect(gate.recognize).toHaveBeenCalledTimes(2)
   })
 })
