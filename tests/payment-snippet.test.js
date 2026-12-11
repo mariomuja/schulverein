@@ -62,6 +62,18 @@ describe("bank region", () => {
       { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 420, 400], width: 160, height: 12 },
     ], invoiceIban, page)
     expect(region.x0).toBeGreaterThan(300)
+    const columns = bankRegionFromItems([
+      { str: "ZAHLUNGSINFORMATIONEN", transform: [1, 0, 0, 1, 60, 117], width: 147, height: 12 },
+      { str: "Kontoinhaber", transform: [1, 0, 0, 1, 60, 78], width: 133, height: 12 },
+      { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 60, 63], width: 187, height: 12 },
+      { str: "BIC", transform: [1, 0, 0, 1, 60, 48], width: 97, height: 12 },
+      { str: "PERSÖNLICHE DATEN", transform: [1, 0, 0, 1, 337, 117], width: 112, height: 12 },
+      { str: "rechts", transform: [1, 0, 0, 1, 337, 63], width: 137, height: 12 },
+    ], invoiceIban)
+    expect(columns.x0).toBeGreaterThan(50)
+    expect(columns.x1).toBeLessThan(260)
+    expect(columns.y1).toBeGreaterThan(117)
+    expect(columns.y0).toBeLessThan(48)
   })
 })
 
