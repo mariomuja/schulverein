@@ -49,6 +49,8 @@ describe("paymentFromInvoiceText", () => {
     expect(found.holder).toBe("Lange Firma GmbH")
     expect(found.several).toBe(false)
     expect(paymentFromInvoiceText("IBAN DEOOOOOOOOOOOOOOOOOOOO")).toBeNull()
+    const glued = paymentFromInvoiceText(`IBAN.: ${invoiceIban} BIC: INGDDEFFXXX`)
+    expect(glued.iban).toBe(invoiceIban)
   })
 
   it("leaves the holder empty when the line is only a label", () => {
