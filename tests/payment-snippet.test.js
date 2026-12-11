@@ -50,10 +50,12 @@ describe("bank region", () => {
     ], page)
     expect(footer.iban).toBe(invoiceIban)
     expect(footer.holder).toBe("Unten GmbH")
-    const named = paymentFromItems([
+    const letterhead = [
       { str: "Beispiel gUG (haftungsbeschränkt) - Hauptstraße 1", transform: [1, 0, 0, 1, 40, 780], width: 280, height: 12 },
       { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 40, 60], width: 220, height: 12 },
-    ], page)
+    ]
+    expect(paymentFromItems(letterhead, page).holder).toBe("")
+    const named = paymentFromItems(letterhead, page, "pdf", { seekProvider: true })
     expect(named.holder).toBe("Beispiel gUG")
     const right = paymentFromItems([
       { str: `IBAN ${other}`, transform: [1, 0, 0, 1, 40, 400], width: 220, height: 12 },
@@ -151,5 +153,35 @@ describe("clipInvoiceFiles", () => {
     expect(found.iban).toBe(invoiceIban)
     expect(found.png[0]).toBe(0x89)
     expect(gate.recognize.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it("reads the provider name only when that search is requested", async () => {
+    const canvas = createCanvas(400, 300)
+    const png = canvas.toBuffer("image/png")
+    const ibanRead = {
+      data: {
+        text: `IBAN ${invoiceIban}`,
+        blocks: [{
+          paragraphs: [{
+            lines: [{ text: `IBAN ${invoiceIban}`, bbox: { x0: 8, y0: 8, x1: 140, y1: 24 } }],
+          }],
+        }],
+      },
+    }
+    gate.recognize.mockResolvedValue(ibanRead)
+    const quiet = await clipInvoiceFiles([{ name: "beleg.jpg", type: "image/jpeg", content: png }])
+    expect(quiet.iban).toBe(invoiceIban)
+    expect(quiet.holder).toBe("")
+    const calls = gate.recognize.mock.calls.length
+    gate.recognize.mockResolvedValueOnce(ibanRead).mockResolvedValue({
+      data: { text: "Beispiel gUG (haftungsbeschränkt)", blocks: [] },
+    })
+    const asked = await clipInvoiceFiles(
+      [{ name: "beleg.jpg", type: "image/jpeg", content: png }],
+      undefined,
+      { seekProvider: true },
+    )
+    expect(asked.holder).toBe("Beispiel gUG")
+    expect(gate.recognize.mock.calls.length).toBeGreaterThan(calls)
   })
 })

@@ -500,8 +500,8 @@ export async function saveApplicationPayment(formData) {
   return { ok: true }
 }
 
-async function storeClippedPayment(id, user, files) {
-  const found = await clipInvoiceFiles(files)
+async function storeClippedPayment(id, user, files, options = {}) {
+  const found = await clipInvoiceFiles(files, undefined, options)
   if (!found?.iban) return null
   const tail = found.iban.slice(-4)
   const stored = await withTransaction(async (q) => {
@@ -545,7 +545,7 @@ export async function readInvoicePayment(applicationId) {
       name: row.file_name,
       type: row.content_type,
       content: row.content,
-    })))
+    })), { seekProvider: true })
     if (!found?.iban) return { error: "keine" }
     return {
       ok: true,
