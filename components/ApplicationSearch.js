@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { createContext, useContext, useMemo, useState } from "react"
 import Link from "next/link"
 import { statusSentence } from "../lib/decision"
 import { limitClosed } from "../lib/list-query"
@@ -56,6 +56,28 @@ function matchesQuery(application, query) {
   return tokens.every((token) => haystack.includes(token))
 }
 
+const SearchContext = createContext(null)
+
+export function ApplicationSearchField() {
+  const search = useContext(SearchContext)
+  return (
+    <div className="board-search">
+      <label className="visually-hidden" htmlFor="application-search">
+        Suchen
+      </label>
+      <input
+        id="application-search"
+        className="form-control application-search"
+        type="search"
+        value={search.query}
+        onChange={(event) => search.setQuery(event.target.value)}
+        placeholder="Suchen"
+        autoComplete="off"
+      />
+    </div>
+  )
+}
+
 export default function ApplicationSearch({
   applications,
   writers,
@@ -64,6 +86,7 @@ export default function ApplicationSearch({
   filter,
   editId = null,
   closedCount = 10,
+  children,
 }) {
   const [query, setQuery] = useState("")
   const searching = query.trim() !== ""
@@ -74,21 +97,8 @@ export default function ApplicationSearch({
   }, [applications, query, searching, closedCount, sort, filter])
 
   return (
-    <>
-      <div className="mb-3">
-        <label className="visually-hidden" htmlFor="application-search">
-          Suchen
-        </label>
-        <input
-          id="application-search"
-          className="form-control application-search"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Suchen"
-          autoComplete="off"
-        />
-      </div>
+    <SearchContext.Provider value={{ query, setQuery }}>
+      {children}
       {visible.applications.length === 0 ? (
         <p className="text-secondary">
           {searching ? "Keine Förderanträge für diese Suche." : "Keine Förderanträge in dieser Ansicht."}
@@ -121,6 +131,6 @@ export default function ApplicationSearch({
           ) : null}
         </>
       )}
-    </>
+    </SearchContext.Provider>
   )
 }

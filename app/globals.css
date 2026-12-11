@@ -382,6 +382,11 @@ a.sent-mail-notice:focus-visible {
   width: 100%;
 }
 
+.board-search {
+  flex: 1 0 100%;
+  width: 100%;
+}
+
 @media (max-width: 1199.98px) {
   .board-toolbar {
     margin-bottom: 0.35rem;
@@ -408,6 +413,7 @@ a.sent-mail-notice:focus-visible {
   }
 
   .board-actions .board-filters,
+  .board-actions .board-search,
   .board-divider {
     grid-column: 1 / -1;
   }

@@ -2,7 +2,7 @@ import Link from "next/link"
 import { canManageApplications } from "../lib/access"
 import { boardHref } from "../lib/list-query"
 import SectionTabs from "./SectionTabs"
-import ApplicationSearch from "./ApplicationSearch"
+import ApplicationSearch, { ApplicationSearchField } from "./ApplicationSearch"
 import DateSort from "./DateSort"
 import NewApplication from "./NewApplication"
 import PdfExportButton from "./PdfExportButton"
@@ -69,7 +69,15 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
   const filtered = data.applications.filter((application) => matchesFilter(application, filter))
 
   return (
-    <>
+    <ApplicationSearch
+      applications={filtered}
+      writers={data.writers}
+      user={user}
+      sort={sort}
+      filter={filter}
+      editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
+      closedCount={closedCount}
+    >
       <SectionTabs active="antraege" />
 
       {message ? (
@@ -100,6 +108,7 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
             })}
           </div>
           <div className="board-divider d-xl-none" role="separator" />
+          <ApplicationSearchField />
           <div className="d-none d-xl-flex flex-wrap align-items-center gap-2 ms-xl-auto">
             <ExportLinks sort={sort} primary />
           </div>
@@ -114,16 +123,6 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
           ) : null}
         </div>
       </div>
-
-      <ApplicationSearch
-        applications={filtered}
-        writers={data.writers}
-        user={user}
-        sort={sort}
-        filter={filter}
-        editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
-        closedCount={closedCount}
-      />
-    </>
+    </ApplicationSearch>
   )
 }
