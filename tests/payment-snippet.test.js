@@ -1,7 +1,7 @@
 import { createCanvas } from "@napi-rs/canvas"
 import { PDFDocument, StandardFonts } from "pdf-lib"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { bankRegionFromItems, pixelRegionFromLines } from "../lib/bank-region.mjs"
+import { bankRegionFromItems, paymentFromItems, pixelRegionFromLines } from "../lib/bank-region.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet.js"
 
 const gate = vi.hoisted(() => ({
@@ -38,6 +38,30 @@ describe("bank region", () => {
     expect(region.y1).toBeLessThan(200)
     expect(pixelRegionFromLines([], invoiceIban, 100, 100)).toBeNull()
     expect(bankRegionFromItems([], invoiceIban)).toBeNull()
+  })
+
+  it("prefers the footer, then the right edge", () => {
+    const page = { width: 595, height: 842 }
+    const other = "DE02120300000000202051"
+    const footer = paymentFromItems([
+      { str: `IBAN ${other}`, transform: [1, 0, 0, 1, 40, 700], width: 220, height: 12 },
+      { str: "Kontoinhaber: Unten GmbH", transform: [1, 0, 0, 1, 40, 80], width: 170, height: 12 },
+      { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 40, 60], width: 220, height: 12 },
+    ], page)
+    expect(footer.iban).toBe(invoiceIban)
+    expect(footer.holder).toBe("Unten GmbH")
+    const right = paymentFromItems([
+      { str: `IBAN ${other}`, transform: [1, 0, 0, 1, 40, 400], width: 220, height: 12 },
+      { str: "Kontoinhaber: Rand GmbH", transform: [1, 0, 0, 1, 420, 420], width: 150, height: 12 },
+      { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 420, 400], width: 160, height: 12 },
+    ], page)
+    expect(right.iban).toBe(invoiceIban)
+    expect(right.holder).toBe("Rand GmbH")
+    const region = bankRegionFromItems([
+      { str: "Mitte der Seite", transform: [1, 0, 0, 1, 40, 70], width: 120, height: 12 },
+      { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 420, 400], width: 160, height: 12 },
+    ], invoiceIban, page)
+    expect(region.x0).toBeGreaterThan(300)
   })
 })
 
