@@ -32,7 +32,7 @@ import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFro
 import { decryptMember } from "../lib/member-secret"
 import { findBankByBlz } from "../lib/banks.mjs"
 import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
-import { readInvoiceFiles } from "../lib/read-invoice"
+import { clipInvoiceFiles } from "../lib/payment-snippet"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
@@ -331,6 +331,15 @@ export async function addReceipts(formData) {
       })
     }
   })
+  try {
+    await storeClippedPayment(id, user, prepared.map((file) => ({
+      name: file.name,
+      type: file.type,
+      content: file.bytes,
+    })))
+  } catch {
+    await reportFailure("rechnungsocr", new Error("ocr"))
+  }
   revalidatePath("/")
 }
 
@@ -493,6 +502,32 @@ export async function saveApplicationPayment(formData) {
   return { ok: true }
 }
 
+async function storeClippedPayment(id, user, files) {
+  const found = await clipInvoiceFiles(files)
+  if (!found?.iban) return null
+  const tail = found.iban.slice(-4)
+  const stored = await withTransaction(async (q) => {
+    const result = await q(
+      `UPDATE applications
+       SET payment_target = 'account',
+           payment_holder = $2,
+           payment_iban = $3,
+           payment_snippet = COALESCE($4, payment_snippet)
+       WHERE id = $1`,
+      [id, found.holder ?? "", found.iban, found.png ?? null],
+    )
+    if (result.rowCount === 0) return null
+    await appendLog(q, {
+      user,
+      action: "zahlung",
+      applicationId: id,
+      detail: `Bankverbindung aus dem Beleg gelesen, endet auf ${tail}.`,
+    })
+    return found
+  })
+  return stored
+}
+
 export async function readInvoicePayment(applicationId) {
   const user = await boardActor()
   if (!canCloseVoting(user)) return { error: "recht" }
@@ -508,7 +543,7 @@ export async function readInvoicePayment(applicationId) {
       [id],
     )
     if (!files.rows.length) return { error: "beleg" }
-    const found = await readInvoiceFiles(files.rows.map((row) => ({
+    const found = await storeClippedPayment(id, user, files.rows.map((row) => ({
       name: row.file_name,
       type: row.content_type,
       content: row.content,
@@ -519,6 +554,7 @@ export async function readInvoicePayment(applicationId) {
       iban: found.iban,
       holder: found.holder,
       several: found.several === true,
+      snippet: Boolean(found.png),
     }
   } catch {
     await reportFailure("rechnungsocr", new Error("ocr"))

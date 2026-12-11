@@ -131,6 +131,9 @@ function answer(sql) {
   if (sql.includes("WHERE id = $1 AND deleted_at IS NULL")) return rows(state.oneMember)
   if (sql.includes("FROM members")) return rows(state.memberRows)
   if (sql.includes("vr.approved") || sql.includes("sealed_approved")) return rows(state.recent)
+  if (sql.includes("payment_snippet FROM applications")) {
+    return rows(state.paymentSnippet ? [{ payment_snippet: state.paymentSnippet }] : [])
+  }
   if (sql.includes("content_type, content")) return rows(state.file ? [state.file] : [])
   if (sql.includes("FROM meeting_protocols") && sql.includes("file_name")) return rows(state.protocols)
   if (sql.includes("AS n")) return rows([{ n: state.fileCount }])
@@ -235,6 +238,7 @@ describe("seiten und routen", () => {
     const csv = await import("../app/export/route.js")
     const pdfRoute = await import("../app/export/pdf/route.js")
     const receipt = await import("../app/beleg/[id]/route.js")
+    const snippet = await import("../app/beleg/zahlung/[id]/route.js")
     const sepa = await import("../app/mitglieder/sepa/route.js")
     const poster = await import("../app/beitritt/plakat/route.js")
     const context = (id) => ({ params: Promise.resolve({ id }) })
@@ -246,6 +250,7 @@ describe("seiten und routen", () => {
     expect((await call(pdfRoute.GET, "http://localhost/export/pdf")).status).toBe(302)
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
     expect((await call(receipt.GET, "http://localhost/beleg/1", "1")).status).toBe(302)
+    expect((await call(snippet.GET, "http://localhost/beleg/zahlung/1", "1")).status).toBe(302)
 
     signIn(guest)
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).status).toBe(302)
@@ -263,6 +268,10 @@ describe("seiten und routen", () => {
     expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).headers.get("content-type")).toBe("image/png")
     state.file = { file_name: "beleg.bin", content_type: "text/plain", content: Buffer.from("bin") }
     expect((await call(receipt.GET, "http://localhost/beleg/2", "2")).headers.get("content-type")).toBe("application/octet-stream")
+    expect((await call(snippet.GET, "http://localhost/beleg/zahlung/0", "0")).status).toBe(404)
+    expect((await call(snippet.GET, "http://localhost/beleg/zahlung/2", "2")).status).toBe(404)
+    state.paymentSnippet = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+    expect((await call(snippet.GET, "http://localhost/beleg/zahlung/2", "2")).headers.get("content-type")).toBe("image/png")
 
     state.confirmedRows = [storedMember()]
     expect((await call(sepa.GET, "http://localhost/mitglieder/sepa")).headers.get("content-type")).toContain("windows-1252")

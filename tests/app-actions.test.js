@@ -3,7 +3,7 @@ import { formData, redirected, useTestState } from "./helpers.js"
 import { encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
-import { readInvoiceFiles } from "../lib/read-invoice.js"
+import { clipInvoiceFiles } from "../lib/payment-snippet.js"
 import { getUser } from "../lib/auth.js"
 import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
 import {
@@ -44,8 +44,8 @@ import {
   updateUserAccess,
 } from "../app/actions.js"
 
-vi.mock("../lib/read-invoice.js", () => ({
-  readInvoiceFiles: vi.fn(async () => null),
+vi.mock("../lib/payment-snippet.js", () => ({
+  clipInvoiceFiles: vi.fn(async () => null),
 }))
 
 vi.mock("../lib/mail.mjs", () => ({
@@ -428,20 +428,23 @@ describe("applications", () => {
     expect(await readInvoicePayment(0)).toEqual({ error: "antrag" })
     expect(await readInvoicePayment(4)).toEqual({ error: "beleg" })
     when("content_type, content", ok([{ file_name: "rechnung.pdf", content_type: "application/pdf", content: Buffer.from("x") }]))
-    readInvoiceFiles.mockResolvedValueOnce(null)
+    clipInvoiceFiles.mockResolvedValueOnce(null)
     expect(await readInvoicePayment(4)).toEqual({ error: "keine" })
-    readInvoiceFiles.mockResolvedValueOnce({
+    when("payment_snippet", ok([], 1))
+    clipInvoiceFiles.mockResolvedValueOnce({
       iban: "DE41500105170123456789",
       holder: "Lieferant GmbH",
       several: true,
+      png: Buffer.from([1, 2, 3]),
     })
     expect(await readInvoicePayment(4)).toEqual({
       ok: true,
       iban: "DE41500105170123456789",
       holder: "Lieferant GmbH",
       several: true,
+      snippet: true,
     })
-    readInvoiceFiles.mockRejectedValueOnce(new Error("down"))
+    clipInvoiceFiles.mockRejectedValueOnce(new Error("down"))
     expect(await readInvoicePayment(4)).toEqual({ error: "ocr" })
   })
 

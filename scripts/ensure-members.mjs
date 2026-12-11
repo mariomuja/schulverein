@@ -137,6 +137,7 @@ await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`)
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`)
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`)
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_snippet BYTEA`)
 await db.query(
   `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
 )

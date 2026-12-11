@@ -10,6 +10,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "altcha": "^3.8.0",
     "altcha-lib": "^2.10.0",
     "next": "^16.4.6",

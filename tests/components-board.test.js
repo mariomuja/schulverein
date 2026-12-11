@@ -384,15 +384,15 @@ describe("ApplicationCards", () => {
       editId: null,
     }))
     fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
-    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByDisplayValue("Lieferant GmbH")).toBeTruthy()
     expect(screen.getByLabelText("IBAN").value).toBe("•••• 6789")
     expect(actions.saveApplicationPayment).toHaveBeenCalled()
     actions.readInvoicePayment.mockResolvedValueOnce({ ok: true, iban: DE_IBAN, holder: "", several: true })
-    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByText(/Mehrere Konten/)).toBeTruthy()
     actions.readInvoicePayment.mockResolvedValueOnce({ error: "ocr" })
-    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByText(/nicht gelesen/)).toBeTruthy()
     view.unmount()
 
@@ -405,8 +405,25 @@ describe("ApplicationCards", () => {
       editId: null,
     }))
     fireEvent.click(screen.getByRole("radio", { name: "auf dieses Konto:" }))
-    fireEvent.click(screen.getByRole("button", { name: "aus der Rechnung entnehmen" }))
+    fireEvent.click(screen.getByRole("button", { name: "aus Beleg entnehmen" }))
     expect(await screen.findByText(/kein Beleg/)).toBeTruthy()
+  })
+
+  it("opens the saved bank snippet in the receipt preview", () => {
+    render(h(ApplicationCards, {
+      applications: [application({
+        payment_target: "account",
+        has_payment_snippet: true,
+        voters: [],
+      })],
+      user: boardUser({ role_label: "Schatzmeister", is_treasurer: false }),
+      sort: "asc",
+      filter: "",
+      editId: null,
+    }))
+    fireEvent.click(screen.getByRole("button", { name: "Bankverbindung" }))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Bankverbindung.png" })).toBeTruthy()
   })
 })
 

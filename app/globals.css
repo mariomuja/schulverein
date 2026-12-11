@@ -505,6 +505,12 @@ a.sent-mail-notice:focus-visible {
   line-height: 1;
 }
 
+.payment-snippet {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+
 .application-card-editable {
   cursor: pointer;
 }

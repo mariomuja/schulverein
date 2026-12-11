@@ -38,7 +38,7 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "",
   },
-  serverExternalPackages: ["tesseract.js"],
+  serverExternalPackages: ["tesseract.js", "@napi-rs/canvas"],
   experimental: {
     serverActions: {
       bodySizeLimit: "12mb",

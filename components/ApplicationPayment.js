@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
+import { useRouter } from "next/navigation"
 import { readInvoicePayment, saveApplicationPayment } from "../app/actions"
 import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import useJoinBankLookup from "./useJoinBankLookup"
+import { FilePreview } from "./StoredFiles"
 
 const ibanInvalidText =
   "Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in der Lastschrift verarbeitet."
@@ -21,6 +23,7 @@ function tail(iban) {
 
 export default function ApplicationPayment({ application, canEdit }) {
   const titleId = useId()
+  const router = useRouter()
   const { bank, looking, bankMissing, resolveBank } = useJoinBankLookup()
   const [target, setTarget] = useState(application.payment_target === "account" || application.payment_target === "supplier" ? application.payment_target : "")
   const [holder, setHolder] = useState(application.payment_holder ?? "")
@@ -29,11 +32,19 @@ export default function ApplicationPayment({ application, canEdit }) {
   const [masked, setMasked] = useState(Boolean(String(application.payment_iban ?? "").trim()))
   const [copied, setCopied] = useState(false)
   const [reading, setReading] = useState(false)
+  const [snippetOpen, setSnippetOpen] = useState(false)
   const [notice, setNotice] = useState("")
+  const storedKey = `${application.id}|${application.payment_target ?? ""}|${application.payment_holder ?? ""}|${application.payment_iban ?? ""}`
 
   useEffect(() => {
+    const nextTarget = application.payment_target === "account" || application.payment_target === "supplier" ? application.payment_target : ""
+    setTarget(nextTarget)
+    setHolder(application.payment_holder ?? "")
+    setIban(application.payment_iban ?? "")
+    setMasked(Boolean(String(application.payment_iban ?? "").trim()))
+    setIbanInvalid(false)
     if (application.payment_iban) resolveBank(application.payment_iban)
-  }, [application.id])
+  }, [storedKey])
 
   async function save(next) {
     if (!canEdit) return
@@ -119,13 +130,31 @@ export default function ApplicationPayment({ application, canEdit }) {
                   if (result.several) setNotice("Mehrere Konten gefunden. Eingetragen ist das erste.")
                   else if (!result.holder) setNotice("Der Kontoinhaber wurde nicht erkannt.")
                   await save(payload("account", nextHolder, result.iban))
+                  router.refresh()
                 } finally {
                   setReading(false)
                 }
               }}
             >
-              {reading ? "Rechnung wird gelesen …" : "aus der Rechnung entnehmen"}
+              {reading ? "Beleg wird gelesen …" : "aus Beleg entnehmen"}
             </button>
+          ) : null}
+          {application.has_payment_snippet ? (
+            <button
+              className="btn btn-link payment-snippet p-0 text-start"
+              type="button"
+              onClick={() => setSnippetOpen(true)}
+            >
+              Bankverbindung
+            </button>
+          ) : null}
+          {snippetOpen ? (
+            <FilePreview
+              file={{ id: application.id, name: "Bankverbindung.png" }}
+              href={`/beleg/zahlung/${application.id}`}
+              loupeHint="Zum Vergrößern mit der Maus über den Beleg fahren."
+              onClose={() => setSnippetOpen(false)}
+            />
           ) : null}
           <div>
             <label className="form-label" htmlFor={`${titleId}-holder`}>

@@ -31,7 +31,7 @@ function moveLoupe(event, url, lens) {
   lens.style.backgroundPosition = `${LOUPE_SIZE / 2 - x * LOUPE_ZOOM}px ${LOUPE_SIZE / 2 - y * LOUPE_ZOOM}px`
 }
 
-function FilePreview({ file, href, loupeHint, onClose }) {
+export function FilePreview({ file, href, loupeHint, onClose }) {
   const titleId = useId()
   const dialogRef = useRef(null)
   const lensRef = useRef(null)
