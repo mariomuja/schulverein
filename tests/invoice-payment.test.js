@@ -68,6 +68,10 @@ describe("paymentFromInvoiceText", () => {
     const labeled = paymentFromInvoiceText(`Kontoinhaber: Beispiel gUG (haftungsbeschränkt)\nIBAN ${invoiceIban}`)
     expect(labeled.holder).toBe("Beispiel gUG")
     expect(paymentFromInvoiceText(`Bank Beispielbank\nIBAN ${invoiceIban}`).holder).toBe("")
+    const sentence = `Wir bitten um Überweisung auf das Konto der Beispiel AG bei der Sparkasse, IBAN ${invoiceIban}; BIC: ABCDDEFFXXX`
+    expect(providerFromText(sentence)).toBe("Beispiel AG")
+    expect(paymentFromInvoiceText(`${sentence}\nUnsere USt-IdNr.: DE 242108068`, { seekProvider: true }).iban).toBe(invoiceIban)
+    expect(paymentFromInvoiceText(`${sentence}\nUnsere USt-IdNr.: DE 242108068`).holder).toBe("")
   })
 })
 

@@ -64,6 +64,18 @@ describe("bank region", () => {
     ], page)
     expect(right.iban).toBe(invoiceIban)
     expect(right.holder).toBe("Rand GmbH")
+    const sentence = paymentFromItems([
+      { str: "Endbetrag", transform: [1, 0, 0, 1, 60, 360], width: 80, height: 12 },
+      { str: `Wir bitten um Überweisung auf das Konto der Beispiel AG bei der Sparkasse, IBAN ${invoiceIban}; BIC: ABCDDEFFXXX`, transform: [1, 0, 0, 1, 60, 250], width: 480, height: 12 },
+      { str: "Unsere USt-IdNr.: DE 242108068", transform: [1, 0, 0, 1, 60, 80], width: 200, height: 12 },
+    ], page, "pdf", { seekProvider: true })
+    expect(sentence.iban).toBe(invoiceIban)
+    expect(sentence.holder).toBe("Beispiel AG")
+    const split = paymentFromItems([
+      { str: "IBAN DE41 5001", transform: [1, 0, 0, 1, 60, 400], width: 120, height: 12 },
+      { str: "0517 0123 4567 89", transform: [1, 0, 0, 1, 60, 250], width: 140, height: 12 },
+    ], page)
+    expect(split.iban).toBe(invoiceIban)
     const region = bankRegionFromItems([
       { str: "Mitte der Seite", transform: [1, 0, 0, 1, 40, 70], width: 120, height: 12 },
       { str: `IBAN ${invoiceIban}`, transform: [1, 0, 0, 1, 420, 400], width: 160, height: 12 },
