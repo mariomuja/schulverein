@@ -244,6 +244,13 @@ await db.query(`
     imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
 `)
+await db.query(`
+  CREATE TABLE IF NOT EXISTS ledger_account_balances (
+    account_number TEXT PRIMARY KEY,
+    balance_cents INTEGER NOT NULL,
+    balance_on DATE NOT NULL
+  )
+`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
@@ -470,6 +477,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`)
 }

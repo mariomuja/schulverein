@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { PDFDocument } from "pdf-lib"
+import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, newerStatementBalance, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
-import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
+import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber, statementsForAccount } from "../lib/statement.mjs"
 
 function item(page, x, y, str) {
   return { page, x, y, str }
@@ -66,6 +67,12 @@ function fixture() {
     item(1, 382, 390, "31.01.2026"),
     item(1, 514, 390, "115,50"),
     item(1, 574, 390, "H"),
+    item(1, 256, 376, "neuer"),
+    item(1, 292, 376, "Kontostand"),
+    item(1, 358, 376, "vom"),
+    item(1, 382, 376, "15.01.2026"),
+    item(1, 514, 376, "10,00"),
+    item(1, 574, 376, "H"),
     item(1, 55, 360, "Sie"),
     item(1, 90, 360, "haben"),
     item(1, 140, 360, "eine"),
@@ -112,7 +119,17 @@ describe("Kontoauszug", () => {
     expect(termingeld3.entries.every((entry) => entry.accountNumber === "3031838741")).toBe(true)
     expect(interest6.entryKey).not.toBe(interest3.entryKey)
     expect(termingeld6.statementKey.startsWith("3031838740|")).toBe(true)
+    expect(accountNumberFromName("31838740_2026_Nr.004_Kontoauszug.pdf")).toBe("31838740")
+    expect(accountNumberFromName("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBe("3031838740")
+    expect(accountNumberFromName("3031838741_2026_Nr.002_Kontoauszug.pdf")).toBe("3031838741")
+    expect(accountNumberFromName("Notiz_31838740_Kontoauszug.pdf")).toBe("")
     expect(accountNumberFromName("notiz.pdf")).toBe("")
+    const listed = statementsForAccount([
+      { name: "31838740_2026_Nr.004_Kontoauszug.pdf" },
+      { name: "3031838740_2026_Nr.001_Kontoauszug.pdf" },
+      { name: "notiz.pdf" },
+    ], "31838740")
+    expect(listed.map((file) => file.name)).toEqual(["31838740_2026_Nr.004_Kontoauszug.pdf"])
     expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
     expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
     expect(ledgerAccountLabel("10000001")).toBe("10000001")
@@ -123,6 +140,11 @@ describe("Kontoauszug", () => {
     expect(selectedLedgerAccount(["10000001", "31838740"], "kein-konto")).toBe("31838740")
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
     expect(parsed.closingBalanceCents).toBe(11550)
+    expect(parsed.closingBalanceOn).toBe("2026-01-31")
+    expect(newerStatementBalance("2026-11-10", "2026-12-07")).toBe(true)
+    expect(newerStatementBalance("2026-12-07", "2026-11-10")).toBe(false)
+    expect(newerStatementBalance("2026-11-17", "2026-11-17")).toBe(false)
+    expect(newerStatementBalance("", "2026-11-17")).toBe(true)
     const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)
     expect(parseStatementItems(debit).closingBalanceCents).toBe(-11550)
     expect(parsed.entries.some((entry) => /Überweisungsauftrag|Echtzeitüberweisung/.test(entry.purpose))).toBe(false)
@@ -213,10 +235,19 @@ describe("Suche und Sortierung", () => {
     ]
     const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported)
     expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050)
-    expect(ledgerSummaryLines(next)).toEqual([
-      "Aktueller Kontostand: 25.719,05 EUR",
-      "Termingeld 6 Monate: 15.000 EUR",
-      "Termingeld 3 Monate: 25.000 EUR",
+    expect(ledgerSummaryLines({})).toEqual([
+      "Aktueller Kontostand:",
+      "Termingeld 6 Monate:",
+      "Termingeld 3 Monate:",
+    ])
+    expect(ledgerSummaryLines({
+      currentCents: 2628733,
+      termingeld6Cents: 1500000,
+      termingeld3Cents: 2500000,
+    })).toEqual([
+      "Aktueller Kontostand: 26.287,33 EUR",
+      "Termingeld 6 Monate: 15.000,00 EUR",
+      "Termingeld 3 Monate: 25.000,00 EUR",
     ])
     expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
     const parsed = parseStatementItems(fixture())
@@ -233,9 +264,9 @@ describe("Suche und Sortierung", () => {
       { id: 2, kind: "expense", bookedOn: "2025-12-20", purpose: "Echtzeitüberweisung Material", amountCents: 1050 },
     ])
     expect(sections.summaries).toEqual([
-      "Aktueller Kontostand: 25.704,55 EUR",
-      "Termingeld 6 Monate: 15.000 EUR",
-      "Termingeld 3 Monate: 25.000 EUR",
+      "Aktueller Kontostand:",
+      "Termingeld 6 Monate:",
+      "Termingeld 3 Monate:",
     ])
     expect(sections.accounts[0].income).toEqual([{ date: "12.12.26", purpose: "Beitrag", amount: "1.234,56 EUR" }])
     expect(sections.accounts[0].expenses).toEqual([{ date: "20.12.2025", purpose: "Material", amount: "10,50 EUR" }])
@@ -257,9 +288,13 @@ describe("Suche und Sortierung", () => {
     expect(report.accounts[1].expenses).toEqual([{ date: "04.03.26", purpose: "Material", amount: "10,50 EUR" }])
     expect(report.accounts[2].expenses).toEqual([{ date: "01.06.26", purpose: "Zinsauszahlung auf Kto. / 1", amount: "55,22 EUR" }])
     expect(report.summaries).toEqual(sections.summaries)
-    const pdf = Buffer.from(await buildLedgerPdf([
+    const bytes = await buildLedgerPdf([
       { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag", amountCents: 123456 },
-    ]))
+    ])
+    const pdf = Buffer.from(bytes)
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-")
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1)
+    const several = await buildLedgerPdf(mixed)
+    expect((await PDFDocument.load(several)).getPageCount()).toBe(3)
   })
 })
