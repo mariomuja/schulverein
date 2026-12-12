@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
-import MailboxLists from "../../components/MailboxLists"
-import SectionTabs from "../../components/SectionTabs"
-import { canReadSentMails } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { inboxLimit } from "../../lib/inbox.mjs"
-import { sentMailLimit } from "../../lib/sent-mail.mjs"
+import MailboxLists from "../../../components/MailboxLists"
+import { canReadSentMails } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { inboxLimit } from "../../../lib/inbox.mjs"
+import { sentMailLimit } from "../../../lib/sent-mail.mjs"
 
 export const dynamic = "force-dynamic"
 
@@ -21,7 +20,6 @@ export default async function SentMailsPage({ searchParams } = {}) {
 
   return (
     <>
-      <SectionTabs active="emails" />
       <MailboxLists sentCount={sentMailLimit(requested)} inboxCount={inboxLimit(requestedInbox)} />
     </>
   )

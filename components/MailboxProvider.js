@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { loadMailbox } from "../app/emails/load.js"
+import { loadMailbox } from "../app/(board)/emails/load.js"
 import { clearStoredMailbox, storedMailbox, writeStoredMailbox } from "../lib/mailbox-store.js"
 import { mailboxTask, resetMailboxTask, settleMailbox } from "../lib/mailbox-task.js"
 import { mailWindow } from "../lib/mailbox-view.mjs"

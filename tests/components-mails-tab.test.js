@@ -15,7 +15,7 @@ vi.mock("../components/ComposeMailProvider.js", () => ({
   useComposeMail: () => ({ enabled: true, openNew }),
 }))
 
-vi.mock("../app/emails/load.js", () => ({
+vi.mock("../app/(board)/emails/load.js", () => ({
   deleteMailboxMail: vi.fn(),
 }))
 

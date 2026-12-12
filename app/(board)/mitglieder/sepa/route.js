@@ -1,9 +1,9 @@
-import { canReadMembers } from "../../../lib/access"
-import { boardUser } from "../../../lib/auth"
-import { findBicsByIbans } from "../../../lib/banks.mjs"
-import { encodeWindows1252, membersToSepaCsv } from "../../../lib/csv"
-import { listMemberRecords } from "../../../lib/members"
-import { currentYear } from "../../../lib/membership-stats"
+import { canReadMembers } from "../../../../lib/access"
+import { boardUser } from "../../../../lib/auth"
+import { findBicsByIbans } from "../../../../lib/banks.mjs"
+import { encodeWindows1252, membersToSepaCsv } from "../../../../lib/csv"
+import { listMemberRecords } from "../../../../lib/members"
+import { currentYear } from "../../../../lib/membership-stats"
 
 export const dynamic = "force-dynamic"
 

@@ -1,9 +1,9 @@
 "use server"
 
-import { canReadSentMails } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { readInbox } from "../../lib/inbox.mjs"
-import { deleteImapMessage, readSentMailbox } from "../../lib/sent-mail.mjs"
+import { canReadSentMails } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { readInbox } from "../../../lib/inbox.mjs"
+import { deleteImapMessage, readSentMailbox } from "../../../lib/sent-mail.mjs"
 
 const empty = { mails: [], more: false, error: "" }
 

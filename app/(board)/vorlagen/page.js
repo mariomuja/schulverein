@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation"
-import MailTemplates from "../../components/MailTemplates"
-import SectionTabs from "../../components/SectionTabs"
-import { canReadMails, canWriteMails, openBoardPath } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { listMailTemplates } from "../../lib/outgoing-mail"
+import MailTemplates from "../../../components/MailTemplates"
+import { canReadMails, canWriteMails, openBoardPath } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { listMailTemplates } from "../../../lib/outgoing-mail"
 
 export const dynamic = "force-dynamic"
 
@@ -23,7 +22,6 @@ export default async function MailTemplatesPage({ searchParams }) {
 
   return (
     <>
-      <SectionTabs active="vorlagen" />
       {hinweis === "gespeichert" ? (
         <div className="alert alert-success" role="status">
           Die Vorlage ist gespeichert.

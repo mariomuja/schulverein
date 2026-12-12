@@ -2,22 +2,13 @@ import { headers } from "next/headers"
 import ChatGreeting from "./ChatGreeting"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
-import SectionTabLink from "./SectionTabLink"
+import SectionTabBar from "./SectionTabBar"
 import SentMailNotice from "./SentMailNotice"
+import { sectionTabs } from "./section-tabs"
 import { noteAppUse } from "../lib/app-use"
 import { canReadApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
-
-const tabs = [
-  { id: "mitglieder", href: "/mitglieder", label: "Mitglieder" },
-  { id: "antraege", href: "/", label: "Förderanträge" },
-  { id: "dokumente", href: "/dokumente", label: "Dokumente" },
-  { id: "aenderungen", href: "/aenderungen", label: "Änderungen" },
-  { id: "vorlagen", href: "/vorlagen", label: "Vorlagen" },
-  { id: "emails", href: "/emails", label: "eMails" },
-  { id: "statistik", href: "/statistik", label: "Statistik" },
-]
 
 export default async function SectionTabs({ active }) {
   const user = await getUser()
@@ -35,8 +26,9 @@ export default async function SectionTabs({ active }) {
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
-      <ul className="nav nav-tabs flex-wrap mb-3">
-        {tabs.filter((tab) => {
+      <SectionTabBar
+        active={active}
+        tabs={sectionTabs.filter((tab) => {
           if (tab.id === "mitglieder") return canReadMembers(user)
           if (tab.id === "antraege") return !user || canReadApplications(user)
           if (tab.id === "dokumente") return !user || canReadDocuments(user)
@@ -45,18 +37,8 @@ export default async function SectionTabs({ active }) {
           if (tab.id === "aenderungen") return canReadChanges(user)
           if (tab.id === "statistik") return canReadStats(user)
           return true
-        }).map((tab) => (
-          <li className="nav-item" key={tab.id}>
-            <SectionTabLink
-              className={`nav-link${active === tab.id ? " active" : ""}`}
-              href={tab.href}
-              current={active === tab.id}
-            >
-              {tab.label}
-            </SectionTabLink>
-          </li>
-        ))}
-      </ul>
+        })}
+      />
     </>
   )
 }

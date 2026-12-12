@@ -27,7 +27,9 @@ import MailTemplates from "../components/MailTemplates.js"
 import MembershipCharts from "../components/MembershipCharts.js"
 import NewApplication from "../components/NewApplication.js"
 import RemoveApplication from "../components/RemoveApplication.js"
+import SectionTabBar from "../components/SectionTabBar.js"
 import SectionTabLink from "../components/SectionTabLink.js"
+import { tabIdFromPath } from "../components/section-tabs.js"
 import SepaDownload from "../components/SepaDownload.js"
 import StatusIcon from "../components/StatusIcon.js"
 import TokenReminder from "../components/TokenReminder.js"
@@ -194,6 +196,42 @@ describe("SectionTabLink", () => {
   it("omits aria-current when the tab is not the page", () => {
     render(h(SectionTabLink, { href: "/", className: "nav-link", current: false }, "Antraege"))
     expect(screen.getByRole("link").getAttribute("aria-current")).toBeNull()
+  })
+})
+
+describe("tab paths", () => {
+  const tabs = [
+    { id: "mitglieder", href: "/mitglieder", label: "Mitglieder" },
+    { id: "antraege", href: "/", label: "Förderanträge" },
+    { id: "emails", href: "/emails", label: "eMails" },
+  ]
+
+  it("maps each board address to its tab", () => {
+    expect(tabIdFromPath("/")).toBe("antraege")
+    expect(tabIdFromPath("/mitglieder")).toBe("mitglieder")
+    expect(tabIdFromPath("/mitglieder?buchstabe=A")).toBe("mitglieder")
+    expect(tabIdFromPath("/dokumente")).toBe("dokumente")
+    expect(tabIdFromPath("/aenderungen")).toBe("aenderungen")
+    expect(tabIdFromPath("/vorlagen")).toBe("vorlagen")
+    expect(tabIdFromPath("/emails")).toBe("emails")
+    expect(tabIdFromPath("/statistik")).toBe("statistik")
+    expect(tabIdFromPath("/" + "a".repeat(24))).toBe("antraege")
+    expect(tabIdFromPath("")).toBe("antraege")
+  })
+
+  it("changes only the active tab when the address changes", () => {
+    globalThis.__next.pathname = "/emails"
+    const view = render(h(SectionTabBar, { tabs }))
+    const list = document.querySelector(".nav-tabs")
+    expect(screen.getByRole("link", { name: "eMails" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "Förderanträge" }).className).not.toContain("active")
+    globalThis.__next.pathname = "/"
+    view.rerender(h(SectionTabBar, { tabs }))
+    expect(document.querySelector(".nav-tabs")).toBe(list)
+    expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "eMails" }).className).not.toContain("active")
+    expect(screen.getByRole("link", { name: "Förderanträge" }).getAttribute("href")).toBe("/")
+    view.unmount()
   })
 })
 

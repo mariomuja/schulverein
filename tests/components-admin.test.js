@@ -11,6 +11,7 @@ vi.mock("react", async () => {
 import { useTestState } from "./helpers.js"
 import { act, deferred, installBrowser, submitForm } from "./components-support.js"
 import BoardChat from "../components/BoardChat.js"
+import BoardLayout from "../app/(board)/layout.js"
 import SectionTabs from "../components/SectionTabs.js"
 import SiteHeader from "../components/SiteHeader.js"
 import UserAdmin from "../components/UserAdmin.js"
@@ -205,6 +206,30 @@ describe("SectionTabs", () => {
     globalThis.__next.headers.set("x-join-page", "1")
     view = render(await SectionTabs({ active: "antraege" }))
     expect(screen.queryByText(/eingegangen/)).toBeNull()
+    view.unmount()
+  })
+
+  it("keeps greeting and tabs in the shared layout and loads only the panel", async () => {
+    sessionRows = []
+    let shell = await BoardLayout({ children: h("p", null, "Gastinhalt") })
+    expect(shell.props.children[0]).toBeNull()
+    expect(shell.props.children[1].props.children).toBe("Gastinhalt")
+
+    globalThis.__next.cookies.set("sv_session", "session")
+    sessionRows = [dbUser()]
+    globalThis.__next.pathname = "/dokumente"
+    shell = await BoardLayout({ children: h("p", null, "Dokumenteinhalt") })
+    expect(shell.props.children[0].type).toBe(SectionTabs)
+    expect(shell.props.children[0].props.active).toBeUndefined()
+    const view = render(h("div", null, await SectionTabs({}), shell.props.children[1]))
+    const greeting = screen.getByRole("link", { name: "Hallo Max! Schön, dass du wieder hier bist." })
+    const tabs = document.querySelector(".nav-tabs")
+    const panel = screen.getByText("Dokumenteinhalt")
+    expect(greeting.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tabs.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Dokumente" }).className).toContain("active")
+    expect(screen.getByRole("link", { name: "Förderanträge" }).className).not.toContain("active")
+    expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     view.unmount()
   })
 })

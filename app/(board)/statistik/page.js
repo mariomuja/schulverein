@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
-import MembershipCharts from "../../components/MembershipCharts"
-import SectionTabs from "../../components/SectionTabs"
-import { canReadStats } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { listMembershipEvents } from "../../lib/members"
-import { membershipStats } from "../../lib/membership-stats"
+import MembershipCharts from "../../../components/MembershipCharts"
+import { canReadStats } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { listMembershipEvents } from "../../../lib/members"
+import { membershipStats } from "../../../lib/membership-stats"
 
 export const dynamic = "force-dynamic"
 
@@ -19,7 +18,6 @@ export default async function StatisticsPage() {
 
   return (
     <>
-      <SectionTabs active="statistik" />
       <p className="mb-3">Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.</p>
       <MembershipCharts years={stats.years} />
       <div className="table-responsive mb-3">

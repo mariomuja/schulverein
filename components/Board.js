@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { canManageApplications } from "../lib/access"
 import { boardHref } from "../lib/list-query"
-import SectionTabs from "./SectionTabs"
 import ApplicationSearch, { ApplicationSearchField } from "./ApplicationSearch"
 import DateSort from "./DateSort"
 import NewApplication from "./NewApplication"
@@ -80,8 +79,6 @@ export default function Board({ user, data, hinweis, sort, filter = "", editId =
       editId={hinweis === "antrag" || hinweis === "adresse" ? editId : null}
       closedCount={closedCount}
     >
-      <SectionTabs active="antraege" />
-
       {message ? (
         <div className="alert alert-warning" role="status">
           {message}

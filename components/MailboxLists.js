@@ -1,7 +1,7 @@
 "use client"
 
 import { useContext, useEffect } from "react"
-import { deleteMailboxMail } from "../app/emails/load.js"
+import { deleteMailboxMail } from "../app/(board)/emails/load.js"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 import SentMailList from "./SentMailList"
 import { useComposeMail } from "./ComposeMailProvider"

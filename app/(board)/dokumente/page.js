@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation"
-import Protocols from "../../components/Protocols"
-import SectionTabs from "../../components/SectionTabs"
-import { canReadDocuments, canWriteProtocols, openBoardPath } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { query } from "../../lib/db"
-import { compareDocuments, documentColumn, documentSort } from "../../lib/list-query"
-import { maxProtocols } from "../../lib/receipts"
+import Protocols from "../../../components/Protocols"
+import { canReadDocuments, canWriteProtocols, openBoardPath } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { query } from "../../../lib/db"
+import { compareDocuments, documentColumn, documentSort } from "../../../lib/list-query"
+import { maxProtocols } from "../../../lib/receipts"
 
 export const dynamic = "force-dynamic"
 
@@ -42,7 +41,6 @@ export default async function DocumentsPage({ searchParams }) {
 
   return (
     <>
-      <SectionTabs active="dokumente" />
       <h1 className="h4">Dokumente</h1>
       {hint ? (
         <div className="alert alert-warning" role="alert">

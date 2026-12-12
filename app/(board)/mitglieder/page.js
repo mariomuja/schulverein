@@ -1,15 +1,14 @@
 import { redirect } from "next/navigation"
-import InvitationDialog from "../../components/InvitationDialog"
-import MemberForm from "../../components/MemberForm"
-import MembersList from "../../components/MembersList"
-import SectionTabs from "../../components/SectionTabs"
-import SepaDownload from "../../components/SepaDownload"
-import { canEditMembers, canInviteAssembly, canReadMembers } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { compareMembers, familyLetter, getMember, memberDirectory, withoutBankData } from "../../lib/members"
-import { countInvitationRecipients } from "../../lib/invitation"
-import { clubName, renderMail } from "../../lib/mail-templates.mjs"
-import { listMailTemplates } from "../../lib/outgoing-mail"
+import InvitationDialog from "../../../components/InvitationDialog"
+import MemberForm from "../../../components/MemberForm"
+import MembersList from "../../../components/MembersList"
+import SepaDownload from "../../../components/SepaDownload"
+import { canEditMembers, canInviteAssembly, canReadMembers } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { compareMembers, familyLetter, getMember, memberDirectory, withoutBankData } from "../../../lib/members"
+import { countInvitationRecipients } from "../../../lib/invitation"
+import { clubName, renderMail } from "../../../lib/mail-templates.mjs"
+import { listMailTemplates } from "../../../lib/outgoing-mail"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -90,7 +89,6 @@ export default async function MembersPage({ searchParams }) {
 
   return (
     <>
-      <SectionTabs active="mitglieder" />
       {hinweis === "mitglied" ? (
         <div className="alert alert-warning" role="status">
           Das Mitglied konnte nicht gespeichert werden. Bitte Kontoinhaber und Beitrag prüfen.

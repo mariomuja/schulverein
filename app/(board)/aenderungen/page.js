@@ -1,9 +1,8 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import SectionTabs from "../../components/SectionTabs"
-import { canReadChanges, canReadMembers } from "../../lib/access"
-import { boardUser } from "../../lib/auth"
-import { changeLimit, listChanges } from "../../lib/changes"
+import { canReadChanges, canReadMembers } from "../../../lib/access"
+import { boardUser } from "../../../lib/auth"
+import { changeLimit, listChanges } from "../../../lib/changes"
 
 export const dynamic = "force-dynamic"
 
@@ -24,7 +23,6 @@ export default async function ChangesPage({ searchParams } = {}) {
 
   return (
     <>
-      <SectionTabs active="aenderungen" />
       <p>Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch aufgeführt.</p>
       {shown.length === 0 ? (
         <p className="text-secondary">Bisher sind keine Änderungen verzeichnet.</p>

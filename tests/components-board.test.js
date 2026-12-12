@@ -50,7 +50,6 @@ const pdfGate = vi.hoisted(() => ({
 }))
 
 vi.mock("../app/actions", () => actions)
-vi.mock("../components/SectionTabs", () => ({ default: () => null }))
 vi.mock("pdfjs-dist", async () => {
   if (pdfGate.waitImport) await pdfGate.waitImport
   return {
@@ -138,6 +137,8 @@ describe("Board", () => {
   it("shows every hint, filter, and empty state", () => {
     const data = { applications: apps(), writers: writers() }
     const view = render(h(Board, { user: boardUser(), data, hinweis: "recht", sort: "asc", filter: "", editId: null }))
+    expect(document.querySelector(".nav-tabs")).toBeNull()
+    expect(document.querySelector(".chat-greeting")).toBeNull()
     for (const hint of hints) {
       view.rerender(h(Board, { user: boardUser(), data, hinweis: hint, sort: "desc", filter: "offen", editId: 1 }))
     }

@@ -122,7 +122,7 @@ describe("routes", () => {
 
 describe("pages", () => {
   it("zeigt die Startseite ohne und mit Sitzung", async () => {
-    const { HomeScreen } = await import("../app/page.js")
+    const { HomeScreen } = await import("../app/(board)/page.js")
     await shown(HomeScreen({ searchParams: Promise.resolve({}) }))
     expect(screen.getByRole("status").textContent).toMatch(/persönlichen Link/)
 
