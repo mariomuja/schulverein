@@ -967,14 +967,17 @@ describe("aktionen", () => {
     state.joinRecorder = true
     expect(await actions.submitJoinFeedback(formData({}))).toEqual({ error: "leer" })
     expect(await actions.submitJoinFeedback(formData({ feedback: "x".repeat(2001) }))).toEqual({ error: "lang" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "adresse" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "   " }))).toEqual({ error: "adresse" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "kein" }))).toEqual({ error: "adresse" })
     state.nonceCount = 20
-    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "rate" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "rate" })
     state.nonceCount = 0
     sendPlainMail.mockResolvedValueOnce(false)
-    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
-    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ ok: true })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "mail" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ ok: true })
     sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
-    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+    expect(await actions.submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "mail" })
 
     const submit = vi.spyOn(joinLib, "submitJoinRequest")
     submit.mockResolvedValue({ ok: true })

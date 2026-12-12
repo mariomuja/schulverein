@@ -2,6 +2,9 @@
 
 import { useId, useState } from "react"
 import { submitJoinFeedback } from "../app/actions"
+import { validEmail } from "../lib/patterns.mjs"
+
+const feedbackAddressError = "Bitte gib deine Mail-Adresse ein, damit wir dich zu deinem Feedback erreichen können."
 
 export default function JoinFeedback({ children, copy }) {
   const messages = {
@@ -10,16 +13,43 @@ export default function JoinFeedback({ children, copy }) {
     rate: copy.feedbackRate,
     mail: copy.feedbackMail,
     recht: copy.feedbackMail,
+    adresse: feedbackAddressError,
   }
   const titleId = useId()
   const formId = `join-feedback-${titleId.replace(/:/g, "")}`
+  const mailId = `${titleId}-mail`
   const [message, setMessage] = useState("")
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
+  const [emailInvalid, setEmailInvalid] = useState(false)
+
+  function rejectAddress() {
+    setEmailInvalid(true)
+    setMessage("")
+    setSent(false)
+    setPending(false)
+  }
+
+  function guard(event) {
+    const address = new FormData(event.currentTarget).get("email")
+    if (validEmail(address)) {
+      setEmailInvalid(false)
+      setMessage("")
+      setPending(true)
+      return
+    }
+    event.preventDefault()
+    rejectAddress()
+  }
 
   async function send(formData) {
+    if (!validEmail(formData.get("email"))) {
+      rejectAddress()
+      return
+    }
     setPending(true)
     setMessage("")
+    setEmailInvalid(false)
     try {
       const result = await submitJoinFeedback(formData)
       if (result?.ok) {
@@ -27,6 +57,11 @@ export default function JoinFeedback({ children, copy }) {
         return
       }
       setSent(false)
+      if (result?.error === "adresse") {
+        setEmailInvalid(true)
+        setMessage("")
+        return
+      }
       setMessage(messages[result?.error] ?? messages.mail)
     } finally {
       setPending(false)
@@ -41,14 +76,7 @@ export default function JoinFeedback({ children, copy }) {
           <h2 className="h6" id={titleId}>
             {copy.feedbackTitle}
           </h2>
-          <form
-            id={formId}
-            action={send}
-            onSubmit={() => {
-              setMessage("")
-              setPending(true)
-            }}
-          >
+          <form id={formId} action={send} noValidate onSubmit={guard}>
             <label className="visually-hidden" htmlFor={`${titleId}-text`}>
               {copy.feedbackLabel}
             </label>
@@ -60,6 +88,31 @@ export default function JoinFeedback({ children, copy }) {
               maxLength={2000}
               required
             />
+            <div className="mt-2 w-100">
+              <label className="form-label" htmlFor={mailId}>
+                eMail-Adresse
+              </label>
+              <input
+                id={mailId}
+                className={`form-control form-control-lg w-100${emailInvalid ? " is-invalid" : ""}`}
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={240}
+                required
+                aria-invalid={emailInvalid || undefined}
+                aria-describedby={emailInvalid ? `${mailId}-error` : undefined}
+                onChange={() => setEmailInvalid(false)}
+              />
+              {emailInvalid ? (
+                <div className="invalid-feedback d-block" id={`${mailId}-error`} role="alert">
+                  {messages.adresse}
+                </div>
+              ) : null}
+            </div>
             {message ? (
               <div className="alert alert-warning mt-2 mb-0" role="alert">
                 {message}

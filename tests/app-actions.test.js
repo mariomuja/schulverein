@@ -1343,14 +1343,18 @@ describe("session, bank, and join actions", () => {
     joinLogin()
     expect(await submitJoinFeedback(formData({ feedback: "  " }))).toEqual({ error: "leer" })
     expect(await submitJoinFeedback(formData({ feedback: "D".repeat(2001) }))).toEqual({ error: "lang" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "adresse" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "   " }))).toEqual({ error: "adresse" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "kein" }))).toEqual({ error: "adresse" })
     state.count = 20
-    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "rate" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "rate" })
     state.count = 0
     sendPlainMail.mockResolvedValueOnce(false)
-    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "mail" })
     sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
-    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ error: "mail" })
-    expect(await submitJoinFeedback(formData({ feedback: "Danke" }))).toEqual({ ok: true })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ error: "mail" })
+    expect(await submitJoinFeedback(formData({ feedback: "Danke", email: "feedback@example.com" }))).toEqual({ ok: true })
+    expect(sendPlainMail.mock.calls.at(-1)[0].text).toContain("Antwort an: feedback@example.com")
   })
 
   it("submits a join request", async () => {

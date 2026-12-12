@@ -1360,7 +1360,7 @@ export async function submitJoinFeedback(formData) {
   const user = await joinRecorder()
   if (!user) return { error: "recht" }
   try {
-    return await sendJoinFeedback(user, formData.get("feedback"))
+    return await sendJoinFeedback(user, formData.get("feedback"), formData.get("email"))
   } catch (error) {
     await reportFailure("beitritt feedback", error)
     return { error: "mail" }

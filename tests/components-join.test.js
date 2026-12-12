@@ -291,6 +291,8 @@ describe("JoinLanguage", () => {
   })
 })
 
+const feedbackAddressError = "Bitte gib deine Mail-Adresse ein, damit wir dich zu deinem Feedback erreichen können."
+
 describe("JoinFeedback", () => {
   it("shows every result and the pending label", async () => {
     const gate = deferred()
@@ -298,6 +300,7 @@ describe("JoinFeedback", () => {
     render(h(JoinFeedback, { copy }, h("p", null, "Kind")))
     expect(screen.getByText("Kind")).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo" } })
+    fireEvent.change(screen.getByLabelText("eMail-Adresse"), { target: { value: "feedback@example.com" } })
     const form = document.querySelector("form")
     form.noValidate = true
     const button = () => [...form.querySelectorAll("button")].find((item) => item.type === "submit")
@@ -319,6 +322,56 @@ describe("JoinFeedback", () => {
       })
     }
     expect(screen.getByRole("alert")).toBeTruthy()
+  })
+
+  it("blocks empty and invalid addresses and sends a valid one", async () => {
+    render(h(JoinFeedback, { copy }))
+    const feedback = screen.getByLabelText("Nachricht")
+    const email = screen.getByLabelText("eMail-Adresse")
+    const form = email.closest("form")
+    const button = () => [...form.querySelectorAll("button")].find((item) => item.type === "submit")
+    expect(feedback.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(email.compareDocumentPosition(button()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(email.className).toContain("w-100")
+    expect(email.closest(".d-flex")).toBeNull()
+    fireEvent.change(feedback, { target: { value: "Hallo" } })
+
+    await act(async () => {
+      form.requestSubmit(button())
+    })
+    expect(actions.submitJoinFeedback).not.toHaveBeenCalled()
+    expect(email.className).toContain("is-invalid")
+    expect(screen.getByRole("alert").textContent).toBe(feedbackAddressError)
+
+    fireEvent.change(email, { target: { value: "   " } })
+    await act(async () => {
+      form.requestSubmit(button())
+    })
+    expect(actions.submitJoinFeedback).not.toHaveBeenCalled()
+    expect(screen.getByRole("alert").textContent).toBe(feedbackAddressError)
+
+    fireEvent.change(email, { target: { value: "kein" } })
+    await act(async () => {
+      form.requestSubmit(button())
+    })
+    expect(actions.submitJoinFeedback).not.toHaveBeenCalled()
+    expect(screen.getByRole("alert").textContent).toBe(feedbackAddressError)
+
+    fireEvent.change(email, { target: { value: "feedback@example.com" } })
+    actions.submitJoinFeedback.mockResolvedValueOnce({ ok: true })
+    await act(async () => {
+      form.requestSubmit(button())
+    })
+    expect(actions.submitJoinFeedback).toHaveBeenCalledTimes(1)
+    expect(actions.submitJoinFeedback.mock.calls[0][0].get("email")).toBe("feedback@example.com")
+    expect(screen.getByText("Danke")).toBeTruthy()
+
+    actions.submitJoinFeedback.mockResolvedValueOnce({ error: "adresse" })
+    await act(async () => {
+      form.requestSubmit(button())
+    })
+    expect(screen.getByRole("alert").textContent).toBe(feedbackAddressError)
+    expect(email.className).toContain("is-invalid")
   })
 })
 
