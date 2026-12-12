@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
 import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
 
@@ -54,6 +54,10 @@ function fixture() {
     item(1, 40, 402, "04.01."),
     item(1, 82, 402, "04.01."),
     item(1, 124, 402, "Zinsauszahlung"),
+    item(1, 220, 402, "auf"),
+    item(1, 248, 402, "Kto."),
+    item(1, 290, 402, "/"),
+    item(1, 310, 402, "1"),
     item(1, 538, 402, "55,22"),
     item(1, 574, 402, "S"),
     item(1, 256, 390, "neuer"),
@@ -77,17 +81,33 @@ describe("Kontoauszug", () => {
       ["income", "2025-12-20", "Zins", 100],
       ["income", "2026-01-02", "Beitrag", 2500],
       ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
-      ["income", "2026-01-04", "Zinsauszahlung", 5522],
+      ["expense", "2026-01-04", "Zinsauszahlung auf Kto. / 1", 5522],
     ])
     expect(parsed.accountNumber).toBe("1000000001")
     expect(resolveAccountNumber("", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
     expect(resolveAccountNumber("1000000001", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
     const termingeld6 = assignStatementAccount(parsed, "3031838740_2026_Nr.001_Kontoauszug.pdf")
     const termingeld3 = assignStatementAccount(parsed, "3031838741_2026_Nr.001_Kontoauszug.pdf")
-    const interest6 = termingeld6.entries.find((entry) => entry.purpose === "Zinsauszahlung")
-    const interest3 = termingeld3.entries.find((entry) => entry.purpose === "Zinsauszahlung")
+    const interest6 = termingeld6.entries.find((entry) => entry.purpose.startsWith("Zinsauszahlung auf Kto."))
+    const interest3 = termingeld3.entries.find((entry) => entry.purpose.startsWith("Zinsauszahlung auf Kto."))
+    expect(interest6.kind).toBe("expense")
+    expect(interest3.kind).toBe("expense")
     expect(interest6.accountNumber).toBe("3031838740")
     expect(interest3.accountNumber).toBe("3031838741")
+    const standard = assignStatementAccount(parseStatementItems([
+      item(1, 40, 526, "Bu-Tag"),
+      item(1, 256, 512, "alter"),
+      item(1, 292, 512, "Kontostand"),
+      item(1, 382, 512, "01.11.2026"),
+      item(1, 40, 490, "17.11."),
+      item(1, 124, 490, "Zinsen"),
+      item(1, 538, 490, "46,02"),
+      item(1, 574, 490, "H"),
+    ]), "31838740_2026_Nr.004_Kontoauszug.pdf")
+    const received = standard.entries.find((entry) => entry.purpose === "Zinsen")
+    expect(received.accountNumber).toBe("31838740")
+    expect(received.kind).toBe("income")
+    expect(received.amountCents).toBe(4602)
     expect(termingeld6.entries.every((entry) => entry.accountNumber === "3031838740")).toBe(true)
     expect(termingeld3.entries.every((entry) => entry.accountNumber === "3031838741")).toBe(true)
     expect(interest6.entryKey).not.toBe(interest3.entryKey)
@@ -98,6 +118,9 @@ describe("Kontoauszug", () => {
     expect(ledgerAccountLabel("10000001")).toBe("10000001")
     expect(initialLedgerAccount(["10000001", "31838740", "3031838740"])).toBe("31838740")
     expect(initialLedgerAccount(["10000001"])).toBe("10000001")
+    expect(selectedLedgerAccount(["10000001", "31838740", "10000002"], "10000002")).toBe("10000002")
+    expect(selectedLedgerAccount(["10000001", "31838740"], "")).toBe("31838740")
+    expect(selectedLedgerAccount(["10000001", "31838740"], "kein-konto")).toBe("31838740")
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
     expect(parsed.closingBalanceCents).toBe(11550)
     const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)
@@ -220,7 +243,7 @@ describe("Suche und Sortierung", () => {
     const selected = "10000001"
     const mixed = [
       { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag", amountCents: 2500, accountNumber: "10000001" },
-      { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zinsauszahlung", amountCents: 5522, accountNumber: "3031838740" },
+      { id: 2, kind: "expense", bookedOn: "2026-06-01", purpose: "Zinsauszahlung auf Kto. / 1", amountCents: 5522, accountNumber: "3031838740" },
       { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material", amountCents: 1050, accountNumber: "10000002" },
     ]
     const onScreen = mixed.filter((entry) => entry.accountNumber === selected)
@@ -232,15 +255,11 @@ describe("Suche und Sortierung", () => {
       "3031838740 (Termingeld 6 Monate)",
     ])
     expect(report.accounts[1].expenses).toEqual([{ date: "04.03.26", purpose: "Material", amount: "10,50 EUR" }])
-    expect(report.accounts[2].income).toEqual([{ date: "01.06.26", purpose: "Zinsauszahlung", amount: "55,22 EUR" }])
+    expect(report.accounts[2].expenses).toEqual([{ date: "01.06.26", purpose: "Zinsauszahlung auf Kto. / 1", amount: "55,22 EUR" }])
     expect(report.summaries).toEqual(sections.summaries)
-    const pdf = Buffer.from(await buildLedgerPdf(sections.income.map((row, index) => ({
-      id: index + 1,
-      kind: "income",
-      bookedOn: "2026-12-12",
-      purpose: row.purpose,
-      amountCents: 123456,
-    }))))
+    const pdf = Buffer.from(await buildLedgerPdf([
+      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag", amountCents: 123456 },
+    ]))
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-")
   })
 })
