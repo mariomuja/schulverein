@@ -381,6 +381,14 @@ button.member-mail-link:focus-visible {
   min-height: 2.25rem;
 }
 
+.alert.online-arrival-notice {
+  --bs-alert-padding-y: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
 a.sent-mail-notice {
   color: var(--bs-alert-color);
   cursor: pointer;

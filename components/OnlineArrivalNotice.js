@@ -67,7 +67,7 @@ export default function OnlineArrivalNotice() {
   return (
     <>
       {lines.length > 0 ? (
-        <div className="alert alert-warning new-application-notice chat-message-notice d-flex flex-column gap-2" role="status" data-notice="online">
+        <div className="alert alert-warning new-application-notice chat-message-notice online-arrival-notice d-flex flex-column gap-2" role="status" data-notice="online">
           {lines.map((name, index) => (
             <div
               key={`${name}-${index}`}
