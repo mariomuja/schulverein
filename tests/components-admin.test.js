@@ -11,7 +11,6 @@ vi.mock("react", async () => {
 import { useTestState } from "./helpers.js"
 import { act, deferred, installBrowser, submitForm } from "./components-support.js"
 import BoardChat from "../components/BoardChat.js"
-import CourageBox, { courageLines, couragePauseMs, resetCourageHold } from "../components/CourageBox.js"
 import SectionTabs from "../components/SectionTabs.js"
 import SiteHeader from "../components/SiteHeader.js"
 import UserAdmin from "../components/UserAdmin.js"
@@ -43,7 +42,6 @@ beforeEach(() => {
   restoreFetch = () => {
     globalThis.fetch = previousFetch
   }
-  resetCourageHold()
   for (const fn of Object.values(actions)) fn.mockReset()
   actions.updateUserAccess.mockResolvedValue(undefined)
   actions.deactivateUserToken.mockResolvedValue(undefined)
@@ -101,24 +99,23 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Dokumente" }).getAttribute("href")).toBe("/dokumente")
     const notice = document.querySelector("[data-notice='antrag']")
     const tabList = document.querySelector(".nav-tabs")
-    const cheer = document.querySelector(".courage-box")
-    expect(cheer.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector(".courage-box")).toBeNull()
     expect(notice.compareDocumentPosition(tabList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
     expect(screen.getByRole("link", { name: "Änderungen" }).className).not.toContain("active")
-    const saying = cheer.textContent
-    expect(courageLines.some((line) => saying.includes(line.text))).toBe(true)
     view.unmount()
 
     globalThis.__next.cookies.set("sv_session", "session")
     sessionRows = [dbUser({ role_label: "", members_access: "read", can_write: false })]
     view = render(await SectionTabs({ active: "mitglieder" }))
-    expect(document.querySelector(".courage-box").textContent).toBe(saying)
+    expect(document.querySelector(".courage-box")).toBeNull()
     const greeting = screen.getByRole("link", { name: "Hallo Max! Schön, dass du wieder hier bist." })
     expect(greeting.className).toBe("chat-greeting")
     const messageSlot = document.getElementById("sv-chat-message-notice")
     expect(messageSlot.compareDocumentPosition(greeting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(greeting.compareDocumentPosition(document.querySelector(".courage-box")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const signedInNotice = document.querySelector("[data-notice='antrag']")
+    expect(greeting.compareDocumentPosition(signedInNotice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(signedInNotice.compareDocumentPosition(document.querySelector(".nav-tabs")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const heard = vi.fn()
     window.addEventListener("sv-open-chat", heard)
     fireEvent.click(greeting)
@@ -209,138 +206,6 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "antraege" }))
     expect(screen.queryByText(/eingegangen/)).toBeNull()
     view.unmount()
-  })
-})
-
-describe("CourageBox", () => {
-  it("starts on a chosen line, changes after seven seconds, and stops after it leaves", async () => {
-    vi.useFakeTimers()
-    const random = vi.spyOn(Math, "random")
-    try {
-      globalThis.__reactFlags.skipEffect = true
-      const waiting = render(h(CourageBox))
-      expect(screen.queryByText(courageLines[0].text)).toBeNull()
-      expect(document.querySelector(".courage-box").className).not.toContain("is-fading")
-      waiting.unmount()
-      globalThis.__reactFlags.skipEffect = false
-
-      random.mockReturnValue(0.99)
-      const later = Math.floor(0.99 * courageLines.length)
-      let view = render(h(CourageBox))
-      const box = document.querySelector(".courage-box")
-      expect(box.className).toContain("is-fading")
-      expect(box.style.getPropertyValue("--courage-pause")).toBe(`${couragePauseMs}ms`)
-      expect(screen.getByText(courageLines[later].text)).toBeTruthy()
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(couragePauseMs)
-      })
-      expect(screen.getByText(courageLines[(later + 1) % courageLines.length].text)).toBeTruthy()
-      view.unmount()
-
-      expect(courageLines.length).toBeGreaterThanOrEqual(300)
-      expect(new Set(courageLines.map((line) => line.text)).size).toBe(courageLines.length)
-      expect(courageLines[0].language).toBe("de")
-      expect(courageLines.some((line) => line.text === "Du schaffst das.")).toBe(true)
-      expect(courageLines.some((line) => line.text.includes("Schulverein"))).toBe(true)
-      expect(courageLines.some((line) => line.language !== "de" && line.german)).toBe(true)
-      resetCourageHold()
-      random.mockReturnValue(0)
-      view = render(h(CourageBox))
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      expect(screen.queryByRole("button", { name: /Auf Deutsch zeigen/ })).toBeNull()
-      view.unmount()
-
-      resetCourageHold()
-      const foreignIndex = courageLines.findIndex((line) => line.language !== "de")
-      const foreign = courageLines[foreignIndex]
-      random.mockReturnValue((foreignIndex + 0.2) / courageLines.length)
-      view = render(h(CourageBox))
-      const translate = screen.getByRole("button", { name: `${foreign.text}. Auf Deutsch zeigen.` })
-      fireEvent.click(translate)
-      expect(translate.className).toContain("is-flipped")
-      expect(document.querySelector(".courage-box").className).toContain("is-held")
-      expect(translate.getAttribute("aria-label")).toBe(foreign.german)
-      const draws = random.mock.calls.length
-      view.unmount()
-      random.mockReturnValue(0)
-      view = render(h(CourageBox))
-      expect(random.mock.calls.length).toBe(draws)
-      const held = screen.getByRole("button", { name: foreign.german })
-      expect(held.className).toContain("is-flipped")
-      expect(document.querySelector(".courage-box").className).toContain("is-held")
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(couragePauseMs)
-      })
-      expect(document.querySelector(".is-flipped")).toBeNull()
-      expect(screen.getByText(courageLines[(foreignIndex + 1) % courageLines.length].text)).toBeTruthy()
-      view.unmount()
-
-      resetCourageHold()
-      random.mockReturnValue(0)
-      view = render(h(CourageBox))
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(couragePauseMs)
-      })
-      expect(screen.getByText(courageLines[1].text)).toBeTruthy()
-      view.unmount()
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(couragePauseMs)
-      })
-    } finally {
-      random.mockRestore()
-      resetCourageHold()
-      globalThis.__reactFlags.skipEffect = false
-      vi.useRealTimers()
-    }
-  })
-
-  it("hält den Spruch beim Tabwechsel und wechselt ihn erst nach dem Intervall", async () => {
-    sessionRows = []
-    globalThis.__next.cookies.clear()
-    globalThis.__next.headers.delete("x-join-page")
-    const antraege = await SectionTabs({ active: "antraege" })
-    const dokumente = await SectionTabs({ active: "dokumente" })
-    vi.useFakeTimers()
-    const random = vi.spyOn(Math, "random")
-    try {
-      resetCourageHold()
-      random.mockReturnValue(0)
-      let view = render(h(CourageBox))
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      const draws = random.mock.calls.length
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(4000)
-      })
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      view.unmount()
-
-      random.mockReturnValue(0.99)
-      view = render(antraege)
-      expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      expect(random.mock.calls.length).toBe(draws)
-      view.unmount()
-
-      view = render(dokumente)
-      expect(screen.getByRole("link", { name: "Dokumente" }).className).toContain("active")
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      expect(random.mock.calls.length).toBe(draws)
-      view.unmount()
-
-      view = render(h(CourageBox))
-      expect(screen.getByText(courageLines[0].text)).toBeTruthy()
-      expect(random.mock.calls.length).toBe(draws)
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(couragePauseMs - 4000)
-      })
-      expect(screen.getByText(courageLines[1].text)).toBeTruthy()
-      view.unmount()
-    } finally {
-      random.mockRestore()
-      resetCourageHold()
-      vi.useRealTimers()
-    }
   })
 })
 

@@ -1,6 +1,5 @@
 import { headers } from "next/headers"
 import ChatGreeting from "./ChatGreeting"
-import CourageBox from "./CourageBox"
 import NewApplicationNotice from "./NewApplicationNotice"
 import OnlineArrivalNotice from "./OnlineArrivalNotice"
 import SectionTabLink from "./SectionTabLink"
@@ -33,7 +32,6 @@ export default async function SectionTabs({ active }) {
     <>
       {onJoinPage ? null : <div id="sv-chat-message-notice" />}
       {user ? <ChatGreeting name={givenName(user.name)} /> : null}
-      <CourageBox />
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
