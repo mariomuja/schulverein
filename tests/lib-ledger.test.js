@@ -214,9 +214,26 @@ describe("Suche und Sortierung", () => {
       "Termingeld 6 Monate: 15.000 EUR",
       "Termingeld 3 Monate: 25.000 EUR",
     ])
-    expect(sections.income).toEqual([{ date: "12.12.26", purpose: "Beitrag", amount: "1.234,56 EUR" }])
-    expect(sections.expenses).toEqual([{ date: "20.12.2025", purpose: "Material", amount: "10,50 EUR" }])
+    expect(sections.accounts[0].income).toEqual([{ date: "12.12.26", purpose: "Beitrag", amount: "1.234,56 EUR" }])
+    expect(sections.accounts[0].expenses).toEqual([{ date: "20.12.2025", purpose: "Material", amount: "10,50 EUR" }])
     expect(JSON.stringify(sections)).not.toMatch(/Überweisungsauftrag|Echtzeitüberweisung/)
+    const selected = "10000001"
+    const mixed = [
+      { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag", amountCents: 2500, accountNumber: "10000001" },
+      { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zinsauszahlung", amountCents: 5522, accountNumber: "3031838740" },
+      { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material", amountCents: 1050, accountNumber: "10000002" },
+    ]
+    const onScreen = mixed.filter((entry) => entry.accountNumber === selected)
+    const report = ledgerReportSections(mixed)
+    expect(onScreen).toHaveLength(1)
+    expect(report.accounts.map((account) => account.label)).toEqual([
+      "10000001",
+      "10000002",
+      "3031838740 (Termingeld 6 Monate)",
+    ])
+    expect(report.accounts[1].expenses).toEqual([{ date: "04.03.26", purpose: "Material", amount: "10,50 EUR" }])
+    expect(report.accounts[2].income).toEqual([{ date: "01.06.26", purpose: "Zinsauszahlung", amount: "55,22 EUR" }])
+    expect(report.summaries).toEqual(sections.summaries)
     const pdf = Buffer.from(await buildLedgerPdf(sections.income.map((row, index) => ({
       id: index + 1,
       kind: "income",

@@ -155,7 +155,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
         <a
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: "0.875rem", minHeight: "44px" }}
-          href={account ? `/einnahmen/bericht?konto=${encodeURIComponent(account)}` : "/einnahmen/bericht"}
+          href="/einnahmen/bericht"
         >
           <i className="bi bi-download" aria-hidden="true" />
           Bericht herunterladen

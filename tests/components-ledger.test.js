@@ -59,7 +59,7 @@ describe("Einnahmen und Ausgaben", () => {
     const button = screen.getByText("Kontoauszug importieren")
     expect(button.style.fontSize).toBe("0.875rem")
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
-    expect(report.getAttribute("href")).toBe("/einnahmen/bericht?konto=10000001")
+    expect(report.getAttribute("href")).toBe("/einnahmen/bericht")
     expect(screen.getByLabelText("Kontonummer:").value).toBe("10000001")
     expect(screen.getByRole("option", { name: "3031838740 (Termingeld 6 Monate)" })).toBeTruthy()
     expect(screen.getByRole("option", { name: "3031838741 (Termingeld 3 Monate)" })).toBeTruthy()
@@ -100,7 +100,7 @@ describe("Einnahmen und Ausgaben", () => {
 
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
     fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "10000002" } })
-    expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht?konto=10000002")
+    expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht")
     expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
     expect(section("Einnahmen").queryByText("Beitrag Verein")).toBeNull()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
