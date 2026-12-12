@@ -438,8 +438,8 @@ describe("BoardChat", () => {
     expect(screen.getByRole("dialog")).toBeTruthy()
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
-    window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: "hallo Ida" } }))
-    expect(screen.getByLabelText("Neue Nachricht:").value).toBe("hallo Ida")
+    window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: "Hallo @Ida" } }))
+    expect(screen.getByLabelText("Neue Nachricht:").value).toBe("Hallo @Ida")
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
 

@@ -90,7 +90,7 @@ function openChat() {
 }
 
 function openChatFor(name) {
-  window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: `hallo ${name}` } }))
+  window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: `Hallo @${name}` } }))
 }
 
 function ChatMessageNotice({ lines }) {
