@@ -22,14 +22,19 @@ function toggleSort(sort, key) {
   return { key, dir: "asc" }
 }
 
-function SortHeading({ label, column, sort, onSort, edge = "" }) {
+function SortHeading({ label, column, sort, onSort, edge = "", width }) {
   const active = sort.key === column
   const mark = active ? (sort.dir === "asc" ? "↑" : "↓") : "↕"
   const direction = !active ? "nicht sortiert" : sort.dir === "asc" ? "aufsteigend" : "absteigend"
   const pad = edge === "date" ? "ps-1 pe-0" : edge === "amount" ? "ps-1 pe-1" : "ps-1 pe-1"
   const align = edge === "amount" ? "text-end" : "text-start"
   return (
-    <th aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} scope="col" className="p-0">
+    <th
+      aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      scope="col"
+      className="p-0"
+      style={width ? { width } : undefined}
+    >
       <button
         type="button"
         className={`btn btn-link text-body text-decoration-none fw-semibold w-100 ${align} ${pad}`}
@@ -49,7 +54,8 @@ function LedgerTable({ title, rows, sort, onSort }) {
 
   function startResize(event, boundary) {
     if (event.button != null && event.button !== 0) return
-    const table = event.currentTarget.closest("table")
+    const wrap = event.currentTarget.closest(".table-resize-wrap")
+    const table = wrap?.querySelector("table")
     const line = event.currentTarget
     if (!table) return
     event.preventDefault()
@@ -64,7 +70,8 @@ function LedgerTable({ title, rows, sort, onSort }) {
     const startX = event.clientX
     const startDate = dateWidth
     const startAmount = amountWidth
-    const tableWidth = table.getBoundingClientRect().width || 358
+    const tableWidth = table.getBoundingClientRect().width || wrap.getBoundingClientRect().width || 358
+    const pointerId = event.pointerId
 
     function clamp(nextDate, nextAmount) {
       let date = nextDate
@@ -81,24 +88,25 @@ function LedgerTable({ title, rows, sort, onSort }) {
     }
 
     function onMove(moveEvent) {
-      if (moveEvent.pointerId !== event.pointerId) return
+      if (moveEvent.pointerId !== pointerId) return
+      if (moveEvent.cancelable) moveEvent.preventDefault()
       const dx = moveEvent.clientX - startX
       if (boundary === 0) clamp(startDate + dx, startAmount)
       else clamp(startDate, startAmount - dx)
     }
 
     function onUp(upEvent) {
-      if (upEvent.pointerId !== event.pointerId) return
+      if (upEvent.pointerId !== pointerId) return
       line.classList.remove("is-active")
       document.body.classList.remove("is-resizing-columns")
-      line.removeEventListener("pointermove", onMove)
-      line.removeEventListener("pointerup", onUp)
-      line.removeEventListener("pointercancel", onUp)
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onUp)
     }
 
-    line.addEventListener("pointermove", onMove)
-    line.addEventListener("pointerup", onUp)
-    line.addEventListener("pointercancel", onUp)
+    window.addEventListener("pointermove", onMove, { passive: false })
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onUp)
   }
 
   const sorted = sortLedgerEntries(rows, sort.key, sort.dir)
@@ -114,9 +122,9 @@ function LedgerTable({ title, rows, sort, onSort }) {
           </colgroup>
           <thead>
             <tr>
-              <SortHeading label="Datum" column="date" sort={sort} onSort={onSort} edge="date" />
+              <SortHeading label="Datum" column="date" sort={sort} onSort={onSort} edge="date" width={dateWidth} />
               <SortHeading label="Verwendungszweck" column="purpose" sort={sort} onSort={onSort} edge="purpose" />
-              <SortHeading label="Betrag" column="amount" sort={sort} onSort={onSort} edge="amount" />
+              <SortHeading label="Betrag" column="amount" sort={sort} onSort={onSort} edge="amount" width={amountWidth} />
             </tr>
           </thead>
           <tbody>

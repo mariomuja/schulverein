@@ -90,6 +90,18 @@ describe("Einnahmen und Ausgaben", () => {
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "02.01.2026" } })
     expect(section("Einnahmen").getByText("Beitrag Verein")).toBeTruthy()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
+    const lines = section("Einnahmen").getAllByRole("separator", { name: "Spaltenbreite ändern" })
+    const headers = () => section("Einnahmen").getAllByRole("columnheader")
+    fireEvent.pointerDown(lines[0], { button: 0, pointerId: 3, clientX: 90 })
+    fireEvent.pointerMove(window, { pointerId: 3, clientX: 130 })
+    fireEvent.pointerUp(window, { pointerId: 3, clientX: 130 })
+    expect(headers()[0].style.width).toBe("130px")
+    fireEvent.pointerDown(lines[1], { button: 0, pointerId: 4, clientX: 200 })
+    fireEvent.pointerMove(window, { pointerId: 4, clientX: 180 })
+    fireEvent.pointerUp(window, { pointerId: 4, clientX: 180 })
+    expect(headers()[2].style.width).toBe("132px")
   })
 
   it("öffnet die Kontoauszüge in derselben Vorschau wie Belege", () => {

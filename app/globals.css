@@ -769,15 +769,16 @@ a.sent-mail-notice:focus-visible {
 .ledger-col-line {
   position: absolute;
   top: 0;
-  z-index: 4;
+  bottom: 0;
+  z-index: 6;
   width: 44px;
-  height: 100%;
   min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: col-resize;
   touch-action: none;
+  pointer-events: auto;
 }
 
 .ledger-col-line::after {
