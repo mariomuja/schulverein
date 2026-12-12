@@ -100,7 +100,7 @@ export default function JoinFeedback({ children, copy }) {
               </label>
               <input
                 id={mailId}
-                className={`form-control form-control-lg w-100${emailInvalid ? " is-invalid" : ""}`}
+                className={`form-control form-control-sm w-100${emailInvalid ? " is-invalid" : ""}`}
                 name="email"
                 type="email"
                 inputMode="email"

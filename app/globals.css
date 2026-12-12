@@ -1125,6 +1125,10 @@ body.is-resizing-columns * {
   list-style: none;
 }
 
+.join-feedback input[name="email"] {
+  font-size: 0.875rem;
+}
+
 .join-disclosure > summary::-webkit-details-marker {
   display: none;
 }
