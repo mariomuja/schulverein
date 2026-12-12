@@ -479,6 +479,7 @@ export async function addStatementFiles(formData) {
   const stored = await withTransaction(async (q) => {
     const count = await q(`SELECT count(*)::int AS n FROM statement_files`)
     if (count.rows[0].n + prepared.length > maxStatementFiles) return false
+    let notice = null
     for (const file of prepared) {
       await q(
         `INSERT INTO statement_files (file_name, content_type, content, uploaded_by)
@@ -487,7 +488,8 @@ export async function addStatementFiles(formData) {
       )
       if (file.type === "application/pdf") {
         const parsed = await readStatementPdf(file.bytes)
-        await saveParsedLedger(q, parsed)
+        const saved = await saveParsedLedger(q, parsed)
+        if (!notice && saved?.notice) notice = saved
       }
       await appendLog(q, {
         user,
@@ -495,10 +497,13 @@ export async function addStatementFiles(formData) {
         detail: file.name,
       })
     }
-    return true
+    return notice ?? true
   })
   if (!stored) redirect("/einnahmen")
   revalidatePath("/einnahmen")
+  if (stored?.notice) {
+    redirect(`/einnahmen?saldoApp=${stored.appBalanceCents}&saldoAuszug=${stored.statementBalanceCents}`)
+  }
 }
 
 export async function removeStatementFile(formData) {

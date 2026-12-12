@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { ledgerAmountLabel, ledgerBalanceAfterImport, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
 import { parseStatementItems } from "../lib/statement.mjs"
 
@@ -72,6 +72,9 @@ describe("Kontoauszug", () => {
       ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
     ])
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
+    expect(parsed.closingBalanceCents).toBe(11550)
+    const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)
+    expect(parseStatementItems(debit).closingBalanceCents).toBe(-11550)
     expect(parsed.entries.some((entry) => /Überweisungsauftrag|Echtzeitüberweisung/.test(entry.purpose))).toBe(false)
     expect(parsed.entries.some((entry) => /DE\d|IBAN/i.test(entry.purpose))).toBe(false)
     expect(parsed.entries.some((entry) => entry.purpose.includes("Bankmitteilung"))).toBe(false)
@@ -166,6 +169,12 @@ describe("Suche und Sortierung", () => {
       "Termingeld 3 Monate: 25.000 EUR",
     ])
     expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
+    const parsed = parseStatementItems(fixture())
+    expect(ledgerBalanceNotice(parsed.closingBalanceCents, parsed.closingBalanceCents)).toBe("")
+    const mismatch = ledgerBalanceNotice(openingLedgerBalanceCents, parsed.closingBalanceCents)
+    expect(mismatch).toContain("Hinweis")
+    expect(mismatch).toContain("25.704,55 EUR")
+    expect(mismatch).toContain("115,50 EUR")
   })
 
   it("fasst den Bericht mit Kurzdatum und Betrag", async () => {

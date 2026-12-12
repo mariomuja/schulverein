@@ -29,7 +29,7 @@ export async function importStatement(formData) {
     const result = await withTransaction((run) => saveParsedLedger(run, parsed))
     revalidatePath("/einnahmen")
     if (result.duplicate) return { duplicate: true }
-    return { added: result.added }
+    return { added: result.added, notice: result.notice || "" }
   } catch (error) {
     if (isNavigationError(error)) throw error
     return { error: "Der Kontoauszug konnte nicht gespeichert werden." }

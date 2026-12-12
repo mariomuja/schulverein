@@ -156,12 +156,13 @@ function LedgerTable({ title, rows, sort, onSort }) {
   )
 }
 
-export default function LedgerPanel({ entries, summaries = ledgerSummaries }) {
+export default function LedgerPanel({ entries, summaries = ledgerSummaries, initialNotice = "" }) {
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
   const [expenseSort, setExpenseSort] = useState({ key: "date", dir: "desc" })
   const [message, setMessage] = useState("")
+  const [notice, setNotice] = useState(initialNotice)
   const [pending, setPending] = useState(false)
   const visible = entries.filter((entry) => ledgerMatches(entry, query))
   const income = visible.filter((entry) => entry.kind === "income")
@@ -177,11 +178,16 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries }) {
     data.set("statement", file)
     try {
       const result = await importStatement(data)
-      if (result?.duplicate) setMessage(alreadyImportedMessage)
-      else if (result?.error) setMessage(result.error)
-      else if (result?.added === 1) setMessage("1 Buchung ergänzt.")
+      if (result?.duplicate) {
+        setMessage(alreadyImportedMessage)
+        setNotice("")
+      } else if (result?.error) {
+        setMessage(result.error)
+        setNotice("")
+      } else if (result?.added === 1) setMessage("1 Buchung ergänzt.")
       else if (result?.added) setMessage(`${result.added} Buchungen ergänzt.`)
       else setMessage("Keine neuen Buchungen.")
+      if (!result?.duplicate && !result?.error) setNotice(result?.notice || "")
       router.refresh()
     } catch {
       setMessage("Der Kontoauszug konnte nicht gespeichert werden.")
@@ -230,6 +236,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries }) {
         </a>
       </div>
       {message ? <p className="small text-secondary" role="status">{message}</p> : null}
+      {notice ? <div className="alert alert-warning" role="status">{notice}</div> : null}
       <LedgerTable
         title="Einnahmen"
         rows={income}
