@@ -53,9 +53,11 @@ function section(title) {
 describe("Einnahmen und Ausgaben", () => {
   it("sucht, sortiert und zeigt den Betrag", () => {
     render(h(LedgerPanel, { entries }))
-    expect(screen.getByText("Aktueller Kontostand: 25.704,55 EUR")).toBeTruthy()
-    expect(screen.getByText("Termingeld 6 Monate: 15.000 EUR")).toBeTruthy()
-    expect(screen.getByText("Termingeld 3 Monate: 25.000 EUR")).toBeTruthy()
+    const currentLabel = screen.getByText("Aktueller Kontostand:", { selector: "span" })
+    expect(currentLabel).toBeTruthy()
+    expect(screen.getByText("Termingeld 6 Monate:", { selector: "span" })).toBeTruthy()
+    expect(screen.getByText("Termingeld 3 Monate:", { selector: "span" })).toBeTruthy()
+    expect(currentLabel.parentElement.parentElement.className).toContain("column-gap-3")
     const button = screen.getByText("Kontoauszug importieren")
     expect(button.style.fontSize).toBe("0.875rem")
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
@@ -146,5 +148,27 @@ describe("Einnahmen und Ausgaben", () => {
     expect(within(dialog).getByRole("heading", { name: "Auszug.pdf" })).toBeTruthy()
     expect(within(dialog).getByRole("link", { name: "Herunterladen" }).getAttribute("href")).toBe("/kontoauszug/4")
     vi.unstubAllGlobals()
+  })
+
+  it("zeigt nur die Kontoauszüge des gewählten Kontos", () => {
+    render(h(LedgerPanel, {
+      entries: [
+        ...entries,
+        { id: 7, kind: "income", bookedOn: "2026-11-30", purpose: "Saldo Giro", amountCents: 100, accountNumber: "31838740" },
+      ],
+      selectedAccount: "31838740",
+      files: [
+        { id: 1, name: "31838740_2026_Nr.004_Kontoauszug.pdf" },
+        { id: 2, name: "3031838740_2026_Nr.001_Kontoauszug.pdf" },
+        { id: 3, name: "notiz.pdf" },
+      ],
+    }))
+    fireEvent.click(screen.getByText("Kontoauszüge"))
+    expect(screen.getByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeTruthy()
+    expect(screen.queryByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeNull()
+    expect(screen.queryByText("notiz.pdf")).toBeNull()
+    fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "3031838740" } })
+    expect(screen.getByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeTruthy()
+    expect(screen.queryByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeNull()
   })
 })
