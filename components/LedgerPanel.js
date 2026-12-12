@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { importStatement } from "../app/(board)/einnahmen/actions"
 import { alreadyImportedMessage } from "../lib/ledger-import.mjs"
 import {
+  initialLedgerAccount,
   ledgerAccountLabel,
   ledgerAmountLabel,
   ledgerDateLabel,
@@ -90,7 +91,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
   const router = useRouter()
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort((left, right) => left.localeCompare(right, "de", { numeric: true }))
   const accountKey = accounts.join("\n")
-  const [account, setAccount] = useState(accounts[0] ?? "")
+  const [account, setAccount] = useState(() => initialLedgerAccount(accounts))
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
   const [expenseSort, setExpenseSort] = useState({ key: "date", dir: "desc" })
@@ -100,7 +101,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
   useEffect(() => {
     const list = accountKey ? accountKey.split("\n") : []
     if (account && list.includes(account)) return
-    setAccount(list[0] ?? "")
+    setAccount(initialLedgerAccount(list))
   }, [account, accountKey])
   const visible = entries.filter((entry) => entry.accountNumber === account && ledgerMatches(entry, query))
   const income = visible.filter((entry) => entry.kind === "income")

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
 import { accountNumberFromName, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
 
@@ -86,6 +86,8 @@ describe("Kontoauszug", () => {
     expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
     expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
     expect(ledgerAccountLabel("10000001")).toBe("10000001")
+    expect(initialLedgerAccount(["10000001", "31838740", "3031838740"])).toBe("31838740")
+    expect(initialLedgerAccount(["10000001"])).toBe("10000001")
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
     expect(parsed.closingBalanceCents).toBe(11550)
     const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)

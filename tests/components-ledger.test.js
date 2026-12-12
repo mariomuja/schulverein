@@ -108,6 +108,16 @@ describe("Einnahmen und Ausgaben", () => {
     expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
   })
 
+  it("wählt das Konto 31838740", () => {
+    render(h(LedgerPanel, { entries: [
+      { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500, accountNumber: "10000001" },
+      { id: 2, kind: "expense", bookedOn: "2026-03-04", purpose: "Miete", amountCents: 100, accountNumber: "31838740" },
+    ] }))
+    expect(screen.getByLabelText("Kontonummer:").value).toBe("31838740")
+    expect(screen.getByText("Miete")).toBeTruthy()
+    expect(screen.queryByText("Beitrag Verein")).toBeNull()
+  })
+
   it("öffnet die Kontoauszüge in derselben Vorschau wie Belege", () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new Error("offline")
