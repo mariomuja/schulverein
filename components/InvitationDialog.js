@@ -74,7 +74,7 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                   }}
                 >
                   <div className="modal-header">
-                    <h2 className="modal-title h5" id={titleId}>Einladung zur Mitgliederversammlung</h2>
+                    <h2 className="modal-title h5" id={titleId}>Mail an alle Mitglieder</h2>
                     <button className="btn-close" type="button" aria-label="Schließen" onClick={close} disabled={pending} />
                   </div>
                   <div className="modal-body">
