@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { ledgerAmountLabel, ledgerDateLabel, ledgerMatches, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { ledgerAmountLabel, ledgerBalanceAfterImport, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
 import { parseStatementItems } from "../lib/statement.mjs"
 
@@ -151,6 +151,21 @@ describe("Suche und Sortierung", () => {
       "Zins Vorjahr",
     ])
     expect(sortLedgerEntries(rows, "purpose", "desc").map((row) => row.purpose)[0]).toBe("Zins Vorjahr")
+  })
+
+  it("ändert den Kontostand um importierte Einnahmen und Ausgaben", () => {
+    const imported = [
+      { kind: "income", amountCents: 2500 },
+      { kind: "expense", amountCents: 1050 },
+    ]
+    const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported)
+    expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050)
+    expect(ledgerSummaryLines(next)).toEqual([
+      "Aktueller Kontostand: 25.719,05 EUR",
+      "Termingeld 6 Monate: 15.000 EUR",
+      "Termingeld 3 Monate: 25.000 EUR",
+    ])
+    expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
   })
 
   it("fasst den Bericht mit Kurzdatum und Betrag", async () => {

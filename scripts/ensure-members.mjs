@@ -548,6 +548,7 @@ await db.query(`
   )
 `)
 await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`)
 const ledgerSeed = await db.query(`SELECT ledger_access_seeded FROM settings WHERE id = 1`)
 if (!ledgerSeed.rows[0]?.ledger_access_seeded) {
   await db.query(`UPDATE users SET ledger_access = 'read'`)

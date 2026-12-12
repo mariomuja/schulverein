@@ -156,7 +156,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
   )
 }
 
-export default function LedgerPanel({ entries }) {
+export default function LedgerPanel({ entries, summaries = ledgerSummaries }) {
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
@@ -203,7 +203,7 @@ export default function LedgerPanel({ entries }) {
         placeholder="Datum, Verwendungszweck oder Betrag"
         onChange={(event) => setQuery(event.target.value)}
       />
-      {ledgerSummaries.map((line) => (
+      {summaries.map((line) => (
         <p className={line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"} key={line}>{line}</p>
       ))}
       <div className="d-flex flex-column align-items-start gap-2 mb-3">
