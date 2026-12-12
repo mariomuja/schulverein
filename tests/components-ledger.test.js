@@ -38,9 +38,10 @@ afterEach(() => {
 })
 
 const entries = [
-  { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500 },
-  { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100 },
-  { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Echtzeitüberweisung Farbe Überweisungsauftrag", amountCents: 1050 },
+  { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500, accountNumber: "10000001" },
+  { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100, accountNumber: "10000001" },
+  { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Echtzeitüberweisung Farbe Überweisungsauftrag", amountCents: 1050, accountNumber: "10000001" },
+  { id: 4, kind: "income", bookedOn: "2026-04-01", purpose: "Spende anderes Konto", amountCents: 500, accountNumber: "10000002" },
 ]
 
 function section(title) {
@@ -56,7 +57,8 @@ describe("Einnahmen und Ausgaben", () => {
     const button = screen.getByText("Kontoauszug importieren")
     expect(button.style.fontSize).toBe("0.875rem")
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
-    expect(report.getAttribute("href")).toBe("/einnahmen/bericht")
+    expect(report.getAttribute("href")).toBe("/einnahmen/bericht?konto=10000001")
+    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000001")
     expect(report.querySelector("i").className).toContain("bi-download")
     expect(report.style.fontSize).toBe("0.875rem")
     expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
@@ -90,6 +92,16 @@ describe("Einnahmen und Ausgaben", () => {
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "02.01.2026" } })
     expect(section("Einnahmen").getByText("Beitrag Verein")).toBeTruthy()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
+    expect(screen.queryByText("Spende anderes Konto")).toBeNull()
+
+    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
+    fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "10000002" } })
+    expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht?konto=10000002")
+    expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
+    expect(section("Einnahmen").queryByText("Beitrag Verein")).toBeNull()
+    expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
+    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "Beitrag" } })
+    expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
     const lines = section("Einnahmen").getAllByRole("separator", { name: "Spaltenbreite ändern" })

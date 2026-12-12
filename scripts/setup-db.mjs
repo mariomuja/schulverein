@@ -236,6 +236,8 @@ await db.query(`
   )
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
+await db.query(`ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`)
+await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`)
 await db.query(`
   CREATE TABLE IF NOT EXISTS imported_statements (
     statement_key TEXT PRIMARY KEY,

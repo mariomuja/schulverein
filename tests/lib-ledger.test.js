@@ -3,7 +3,7 @@ import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-impor
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
 import { ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
-import { parseStatementItems } from "../lib/statement.mjs"
+import { accountNumberFromName, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
 
 function item(page, x, y, str) {
   return { page, x, y, str }
@@ -11,6 +11,8 @@ function item(page, x, y, str) {
 
 function fixture() {
   return [
+    item(1, 430, 740, "Kontonummer"),
+    item(1, 502, 740, "1000000001"),
     item(1, 335, 732, "VReG-Termingeld"),
     item(1, 431, 732, "6"),
     item(1, 443, 732, "Monate"),
@@ -77,6 +79,10 @@ describe("Kontoauszug", () => {
       ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
       ["income", "2026-01-04", "Zinsauszahlung", 5522],
     ])
+    expect(parsed.accountNumber).toBe("1000000001")
+    expect(resolveAccountNumber("", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
+    expect(resolveAccountNumber("1000000001", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000001")
+    expect(accountNumberFromName("notiz.pdf")).toBe("")
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
     expect(parsed.closingBalanceCents).toBe(11550)
     const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)

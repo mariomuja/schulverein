@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { importStatement } from "../app/(board)/einnahmen/actions"
 import { alreadyImportedMessage } from "../lib/ledger-import.mjs"
@@ -166,13 +166,21 @@ function LedgerTable({ title, rows, sort, onSort }) {
 
 export default function LedgerPanel({ entries, summaries = ledgerSummaries, initialNotice = "" }) {
   const router = useRouter()
+  const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort((left, right) => left.localeCompare(right, "de", { numeric: true }))
+  const accountKey = accounts.join("\n")
+  const [account, setAccount] = useState(accounts[0] ?? "")
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
   const [expenseSort, setExpenseSort] = useState({ key: "date", dir: "desc" })
   const [message, setMessage] = useState("")
   const [notice, setNotice] = useState(initialNotice)
   const [pending, setPending] = useState(false)
-  const visible = entries.filter((entry) => ledgerMatches(entry, query))
+  useEffect(() => {
+    const list = accountKey ? accountKey.split("\n") : []
+    if (account && list.includes(account)) return
+    setAccount(list[0] ?? "")
+  }, [account, accountKey])
+  const visible = entries.filter((entry) => entry.accountNumber === account && ledgerMatches(entry, query))
   const income = visible.filter((entry) => entry.kind === "income")
   const expenses = visible.filter((entry) => entry.kind === "expense")
 
@@ -196,6 +204,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
       else if (result?.added) setMessage(`${result.added} Buchungen ergänzt.`)
       else setMessage("Keine neuen Buchungen.")
       if (!result?.duplicate && !result?.error) setNotice(result?.notice || "")
+      if (result?.accountNumber) setAccount(result.accountNumber)
       router.refresh()
     } catch {
       setMessage("Der Kontoauszug konnte nicht gespeichert werden.")
@@ -206,6 +215,18 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
 
   return (
     <>
+      <label className="form-label" htmlFor="ledger-account">Kontonummer:</label>
+      <select
+        id="ledger-account"
+        className="form-select mb-3"
+        style={{ minHeight: "44px" }}
+        value={account}
+        onChange={(event) => setAccount(event.target.value)}
+      >
+        {accounts.map((number) => (
+          <option key={number} value={number}>{number}</option>
+        ))}
+      </select>
       <label className="form-label" htmlFor="ledger-search">Suche</label>
       <input
         id="ledger-search"
@@ -237,7 +258,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
         <a
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-3"
           style={{ fontSize: "0.875rem", minHeight: "44px" }}
-          href="/einnahmen/bericht"
+          href={account ? `/einnahmen/bericht?konto=${encodeURIComponent(account)}` : "/einnahmen/bericht"}
         >
           <i className="bi bi-download" aria-hidden="true" />
           Bericht herunterladen

@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic"
 export async function GET(request) {
   const user = await boardUser()
   if (!user || !canReadLedger(user)) return Response.redirect(new URL("/", request.url))
-  const entries = await listLedgerEntries()
+  const account = new URL(request.url).searchParams.get("konto") ?? ""
+  const entries = (await listLedgerEntries()).filter((entry) => !/^\d{6,12}$/.test(account) || entry.accountNumber === account)
   const pdf = await buildLedgerPdf(entries, await readLedgerBalanceCents())
   return new Response(pdf, {
     headers: {

@@ -6,7 +6,7 @@ import { boardUser } from "../../../lib/auth"
 import { withTransaction } from "../../../lib/db"
 import { isNavigationError } from "../../../lib/failure"
 import { saveParsedLedger } from "../../../lib/ledger-import.mjs"
-import { readStatementPdf } from "../../../lib/statement.mjs"
+import { readStatementPdf, resolveAccountNumber } from "../../../lib/statement.mjs"
 
 const maxBytes = 8 * 1024 * 1024
 
@@ -25,11 +25,12 @@ export async function importStatement(formData) {
   if (file.size > maxBytes) return { error: "Die Datei ist zu groß." }
   const parsed = await readStatementPdf(Buffer.from(await file.arrayBuffer()))
   if (!parsed.ok) return { error: "Die Datei entspricht nicht dem Format der bisherigen Kontoauszüge." }
+  parsed.accountNumber = resolveAccountNumber(parsed.accountNumber, name)
   try {
     const result = await withTransaction((run) => saveParsedLedger(run, parsed))
     revalidatePath("/einnahmen")
-    if (result.duplicate) return { duplicate: true }
-    return { added: result.added, notice: result.notice || "" }
+    if (result.duplicate) return { duplicate: true, accountNumber: parsed.accountNumber }
+    return { added: result.added, notice: result.notice || "", accountNumber: parsed.accountNumber }
   } catch (error) {
     if (isNavigationError(error)) throw error
     return { error: "Der Kontoauszug konnte nicht gespeichert werden." }

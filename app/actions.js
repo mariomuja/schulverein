@@ -38,7 +38,7 @@ import { clipInvoiceFiles } from "../lib/payment-snippet"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
 import { saveParsedLedger } from "../lib/ledger-import.mjs"
-import { readStatementPdf } from "../lib/statement.mjs"
+import { readStatementPdf, resolveAccountNumber } from "../lib/statement.mjs"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
 import { deliverDebitNotice } from "../lib/debit-notice"
 import { deliverInvitation, readAgenda } from "../lib/invitation"
@@ -488,6 +488,7 @@ export async function addStatementFiles(formData) {
       )
       if (file.type === "application/pdf") {
         const parsed = await readStatementPdf(file.bytes)
+        if (parsed.ok) parsed.accountNumber = resolveAccountNumber(parsed.accountNumber, file.name)
         const saved = await saveParsedLedger(q, parsed)
         if (!notice && saved?.notice) notice = saved
       }
