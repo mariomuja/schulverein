@@ -3,7 +3,7 @@ import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-impor
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
 import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, openingLedgerBalanceCents, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
-import { accountNumberFromName, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
+import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber } from "../lib/statement.mjs"
 
 function item(page, x, y, str) {
   return { page, x, y, str }
@@ -81,7 +81,17 @@ describe("Kontoauszug", () => {
     ])
     expect(parsed.accountNumber).toBe("1000000001")
     expect(resolveAccountNumber("", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
-    expect(resolveAccountNumber("1000000001", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000001")
+    expect(resolveAccountNumber("1000000001", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
+    const termingeld6 = assignStatementAccount(parsed, "3031838740_2026_Nr.001_Kontoauszug.pdf")
+    const termingeld3 = assignStatementAccount(parsed, "3031838741_2026_Nr.001_Kontoauszug.pdf")
+    const interest6 = termingeld6.entries.find((entry) => entry.purpose === "Zinsauszahlung")
+    const interest3 = termingeld3.entries.find((entry) => entry.purpose === "Zinsauszahlung")
+    expect(interest6.accountNumber).toBe("3031838740")
+    expect(interest3.accountNumber).toBe("3031838741")
+    expect(termingeld6.entries.every((entry) => entry.accountNumber === "3031838740")).toBe(true)
+    expect(termingeld3.entries.every((entry) => entry.accountNumber === "3031838741")).toBe(true)
+    expect(interest6.entryKey).not.toBe(interest3.entryKey)
+    expect(termingeld6.statementKey.startsWith("3031838740|")).toBe(true)
     expect(accountNumberFromName("notiz.pdf")).toBe("")
     expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
     expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
