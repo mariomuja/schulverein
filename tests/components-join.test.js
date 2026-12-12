@@ -793,6 +793,7 @@ describe("JoinForm", () => {
     ))
     await fillBase()
     fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo" } })
+    fireEvent.change(screen.getByLabelText("eMail-Adresse"), { target: { value: "" } })
     expect(screen.getByLabelText("eMail-Adresse").value).toBe("")
     actions.submitJoin.mockClear()
     actions.submitJoin.mockResolvedValueOnce({ ok: true })
@@ -807,6 +808,27 @@ describe("JoinForm", () => {
     expect(actions.submitJoin.mock.calls[0][0].get("feedbackEmail")).toBeNull()
     expect(actions.submitJoinFeedback).not.toHaveBeenCalled()
     expect(screen.queryByText(feedbackAddressError)).toBeNull()
+  })
+
+  it("keeps the feedback address in step with the join email until it is edited", () => {
+    render(h("div", null,
+      h(JoinForm, { ticket: { issued: "1", nonce: "n", seal: "s" }, copy, lang: "de", challenge: null }),
+      h(JoinFeedback, { copy }),
+    ))
+    const reply = screen.getByLabelText("eMail-Adresse")
+    expect(reply.value).toBe("")
+    setField(copy.email, "ada@example.com")
+    expect(reply.value).toBe("ada@example.com")
+    setField(copy.email, "ada2@example.com")
+    expect(reply.value).toBe("ada2@example.com")
+    fireEvent.change(reply, { target: { value: "feedback@example.com" } })
+    setField(copy.email, "neu@example.com")
+    expect(reply.value).toBe("feedback@example.com")
+    fireEvent.change(reply, { target: { value: "" } })
+    setField(copy.email, "noch@example.com")
+    expect(reply.value).toBe("")
+    setField(copy.email, "")
+    expect(reply.value).toBe("")
   })
 
   it("reads missing form values as empty text", async () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { submitJoinFeedback } from "../app/actions"
 import { validEmail } from "../lib/patterns.mjs"
 
@@ -22,6 +22,13 @@ export default function JoinFeedback({ children, copy }) {
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const [emailInvalid, setEmailInvalid] = useState(false)
+
+  useEffect(() => {
+    const source = document.querySelector(".join-form-col input[name='email']")
+    const field = document.getElementById(mailId)
+    if (!source || !field || field.dataset.touched === "1") return
+    field.value = source.value
+  }, [mailId])
 
   function rejectAddress() {
     setEmailInvalid(true)
@@ -104,7 +111,10 @@ export default function JoinFeedback({ children, copy }) {
                 required
                 aria-invalid={emailInvalid || undefined}
                 aria-describedby={emailInvalid ? `${mailId}-error` : undefined}
-                onChange={() => setEmailInvalid(false)}
+                onChange={(event) => {
+                  event.currentTarget.dataset.touched = "1"
+                  setEmailInvalid(false)
+                }}
               />
               {emailInvalid ? (
                 <div className="invalid-feedback d-block" id={`${mailId}-error`} role="alert">

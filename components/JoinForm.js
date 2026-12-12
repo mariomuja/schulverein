@@ -299,8 +299,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
               aria-describedby={disposable ? `${titleId}-email-temp` : `${titleId}-email-hint`}
               value={email}
               onChange={(event) => {
-                setEmail(event.target.value)
+                const value = event.target.value
+                setEmail(value)
                 setEmailInvalid(false)
+                const reply = document.querySelector("form[id^='join-feedback-'] input[name='email']")
+                if (reply && reply.dataset.touched !== "1") reply.value = value
               }}
               onBlur={(event) => {
                 setEmailInvalid(event.target.value.trim() !== "" && !validEmail(event.target.value))
