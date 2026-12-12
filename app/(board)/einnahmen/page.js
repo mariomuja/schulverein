@@ -24,10 +24,10 @@ export default async function LedgerPage({ searchParams }) {
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug)
   return (
     <>
+      <LedgerPanel entries={entries} summaries={summaries} initialNotice={notice} />
       <ApplicationFold title="Kontoauszüge">
         <StatementFiles files={files} />
       </ApplicationFold>
-      <LedgerPanel entries={entries} summaries={summaries} initialNotice={notice} />
     </>
   )
 }

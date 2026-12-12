@@ -138,6 +138,32 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
 
   return (
     <>
+      <div className="d-flex flex-row align-items-stretch gap-2 mb-3">
+        <label
+          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
+          style={{ fontSize: "0.875rem", minHeight: "44px" }}
+        >
+          Kontoauszug importieren
+          <input
+            className="visually-hidden"
+            type="file"
+            accept="application/pdf,.pdf"
+            disabled={pending}
+            onChange={onFile}
+          />
+        </label>
+        <a
+          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
+          style={{ fontSize: "0.875rem", minHeight: "44px" }}
+          href={account ? `/einnahmen/bericht?konto=${encodeURIComponent(account)}` : "/einnahmen/bericht"}
+        >
+          <i className="bi bi-download" aria-hidden="true" />
+          Bericht herunterladen
+        </a>
+      </div>
+      {summaries.map((line) => (
+        <p className={line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"} key={line}>{line}</p>
+      ))}
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
         <select
@@ -164,32 +190,6 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
           placeholder="Datum, Verwendungszweck oder Betrag"
           onChange={(event) => setQuery(event.target.value)}
         />
-      </div>
-      {summaries.map((line) => (
-        <p className={line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"} key={line}>{line}</p>
-      ))}
-      <div className="d-flex flex-column align-items-start gap-2 mb-3">
-        <label
-          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-3 mb-0"
-          style={{ fontSize: "0.875rem", minHeight: "44px" }}
-        >
-          Kontoauszug importieren
-          <input
-            className="visually-hidden"
-            type="file"
-            accept="application/pdf,.pdf"
-            disabled={pending}
-            onChange={onFile}
-          />
-        </label>
-        <a
-          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-3"
-          style={{ fontSize: "0.875rem", minHeight: "44px" }}
-          href={account ? `/einnahmen/bericht?konto=${encodeURIComponent(account)}` : "/einnahmen/bericht"}
-        >
-          <i className="bi bi-download" aria-hidden="true" />
-          Bericht herunterladen
-        </a>
       </div>
       {message ? <p className="small text-secondary" role="status">{message}</p> : null}
       {notice ? <div className="alert alert-warning" role="status">{notice}</div> : null}
