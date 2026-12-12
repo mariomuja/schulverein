@@ -1,3 +1,5 @@
+import { moreJokes } from "./courage-extra-jokes.js"
+
 const marks = [
   "🌟", "🚀", "💛", "🎯", "🌱", "✨", "🎈", "☀️", "💪", "🙌",
   "🍀", "😄", "🌈", "🏫", "👣", "🔔", "🧡", "🎉", "💡", "📚",
@@ -509,11 +511,11 @@ function column(rows, index) {
 }
 
 const tongues = [
-  { id: "de", lines: mixIn(german, column(schulverein, 0).concat(column(jokes, 0))) },
-  { id: "en", lines: mixIn(english, column(schulverein, 1).concat(column(jokes, 1))) },
-  { id: "fr", lines: mixIn(french, column(schulverein, 2).concat(column(jokes, 2))) },
-  { id: "it", lines: mixIn(italian, column(schulverein, 3).concat(column(jokes, 3))) },
-  { id: "es", lines: mixIn(spanish, column(schulverein, 4).concat(column(jokes, 4))) },
+  { id: "de", lines: mixIn(german, column(schulverein, 0).concat(column(jokes, 0), column(moreJokes, 0))) },
+  { id: "en", lines: mixIn(english, column(schulverein, 1).concat(column(jokes, 1), column(moreJokes, 1))) },
+  { id: "fr", lines: mixIn(french, column(schulverein, 2).concat(column(jokes, 2), column(moreJokes, 2))) },
+  { id: "it", lines: mixIn(italian, column(schulverein, 3).concat(column(jokes, 3), column(moreJokes, 3))) },
+  { id: "es", lines: mixIn(spanish, column(schulverein, 4).concat(column(jokes, 4), column(moreJokes, 4))) },
 ]
 
 function weave(columns) {
