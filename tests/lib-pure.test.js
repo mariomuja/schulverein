@@ -823,6 +823,8 @@ describe("languages", () => {
       expect(copy.resendFail).toBeTruthy()
       expect(copy.resendRate).toBeTruthy()
       expect(copy.resendNone).toBeTruthy()
+      expect(copy.feedbackTitle).toBe("Feedback")
+      expect(copy.feedbackTitle).not.toContain("nicht funktioniert")
       expect(copy.rejected).toContain("schulverein@gymnasium-heidberg.de")
       expect(copy.rejected).not.toContain("Die eingegebenen Daten konnten nicht gespeichert werden")
       expect(copy.rejected).not.toContain("could not be saved")

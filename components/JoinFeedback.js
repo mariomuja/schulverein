@@ -72,11 +72,9 @@ export default function JoinFeedback({ children, copy }) {
     <div className="join-side">
       <div className="join-side-main">
         {children}
-        <section className="mt-3" aria-labelledby={titleId}>
-          <h2 className="h6" id={titleId}>
-            {copy.feedbackTitle}
-          </h2>
-          <form id={formId} action={send} noValidate onSubmit={guard}>
+        <details className="join-disclosure join-feedback border rounded bg-white p-3 mt-3 mb-0 w-100">
+          <summary className="h6 mb-0" id={titleId}>{copy.feedbackTitle}</summary>
+          <form className="mt-3" id={formId} action={send} noValidate onSubmit={guard}>
             <label className="visually-hidden" htmlFor={`${titleId}-text`}>
               {copy.feedbackLabel}
             </label>
@@ -129,7 +127,7 @@ export default function JoinFeedback({ children, copy }) {
               ) : null}
             </div>
           </form>
-        </section>
+        </details>
       </div>
     </div>
   )
