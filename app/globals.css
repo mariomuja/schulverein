@@ -1452,6 +1452,7 @@ table.join-funding {
 
 .courage-box.is-fading {
   animation: courage-fade var(--courage-pause, 11s) linear forwards;
+  animation-delay: calc(-1 * var(--courage-elapsed, 0ms));
 }
 
 .courage-box.is-held {
