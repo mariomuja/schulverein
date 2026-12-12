@@ -22,9 +22,10 @@ export default async function LedgerPage({ searchParams }) {
   const files = await listStatementFiles()
   const summaries = ledgerSummaryLines(await readLedgerBalanceCents())
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug)
+  const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto
   return (
     <>
-      <LedgerPanel entries={entries} summaries={summaries} initialNotice={notice} />
+      <LedgerPanel entries={entries} summaries={summaries} initialNotice={notice} selectedAccount={requestedAccount ?? ""} />
       <ApplicationFold title="Kontoauszüge">
         <StatementFiles files={files} />
       </ApplicationFold>

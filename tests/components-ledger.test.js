@@ -100,12 +100,26 @@ describe("Einnahmen und Ausgaben", () => {
 
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
     fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "10000002" } })
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/einnahmen?konto=10000002", { scroll: false })
     expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht")
     expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
     expect(section("Einnahmen").queryByText("Beitrag Verein")).toBeNull()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "Beitrag" } })
     expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
+  })
+
+  it("behält die Kontonummer nach dem Neuladen", () => {
+    const props = { entries, selectedAccount: "10000002" }
+    const first = render(h(LedgerPanel, props))
+    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000002")
+    expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
+    expect(screen.queryByText("Beitrag Verein")).toBeNull()
+    first.unmount()
+    render(h(LedgerPanel, props))
+    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000002")
+    expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
+    expect(screen.queryByText("Beitrag Verein")).toBeNull()
   })
 
   it("wählt das Konto 31838740", () => {

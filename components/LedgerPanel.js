@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { importStatement } from "../app/(board)/einnahmen/actions"
 import { alreadyImportedMessage } from "../lib/ledger-import.mjs"
 import {
@@ -12,6 +12,7 @@ import {
   ledgerMatches,
   ledgerPurposeLabel,
   ledgerSummaries,
+  selectedLedgerAccount,
   sortLedgerEntries,
 } from "../lib/ledger-view.mjs"
 
@@ -87,11 +88,12 @@ function LedgerTable({ title, rows, sort, onSort }) {
   )
 }
 
-export default function LedgerPanel({ entries, summaries = ledgerSummaries, initialNotice = "" }) {
+export default function LedgerPanel({ entries, summaries = ledgerSummaries, initialNotice = "", selectedAccount = "" }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort((left, right) => left.localeCompare(right, "de", { numeric: true }))
   const accountKey = accounts.join("\n")
-  const [account, setAccount] = useState(() => initialLedgerAccount(accounts))
+  const [account, setAccount] = useState(() => selectedLedgerAccount(accounts, selectedAccount))
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
   const [expenseSort, setExpenseSort] = useState({ key: "date", dir: "desc" })
@@ -100,9 +102,22 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
   const [pending, setPending] = useState(false)
   useEffect(() => {
     const list = accountKey ? accountKey.split("\n") : []
-    if (account && list.includes(account)) return
-    setAccount(initialLedgerAccount(list))
-  }, [account, accountKey])
+    const requested = String(selectedAccount ?? "").trim()
+    setAccount((current) => {
+      if (requested && list.includes(requested)) return requested
+      if (current && list.includes(current)) return current
+      return initialLedgerAccount(list)
+    })
+  }, [accountKey, selectedAccount])
+
+  function rememberAccount(next) {
+    setAccount(next)
+    const params = new URLSearchParams(searchParams?.toString?.() ?? "")
+    if (next) params.set("konto", next)
+    else params.delete("konto")
+    const text = params.toString()
+    router.replace(text ? `/einnahmen?${text}` : "/einnahmen", { scroll: false })
+  }
   const visible = entries.filter((entry) => entry.accountNumber === account && ledgerMatches(entry, query))
   const income = visible.filter((entry) => entry.kind === "income")
   const expenses = visible.filter((entry) => entry.kind === "expense")
@@ -127,7 +142,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
       else if (result?.added) setMessage(`${result.added} Buchungen ergänzt.`)
       else setMessage("Keine neuen Buchungen.")
       if (!result?.duplicate && !result?.error) setNotice(result?.notice || "")
-      if (result?.accountNumber) setAccount(result.accountNumber)
+      if (result?.accountNumber) rememberAccount(result.accountNumber)
       router.refresh()
     } catch {
       setMessage("Der Kontoauszug konnte nicht gespeichert werden.")
@@ -171,7 +186,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
           className="form-select flex-grow-1 min-w-0"
           style={{ minHeight: "44px" }}
           value={account}
-          onChange={(event) => setAccount(event.target.value)}
+          onChange={(event) => rememberAccount(event.target.value)}
         >
           {accounts.map((number) => (
             <option key={number} value={number}>{ledgerAccountLabel(number)}</option>
