@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { onlineRoster, typingLine } from "../lib/chat-text"
+import { chatMentionParts, onlineRoster, typingLine } from "../lib/chat-text"
 
 const smileys = [
   "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇",
@@ -33,7 +33,16 @@ function applyChat(data) {
     self: typeof data?.self === "string" ? data.self : "",
     online: Array.isArray(data?.online) ? data.online : [],
     typing: Array.isArray(data?.typing) ? data.typing.filter((name) => typeof name === "string") : [],
+    names: Array.isArray(data?.names) ? data.names.filter((name) => typeof name === "string") : [],
   }
+}
+
+function ChatMessageText({ text, names }) {
+  return chatMentionParts(text, names).map((part, index) => (
+    part.mention
+      ? <span className="text-primary" key={index}>{part.text}</span>
+      : <span key={index}>{part.text}</span>
+  ))
 }
 
 export default function BoardChat() {
@@ -43,6 +52,7 @@ export default function BoardChat() {
   const [selfName, setSelfName] = useState("")
   const [online, setOnline] = useState([])
   const [messages, setMessages] = useState([])
+  const [names, setNames] = useState([])
   const [text, setText] = useState("")
   const [pendingDelete, setPendingDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -115,6 +125,7 @@ export default function BoardChat() {
         setSelfName(next.self)
         setOnline(next.online)
         setMessages(next.messages)
+        setNames(next.names)
         setTyping(next.typing)
       } catch {
         // Der nächste Abruf versucht es erneut.
@@ -247,6 +258,7 @@ export default function BoardChat() {
       setSelfName(next.self)
       setOnline(next.online)
       setMessages(next.messages)
+      setNames(next.names)
       setTyping(next.typing)
       setPendingDelete(null)
     } catch {
@@ -278,6 +290,7 @@ export default function BoardChat() {
       setSelfName(next.self)
       setOnline(next.online)
       setMessages(next.messages)
+      setNames(next.names)
       setTyping(next.typing)
     } catch {
       noteTyping(body)
@@ -331,7 +344,7 @@ export default function BoardChat() {
                             <strong>{message.name}</strong>
                             {message.at ? <span className="text-secondary"> {message.at}</span> : null}
                             <br />
-                            {message.text}
+                            <ChatMessageText text={message.text} names={names} />
                           </div>
                           <button
                             className="member-delete board-chat-delete"

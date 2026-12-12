@@ -70,6 +70,7 @@ function blank() {
     failError: null,
     bank: null,
     mentionPeople: [],
+    mentionNames: [],
     pendingMentions: [],
     typingPeople: [],
     accounts: [],
@@ -111,6 +112,7 @@ function answer(sql) {
   if (sql.includes("chat anwesend")) return rows(state.chatOnline ?? [])
   if (sql.includes("chat nachrichten")) return rows(state.chatMessages ?? [])
   if (sql.includes("chat namen")) return rows(state.mentionPeople ?? [])
+  if (sql.includes("chat vornamen")) return rows(state.mentionNames ?? [])
   if (sql.includes("chat tippt")) return rows(state.typingPeople ?? [])
   if (sql.includes("chat erwaehnungen")) {
     const due = state.pendingMentions ?? []
@@ -306,6 +308,12 @@ describe("seiten und routen", () => {
     expect((await postChat(JSON.stringify({ typing: true }))).status).toBe(401)
     signIn()
     state.chatOnline = [{ id: 4, name: "Ida Beispiel" }, { id: 5, name: "Bea" }]
+    state.mentionNames = [
+      { name: "Ida Beispiel" },
+      { name: "Ida Schulz" },
+      { name: "Max" },
+      { name: " " },
+    ]
     state.chatMessages = [
       { id: 2, user_id: 5, name: "Bea Beispiel", body: encryptMember({ text: "Später" }), created_at: "2026-12-05T09:00:00Z" },
       { id: 1, user_id: 1, name: "Max", body: encryptMember({ text: "Hallo" }), created_at: "kein" },
@@ -321,6 +329,11 @@ describe("seiten und routen", () => {
     expect(open.messages[1].at).toBe("10:00")
     expect(open.messages[1].name).toBe("Bea")
     expect(open.typing).toEqual([])
+    expect(open.names).toEqual(["Ida", "Max"])
+    expect(globalThis.__pg.query.mock.calls.some((call) => {
+      const sql = String(call[0])
+      return sql.includes("chat vornamen") && sql.includes("join_link IS NOT TRUE") && !sql.includes("u.id <>")
+    })).toBe(true)
     state.typingPeople = [{ name: "Ida Beispiel" }, { name: "Bea Beispiel" }]
     const typingOn = await (await chat.GET()).json()
     expect(typingOn.typing).toEqual(["Ida", "Bea"])

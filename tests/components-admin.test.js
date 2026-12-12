@@ -527,6 +527,28 @@ describe("BoardChat", () => {
     expect(JSON.parse(sent[1].body)).toEqual({ id: 1 })
     view.unmount()
   })
+
+  it("colors a mention only when that given name exists", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        names: ["Ida", "Anna Maria"],
+        messages: [
+          { id: 1, name: "Max", at: "10:00", text: "Hallo @ida. mail@ida.de @Zoe @Anna Maria!" },
+        ],
+      }),
+    }))
+    const view = render(h(BoardChat))
+    await act(async () => {})
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+    const blue = [...document.querySelectorAll(".board-chat-log .text-primary")].map((node) => node.textContent)
+    expect(blue).toEqual(["@ida", "@Anna Maria"])
+    expect(document.querySelector(".board-chat-log .text-primary").tagName).toBe("SPAN")
+    expect(document.querySelector(".board-chat-log").textContent).toContain("mail@ida.de")
+    expect(document.querySelector(".board-chat-log").textContent).toContain("@Zoe")
+    expect(screen.getByLabelText("Neue Nachricht:").tagName).toBe("TEXTAREA")
+    view.unmount()
+  })
 })
 
 function account(overrides = {}) {

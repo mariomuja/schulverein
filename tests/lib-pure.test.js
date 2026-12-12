@@ -14,7 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
-import { arrivedNames, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
+import { arrivedNames, chatMentionParts, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
@@ -437,6 +437,25 @@ describe("list query, mandate, mail text", () => {
     expect(mentionRecipients("@müller", people, 1).map((person) => person.name)).toEqual(["Müller"])
     expect(mentionRecipients("@Anna Maria!", people, 1).map((person) => person.id)).toEqual([6])
     expect(mentionRecipients("@Ida.", people, 1).map((person) => person.id)).toEqual([8])
+    expect(chatMentionParts("Hallo @Ida", people)).toEqual([
+      { text: "Hallo ", mention: false },
+      { text: "@Ida", mention: true },
+    ])
+    expect(chatMentionParts("@ida", ["Ida"])).toEqual([{ text: "@ida", mention: true }])
+    expect(chatMentionParts("mail@ida.de und siehe@Ida", people).some((part) => part.mention)).toBe(false)
+    expect(chatMentionParts("@Idaho", people)).toEqual([{ text: "@Idaho", mention: false }])
+    expect(chatMentionParts("@Zoe", people)).toEqual([{ text: "@Zoe", mention: false }])
+    expect(chatMentionParts("@Ida.de", people)).toEqual([{ text: "@Ida.de", mention: false }])
+    expect(chatMentionParts("@müller", people)).toEqual([{ text: "@müller", mention: true }])
+    expect(chatMentionParts("@Anna Maria!", people)).toEqual([
+      { text: "@Anna Maria", mention: true },
+      { text: "!", mention: false },
+    ])
+    expect(chatMentionParts("@Ida.", people)).toEqual([
+      { text: "@Ida", mention: true },
+      { text: ".", mention: false },
+    ])
+    expect(chatMentionParts(null, null)).toEqual([{ text: "", mention: false }])
     expect(arrivedNames(null, undefined)).toEqual({ known: [], names: [] })
     expect(arrivedNames(null, [{ id: 1, name: "Meike" }])).toEqual({ known: [1], names: [] })
     expect(arrivedNames([1], [{ id: 1, name: "Meike" }, { id: 2, name: " Ida " }])).toEqual({ known: [1, 2], names: ["Ida"] })
