@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { ledgerDateLabel, ledgerMatches, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
+import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
+import { ledgerAmountLabel, ledgerDateLabel, ledgerMatches, sortLedgerEntries } from "../lib/ledger-view.mjs"
+import { cleanPurpose } from "../lib/purpose.mjs"
 import { parseStatementItems } from "../lib/statement.mjs"
 
 function item(page, x, y, str) {
@@ -35,6 +38,7 @@ function fixture() {
     item(1, 40, 450, "03.01."),
     item(1, 82, 450, "03.01."),
     item(1, 124, 450, "Material"),
+    item(1, 180, 450, "Überweisungsauftrag"),
     item(1, 538, 450, "10,50"),
     item(1, 574, 450, "S"),
     item(1, 124, 438, "Farbe"),
@@ -62,16 +66,48 @@ describe("Kontoauszug", () => {
   it("trennt Einnahmen und Ausgaben und lässt Kontostand und IBAN weg", () => {
     const parsed = parseStatementItems(fixture())
     expect(parsed.ok).toBe(true)
-    expect(parsed.entries.map((entry) => [entry.kind, entry.bookedOn, entry.purpose])).toEqual([
-      ["income", "2025-12-20", "Zins"],
-      ["income", "2026-01-02", "Beitrag"],
-      ["expense", "2026-01-03", "Material Farbe Werk schatzraum"],
+    expect(parsed.entries.map((entry) => [entry.kind, entry.bookedOn, entry.purpose, entry.amountCents])).toEqual([
+      ["income", "2025-12-20", "Zins", 100],
+      ["income", "2026-01-02", "Beitrag", 2500],
+      ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
     ])
+    expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
+    expect(parsed.entries.some((entry) => /Überweisungsauftrag|Echtzeitüberweisung/.test(entry.purpose))).toBe(false)
     expect(parsed.entries.some((entry) => /DE\d|IBAN/i.test(entry.purpose))).toBe(false)
     expect(parsed.entries.some((entry) => entry.purpose.includes("Bankmitteilung"))).toBe(false)
     expect(parsed.entries.some((entry) => entry.purpose.includes("Kontostand"))).toBe(false)
     const again = parseStatementItems(fixture())
     expect(again.entries.map((entry) => entry.entryKey)).toEqual(parsed.entries.map((entry) => entry.entryKey))
+    expect(again.statementKey).toBe(parsed.statementKey)
+    const first = planStatementImport({ entries: parsed.entries })
+    expect(first.duplicate).toBe(false)
+    expect(first.entries).toHaveLength(3)
+    const second = planStatementImport({ known: true, entries: parsed.entries })
+    expect(second.duplicate).toBe(true)
+    expect(second.entries).toEqual([])
+    const stored = planStatementImport({
+      matched: new Set(parsed.entries.map((entry) => entry.entryKey)),
+      entries: parsed.entries,
+    })
+    expect(stored.duplicate).toBe(true)
+    expect(stored.entries).toEqual([])
+    expect(alreadyImportedMessage).toBe("Dieser Kontoauszug wurde bereits importiert.")
+    const other = fixture().map((token) => token.str === "1/2026" ? { ...token, str: "2/2026" } : token)
+    const parsedOther = parseStatementItems(other)
+    expect(parsedOther.statementKey).not.toBe(parsed.statementKey)
+    const fresh = planStatementImport({
+      matched: new Set(parsed.entries.map((entry) => entry.entryKey)),
+      entries: parsedOther.entries,
+    })
+    expect(fresh.duplicate).toBe(false)
+    expect(fresh.entries).toHaveLength(parsedOther.entries.length)
+  })
+
+  it("lässt Überweisungsauftrag und Echtzeitüberweisung als ganze Wörter weg", () => {
+    expect(cleanPurpose("Spende Überweisungsauftrag Echtzeitüberweisung.")).toBe("Spende.")
+    expect(cleanPurpose("Echtzeitüberweisung: Material")).toBe("Material")
+    expect(cleanPurpose("Überweisung bleibt")).toBe("Überweisung bleibt")
+    expect(cleanPurpose("echtzeitüberweisung bleibt")).toBe("echtzeitüberweisung bleibt")
   })
 
   it("lehnt ein Dokument ohne Buchungsspalten ab", () => {
@@ -81,29 +117,62 @@ describe("Kontoauszug", () => {
 
 describe("Suche und Sortierung", () => {
   const rows = [
-    { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein" },
-    { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins" },
-    { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Farbe" },
+    { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500 },
+    { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100 },
+    { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Farbe", amountCents: 1050 },
+    { id: 4, kind: "expense", bookedOn: "2025-12-20", purpose: "Zins Vorjahr", amountCents: 100 },
   ]
 
   it("findet Datum und Verwendungszweck ohne Großschreibung und zeigt bei leerer Suche alles", () => {
-    expect(rows.filter((row) => ledgerMatches(row, "")).map((row) => row.id)).toEqual([1, 2, 3])
-    expect(rows.filter((row) => ledgerMatches(row, "  ")).map((row) => row.id)).toEqual([1, 2, 3])
+    expect(rows.filter((row) => ledgerMatches(row, "")).map((row) => row.id)).toEqual([1, 2, 3, 4])
+    expect(rows.filter((row) => ledgerMatches(row, "  ")).map((row) => row.id)).toEqual([1, 2, 3, 4])
     expect(rows.filter((row) => ledgerMatches(row, "BEITRAG")).map((row) => row.id)).toEqual([1])
     expect(rows.filter((row) => ledgerMatches(row, "02.01.2026")).map((row) => row.id)).toEqual([1])
+    expect(rows.filter((row) => ledgerMatches(row, "02.01.26")).map((row) => row.id)).toEqual([1])
+    expect(rows.filter((row) => ledgerMatches(row, "20.12.2025")).map((row) => row.id)).toEqual([4])
+    expect(rows.filter((row) => ledgerMatches(row, "25,00")).map((row) => row.id)).toEqual([1])
     expect(rows.filter((row) => ledgerMatches(row, "material")).map((row) => row.id)).toEqual([3])
     expect(rows.filter((row) => ledgerMatches(row, "kein-treffer"))).toEqual([])
-    expect(ledgerDateLabel("2026-01-02")).toBe("02.01.2026")
+    expect(ledgerDateLabel("2026-01-02")).toBe("02.01.26")
+    expect(ledgerDateLabel("2025-12-20")).toBe("20.12.2025")
+    expect(ledgerDateLabel("2027-04-05")).toBe("05.04.2027")
+    expect(ledgerAmountLabel(123456)).toBe("1.234,56 EUR")
   })
 
   it("sortiert nach Datum und Verwendungszweck", () => {
-    expect(sortLedgerEntries(rows, "date", "desc").map((row) => row.id)).toEqual([2, 3, 1])
-    expect(sortLedgerEntries(rows, "date", "asc").map((row) => row.id)).toEqual([1, 3, 2])
+    expect(sortLedgerEntries(rows, "date", "desc").map((row) => row.id)).toEqual([2, 3, 1, 4])
+    expect(sortLedgerEntries(rows, "date", "asc").map((row) => row.id)).toEqual([4, 1, 3, 2])
+    expect(sortLedgerEntries(rows, "amount", "asc").map((row) => row.id)).toEqual([4, 2, 3, 1])
+    expect(sortLedgerEntries(rows, "amount", "desc").map((row) => row.id)).toEqual([1, 3, 2, 4])
     expect(sortLedgerEntries(rows, "purpose", "asc").map((row) => row.purpose)).toEqual([
       "Beitrag Verein",
       "Material Farbe",
       "Zins",
+      "Zins Vorjahr",
     ])
-    expect(sortLedgerEntries(rows, "purpose", "desc").map((row) => row.purpose)[0]).toBe("Zins")
+    expect(sortLedgerEntries(rows, "purpose", "desc").map((row) => row.purpose)[0]).toBe("Zins Vorjahr")
+  })
+
+  it("fasst den Bericht mit Kurzdatum und Betrag", async () => {
+    const sections = ledgerReportSections([
+      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag Überweisungsauftrag", amountCents: 123456 },
+      { id: 2, kind: "expense", bookedOn: "2025-12-20", purpose: "Echtzeitüberweisung Material", amountCents: 1050 },
+    ])
+    expect(sections.summaries).toEqual([
+      "Aktueller Kontostand: 25.704,55 EUR",
+      "Termingeld 6 Monate: 15.000 EUR",
+      "Termingeld 3 Monate: 25.000 EUR",
+    ])
+    expect(sections.income).toEqual([{ date: "12.12.26", purpose: "Beitrag", amount: "1.234,56 EUR" }])
+    expect(sections.expenses).toEqual([{ date: "20.12.2025", purpose: "Material", amount: "10,50 EUR" }])
+    expect(JSON.stringify(sections)).not.toMatch(/Überweisungsauftrag|Echtzeitüberweisung/)
+    const pdf = Buffer.from(await buildLedgerPdf(sections.income.map((row, index) => ({
+      id: index + 1,
+      kind: "income",
+      bookedOn: "2026-12-12",
+      purpose: row.purpose,
+      amountCents: 123456,
+    }))))
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-")
   })
 })

@@ -37,6 +37,7 @@ import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
+import { saveParsedLedger } from "../lib/ledger-import.mjs"
 import { readStatementPdf } from "../lib/statement.mjs"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
 import { deliverDebitNotice } from "../lib/debit-notice"
@@ -486,14 +487,7 @@ export async function addStatementFiles(formData) {
       )
       if (file.type === "application/pdf") {
         const parsed = await readStatementPdf(file.bytes)
-        for (const entry of parsed.entries ?? []) {
-          await q(
-            `INSERT INTO ledger_entries (kind, booked_on, purpose, amount_cents, entry_key)
-             VALUES ($1, $2, $3, $4, $5)
-             ON CONFLICT (entry_key) DO NOTHING`,
-            [entry.kind, entry.bookedOn, entry.purpose, entry.amountCents, entry.entryKey],
-          )
-        }
+        await saveParsedLedger(q, parsed)
       }
       await appendLog(q, {
         user,

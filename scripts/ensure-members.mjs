@@ -532,6 +532,12 @@ await db.query(`
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
 await db.query(`
+  CREATE TABLE IF NOT EXISTS imported_statements (
+    statement_key TEXT PRIMARY KEY,
+    imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`)
+await db.query(`
   CREATE TABLE IF NOT EXISTS statement_files (
     id SERIAL PRIMARY KEY,
     file_name TEXT NOT NULL,
@@ -551,6 +557,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`
   await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`)

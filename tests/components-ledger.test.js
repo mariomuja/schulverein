@@ -14,6 +14,10 @@ vi.mock("../app/actions", () => ({
   removeStatementFile: vi.fn(),
 }))
 
+vi.mock("../app/(board)/einnahmen/actions", () => ({
+  importStatement: vi.fn(async () => ({ added: 1 })),
+}))
+
 import ApplicationFold from "../components/ApplicationFold.js"
 import LedgerPanel from "../components/LedgerPanel.js"
 import StatementFiles from "../components/StatementFiles.js"
@@ -34,9 +38,9 @@ afterEach(() => {
 })
 
 const entries = [
-  { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein" },
-  { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins" },
-  { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Farbe" },
+  { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500 },
+  { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100 },
+  { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Echtzeitüberweisung Farbe Überweisungsauftrag", amountCents: 1050 },
 ]
 
 function section(title) {
@@ -44,29 +48,42 @@ function section(title) {
 }
 
 describe("Einnahmen und Ausgaben", () => {
-  it("sucht, sortiert und lässt den Betrag weg", () => {
+  it("sucht, sortiert und zeigt den Betrag", () => {
     render(h(LedgerPanel, { entries }))
     expect(screen.getByText("Aktueller Kontostand: 25.704,55 EUR")).toBeTruthy()
     expect(screen.getByText("Termingeld 6 Monate: 15.000 EUR")).toBeTruthy()
     expect(screen.getByText("Termingeld 3 Monate: 25.000 EUR")).toBeTruthy()
-    expect(screen.queryByText("Kontoauszug importieren")).toBeNull()
-    expect(screen.queryByRole("columnheader", { name: /Betrag/ })).toBeNull()
+    const button = screen.getByText("Kontoauszug importieren")
+    expect(button.style.fontSize).toBe("0.875rem")
+    const report = screen.getByRole("link", { name: "Bericht herunterladen" })
+    expect(report.getAttribute("href")).toBe("/einnahmen/bericht")
+    expect(report.querySelector("i").className).toContain("bi-download")
+    expect(report.style.fontSize).toBe("0.875rem")
+    expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
+    expect(section("Einnahmen").getAllByRole("separator", { name: "Spaltenbreite ändern" })).toHaveLength(2)
     expect(section("Einnahmen").getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       expect.stringContaining("Datum"),
       expect.stringContaining("Verwendungszweck"),
+      expect.stringContaining("Betrag"),
     ])
 
     const income = section("Einnahmen")
     expect(income.getAllByRole("row")[1].textContent).toContain("Zins")
+    expect(income.getByText("02.01.26")).toBeTruthy()
+    expect(income.getByText("25,00 EUR")).toBeTruthy()
+    expect(income.queryByText("02.01.2026")).toBeNull()
     fireEvent.click(income.getByRole("button", { name: /Datum/ }))
     expect(income.getAllByRole("row")[1].textContent).toContain("Beitrag Verein")
     fireEvent.click(income.getByRole("button", { name: /Verwendungszweck/ }))
     expect(income.getAllByRole("row")[1].textContent).toContain("Beitrag Verein")
     expect(income.getAllByRole("row")[2].textContent).toContain("Zins")
+    fireEvent.click(income.getByRole("button", { name: /Betrag/ }))
+    expect(income.getAllByRole("row")[1].textContent).toContain("1,00 EUR")
 
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "MATERIAL" } })
     expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
     expect(section("Ausgaben").getByText("Material Farbe")).toBeTruthy()
+    expect(section("Ausgaben").queryByText(/Überweisungsauftrag|Echtzeitüberweisung/)).toBeNull()
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
     expect(section("Einnahmen").getByText("Zins")).toBeTruthy()
     expect(section("Ausgaben").getByText("Material Farbe")).toBeTruthy()
