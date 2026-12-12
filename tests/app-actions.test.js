@@ -5,11 +5,13 @@ import { issueJoinSeal } from "../lib/join-seal.mjs"
 import { sendComposedMail, sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet.js"
 import { getUser } from "../lib/auth.js"
+import { readStatementPdf } from "../lib/statement.mjs"
 import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
 import {
   addApplication,
   addProtocols,
   addReceipts,
+  addStatementFiles,
   addUser,
   castVote,
   confirmJoin,
@@ -21,6 +23,7 @@ import {
   lookupBank,
   removeApplication,
   removeProtocol,
+  removeStatementFile,
   saveProtocolDate,
   readInvoicePayment,
   removeReceipt,
@@ -47,6 +50,19 @@ import {
 
 vi.mock("../lib/payment-snippet.js", () => ({
   clipInvoiceFiles: vi.fn(async () => null),
+}))
+
+vi.mock("../lib/statement.mjs", () => ({
+  readStatementPdf: vi.fn(async () => ({
+    ok: true,
+    entries: [{
+      kind: "income",
+      bookedOn: "2026-01-02",
+      purpose: "Beitrag",
+      amountCents: 100,
+      entryKey: "test-key",
+    }],
+  })),
 }))
 
 vi.mock("../lib/mail.mjs", () => ({
@@ -172,6 +188,8 @@ function route(sql, params) {
   }
   if (sql.includes("set document_date")) return ok([], state.protocolDateCount ?? 1)
   if (sql.includes("as n from meeting_protocols")) return ok([{ n: state.protocolCount ?? 0 }])
+  if (sql.includes("as n from statement_files")) return ok([{ n: state.statementCount ?? 0 }])
+  if (sql.includes("delete from statement_files")) return ok([{ file_name: "auszug.pdf" }])
   if (sql.includes("insert into meeting_protocols")) {
     if (state.protocolInsert === "boom") throw new Error("db")
     return ok()
@@ -601,6 +619,31 @@ describe("receipts and votes", () => {
     await expectGo(() => removeReceipt(formData({ fileId: "4" })), "/?hinweis=geaendert")
     state.removedReceipt = null
     await removeReceipt(formData({ fileId: "4" }))
+  })
+
+  it("stores a statement for every reader and appends parsed bookings", async () => {
+    await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt("auszug.pdf")] })), "/")
+    login({ ...writer, ledger_access: "none" })
+    await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt("auszug.pdf")] })), "/")
+    expect(state.seen.some((sql) => sql.includes("insert into statement_files"))).toBe(false)
+    login()
+    await addStatementFiles(withFiles({}, { files: [receipt("auszug.pdf")] }))
+    expect(state.seen.some((sql) => sql.includes("insert into statement_files"))).toBe(true)
+    expect(state.seen.some((sql) => sql.includes("insert into ledger_entries"))).toBe(true)
+    expect(readStatementPdf).toHaveBeenCalled()
+    expect(globalThis.__next.revalidated).toContain("/einnahmen")
+    state.seen = []
+    readStatementPdf.mockClear()
+    await addStatementFiles(withFiles({}, { files: [receipt("foto.png")] }))
+    expect(state.seen.some((sql) => sql.includes("insert into statement_files"))).toBe(true)
+    expect(state.seen.some((sql) => sql.includes("insert into ledger_entries"))).toBe(false)
+    expect(readStatementPdf).not.toHaveBeenCalled()
+    state.statementCount = 200
+    await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt("auszug.pdf")] })), "/einnahmen")
+    await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt("notiz.txt")] })), "/einnahmen")
+    await expectGo(() => removeStatementFile(formData({ fileId: "0" })), "/einnahmen")
+    await removeStatementFile(formData({ fileId: "4" }))
+    expect(globalThis.__next.revalidated).toContain("/einnahmen")
   })
 
   it("stores a protocol only for the chair or deputy", async () => {

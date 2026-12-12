@@ -9,11 +9,14 @@ vi.mock("react", async () => {
   return applyReactFlags(actual)
 })
 
-vi.mock("../app/(board)/einnahmen/actions", () => ({
-  importStatement: vi.fn(async () => ({ added: 1 })),
+vi.mock("../app/actions", () => ({
+  addStatementFiles: vi.fn(),
+  removeStatementFile: vi.fn(),
 }))
 
+import ApplicationFold from "../components/ApplicationFold.js"
 import LedgerPanel from "../components/LedgerPanel.js"
+import StatementFiles from "../components/StatementFiles.js"
 import { installBrowser } from "./components-support.js"
 import { useTestState } from "./helpers.js"
 
@@ -46,8 +49,7 @@ describe("Einnahmen und Ausgaben", () => {
     expect(screen.getByText("Aktueller Kontostand: 25.704,55 EUR")).toBeTruthy()
     expect(screen.getByText("Termingeld 6 Monate: 15.000 EUR")).toBeTruthy()
     expect(screen.getByText("Termingeld 3 Monate: 25.000 EUR")).toBeTruthy()
-    const button = screen.getByText("Kontoauszug importieren")
-    expect(button.style.fontSize).toBe("0.875rem")
+    expect(screen.queryByText("Kontoauszug importieren")).toBeNull()
     expect(screen.queryByRole("columnheader", { name: /Betrag/ })).toBeNull()
     expect(section("Einnahmen").getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       expect.stringContaining("Datum"),
@@ -71,5 +73,21 @@ describe("Einnahmen und Ausgaben", () => {
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "02.01.2026" } })
     expect(section("Einnahmen").getByText("Beitrag Verein")).toBeTruthy()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
+  })
+
+  it("öffnet die Kontoauszüge in derselben Vorschau wie Belege", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new Error("offline")
+    }))
+    render(h(ApplicationFold, { title: "Kontoauszüge" }, h(StatementFiles, {
+      files: [{ id: 4, name: "Auszug.pdf" }],
+    })))
+    fireEvent.click(screen.getByText("Kontoauszüge"))
+    expect(screen.getByLabelText("Kontoauszug hinzufügen")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Auszug.pdf", exact: true }))
+    const dialog = screen.getByRole("dialog")
+    expect(within(dialog).getByRole("heading", { name: "Auszug.pdf" })).toBeTruthy()
+    expect(within(dialog).getByRole("link", { name: "Herunterladen" }).getAttribute("href")).toBe("/kontoauszug/4")
+    vi.unstubAllGlobals()
   })
 })

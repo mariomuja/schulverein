@@ -31,6 +31,7 @@ import { deleteImapMessage, listSentMails, readSentMailbox, sentMailLimit, syncS
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
+import { GET as statementGet } from "../app/kontoauszug/[id]/route.js"
 import { GET as exportGet } from "../app/export/route.js"
 import { GET as exportPdfGet } from "../app/export/pdf/route.js"
 import { GET as sepaGet } from "../app/(board)/mitglieder/sepa/route.js"
@@ -1203,6 +1204,24 @@ describe("route handlers", () => {
     state.file = { file_name: "beleg.bin", content_type: "text/plain", content: Uint8Array.from([4]) }
     const binary = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
     expect(binary.headers.get("Content-Type")).toBe("application/octet-stream")
+  })
+
+  it("serves a statement only to someone who may read the ledger", async () => {
+    const guest = await statementGet(requestFor("/kontoauszug/4"), { params: params({ id: "4" }) })
+    expect(guest.status).toBeGreaterThanOrEqual(300)
+    expect(guest.headers.get("location")).toBe("https://example.test/")
+
+    login({ ...writer, ledger_access: "none" })
+    const denied = await statementGet(requestFor("/kontoauszug/4"), { params: params({ id: "4" }) })
+    expect(denied.status).toBeGreaterThanOrEqual(300)
+    expect(denied.headers.get("location")).toBe("https://example.test/")
+
+    login()
+    state.file = { file_name: "auszug.pdf", content_type: "application/pdf", content: Uint8Array.from([1, 2, 3]) }
+    const file = await statementGet(requestFor("/kontoauszug/4"), { params: params({ id: "4" }) })
+    expect(file.headers.get("Content-Type")).toBe("application/pdf")
+    expect(file.headers.get("Content-Disposition")).toContain("auszug.pdf")
+    expect((await file.arrayBuffer()).byteLength).toBe(3)
   })
 
   it("exports the current board", async () => {

@@ -23,8 +23,8 @@ import {
   memberName,
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
-import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canReadSentMails, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
+import { acceptReceipt, maxProtocols, maxReceipts, maxStatementFiles } from "../lib/receipts"
+import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadLedger, canReadMembers, canReadSentMails, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, openBoardPath, roleLabelFromIds } from "../lib/access"
 import { composeTextGap, parseMailAddresses, readComposeAttachments } from "../lib/mail-compose.mjs"
 import { sendComposedMail } from "../lib/mail.mjs"
 import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
@@ -37,6 +37,7 @@ import { cleanIban, ibanEntryState } from "../lib/iban.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet"
 import { createLoginSession } from "../lib/login"
 import { hashSecret, sessionDays } from "../lib/secret"
+import { readStatementPdf } from "../lib/statement.mjs"
 import { sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail"
 import { deliverDebitNotice } from "../lib/debit-notice"
 import { deliverInvitation, readAgenda } from "../lib/invitation"
@@ -462,6 +463,70 @@ export async function removeProtocol(formData) {
   })
   if (removed.rowCount === 0) redirect(documentPage(formData, "datei"))
   revalidatePath("/dokumente")
+}
+
+function statementRedirect(user) {
+  return openBoardPath(user) || "/"
+}
+
+export async function addStatementFiles(formData) {
+  const user = await boardActor()
+  if (!canReadLedger(user)) redirect(statementRedirect(user))
+  const prepared = await acceptedUploads(formData)
+  if (!prepared) redirect("/einnahmen")
+
+  const stored = await withTransaction(async (q) => {
+    const count = await q(`SELECT count(*)::int AS n FROM statement_files`)
+    if (count.rows[0].n + prepared.length > maxStatementFiles) return false
+    for (const file of prepared) {
+      await q(
+        `INSERT INTO statement_files (file_name, content_type, content, uploaded_by)
+         VALUES ($1, $2, $3, $4)`,
+        [file.name, file.type, file.bytes, user.id],
+      )
+      if (file.type === "application/pdf") {
+        const parsed = await readStatementPdf(file.bytes)
+        for (const entry of parsed.entries ?? []) {
+          await q(
+            `INSERT INTO ledger_entries (kind, booked_on, purpose, amount_cents, entry_key)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (entry_key) DO NOTHING`,
+            [entry.kind, entry.bookedOn, entry.purpose, entry.amountCents, entry.entryKey],
+          )
+        }
+      }
+      await appendLog(q, {
+        user,
+        action: "kontoauszug_hinzugefuegt",
+        detail: file.name,
+      })
+    }
+    return true
+  })
+  if (!stored) redirect("/einnahmen")
+  revalidatePath("/einnahmen")
+}
+
+export async function removeStatementFile(formData) {
+  const user = await boardActor()
+  if (!canReadLedger(user)) redirect(statementRedirect(user))
+  const id = Number(formData.get("fileId"))
+  if (!Number.isInteger(id) || id <= 0) redirect("/einnahmen")
+  const removed = await withTransaction(async (q) => {
+    const result = await q(
+      `DELETE FROM statement_files WHERE id = $1 RETURNING file_name`,
+      [id],
+    )
+    if (result.rowCount === 0) return result
+    await appendLog(q, {
+      user,
+      action: "kontoauszug_entfernt",
+      detail: result.rows[0].file_name,
+    })
+    return result
+  })
+  if (removed.rowCount === 0) redirect("/einnahmen")
+  revalidatePath("/einnahmen")
 }
 
 export async function saveApplicationPayment(formData) {

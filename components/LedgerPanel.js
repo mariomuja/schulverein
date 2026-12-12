@@ -1,8 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { importStatement } from "../app/(board)/einnahmen/actions"
 import { ledgerDateLabel, ledgerMatches, sortLedgerEntries } from "../lib/ledger-view.mjs"
 
 function toggleSort(sort, key) {
@@ -65,37 +63,12 @@ function LedgerTable({ title, rows, sort, onSort }) {
 }
 
 export default function LedgerPanel({ entries }) {
-  const router = useRouter()
   const [query, setQuery] = useState("")
   const [incomeSort, setIncomeSort] = useState({ key: "date", dir: "desc" })
   const [expenseSort, setExpenseSort] = useState({ key: "date", dir: "desc" })
-  const [message, setMessage] = useState("")
-  const [pending, setPending] = useState(false)
   const visible = entries.filter((entry) => ledgerMatches(entry, query))
   const income = visible.filter((entry) => entry.kind === "income")
   const expenses = visible.filter((entry) => entry.kind === "expense")
-
-  async function onFile(event) {
-    const file = event.target.files?.[0]
-    event.target.value = ""
-    if (!file) return
-    setPending(true)
-    setMessage("Der Kontoauszug wird gelesen.")
-    const data = new FormData()
-    data.set("statement", file)
-    try {
-      const result = await importStatement(data)
-      if (result?.error) setMessage(result.error)
-      else if (result?.added === 1) setMessage("1 Buchung ergänzt.")
-      else if (result?.added) setMessage(`${result.added} Buchungen ergänzt.`)
-      else setMessage("Keine neuen Buchungen.")
-      router.refresh()
-    } catch {
-      setMessage("Der Kontoauszug konnte nicht gespeichert werden.")
-    } finally {
-      setPending(false)
-    }
-  }
 
   return (
     <>
@@ -113,20 +86,6 @@ export default function LedgerPanel({ entries }) {
       <p className="mb-1">Aktueller Kontostand: 25.704,55 EUR</p>
       <p className="mb-1">Termingeld 6 Monate: 15.000 EUR</p>
       <p className="mb-3">Termingeld 3 Monate: 25.000 EUR</p>
-      <label
-        className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-3 mb-3"
-        style={{ fontSize: "0.875rem", minHeight: "44px" }}
-      >
-        Kontoauszug importieren
-        <input
-          className="visually-hidden"
-          type="file"
-          accept="application/pdf,.pdf"
-          disabled={pending}
-          onChange={onFile}
-        />
-      </label>
-      {message ? <p className="small text-secondary" role="status">{message}</p> : null}
       <LedgerTable
         title="Einnahmen"
         rows={income}
