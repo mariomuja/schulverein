@@ -176,9 +176,20 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
           Bericht herunterladen
         </a>
       </div>
-      {summaries.map((line) => (
-        <p className={line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"} key={line}>{line}</p>
-      ))}
+      {summaries.map((line) => {
+        const splitAt = line.lastIndexOf(": ")
+        const label = splitAt >= 0 ? line.slice(0, splitAt + 1) : line
+        const amount = splitAt >= 0 ? line.slice(splitAt + 2) : ""
+        return (
+          <div
+            className={`d-flex justify-content-between align-items-start gap-2 ${line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"}`}
+            key={line}
+          >
+            <span className="min-w-0">{label}</span>
+            <span className="text-end text-nowrap">{amount}</span>
+          </div>
+        )
+      })}
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
         <select
