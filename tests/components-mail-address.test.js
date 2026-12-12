@@ -30,8 +30,10 @@ afterEach(() => {
 
 describe("MailAddressLink", () => {
   it("asks before composing", () => {
-    render(h(MailAddressLink, { address: "ada@example.com" }))
-    fireEvent.click(screen.getByRole("button", { name: "ada@example.com" }))
+    render(h(MailAddressLink, { address: "ada@example.com", className: "member-mail-link" }))
+    const button = screen.getByRole("button", { name: "ada@example.com" })
+    expect(button.className).toContain("member-mail-link")
+    fireEvent.click(button)
     expect(ask).toHaveBeenCalledWith("ada@example.com")
   })
 
@@ -48,7 +50,8 @@ describe("MailAddressLink", () => {
 describe("ApplicantAddress", () => {
   it("uses the mail link for email applicants", () => {
     render(h(ApplicantAddress, { applicant: "ada@example.com" }))
-    expect(screen.getByRole("button", { name: "ada@example.com" })).toBeTruthy()
+    const applicant = screen.getByRole("button", { name: "ada@example.com" })
+    expect(applicant.className).not.toContain("member-mail-link")
     cleanup()
     render(h(ApplicantAddress, { applicant: "Ada Lovelace" }))
     expect(screen.getByText("Ada Lovelace")).toBeTruthy()

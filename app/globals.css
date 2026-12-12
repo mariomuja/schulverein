@@ -176,6 +176,13 @@ body {
   text-align: left;
 }
 
+button.member-mail-link,
+button.member-mail-link:hover,
+button.member-mail-link:focus,
+button.member-mail-link:focus-visible {
+  text-decoration: none;
+}
+
 .member-delete {
   display: inline-flex;
   align-items: center;

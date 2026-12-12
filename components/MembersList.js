@@ -439,7 +439,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           <dd>{entryDate(member.joinedOn)}</dd>
                           <dt>E-Mail</dt>
                           <dd className="text-break">
-                            {member.email ? <MailAddressLink address={member.email} /> : "—"}
+                            {member.email ? <MailAddressLink address={member.email} className="member-mail-link" /> : "—"}
                             {member.confirmationNote ? (
                               <div className="text-warning">{member.confirmationNote}</div>
                             ) : null}
@@ -530,7 +530,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
                         <td>
-                          {member.email ? <MailAddressLink address={member.email} /> : "—"}
+                          {member.email ? <MailAddressLink address={member.email} className="member-mail-link" /> : "—"}
                           {member.confirmationNote ? (
                             <div className="small text-warning">{member.confirmationNote}</div>
                           ) : null}
