@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import net from "net"
 import tls from "tls"
 import { logMail } from "../lib/db.js"
-import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
+import { sendComposedMail, sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { syncSentMailbox } from "../lib/sent-mail.mjs"
 
 vi.mock("../lib/sent-mail.mjs", () => ({
@@ -136,6 +136,15 @@ function errorNotes() {
 }
 
 describe("smtp", () => {
+  it("schickt keine zusammengesetzte mail ohne betreff oder text", async () => {
+    const connect = vi.spyOn(net, "connect")
+    expect(await sendComposedMail({ to: ["ada@example.de"], subject: " \n ", text: "Text" })).toBe(false)
+    expect(await sendComposedMail({ to: ["ada@example.de"], subject: "Hallo", text: " \t\n" })).toBe(false)
+    expect(await sendComposedMail({ to: ["ada@example.de"], subject: "", text: "" })).toBe(false)
+    expect(await sendComposedMail({ to: [], subject: "Hallo", text: "Text" })).toBe(false)
+    expect(connect).not.toHaveBeenCalled()
+  })
+
   it("sendet ohne Server nichts", async () => {
     expect(await sendPlainMails(null)).toEqual([])
     expect(await sendPlainMails([{ to: "ada@example.de", subject: "Hi", text: "Text" }])).toEqual([false])

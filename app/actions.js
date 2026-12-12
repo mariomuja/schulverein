@@ -25,7 +25,7 @@ import {
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canReadSentMails, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
-import { parseMailAddresses, readComposeAttachments } from "../lib/mail-compose.mjs"
+import { composeTextGap, parseMailAddresses, readComposeAttachments } from "../lib/mail-compose.mjs"
 import { sendComposedMail } from "../lib/mail.mjs"
 import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
@@ -1144,9 +1144,12 @@ export async function sendBoardMail(_previous, formData) {
   const to = parseMailAddresses(formData.get("to"))
   const cc = parseMailAddresses(formData.get("cc"))
   const bcc = parseMailAddresses(formData.get("bcc"))
-  const subject = String(formData.get("subject") ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200)
-  const body = String(formData.get("body") ?? "").trim()
-  if (!to.length || !subject || !body) return { error: "angaben" }
+  const rawSubject = formData.get("subject")
+  const rawBody = formData.get("body")
+  const subject = String(rawSubject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200)
+  const body = String(rawBody ?? "").trim()
+  if (!to.length) return { error: "angaben" }
+  if (composeTextGap(rawSubject, rawBody)) return { error: "text" }
   const files = await readComposeAttachments(formData)
   if (files.error) return { error: files.error }
   try {

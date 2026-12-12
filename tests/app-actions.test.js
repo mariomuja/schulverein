@@ -1148,7 +1148,20 @@ describe("mail templates and invitations", () => {
     expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H", body: "T" }))).toEqual({ error: "recht" })
     login({ ...writer, emails_access: "read" })
     expect(await sendBoardMail(null, formData({ subject: "H", body: "T" }))).toEqual({ error: "angaben" })
-    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "", body: "T" }))).toEqual({ error: "angaben" })
+    expect(await sendBoardMail(null, formData({ subject: " ", body: " " }))).toEqual({ error: "angaben" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "", body: "T" }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", body: "T" }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H" }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: " \n ", body: "T" }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H", body: "" }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H", body: " \n\t " }))).toEqual({ error: "text" })
+    expect(await sendBoardMail(null, formData({
+      to: "ada@example.com",
+      subject: "H",
+      body: " ",
+      attachments: { size: 9, name: "beleg.pdf", type: "application/pdf", arrayBuffer: async () => new Uint8Array([1]) },
+    }))).toEqual({ error: "text" })
+    expect(sendComposedMail).not.toHaveBeenCalled()
     const ok = await sendBoardMail(null, formData({
       to: "ada@example.com",
       cc: "other@example.org",

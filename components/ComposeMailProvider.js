@@ -14,7 +14,7 @@ import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { sendBoardMail } from "../app/actions"
 import { storeComposeRequest, takeComposeRequest } from "../lib/compose-mail-storage"
-import { maxComposeAttachments } from "../lib/mail-compose.mjs"
+import { composeTextGap, maxComposeAttachments } from "../lib/mail-compose.mjs"
 import { maxReceiptBytes } from "../lib/receipts"
 
 const ComposeMailContext = createContext(null)
@@ -24,6 +24,7 @@ export function useComposeMail() {
 }
 
 const emptyDraft = { to: "", cc: "", bcc: "", subject: "", body: "" }
+const composeTextMessage = "Bitte Betreff und Text ausfüllen."
 
 function ComposeConfirm({ address, onYes, onNo, titleId }) {
   const [mounted, setMounted] = useState(false)
@@ -75,6 +76,7 @@ function ComposeConfirm({ address, onYes, onNo, titleId }) {
 
 function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
   const [mounted, setMounted] = useState(false)
+  const [textGap, setTextGap] = useState(null)
   const [state, action, pending] = useActionState(sendBoardMail, null)
   const titleId = useId()
   const subjectId = useId()
@@ -112,9 +114,20 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
     }
   }, [state, onClose, onSent])
 
+  function rejectEmptyText(event, form) {
+    const gap = composeTextGap(form.elements.subject.value, form.elements.body.value)
+    if (!gap) {
+      setTextGap(null)
+      return
+    }
+    event.preventDefault()
+    setTextGap(gap)
+  }
+
   if (!open || !mounted) return null
 
   const attachHint = `Fotos oder PDF bis ${Math.round(maxReceiptBytes / (1024 * 1024))} MB, höchstens ${maxComposeAttachments} Dateien.`
+  const showTextError = Boolean(textGap) || state?.error === "text"
 
   return createPortal(
     <>
@@ -127,7 +140,12 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
           aria-labelledby={titleId}
           onClick={(event) => event.stopPropagation()}
         >
-          <form action={action} className="modal-content" encType="multipart/form-data">
+          <form
+            action={action}
+            className="modal-content"
+            encType="multipart/form-data"
+            onSubmit={(event) => rejectEmptyText(event, event.currentTarget)}
+          >
             <div className="modal-header">
               <h2 className="modal-title h5" id={titleId}>Neue Mail</h2>
               <button
@@ -178,11 +196,12 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                 <input
                   id={subjectId}
                   ref={subjectRef}
-                  className="form-control form-control-sm compose-mail-field"
+                  className={`form-control form-control-sm compose-mail-field${textGap?.subject ? " is-invalid" : ""}`}
                   name="subject"
                   type="text"
                   maxLength={200}
                   defaultValue={draft.subject}
+                  aria-invalid={textGap?.subject ? true : undefined}
                   key={`subject-${draft.subject}-${draft.to}`}
                 />
               </div>
@@ -190,13 +209,17 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                 <label className="form-label" htmlFor="compose-body">Text</label>
                 <textarea
                   id="compose-body"
-                  className="form-control form-control-sm compose-mail-field"
+                  className={`form-control form-control-sm compose-mail-field${textGap?.body ? " is-invalid" : ""}`}
                   name="body"
                   rows={10}
                   maxLength={8000}
                   defaultValue={draft.body}
+                  aria-invalid={textGap?.body ? true : undefined}
                 />
               </div>
+              {showTextError ? (
+                <div className="alert alert-danger mb-0 text-break" role="alert">{composeTextMessage}</div>
+              ) : null}
               <div>
                 <label className="form-label" htmlFor="compose-attachments">Anhang</label>
                 <input
@@ -209,7 +232,12 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                 />
                 <div className="form-text">{attachHint}</div>
               </div>
-              <button className="btn btn-primary w-100" type="submit" disabled={pending}>
+              <button
+                className="btn btn-primary w-100"
+                type="submit"
+                disabled={pending}
+                onClick={(event) => rejectEmptyText(event, event.currentTarget.form)}
+              >
                 {pending ? "Wird gesendet …" : "Senden"}
               </button>
             </div>
