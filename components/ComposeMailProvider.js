@@ -152,12 +152,12 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                 <div className="alert alert-warning mb-0" role="status">Die Mail konnte nicht gesendet werden.</div>
               ) : null}
               {state?.message ? <div className="alert alert-success mb-0" role="status">{state.message}</div> : null}
-              <div>
-                <label className="form-label" htmlFor={toId}>An</label>
+              <div className="compose-mail-line">
+                <label className="compose-mail-line-label" htmlFor={toId}>An</label>
                 <input
                   id={toId}
                   ref={toRef}
-                  className="form-control"
+                  className="form-control form-control-sm compose-mail-field"
                   name="to"
                   type="text"
                   autoComplete="email"
@@ -165,20 +165,20 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                   key={`to-${draft.to}`}
                 />
               </div>
-              <div>
-                <label className="form-label" htmlFor="compose-cc">CC</label>
-                <input id="compose-cc" className="form-control" name="cc" type="text" autoComplete="off" defaultValue={draft.cc} />
+              <div className="compose-mail-line">
+                <label className="compose-mail-line-label" htmlFor="compose-cc">CC</label>
+                <input id="compose-cc" className="form-control form-control-sm compose-mail-field" name="cc" type="text" autoComplete="off" defaultValue={draft.cc} />
               </div>
-              <div>
-                <label className="form-label" htmlFor="compose-bcc">BCC</label>
-                <input id="compose-bcc" className="form-control" name="bcc" type="text" autoComplete="off" defaultValue={draft.bcc} />
+              <div className="compose-mail-line">
+                <label className="compose-mail-line-label" htmlFor="compose-bcc">BCC</label>
+                <input id="compose-bcc" className="form-control form-control-sm compose-mail-field" name="bcc" type="text" autoComplete="off" defaultValue={draft.bcc} />
               </div>
-              <div>
-                <label className="form-label" htmlFor={subjectId}>Betreff</label>
+              <div className="compose-mail-line">
+                <label className="compose-mail-line-label" htmlFor={subjectId}>Betreff</label>
                 <input
                   id={subjectId}
                   ref={subjectRef}
-                  className="form-control"
+                  className="form-control form-control-sm compose-mail-field"
                   name="subject"
                   type="text"
                   maxLength={200}
@@ -190,7 +190,7 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
                 <label className="form-label" htmlFor="compose-body">Text</label>
                 <textarea
                   id="compose-body"
-                  className="form-control"
+                  className="form-control form-control-sm compose-mail-field"
                   name="body"
                   rows={10}
                   maxLength={8000}

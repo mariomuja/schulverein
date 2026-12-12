@@ -78,6 +78,36 @@ body {
   }
 }
 
+.compose-mail-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.compose-mail-line-label {
+  flex: 0 0 4.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.compose-mail-field {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.compose-mail-dialog .compose-mail-line .form-control.compose-mail-field {
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.compose-mail-dialog textarea.form-control.compose-mail-field {
+  font-size: 0.875rem;
+}
+
 .deleted-members-select {
   width: 100%;
 }
