@@ -11,11 +11,12 @@ function payload(snapshot) {
   return Response.json(snapshot, quiet)
 }
 
-export async function GET() {
+export async function GET(request) {
   const user = await boardUser()
   if (!user) return Response.json(empty, { status: 401, ...quiet })
+  const deliverMentions = request ? new URL(request.url).searchParams.get("hinweis") === "1" : false
   try {
-    return payload(await chatSnapshot(user))
+    return payload(await chatSnapshot(user, null, null, { deliverMentions }))
   } catch (error) {
     await reportFailure("chat", error)
     return Response.json(empty, { status: 500, ...quiet })

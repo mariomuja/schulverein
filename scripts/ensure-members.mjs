@@ -282,10 +282,22 @@ await db.query(`
   )
 `)
 await db.query(`CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at)`)
+await db.query(`
+  CREATE TABLE IF NOT EXISTS chat_mentions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, message_id)
+  )
+`)
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO "${appRole}"`)
   await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO "${appRole}"`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO "${appRole}"`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO "${appRole}"`)
 }
 
 await db.query(`

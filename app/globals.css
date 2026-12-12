@@ -1558,7 +1558,8 @@ table.join-funding {
 .board-chat-dialog .modal-body {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 6rem;
   overflow: hidden;
   padding-bottom: 0.25rem;
 }
@@ -1566,6 +1567,61 @@ table.join-funding {
 .board-chat-dialog .modal-footer {
   padding-top: 0.25rem;
   row-gap: 0.35rem;
+}
+
+.board-chat-composer {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 10rem;
+  max-height: calc(100% - 8rem);
+}
+
+.board-chat-composer[style*="height"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.board-chat-grip {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bs-modal-bg, #fff);
+  color: var(--bs-secondary-color);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.board-chat-grip .bi {
+  font-size: 1.15rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.board-chat-grip:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.board-chat-dialog.is-resizing,
+.board-chat-dialog.is-resizing .board-chat-log,
+.board-chat-dialog.is-resizing .board-chat-composer {
+  touch-action: none;
+  user-select: none;
+}
+
+.board-chat-dialog.is-resizing .board-chat-log {
+  overflow: hidden;
 }
 
 .board-chat-field {

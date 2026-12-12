@@ -14,7 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
-import { arrivedNames, chatTime, cleanChatText, freshChatNotices, onlineNotice, onlineRoster } from "../lib/chat.js"
+import { arrivedNames, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
@@ -422,7 +422,21 @@ describe("list query, mandate, mail text", () => {
       lines: ["Eine neue Nachricht im Chat von Ida.", "Eine neue Nachricht im Chat von Bea."],
     })
     expect(freshChatNotices([1], [{ id: 2, userId: 8, name: "Ida" }], "8")).toEqual({ known: [1, 2], lines: [] })
+    expect(freshChatNotices([1], [{ id: 2, userId: 4, name: "Ida" }], 4)).toEqual({ known: [1, 2], lines: [] })
+    expect(freshChatNotices([1], [
+      { id: 2, userId: 4, name: "Ida" },
+      { id: 3, userId: 9, name: "Ida" },
+    ], 4).lines).toEqual(["Eine neue Nachricht im Chat von Ida."])
     expect(freshChatNotices([1], [{ id: 2, userId: 4, name: "Max" }], null).lines).toEqual(["Eine neue Nachricht im Chat von Max."])
+    const people = [{ id: 8, name: "Ida" }, { id: 1, name: "Ada" }, { id: 3, name: "Müller" }, { id: 5, name: "Anna" }, { id: 6, name: "Anna Maria" }]
+    expect(mentionRecipients("Hallo @Ida", people, 1).map((person) => person.id)).toEqual([8])
+    expect(mentionRecipients("@Ada", people, 1)).toEqual([])
+    expect(mentionRecipients("mail@ida.de und siehe@Ida", people, 1)).toEqual([])
+    expect(mentionRecipients("@Idaho", people, 1)).toEqual([])
+    expect(mentionRecipients("@Ida.de", people, 1)).toEqual([])
+    expect(mentionRecipients("@müller", people, 1).map((person) => person.name)).toEqual(["Müller"])
+    expect(mentionRecipients("@Anna Maria!", people, 1).map((person) => person.id)).toEqual([6])
+    expect(mentionRecipients("@Ida.", people, 1).map((person) => person.id)).toEqual([8])
     expect(arrivedNames(null, undefined)).toEqual({ known: [], names: [] })
     expect(arrivedNames(null, [{ id: 1, name: "Meike" }])).toEqual({ known: [1], names: [] })
     expect(arrivedNames([1], [{ id: 1, name: "Meike" }, { id: 2, name: " Ida " }])).toEqual({ known: [1, 2], names: ["Ida"] })

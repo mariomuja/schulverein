@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { onlineRoster } from "../lib/chat-text"
 
@@ -49,16 +49,33 @@ export default function BoardChat() {
   const titleId = useId()
   const fieldId = useId()
   const confirmTitleId = useId()
+  const fieldRef = useRef(null)
+  const footerRef = useRef(null)
+  const focusDraft = useRef(false)
+  const [composerHeight, setComposerHeight] = useState(null)
+  const [resizing, setResizing] = useState(false)
 
   useEffect(() => setMounted(true), [])
 
   useEffect(() => {
-    function openFromGreeting() {
+    function openFromGreeting(event) {
+      const draft = typeof event?.detail?.draft === "string" ? event.detail.draft : ""
+      if (draft) {
+        setText(draft.slice(0, 500))
+        focusDraft.current = true
+      }
       setOpen(true)
     }
     window.addEventListener("sv-open-chat", openFromGreeting)
     return () => window.removeEventListener("sv-open-chat", openFromGreeting)
   }, [])
+
+  useEffect(() => {
+    if (!open || !focusDraft.current) return undefined
+    focusDraft.current = false
+    fieldRef.current?.focus()
+    return undefined
+  }, [open, text])
 
   useEffect(() => {
     if (!open) return undefined
@@ -117,6 +134,46 @@ export default function BoardChat() {
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
   }, [open, pendingDelete])
+
+  function onGripPointerDown(event) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const footer = footerRef.current
+    const content = footer?.closest(".modal-content")
+    if (!footer || !content) return
+    const pointerId = event.pointerId
+    const startY = event.clientY
+    const startHeight = footer.getBoundingClientRect().height
+    const minComposer = 160
+    const minLog = 96
+    setResizing(true)
+
+    function limits() {
+      const contentHeight = content.getBoundingClientRect().height
+      const headerHeight = content.querySelector(".modal-header")?.getBoundingClientRect().height ?? 0
+      return Math.max(minComposer, contentHeight - headerHeight - minLog)
+    }
+
+    function move(moveEvent) {
+      if (moveEvent.pointerId !== pointerId) return
+      moveEvent.preventDefault()
+      const next = startHeight + (startY - moveEvent.clientY)
+      setComposerHeight(Math.round(Math.min(limits(), Math.max(minComposer, next))))
+    }
+
+    function end(endEvent) {
+      if (endEvent.pointerId !== pointerId) return
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", end)
+      window.removeEventListener("pointercancel", end)
+      setResizing(false)
+    }
+
+    window.addEventListener("pointermove", move, { passive: false })
+    window.addEventListener("pointerup", end)
+    window.addEventListener("pointercancel", end)
+  }
 
   function insertSmiley(smiley) {
     setText((current) => `${current}${smiley}`.slice(0, 500))
@@ -204,7 +261,7 @@ export default function BoardChat() {
             <div className="modal-backdrop fade show" onClick={() => setOpen(false)} />
             <div className="modal fade show d-block board-chat-modal" role="presentation" onClick={() => setOpen(false)}>
               <div
-                className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? " is-android" : ""}`}
+                className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? " is-android" : ""}${resizing ? " is-resizing" : ""}`}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
@@ -244,9 +301,18 @@ export default function BoardChat() {
                       ))}
                     </div>
                   </div>
-                  <form className="modal-footer flex-column align-items-stretch" onSubmit={send}>
+                  <form
+                    ref={footerRef}
+                    className="modal-footer flex-column align-items-stretch board-chat-composer"
+                    style={composerHeight == null ? undefined : { height: `${composerHeight}px` }}
+                    onSubmit={send}
+                  >
+                    <button className="board-chat-grip" type="button" aria-label="Höhe anpassen" onPointerDown={onGripPointerDown}>
+                      <i className="bi bi-grip-horizontal" aria-hidden="true" />
+                    </button>
                     <label className="form-label mb-0" htmlFor={fieldId}>Neue Nachricht:</label>
                     <textarea
+                      ref={fieldRef}
                       id={fieldId}
                       className="form-control board-chat-field"
                       rows={5}

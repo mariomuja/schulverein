@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { arrivedNames, freshChatNotices } from "../lib/chat-text"
+import { arrivedNames, chatNoticeLine, freshChatNotices } from "../lib/chat-text"
 
 export default function OnlineArrivalNotice() {
   const known = useRef(null)
@@ -17,21 +17,34 @@ export default function OnlineArrivalNotice() {
 
     async function look() {
       try {
-        const response = await fetch("/api/chat", { cache: "no-store" })
+        const response = await fetch("/api/chat?hinweis=1", { cache: "no-store" })
         if (!response.ok) return
         const data = await response.json()
         if (stopped) return
         const result = arrivedNames(known.current, data?.online)
         known.current = result.known
         if (result.names.length > 0) {
-          setLines(result.names.map((name) => `${name} ist jetzt online`))
+          setLines(result.names)
           window.clearTimeout(hideTimer.current)
           hideTimer.current = window.setTimeout(() => setLines([]), 5000)
         }
         const fresh = freshChatNotices(knownMessages.current, data?.messages, data?.selfId)
         knownMessages.current = fresh.known
-        if (fresh.lines.length === 0) return
-        setMessageLines(fresh.lines)
+        const pending = []
+        const seen = new Set()
+        for (const line of fresh.lines) {
+          if (!line || seen.has(line)) continue
+          seen.add(line)
+          pending.push(line)
+        }
+        for (const name of Array.isArray(data?.mentions) ? data.mentions : []) {
+          const line = chatNoticeLine(name)
+          if (!line || seen.has(line)) continue
+          seen.add(line)
+          pending.push(line)
+        }
+        if (pending.length === 0) return
+        setMessageLines(pending)
         window.clearTimeout(messageTimer.current)
         messageTimer.current = window.setTimeout(() => setMessageLines([]), 5000)
       } catch {
@@ -54,9 +67,16 @@ export default function OnlineArrivalNotice() {
   return (
     <>
       {lines.length > 0 ? (
-        <div className="alert alert-warning new-application-notice" role="status" data-notice="online">
-          {lines.map((line) => (
-            <div key={line}>{line}</div>
+        <div className="alert alert-warning new-application-notice chat-message-notice d-flex flex-column gap-2" role="status" data-notice="online">
+          {lines.map((name, index) => (
+            <div
+              key={`${name}-${index}`}
+              className="d-flex align-items-center justify-content-between gap-2"
+              onClick={() => openChatFor(name)}
+            >
+              <div className="min-w-0">{name} ist jetzt online</div>
+              <button className="btn btn-sm btn-dark flex-shrink-0" type="button">Chat</button>
+            </div>
           ))}
         </div>
       ) : null}
@@ -67,6 +87,10 @@ export default function OnlineArrivalNotice() {
 
 function openChat() {
   window.dispatchEvent(new Event("sv-open-chat"))
+}
+
+function openChatFor(name) {
+  window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: `hallo ${name}` } }))
 }
 
 function ChatMessageNotice({ lines }) {

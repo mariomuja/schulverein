@@ -393,6 +393,7 @@ describe("BoardChat", () => {
     expect(button.className).not.toContain("is-live")
     fireEvent.click(button)
     expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Höhe anpassen" })).toBeTruthy()
     expect(document.body.classList.contains("modal-open")).toBe(true)
     expect(document.querySelector(".board-chat-log")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy()
@@ -431,6 +432,10 @@ describe("BoardChat", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     window.dispatchEvent(new Event("sv-open-chat"))
     expect(screen.getByRole("dialog")).toBeTruthy()
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: "hallo Ida" } }))
+    expect(screen.getByLabelText("Neue Nachricht:").value).toBe("hallo Ida")
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
 

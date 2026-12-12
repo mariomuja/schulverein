@@ -122,6 +122,14 @@ describe("OnlineArrivalNotice", () => {
     await settle(5000)
     expect(screen.getByText("Ida ist jetzt online")).toBeTruthy()
     expect(document.querySelector("[data-notice='online']").className).toContain("alert-warning")
+    const heard = vi.fn()
+    window.addEventListener("sv-open-chat", heard)
+    fireEvent.click(screen.getByText("Ida ist jetzt online"))
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+    expect(heard).toHaveBeenCalledTimes(2)
+    expect(heard.mock.calls[0][0].detail).toEqual({ draft: "hallo Ida" })
+    expect(heard.mock.calls[1][0].detail).toEqual({ draft: "hallo Ida" })
+    window.removeEventListener("sv-open-chat", heard)
     await settle(4999)
     expect(screen.getByText("Ida ist jetzt online")).toBeTruthy()
     await settle(1)
@@ -134,6 +142,13 @@ describe("OnlineArrivalNotice", () => {
     await settle(5000)
     expect(screen.getByText("Meike ist jetzt online")).toBeTruthy()
     expect(screen.getByText("Bea ist jetzt online")).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: "Chat" })).toHaveLength(2)
+    const drafts = vi.fn()
+    window.addEventListener("sv-open-chat", drafts)
+    fireEvent.click(screen.getByText("Meike ist jetzt online"))
+    fireEvent.click(screen.getByText("Bea ist jetzt online"))
+    expect(drafts.mock.calls.map((call) => call[0].detail.draft)).toEqual(["hallo Meike", "hallo Bea"])
+    window.removeEventListener("sv-open-chat", drafts)
   })
 
   it("shows a new chat message from someone else for five seconds", async () => {
@@ -154,6 +169,7 @@ describe("OnlineArrivalNotice", () => {
     ]
     await settle(5000)
     expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
+    expect(screen.queryByText("Eine neue Nachricht im Chat von Meike.")).toBeNull()
     expect(screen.queryByText(/der ganze Text/)).toBeNull()
     expect(document.querySelector("[data-notice='nachricht']").className).toContain("alert-warning")
     const heard = vi.fn()
@@ -174,6 +190,47 @@ describe("OnlineArrivalNotice", () => {
     await settle(5000)
     expect(screen.getByText("Eine neue Nachricht im Chat von Bea.")).toBeTruthy()
     expect(screen.queryByText(/Eine neue Nachricht im Chat von Ida/)).toBeNull()
+  })
+
+  it("skips the sender even when someone else has the same given name", async () => {
+    let messages = [{ id: 1, userId: 9, name: "Ida", text: "alt" }]
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ online: [], messages, selfId: 8 }),
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    messages = [...messages, { id: 2, userId: 8, name: "Ida", text: "von mir" }]
+    await settle(5000)
+    expect(screen.queryByText(/Eine neue Nachricht/)).toBeNull()
+    messages = [...messages, { id: 3, userId: 9, name: "Ida", text: "von der anderen Ida" }]
+    await settle(5000)
+    expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
+    expect(screen.queryByText(/von mir|von der anderen/)).toBeNull()
+  })
+
+  it("shows a stored mention once when that person is online again", async () => {
+    let mentions = ["Bea"]
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ online: [], messages: [], selfId: 4, mentions }),
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    expect(screen.getByText("Eine neue Nachricht im Chat von Bea.")).toBeTruthy()
+    const heard = vi.fn()
+    window.addEventListener("sv-open-chat", heard)
+    fireEvent.click(screen.getByRole("button", { name: "Antworten" }))
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect(heard.mock.calls[0][0].detail).toBeUndefined()
+    window.removeEventListener("sv-open-chat", heard)
+    mentions = []
+    await settle(5000)
+    expect(screen.queryByText(/Eine neue Nachricht/)).toBeNull()
+    await settle(5000)
+    expect(screen.queryByText(/Eine neue Nachricht/)).toBeNull()
   })
 
   it("places the chat notice above the greeting when that slot exists", async () => {

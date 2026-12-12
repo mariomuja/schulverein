@@ -69,6 +69,8 @@ function blank() {
     failSql: "",
     failError: null,
     bank: null,
+    mentionPeople: [],
+    pendingMentions: [],
     accounts: [],
     writers: [{ id: 1, name: "Ada", role_label: "Vorsitzende" }],
     protocols: [],
@@ -107,6 +109,12 @@ function answer(sql) {
   }
   if (sql.includes("chat anwesend")) return rows(state.chatOnline ?? [])
   if (sql.includes("chat nachrichten")) return rows(state.chatMessages ?? [])
+  if (sql.includes("chat namen")) return rows(state.mentionPeople ?? [])
+  if (sql.includes("chat erwaehnungen")) {
+    const due = state.pendingMentions ?? []
+    state.pendingMentions = []
+    return rows(due)
+  }
   const lead = sql.trimStart()
   if (lead.startsWith("INSERT") || lead.startsWith("UPDATE") || lead.startsWith("DELETE")) return mutation(sql)
   if (sql.includes("FROM sessions")) return rows(state.user ? [state.user] : [])
@@ -296,13 +304,15 @@ describe("seiten und routen", () => {
     signIn()
     state.chatOnline = [{ id: 4, name: "Ida Beispiel" }, { id: 5, name: "Bea" }]
     state.chatMessages = [
-      { id: 2, name: "Bea Beispiel", body: encryptMember({ text: "Später" }), created_at: "2026-12-05T09:00:00Z" },
-      { id: 1, name: "Max", body: encryptMember({ text: "Hallo" }), created_at: "kein" },
+      { id: 2, user_id: 5, name: "Bea Beispiel", body: encryptMember({ text: "Später" }), created_at: "2026-12-05T09:00:00Z" },
+      { id: 1, user_id: 1, name: "Max", body: encryptMember({ text: "Hallo" }), created_at: "kein" },
       { id: 3, name: "Cleo", body: encryptMember({ note: "leer" }), created_at: "2026-12-05T08:00:00Z" },
       { id: 4, name: "Kim", body: "kaputt", created_at: null },
     ]
     const open = await (await chat.GET()).json()
     expect(open.notice).toBe("Ida und Bea sind online.")
+    expect(open.selfId).toBe(1)
+    expect(open.messages.map((message) => message.userId)).toEqual([1, 5])
     expect(open.messages.map((message) => message.text)).toEqual(["Hallo", "Später"])
     expect(open.messages[0].at).toBe("")
     expect(open.messages[1].at).toBe("10:00")
@@ -312,6 +322,20 @@ describe("seiten und routen", () => {
     expect((await postChat(JSON.stringify({ text: "x".repeat(501) }))).status).toBe(400)
     const sent = await (await postChat(JSON.stringify({ text: "  Hallo  " }))).json()
     expect(sent.messages[0].text).toBe("Hallo")
+    state.mentionPeople = [
+      { id: 1, name: "Ada Beispiel" },
+      { id: 8, name: "Ida Beispiel" },
+      { id: 9, name: "Bea Beispiel" },
+    ]
+    await postChat(JSON.stringify({ text: "Hallo @Ida, siehe mail@bea.de und @Ada" }))
+    const stored = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("INSERT INTO chat_mentions"))
+    expect(stored.map((call) => call[1][0])).toEqual([8])
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("chat namen") && String(call[0]).includes("u.id <> $1") && String(call[0]).includes("20 seconds"))).toBe(true)
+    state.pendingMentions = [{ id: 3, name: "Ida Beispiel" }, { id: 4, name: "Ida Beispiel" }]
+    const woke = await (await chat.GET(new Request("http://localhost/api/chat?hinweis=1"))).json()
+    expect(woke.mentions).toEqual(["Ida"])
+    const again = await (await chat.GET(new Request("http://localhost/api/chat?hinweis=1"))).json()
+    expect(again.mentions).toEqual([])
     const dropChat = (body, json = true) =>
       chat.DELETE(new Request("http://localhost/api/chat", {
         method: "DELETE",
