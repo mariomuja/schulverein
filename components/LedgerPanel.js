@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { importStatement } from "../app/(board)/einnahmen/actions"
 import { alreadyImportedMessage } from "../lib/ledger-import.mjs"
 import {
+  ledgerAccountLabel,
   ledgerAmountLabel,
   ledgerDateLabel,
   ledgerMatches,
@@ -224,7 +225,7 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
         onChange={(event) => setAccount(event.target.value)}
       >
         {accounts.map((number) => (
-          <option key={number} value={number}>{number}</option>
+          <option key={number} value={number}>{ledgerAccountLabel(number)}</option>
         ))}
       </select>
       <label className="form-label" htmlFor="ledger-search">Suche</label>

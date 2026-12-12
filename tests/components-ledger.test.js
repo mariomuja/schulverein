@@ -42,6 +42,8 @@ const entries = [
   { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100, accountNumber: "10000001" },
   { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Echtzeitüberweisung Farbe Überweisungsauftrag", amountCents: 1050, accountNumber: "10000001" },
   { id: 4, kind: "income", bookedOn: "2026-04-01", purpose: "Spende anderes Konto", amountCents: 500, accountNumber: "10000002" },
+  { id: 5, kind: "income", bookedOn: "2026-02-01", purpose: "Zins Termingeld", amountCents: 100, accountNumber: "3031838740" },
+  { id: 6, kind: "income", bookedOn: "2026-02-02", purpose: "Zins kurz", amountCents: 100, accountNumber: "3031838741" },
 ]
 
 function section(title) {
@@ -59,6 +61,8 @@ describe("Einnahmen und Ausgaben", () => {
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
     expect(report.getAttribute("href")).toBe("/einnahmen/bericht?konto=10000001")
     expect(screen.getByLabelText("Kontonummer:").value).toBe("10000001")
+    expect(screen.getByRole("option", { name: "3031838740 (Termingeld 6 Monate)" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "3031838741 (Termingeld 3 Monate)" })).toBeTruthy()
     expect(report.querySelector("i").className).toContain("bi-download")
     expect(report.style.fontSize).toBe("0.875rem")
     expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
