@@ -60,7 +60,7 @@ describe("Einnahmen und Ausgaben", () => {
     expect(button.style.fontSize).toBe("0.875rem")
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
     expect(report.getAttribute("href")).toBe("/einnahmen/bericht")
-    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000001")
+    expect(screen.getByLabelText("Konto:").value).toBe("10000001")
     expect(screen.getByRole("option", { name: "3031838740 (Termingeld 6 Monate)" })).toBeTruthy()
     expect(screen.getByRole("option", { name: "3031838741 (Termingeld 3 Monate)" })).toBeTruthy()
     expect(report.querySelector("i").className).toContain("bi-download")
@@ -99,7 +99,7 @@ describe("Einnahmen und Ausgaben", () => {
     expect(screen.queryByText("Spende anderes Konto")).toBeNull()
 
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
-    fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "10000002" } })
+    fireEvent.change(screen.getByLabelText("Konto:"), { target: { value: "10000002" } })
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/einnahmen?konto=10000002", { scroll: false })
     expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht")
     expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
@@ -112,12 +112,12 @@ describe("Einnahmen und Ausgaben", () => {
   it("behält die Kontonummer nach dem Neuladen", () => {
     const props = { entries, selectedAccount: "10000002" }
     const first = render(h(LedgerPanel, props))
-    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000002")
+    expect(screen.getByLabelText("Konto:").value).toBe("10000002")
     expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
     expect(screen.queryByText("Beitrag Verein")).toBeNull()
     first.unmount()
     render(h(LedgerPanel, props))
-    expect(screen.getByLabelText("Kontonummer:").value).toBe("10000002")
+    expect(screen.getByLabelText("Konto:").value).toBe("10000002")
     expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
     expect(screen.queryByText("Beitrag Verein")).toBeNull()
   })
@@ -127,7 +127,7 @@ describe("Einnahmen und Ausgaben", () => {
       { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500, accountNumber: "10000001" },
       { id: 2, kind: "expense", bookedOn: "2026-03-04", purpose: "Miete", amountCents: 100, accountNumber: "31838740" },
     ] }))
-    expect(screen.getByLabelText("Kontonummer:").value).toBe("31838740")
+    expect(screen.getByLabelText("Konto:").value).toBe("31838740")
     expect(screen.getByText("Miete")).toBeTruthy()
     expect(screen.queryByText("Beitrag Verein")).toBeNull()
   })
@@ -165,7 +165,7 @@ describe("Einnahmen und Ausgaben", () => {
     expect(screen.getByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeTruthy()
     expect(screen.queryByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeNull()
     expect(screen.queryByText("notiz.pdf")).toBeNull()
-    fireEvent.change(screen.getByLabelText("Kontonummer:"), { target: { value: "3031838740" } })
+    fireEvent.change(screen.getByLabelText("Konto:"), { target: { value: "3031838740" } })
     expect(screen.getByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeTruthy()
     expect(screen.queryByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeNull()
   })

@@ -198,7 +198,7 @@ export default function LedgerPanel({ entries, files = [], summaries = ledgerSum
         })}
       </div>
       <div className="d-flex align-items-center gap-2 mb-3">
-        <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
+        <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Konto:</label>
         <select
           id="ledger-account"
           className="form-select flex-grow-1 min-w-0"
