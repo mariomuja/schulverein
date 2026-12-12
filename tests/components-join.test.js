@@ -94,7 +94,7 @@ const copy = {
   feedbackLong: "lang-text",
   feedbackRate: "rate-text",
   feedbackMail: "mail-text",
-  feedbackTitle: "Feedback",
+  feedbackTitle: "Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!",
   feedbackLabel: "Nachricht",
   feedbackSending: "Sendet Feedback",
   feedbackSend: "Feedback senden",
@@ -304,6 +304,13 @@ describe("JoinFeedback", () => {
     const box = document.querySelector("details.join-feedback")
     expect(box.open).toBe(false)
     expect(box.querySelector("summary").textContent).toBe("Feedback")
+    const hint = screen.getByText(copy.feedbackTitle)
+    expect(box.contains(hint)).toBe(true)
+    expect(hint.closest("summary")).toBeNull()
+    const text = box.querySelector("textarea")
+    const mail = box.querySelector("input[name='email']")
+    expect(hint.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(text.compareDocumentPosition(mail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(box.contains(screen.getByLabelText("Nachricht"))).toBe(true)
     expect(box.contains(screen.getByLabelText("eMail-Adresse"))).toBe(true)
     fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo" } })

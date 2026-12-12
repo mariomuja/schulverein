@@ -73,8 +73,9 @@ export default function JoinFeedback({ children, copy }) {
       <div className="join-side-main">
         {children}
         <details className="join-disclosure join-feedback border rounded bg-white p-3 mt-3 mb-0 w-100">
-          <summary className="h6 mb-0" id={titleId}>{copy.feedbackTitle}</summary>
+          <summary className="h6 mb-0" id={titleId}>Feedback</summary>
           <form className="mt-3" id={formId} action={send} noValidate onSubmit={guard}>
+            <p className="mb-3">{copy.feedbackTitle}</p>
             <label className="visually-hidden" htmlFor={`${titleId}-text`}>
               {copy.feedbackLabel}
             </label>

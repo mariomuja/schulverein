@@ -805,6 +805,20 @@ describe("csv and seal", () => {
   })
 })
 
+const feedbackTitles = {
+  de: "Hat hier etwas nicht funktioniert? Bitte schicke uns etwas Feedback - ganz lieben Dank!",
+  en: "Did something not work? Please send us a note. Thank you very much!",
+  es: "¿Algo no ha funcionado? Envíanos un comentario. ¡Muchas gracias!",
+  fr: "Quelque chose n’a pas fonctionné ? Envoie-nous un message. Merci beaucoup !",
+  hi: "कुछ काम नहीं किया? कृपया हमें लिखें। बहुत धन्यवाद!",
+  bn: "কিছু কাজ করেনি? আমাদের লিখুন। অনেক ধন্যবাদ!",
+  ar: "هل حدث خلل؟ أرسل لنا ملاحظة. شكرًا جزيلًا!",
+  tr: "Bir şey çalışmadı mı? Bize bir not gönder. Çok teşekkürler!",
+  zh: "有什么地方不行吗？请给我们写一句反馈。非常感谢！",
+  vi: "Có chỗ nào không hoạt động? Hãy gửi cho chúng tôi một lời nhắn. Xin cảm ơn!",
+  th: "มีอะไรใช้ไม่ได้หรือไม่ โปรดส่งข้อความถึงเรา ขอบคุณมาก",
+}
+
 describe("languages", () => {
   it("liefert jede Sprache und die passende Schrift", () => {
     expect(joinLanguages).toHaveLength(11)
@@ -823,8 +837,7 @@ describe("languages", () => {
       expect(copy.resendFail).toBeTruthy()
       expect(copy.resendRate).toBeTruthy()
       expect(copy.resendNone).toBeTruthy()
-      expect(copy.feedbackTitle).toBe("Feedback")
-      expect(copy.feedbackTitle).not.toContain("nicht funktioniert")
+      expect(copy.feedbackTitle).toBe(feedbackTitles[language.id])
       expect(copy.rejected).toContain("schulverein@gymnasium-heidberg.de")
       expect(copy.rejected).not.toContain("Die eingegebenen Daten konnten nicht gespeichert werden")
       expect(copy.rejected).not.toContain("could not be saved")
