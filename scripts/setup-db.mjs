@@ -425,7 +425,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON chat_messages TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`)
 }
 

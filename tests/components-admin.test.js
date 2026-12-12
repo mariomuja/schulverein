@@ -450,6 +450,42 @@ describe("BoardChat", () => {
     if (agent) Object.defineProperty(navigator, "userAgent", agent)
     view.unmount()
   })
+
+  it("asks before a chat message is deleted", async () => {
+    globalThis.fetch = vi.fn(async (_url, options) => {
+      if (options?.method === "DELETE") {
+        return {
+          ok: true,
+          json: async () => ({ messages: [{ id: 2, name: "Ida", at: "10:00", text: "😀" }] }),
+        }
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          messages: [
+            { id: 1, name: "Max", at: "", text: "Hallo" },
+            { id: 2, name: "Ida", at: "10:00", text: "😀" },
+          ],
+        }),
+      }
+    })
+    const view = render(h(BoardChat))
+    await act(async () => {})
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+    fireEvent.click(screen.getByRole("button", { name: "Nachricht von Max löschen" }))
+    expect(screen.getByText("Die Nachricht wirklich löschen?")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    expect(screen.queryByText("Die Nachricht wirklich löschen?")).toBeNull()
+    expect(screen.getByText("Hallo")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Nachricht von Max löschen" }))
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }))
+    await act(async () => {})
+    expect(screen.queryByText("Hallo")).toBeNull()
+    expect(screen.getByText("10:00")).toBeTruthy()
+    const sent = globalThis.fetch.mock.calls.find((call) => call[1]?.method === "DELETE")
+    expect(JSON.parse(sent[1].body)).toEqual({ id: 1 })
+    view.unmount()
+  })
 })
 
 function account(overrides = {}) {

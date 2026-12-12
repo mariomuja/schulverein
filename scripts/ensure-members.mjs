@@ -284,7 +284,7 @@ await db.query(`
 await db.query(`CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at)`)
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO "${appRole}"`)
-  await db.query(`GRANT SELECT, INSERT ON chat_messages TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO "${appRole}"`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO "${appRole}"`)
 }
 

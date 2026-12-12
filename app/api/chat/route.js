@@ -40,3 +40,22 @@ export async function POST(request) {
     return Response.json(empty, { status: 500, ...quiet })
   }
 }
+
+export async function DELETE(request) {
+  const user = await boardUser()
+  if (!user) return Response.json(empty, { status: 401, ...quiet })
+  let id = 0
+  try {
+    const body = await request.json()
+    id = Number(body?.id)
+  } catch {
+    return Response.json({ error: "id" }, { status: 400, ...quiet })
+  }
+  if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "id" }, { status: 400, ...quiet })
+  try {
+    return payload(await chatSnapshot(user, null, id))
+  } catch (error) {
+    await reportFailure("chat", error)
+    return Response.json(empty, { status: 500, ...quiet })
+  }
+}

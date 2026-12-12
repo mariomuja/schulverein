@@ -43,8 +43,12 @@ export default function BoardChat() {
   const [online, setOnline] = useState([])
   const [messages, setMessages] = useState([])
   const [text, setText] = useState("")
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
   const titleId = useId()
   const fieldId = useId()
+  const confirmTitleId = useId()
 
   useEffect(() => setMounted(true), [])
 
@@ -83,13 +87,15 @@ export default function BoardChat() {
   }, [])
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!open && !pendingDelete) return undefined
     function onKeyDown(event) {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key !== "Escape") return
+      if (pendingDelete) setPendingDelete(null)
+      else setOpen(false)
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [open])
+  }, [open, pendingDelete])
 
   function insertSmiley(smiley) {
     setText((current) => `${current}${smiley}`.slice(0, 500))
@@ -99,6 +105,40 @@ export default function BoardChat() {
     if (event.key !== "Enter" || event.shiftKey) return
     event.preventDefault()
     send(event)
+  }
+
+  function askDelete(event, message) {
+    event.preventDefault()
+    event.stopPropagation()
+    setDeleteError("")
+    setPendingDelete(message)
+  }
+
+  async function confirmDelete() {
+    if (deleting || !pendingDelete) return
+    setDeleting(true)
+    setDeleteError("")
+    try {
+      const response = await fetch("/api/chat", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: pendingDelete.id }),
+      })
+      if (!response.ok) {
+        setDeleteError("Die Nachricht konnte nicht gelöscht werden.")
+        return
+      }
+      const next = applyChat(await response.json())
+      setNotice(next.notice)
+      setSelfName(next.self)
+      setOnline(next.online)
+      setMessages(next.messages)
+      setPendingDelete(null)
+    } catch {
+      setDeleteError("Die Nachricht konnte nicht gelöscht werden.")
+    } finally {
+      setDeleting(false)
+    }
   }
 
   async function send(event) {
@@ -164,21 +204,31 @@ export default function BoardChat() {
                     <div className="board-chat-log">
                       {messages.length === 0 ? <p className="text-secondary mb-0">Noch keine Nachricht.</p> : null}
                       {messages.map((message) => (
-                        <p className="board-chat-line mb-2" key={message.id}>
-                          <strong>{message.name}</strong>
-                          {message.at ? <span className="text-secondary"> {message.at}</span> : null}
-                          <br />
-                          {message.text}
-                        </p>
+                        <div className="board-chat-line mb-2" key={message.id}>
+                          <div className="board-chat-line-body">
+                            <strong>{message.name}</strong>
+                            {message.at ? <span className="text-secondary"> {message.at}</span> : null}
+                            <br />
+                            {message.text}
+                          </div>
+                          <button
+                            className="member-delete board-chat-delete"
+                            type="button"
+                            aria-label={`Nachricht von ${message.name} löschen`}
+                            onClick={(event) => askDelete(event, message)}
+                          >
+                            <i className="bi bi-x-lg" aria-hidden="true" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   </div>
                   <form className="modal-footer flex-column align-items-stretch" onSubmit={send}>
-                    <label className="form-label mb-1" htmlFor={fieldId}>Neue Nachricht:</label>
+                    <label className="form-label mb-0" htmlFor={fieldId}>Neue Nachricht:</label>
                     <textarea
                       id={fieldId}
-                      className="form-control"
-                      rows={2}
+                      className="form-control board-chat-field"
+                      rows={5}
                       maxLength={500}
                       value={text}
                       onChange={(event) => setText(event.target.value)}
@@ -195,6 +245,37 @@ export default function BoardChat() {
                 </div>
               </div>
             </div>
+            {pendingDelete ? (
+              <>
+                <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingDelete(null)} />
+                <div className="modal fade show d-block member-delete-modal" role="presentation" onClick={() => setPendingDelete(null)}>
+                <div
+                  className="modal-dialog modal-dialog-centered"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby={confirmTitleId}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="modal-content">
+                    <div className="modal-header">
+                      <h2 className="modal-title h5" id={confirmTitleId}>Nachricht löschen</h2>
+                      <button className="btn-close" type="button" aria-label="Schließen" onClick={() => setPendingDelete(null)} />
+                    </div>
+                    <div className="modal-body">
+                      <p className="mb-0">Die Nachricht wirklich löschen?</p>
+                      {deleteError ? (
+                        <div className="alert alert-warning mt-3 mb-0" role="status">{deleteError}</div>
+                      ) : null}
+                    </div>
+                    <div className="modal-footer">
+                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPendingDelete(null)}>Abbrechen</button>
+                      <button className="btn btn-danger" type="button" onClick={confirmDelete} disabled={deleting}>Löschen</button>
+                    </div>
+                  </div>
+                </div>
+                </div>
+              </>
+            ) : null}
           </>,
           document.body,
         )

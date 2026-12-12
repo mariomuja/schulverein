@@ -1521,6 +1521,37 @@ table.join-funding {
   max-height: 100%;
 }
 
+.board-chat-dialog .modal-body {
+  padding-bottom: 0.25rem;
+}
+
+.board-chat-dialog .modal-footer {
+  padding-top: 0.25rem;
+  row-gap: 0.35rem;
+}
+
+.board-chat-field {
+  min-height: 7.5rem;
+}
+
+.board-chat-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.board-chat-line-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.board-chat-delete {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -0.35rem;
+}
+
 .board-chat-log {
   max-height: 16rem;
   overflow: auto;

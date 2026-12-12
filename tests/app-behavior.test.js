@@ -312,6 +312,21 @@ describe("seiten und routen", () => {
     expect((await postChat(JSON.stringify({ text: "x".repeat(501) }))).status).toBe(400)
     const sent = await (await postChat(JSON.stringify({ text: "  Hallo  " }))).json()
     expect(sent.messages[0].text).toBe("Hallo")
+    const dropChat = (body, json = true) =>
+      chat.DELETE(new Request("http://localhost/api/chat", {
+        method: "DELETE",
+        headers: json ? { "content-type": "application/json" } : {},
+        body,
+      }))
+    state.user = null
+    globalThis.__next.cookies.clear()
+    expect((await dropChat(JSON.stringify({ id: 2 }))).status).toBe(401)
+    signIn()
+    expect((await dropChat("kein json", false)).status).toBe(400)
+    expect((await dropChat(JSON.stringify({ id: 0 }))).status).toBe(400)
+    const dropped = await (await dropChat(JSON.stringify({ id: 2 }))).json()
+    expect(dropped.messages.map((message) => message.text)).toEqual(["Hallo", "Später"])
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("DELETE FROM chat_messages") && call[1]?.[0] === 2)).toBe(true)
     state.failSql = "chat anwesend"
     expect((await chat.GET()).status).toBe(500)
     expect((await postChat(JSON.stringify({ text: "Hallo" }))).status).toBe(500)
