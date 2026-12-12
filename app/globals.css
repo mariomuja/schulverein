@@ -180,6 +180,7 @@ button.member-mail-link,
 button.member-mail-link:hover,
 button.member-mail-link:focus,
 button.member-mail-link:focus-visible {
+  font-size: inherit;
   text-decoration: none;
 }
 
