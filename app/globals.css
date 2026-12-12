@@ -766,36 +766,6 @@ a.sent-mail-notice:focus-visible {
   overflow: hidden;
 }
 
-.ledger-col-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 6;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: col-resize;
-  touch-action: none;
-  pointer-events: auto;
-}
-
-.ledger-col-line::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 21px;
-  width: 2px;
-  background: #dee2e6;
-}
-
-.ledger-col-line:hover::after,
-.ledger-col-line.is-active::after {
-  background: #c41230;
-}
-
 .col-line {
   position: absolute;
   top: 0;

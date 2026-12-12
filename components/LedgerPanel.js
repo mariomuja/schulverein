@@ -14,9 +14,8 @@ import {
   sortLedgerEntries,
 } from "../lib/ledger-view.mjs"
 
-const minDate = 80
-const minAmount = 104
-const minPurpose = 48
+const dateWidth = 90
+const amountWidth = 112
 
 function toggleSort(sort, key) {
   if (sort.key === key) return { key, dir: sort.dir === "asc" ? "desc" : "asc" }
@@ -50,72 +49,11 @@ function SortHeading({ label, column, sort, onSort, edge = "", width }) {
 }
 
 function LedgerTable({ title, rows, sort, onSort }) {
-  const [dateWidth, setDateWidth] = useState(90)
-  const [amountWidth, setAmountWidth] = useState(112)
-
-  function startResize(event, boundary) {
-    if (event.button != null && event.button !== 0) return
-    const wrap = event.currentTarget.closest(".table-resize-wrap")
-    const table = wrap?.querySelector("table")
-    const line = event.currentTarget
-    if (!table) return
-    event.preventDefault()
-    event.stopPropagation()
-    try {
-      line.setPointerCapture(event.pointerId)
-    } catch {
-      // Manche Browser verweigern die Pointer-Capture für dieses Ereignis.
-    }
-    line.classList.add("is-active")
-    document.body.classList.add("is-resizing-columns")
-    const startX = event.clientX
-    const startDate = dateWidth
-    const startAmount = amountWidth
-    const tableWidth = table.getBoundingClientRect().width || wrap.getBoundingClientRect().width || 358
-    const pointerId = event.pointerId
-
-    function clamp(nextDate, nextAmount) {
-      let date = nextDate
-      let amount = nextAmount
-      if (date < minDate) date = minDate
-      if (amount < minAmount) amount = minAmount
-      const room = tableWidth - minPurpose
-      if (date + amount > room) {
-        if (boundary === 0) date = Math.max(minDate, room - amount)
-        else amount = Math.max(minAmount, room - date)
-      }
-      setDateWidth(date)
-      setAmountWidth(amount)
-    }
-
-    function onMove(moveEvent) {
-      if (moveEvent.pointerId !== pointerId) return
-      if (moveEvent.cancelable) moveEvent.preventDefault()
-      const dx = moveEvent.clientX - startX
-      if (boundary === 0) clamp(startDate + dx, startAmount)
-      else clamp(startDate, startAmount - dx)
-    }
-
-    function onUp(upEvent) {
-      if (upEvent.pointerId !== pointerId) return
-      line.classList.remove("is-active")
-      document.body.classList.remove("is-resizing-columns")
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
-    }
-
-    window.addEventListener("pointermove", onMove, { passive: false })
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
-  }
-
   const sorted = sortLedgerEntries(rows, sort.key, sort.dir)
   return (
     <section className="mb-4">
       <h2 className="h5 mt-3">{title}</h2>
-      <div className="table-resize-wrap">
-        <table className="table table-sm table-striped bg-white mb-0 ledger-table" style={{ fontSize: "0.8125rem" }}>
+      <table className="table table-sm table-striped bg-white mb-0 ledger-table" style={{ fontSize: "0.8125rem" }}>
           <colgroup>
             <col style={{ width: dateWidth }} />
             <col />
@@ -143,24 +81,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
               ))
             )}
           </tbody>
-        </table>
-        <span
-          className="ledger-col-line"
-          style={{ left: dateWidth - 22 }}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Spaltenbreite ändern"
-          onPointerDown={(event) => startResize(event, 0)}
-        />
-        <span
-          className="ledger-col-line"
-          style={{ right: amountWidth - 22 }}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Spaltenbreite ändern"
-          onPointerDown={(event) => startResize(event, 1)}
-        />
-      </div>
+      </table>
     </section>
   )
 }

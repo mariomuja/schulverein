@@ -66,7 +66,7 @@ describe("Einnahmen und Ausgaben", () => {
     expect(report.querySelector("i").className).toContain("bi-download")
     expect(report.style.fontSize).toBe("0.875rem")
     expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
-    expect(section("Einnahmen").getAllByRole("separator", { name: "Spaltenbreite ändern" })).toHaveLength(2)
+    expect(section("Einnahmen").queryByRole("separator", { name: "Spaltenbreite ändern" })).toBeNull()
     expect(section("Einnahmen").getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       expect.stringContaining("Datum"),
       expect.stringContaining("Verwendungszweck"),
@@ -106,18 +106,6 @@ describe("Einnahmen und Ausgaben", () => {
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "Beitrag" } })
     expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
-
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
-    const lines = section("Einnahmen").getAllByRole("separator", { name: "Spaltenbreite ändern" })
-    const headers = () => section("Einnahmen").getAllByRole("columnheader")
-    fireEvent.pointerDown(lines[0], { button: 0, pointerId: 3, clientX: 90 })
-    fireEvent.pointerMove(window, { pointerId: 3, clientX: 130 })
-    fireEvent.pointerUp(window, { pointerId: 3, clientX: 130 })
-    expect(headers()[0].style.width).toBe("130px")
-    fireEvent.pointerDown(lines[1], { button: 0, pointerId: 4, clientX: 200 })
-    fireEvent.pointerMove(window, { pointerId: 4, clientX: 180 })
-    fireEvent.pointerUp(window, { pointerId: 4, clientX: 180 })
-    expect(headers()[2].style.width).toBe("132px")
   })
 
   it("öffnet die Kontoauszüge in derselben Vorschau wie Belege", () => {
