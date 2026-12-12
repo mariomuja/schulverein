@@ -1125,10 +1125,6 @@ body.is-resizing-columns * {
   list-style: none;
 }
 
-.join-feedback > summary {
-  min-height: 2.75rem;
-}
-
 .join-disclosure > summary::-webkit-details-marker {
   display: none;
 }
