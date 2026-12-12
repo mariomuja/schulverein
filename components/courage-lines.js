@@ -167,7 +167,7 @@ const spanish = [
 ]
 
 const schulverein = [
-  ["Der Schulverein sagt danke. Und meint es.", "The Schulverein says thank you. And means it.", "Le Schulverein dit merci. Et il le pense.", "Il Schulverein dice grazie. E lo pensa davvero.", "El Schulverein dice gracias. Y lo dice en serio."],
+  ["Der Schulverein sagt danke.", "The Schulverein says thank you.", "Le Schulverein dit merci.", "Il Schulverein dice grazie.", "El Schulverein dice gracias."],
   ["Ohne dich wäre der Schulverein nur ein Ordner.", "Without you the Schulverein would just be a folder.", "Sans toi, le Schulverein ne serait qu'un classeur.", "Senza di te il Schulverein sarebbe solo un raccoglitore.", "Sin ti el Schulverein sería solo una carpeta."],
   ["Dein Einsatz hält den Schulverein wach.", "Your effort keeps the Schulverein awake.", "Ton engagement tient le Schulverein éveillé.", "Il tuo impegno tiene sveglio il Schulverein.", "Tu esfuerzo mantiene despierto al Schulverein."],
   ["Der Schulverein schuldet dir ein Eis.", "The Schulverein owes you an ice cream.", "Le Schulverein te doit une glace.", "Il Schulverein ti deve un gelato.", "El Schulverein te debe un helado."],
@@ -176,7 +176,7 @@ const schulverein = [
   ["Du hältst den Schulverein zusammen. Mit Humor.", "You hold the Schulverein together. With humor.", "Tu tiens le Schulverein ensemble. Avec humour.", "Tieni insieme il Schulverein. Con umorismo.", "Mantienes unido al Schulverein. Con humor."],
   ["Der Schulverein hebt beide Daumen. Zur Sicherheit.", "The Schulverein gives two thumbs up. To be safe.", "Le Schulverein lève les deux pouces. Pour être sûr.", "Il Schulverein alza entrambi i pollici. Per sicurezza.", "El Schulverein levanta los dos pulgares. Por si acaso."],
   ["Der Schulverein hat dir einen Keks versprochen.", "The Schulverein promised you a biscuit.", "Le Schulverein t'a promis un biscuit.", "Il Schulverein ti ha promesso un biscotto.", "El Schulverein te prometió una galleta."],
-  ["Du machst den Schulverein lebendig. Die Liste auch.", "You make the Schulverein lively. The list too.", "Tu rends le Schulverein vivant. La liste aussi.", "Rendi vivo il Schulverein. Anche l'elenco.", "Haces vivo al Schulverein. La lista también."],
+  ["Du machst den Schulverein lebendig.", "You make the Schulverein lively.", "Tu rends le Schulverein vivant.", "Rendi vivo il Schulverein.", "Haces vivo al Schulverein."],
   ["Der Schulverein sagt: bleib genau so aktiv.", "The Schulverein says: stay exactly this active.", "Le Schulverein dit : reste exactement aussi actif.", "Il Schulverein dice: resta attivo proprio così.", "El Schulverein dice: sigue igual de activo."],
   ["Ohne dich würde der Schulverein nur Protokolle stapeln.", "Without you the Schulverein would only stack minutes.", "Sans toi, le Schulverein n'empilerait que des procès-verbaux.", "Senza di te il Schulverein impilerebbe solo verbali.", "Sin ti el Schulverein solo apilaría actas."],
   ["Der Schulverein schickt dir unsichtbares Konfetti.", "The Schulverein sends you invisible confetti.", "Le Schulverein t'envoie des confettis invisibles.", "Il Schulverein ti manda coriandoli invisibili.", "El Schulverein te manda confeti invisible."],
