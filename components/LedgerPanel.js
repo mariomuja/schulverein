@@ -137,29 +137,33 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
 
   return (
     <>
-      <label className="form-label" htmlFor="ledger-account">Kontonummer:</label>
-      <select
-        id="ledger-account"
-        className="form-select mb-3"
-        style={{ minHeight: "44px" }}
-        value={account}
-        onChange={(event) => setAccount(event.target.value)}
-      >
-        {accounts.map((number) => (
-          <option key={number} value={number}>{ledgerAccountLabel(number)}</option>
-        ))}
-      </select>
-      <label className="form-label" htmlFor="ledger-search">Suche</label>
-      <input
-        id="ledger-search"
-        className="form-control mb-3"
-        style={{ minHeight: "44px" }}
-        type="search"
-        value={query}
-        autoComplete="off"
-        placeholder="Datum, Verwendungszweck oder Betrag"
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      <div className="d-flex align-items-center gap-2 mb-3">
+        <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
+        <select
+          id="ledger-account"
+          className="form-select flex-grow-1 min-w-0"
+          style={{ minHeight: "44px" }}
+          value={account}
+          onChange={(event) => setAccount(event.target.value)}
+        >
+          {accounts.map((number) => (
+            <option key={number} value={number}>{ledgerAccountLabel(number)}</option>
+          ))}
+        </select>
+      </div>
+      <div className="d-flex align-items-center gap-2 mb-3">
+        <label className="form-label mb-0 text-nowrap" htmlFor="ledger-search">Suche</label>
+        <input
+          id="ledger-search"
+          className="form-control flex-grow-1 min-w-0"
+          style={{ minHeight: "44px" }}
+          type="search"
+          value={query}
+          autoComplete="off"
+          placeholder="Datum, Verwendungszweck oder Betrag"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
       {summaries.map((line) => (
         <p className={line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"} key={line}>{line}</p>
       ))}
