@@ -52,7 +52,7 @@ export default function BoardChat() {
   const fieldRef = useRef(null)
   const footerRef = useRef(null)
   const focusDraft = useRef(false)
-  const [composerHeight, setComposerHeight] = useState(null)
+  const [fieldHeight, setFieldHeight] = useState(null)
   const [resizing, setResizing] = useState(false)
 
   useEffect(() => setMounted(true), [])
@@ -139,27 +139,29 @@ export default function BoardChat() {
     if (event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
+    const field = fieldRef.current
     const footer = footerRef.current
     const content = footer?.closest(".modal-content")
-    if (!footer || !content) return
+    if (!field || !footer || !content) return
     const pointerId = event.pointerId
     const startY = event.clientY
-    const startHeight = footer.getBoundingClientRect().height
-    const minComposer = 160
+    const startHeight = field.getBoundingClientRect().height
+    const minField = 72
     const minLog = 96
     setResizing(true)
 
     function limits() {
       const contentHeight = content.getBoundingClientRect().height
       const headerHeight = content.querySelector(".modal-header")?.getBoundingClientRect().height ?? 0
-      return Math.max(minComposer, contentHeight - headerHeight - minLog)
+      const chrome = Math.max(0, footer.getBoundingClientRect().height - field.getBoundingClientRect().height)
+      return Math.max(minField, contentHeight - headerHeight - minLog - chrome)
     }
 
     function move(moveEvent) {
       if (moveEvent.pointerId !== pointerId) return
       moveEvent.preventDefault()
       const next = startHeight + (startY - moveEvent.clientY)
-      setComposerHeight(Math.round(Math.min(limits(), Math.max(minComposer, next))))
+      setFieldHeight(Math.round(Math.min(limits(), Math.max(minField, next))))
     }
 
     function end(endEvent) {
@@ -304,18 +306,18 @@ export default function BoardChat() {
                   <form
                     ref={footerRef}
                     className="modal-footer flex-column align-items-stretch board-chat-composer"
-                    style={composerHeight == null ? undefined : { height: `${composerHeight}px` }}
                     onSubmit={send}
                   >
                     <button className="board-chat-grip" type="button" aria-label="Höhe anpassen" onPointerDown={onGripPointerDown}>
                       <i className="bi bi-grip-horizontal" aria-hidden="true" />
                     </button>
-                    <label className="form-label mb-0" htmlFor={fieldId}>Neue Nachricht:</label>
+                    <label className="form-label mb-0 board-chat-label" htmlFor={fieldId}>Neue Nachricht:</label>
                     <textarea
                       ref={fieldRef}
                       id={fieldId}
                       className="form-control board-chat-field"
                       rows={5}
+                      style={fieldHeight == null ? undefined : { height: `${fieldHeight}px` }}
                       maxLength={500}
                       value={text}
                       onChange={(event) => setText(event.target.value)}
@@ -337,7 +339,7 @@ export default function BoardChat() {
                 <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingDelete(null)} />
                 <div className="modal fade show d-block member-delete-modal" role="presentation" onClick={() => setPendingDelete(null)}>
                 <div
-                  className="modal-dialog modal-dialog-centered"
+                  className="modal-dialog modal-dialog-centered board-chat-confirm"
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby={confirmTitleId}

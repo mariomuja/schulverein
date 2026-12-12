@@ -1572,13 +1572,12 @@ table.join-funding {
 .board-chat-composer {
   position: relative;
   flex: 0 0 auto;
-  min-height: 10rem;
-  max-height: calc(100% - 8rem);
+  min-height: 0;
 }
 
-.board-chat-composer[style*="height"] {
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.board-chat-label {
+  font-size: 0.875rem;
+  line-height: 1.25;
 }
 
 .board-chat-grip {
@@ -1626,6 +1625,35 @@ table.join-funding {
 
 .board-chat-field {
   min-height: 7.5rem;
+  resize: none;
+}
+
+.board-chat-field[style*="height"] {
+  min-height: 4.5rem;
+  overflow-y: auto;
+}
+
+.modal-dialog.board-chat-confirm {
+  width: min(20rem, calc(100% - 3rem));
+  max-width: 20rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.board-chat-confirm .modal-content {
+  overflow-wrap: anywhere;
+}
+
+.board-chat-confirm .modal-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.board-chat-confirm .modal-footer > .btn {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
 }
 
 .board-chat-line {
