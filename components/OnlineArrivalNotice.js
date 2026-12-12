@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { arrivedNames, freshChatNotices } from "../lib/chat-text"
 
 export default function OnlineArrivalNotice() {
@@ -59,13 +60,20 @@ export default function OnlineArrivalNotice() {
           ))}
         </div>
       ) : null}
-      {messageLines.length > 0 ? (
-        <div className="alert alert-warning new-application-notice" role="status" data-notice="nachricht">
-          {messageLines.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
-        </div>
-      ) : null}
+      {messageLines.length > 0 ? <ChatMessageNotice lines={messageLines} /> : null}
     </>
   )
+}
+
+function ChatMessageNotice({ lines }) {
+  const banner = (
+    <div className="alert alert-warning new-application-notice" role="status" data-notice="nachricht">
+      {lines.map((line) => (
+        <div key={line}>{line}</div>
+      ))}
+    </div>
+  )
+  const anchor = typeof document === "undefined" ? null : document.getElementById("sv-chat-message-notice")
+  if (anchor) return createPortal(banner, anchor)
+  return banner
 }

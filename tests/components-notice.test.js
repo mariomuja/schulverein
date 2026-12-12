@@ -170,6 +170,24 @@ describe("OnlineArrivalNotice", () => {
     expect(screen.queryByText(/Eine neue Nachricht im Chat von Ida/)).toBeNull()
   })
 
+  it("places the chat notice above the greeting when that slot exists", async () => {
+    const slot = document.createElement("div")
+    slot.id = "sv-chat-message-notice"
+    document.body.appendChild(slot)
+    let messages = [{ id: 1, userId: 4, name: "Meike", text: "Hallo" }]
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ online: [], messages, selfId: 4 }),
+    })))
+    render(h(OnlineArrivalNotice))
+    await settle()
+    messages = [...messages, { id: 2, userId: 8, name: "Ida", text: "neu" }]
+    await settle(5000)
+    expect(slot.querySelector("[data-notice='nachricht']").textContent).toBe("Eine neue Nachricht im Chat von Ida.")
+    slot.remove()
+  })
+
   it("stays quiet when the request fails", async () => {
     const pending = deferred()
     vi.stubGlobal("fetch", vi.fn(() => pending.promise))

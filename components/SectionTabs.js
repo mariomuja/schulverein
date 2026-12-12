@@ -31,6 +31,7 @@ export default async function SectionTabs({ active }) {
 
   return (
     <>
+      {onJoinPage ? null : <div id="sv-chat-message-notice" />}
       {user ? <ChatGreeting name={givenName(user.name)} /> : null}
       <CourageBox />
       {onJoinPage ? null : <NewApplicationNotice />}
