@@ -583,6 +583,18 @@ describe("receipts and votes", () => {
     await addReceipts(withFiles({ applicationId: "3" }, { files: [receipt(), receipt("zweite.png", [9])] }))
     expect(globalThis.__next.revalidated).toContain("/")
     expect(clipInvoiceFiles.mock.calls.at(-1)[2]).toEqual({})
+    clipInvoiceFiles.mockRejectedValueOnce(new Error("down"))
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      await expectGo(
+        () => addReceipts(withFiles({ applicationId: "3" }, { files: [receipt()] })),
+        "/?hinweis=ocr",
+      )
+      expect(errorLog.mock.calls.some((call) => String(call[0]).includes("msg=ocr"))).toBe(true)
+    } finally {
+      errorLog.mockRestore()
+    }
+    expect(globalThis.__next.revalidated).toContain("/")
     await expectGo(() => removeReceipt(formData({ fileId: "x" })), "/?hinweis=beleg")
     await expectGo(() => removeReceipt(formData({ fileId: "0" })), "/?hinweis=beleg")
     state.removedReceipt = ok([], 0)

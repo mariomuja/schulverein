@@ -130,6 +130,7 @@ describe("Board", () => {
     "ohnebeleg",
     "zeitraum",
     "beleg",
+    "ocr",
     "",
     "unbekannt",
   ]
@@ -146,6 +147,9 @@ describe("Board", () => {
     expect(screen.getByRole("status").textContent).toContain("Beim Antragsteller muss eine gültige E-Mail-Adresse stehen.")
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "beschlossen", sort: "desc", filter: "offen", editId: 1 }))
     expect(screen.getByRole("status").textContent).toContain("Der Antragsteller ist informiert, dass der Verein die Kosten trägt.")
+    view.rerender(h(Board, { user: boardUser(), data, hinweis: "ocr", sort: "desc", filter: "offen", editId: 1 }))
+    expect(screen.getByRole("status").textContent).toContain("Betrag und Empfänger konnten nicht gelesen werden.")
+    expect(screen.getByRole("status").textContent).toContain("Bitte beides selbst eintragen.")
     for (const filter of ["", "offen", "abgeschlossen", "genehmigt"]) {
       view.rerender(h(Board, { user: boardUser({ can_write: false }), data, hinweis: "", sort: "asc", filter, editId: 9 }))
     }
@@ -404,7 +408,8 @@ describe("ApplicationCards", () => {
     expect(await screen.findByText(/Mehrere Konten/)).toBeTruthy()
     actions.readInvoicePayment.mockResolvedValueOnce({ error: "ocr" })
     fireEvent.click(screen.getByRole("button", { name: /aus Beleg entnehmen/ }))
-    expect(await screen.findByText(/nicht gelesen/)).toBeTruthy()
+    expect(await screen.findByText(/Betrag und Empfänger konnten nicht gelesen werden/)).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toContain("Bitte beides selbst eintragen.")
     view.unmount()
 
     actions.readInvoicePayment.mockResolvedValue({ error: "beleg" })

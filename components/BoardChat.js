@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { chatMentionParts, onlineRoster, typingLine } from "../lib/chat-text"
 
+const chatPollClosedMs = 30000
+const chatPollOpenMs = 10000
+
 const smileys = [
   "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇",
   "🥰", "😍", "🤩", "😘", "😗", "😚", "😙", "😋", "😛", "😜", "🤪", "😝",
@@ -133,7 +136,7 @@ export default function BoardChat() {
     }
 
     load()
-    const timer = window.setInterval(load, open ? 2000 : 5000)
+    const timer = window.setInterval(load, open ? chatPollOpenMs : chatPollClosedMs)
     return () => {
       stopped = true
       window.clearInterval(timer)

@@ -466,6 +466,41 @@ describe("BoardChat", () => {
     view.unmount()
   })
 
+  it("polls rarely while closed and slower while open", async () => {
+    vi.useFakeTimers()
+    try {
+      globalThis.fetch = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ messages: [] }),
+      }))
+      const view = render(h(BoardChat))
+      await act(async () => {})
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(29999)
+      })
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1)
+      })
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2)
+      fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+      await act(async () => {})
+      const afterOpen = globalThis.fetch.mock.calls.length
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(9999)
+      })
+      expect(globalThis.fetch.mock.calls.length).toBe(afterOpen)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1)
+      })
+      expect(globalThis.fetch.mock.calls.length).toBe(afterOpen + 1)
+      view.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("pings while typing and keeps the signal off the message text", async () => {
     vi.useFakeTimers()
     try {

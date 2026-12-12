@@ -333,6 +333,7 @@ export async function addReceipts(formData) {
       })
     }
   })
+  let paymentUnread = false
   try {
     await storeClippedPayment(id, user, prepared.map((file) => ({
       name: file.name,
@@ -341,8 +342,10 @@ export async function addReceipts(formData) {
     })))
   } catch {
     await reportFailure("rechnungsocr", new Error("ocr"))
+    paymentUnread = true
   }
   revalidatePath("/")
+  if (paymentUnread) redirect("/?hinweis=ocr")
 }
 
 export async function removeReceipt(formData) {

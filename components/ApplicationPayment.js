@@ -12,7 +12,7 @@ const ibanInvalidText =
 
 function invoiceNotice(error) {
   if (error === "beleg") return "Es ist kein Beleg angehängt."
-  if (error === "ocr") return "Die Rechnung konnte nicht gelesen werden."
+  if (error === "ocr") return "Betrag und Empfänger konnten nicht gelesen werden. Bitte beides selbst eintragen."
   return "In den Belegen wurde keine IBAN erkannt."
 }
 

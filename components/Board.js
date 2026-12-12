@@ -29,6 +29,8 @@ const hints = {
     "Das Datum der Kassenprüfung kann nur auf einen späteren Tag gesetzt werden.",
   beleg:
     "Der Beleg konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens 12 Dateien je Antrag.",
+  ocr:
+    "Der Beleg ist gespeichert. Betrag und Empfänger konnten nicht gelesen werden. Bitte beides selbst eintragen.",
 }
 
 const filters = [
