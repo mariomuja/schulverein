@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement as h } from "react"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, deferred } from "./components-support.js"
 import NewApplicationNotice from "../components/NewApplicationNotice.js"
@@ -156,6 +156,12 @@ describe("OnlineArrivalNotice", () => {
     expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
     expect(screen.queryByText(/der ganze Text/)).toBeNull()
     expect(document.querySelector("[data-notice='nachricht']").className).toContain("alert-warning")
+    const heard = vi.fn()
+    window.addEventListener("sv-open-chat", heard)
+    fireEvent.click(document.querySelector("[data-notice='nachricht']"))
+    fireEvent.click(screen.getByRole("button", { name: "Antworten" }))
+    expect(heard).toHaveBeenCalledTimes(2)
+    window.removeEventListener("sv-open-chat", heard)
     await settle(4999)
     expect(screen.getByText("Eine neue Nachricht im Chat von Ida.")).toBeTruthy()
     await settle(1)
@@ -184,7 +190,8 @@ describe("OnlineArrivalNotice", () => {
     await settle()
     messages = [...messages, { id: 2, userId: 8, name: "Ida", text: "neu" }]
     await settle(5000)
-    expect(slot.querySelector("[data-notice='nachricht']").textContent).toBe("Eine neue Nachricht im Chat von Ida.")
+    expect(slot.querySelector("[data-notice='nachricht']").textContent).toContain("Eine neue Nachricht im Chat von Ida.")
+    expect(slot.querySelector("button").textContent).toBe("Antworten")
     slot.remove()
   })
 

@@ -61,6 +61,27 @@ export default function BoardChat() {
   }, [])
 
   useEffect(() => {
+    if (!open) return undefined
+    const body = document.body
+    const y = window.scrollY
+    body.classList.add("modal-open")
+    body.style.position = "fixed"
+    body.style.top = `-${y}px`
+    body.style.left = "0"
+    body.style.right = "0"
+    body.style.width = "100%"
+    return () => {
+      body.classList.remove("modal-open")
+      body.style.position = ""
+      body.style.top = ""
+      body.style.left = ""
+      body.style.right = ""
+      body.style.width = ""
+      window.scrollTo(0, y)
+    }
+  }, [open])
+
+  useEffect(() => {
     let stopped = false
 
     async function load() {
@@ -181,7 +202,7 @@ export default function BoardChat() {
         ? createPortal(
           <>
             <div className="modal-backdrop fade show" onClick={() => setOpen(false)} />
-            <div className="modal fade show d-block" role="presentation" onClick={() => setOpen(false)}>
+            <div className="modal fade show d-block board-chat-modal" role="presentation" onClick={() => setOpen(false)}>
               <div
                 className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? " is-android" : ""}`}
                 role="dialog"

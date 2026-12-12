@@ -65,12 +65,26 @@ export default function OnlineArrivalNotice() {
   )
 }
 
+function openChat() {
+  window.dispatchEvent(new Event("sv-open-chat"))
+}
+
 function ChatMessageNotice({ lines }) {
   const banner = (
-    <div className="alert alert-warning new-application-notice" role="status" data-notice="nachricht">
-      {lines.map((line) => (
-        <div key={line}>{line}</div>
-      ))}
+    <div
+      className="alert alert-warning new-application-notice chat-message-notice d-flex align-items-center justify-content-between gap-2"
+      role="status"
+      data-notice="nachricht"
+      onClick={openChat}
+    >
+      <div className="min-w-0">
+        {lines.map((line) => (
+          <div key={line}>{line}</div>
+        ))}
+      </div>
+      <button className="btn btn-sm btn-dark flex-shrink-0" type="button">
+        Antworten
+      </button>
     </div>
   )
   const anchor = typeof document === "undefined" ? null : document.getElementById("sv-chat-message-notice")
