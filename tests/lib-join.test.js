@@ -453,6 +453,20 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
     expect(notices()).toHaveLength(0)
   })
+
+  it("nimmt den Beitritt ohne Feedback-Adresse an", async () => {
+    const notice = "noreply.schulverein.heidberg@gmail.com"
+    installQuery(fresh({ counts: [0, 0, 0] }))
+    sendPlainMail.mockClear()
+    sendTemplateMail.mockResolvedValueOnce(true)
+    const missing = joinForm()
+    expect(missing.get("feedbackEmail")).toBeNull()
+    expect(await submitJoinRequest(user, missing)).toEqual({ ok: true })
+    installQuery(fresh({ counts: [0, 0, 0] }))
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect(await submitJoinRequest(user, joinForm({ feedbackEmail: "   " }))).toEqual({ ok: true })
+    expect(sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)).toHaveLength(0)
+  })
 })
 
 describe("confirm join", () => {

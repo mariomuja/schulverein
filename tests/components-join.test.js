@@ -774,6 +774,29 @@ describe("JoinForm", () => {
     expect(screen.getByText("rejected")).toBeTruthy()
   })
 
+  it("sends the join form when the feedback address is empty", async () => {
+    render(h("div", null,
+      h(JoinForm, { ticket: { issued: "1", nonce: "n", seal: "s" }, copy, lang: "de", challenge: null }),
+      h(JoinFeedback, { copy }),
+    ))
+    await fillBase()
+    fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hallo" } })
+    expect(screen.getByLabelText("eMail-Adresse").value).toBe("")
+    actions.submitJoin.mockClear()
+    actions.submitJoin.mockResolvedValueOnce({ ok: true })
+    const joinForm = screen.getByRole("button", { name: copy.submit }).closest("form")
+    joinForm.noValidate = true
+    const button = joinForm.querySelector('button[type="submit"]')
+    button.disabled = false
+    await act(async () => {
+      joinForm.requestSubmit(button)
+    })
+    expect(actions.submitJoin).toHaveBeenCalledTimes(1)
+    expect(actions.submitJoin.mock.calls[0][0].get("feedbackEmail")).toBeNull()
+    expect(actions.submitJoinFeedback).not.toHaveBeenCalled()
+    expect(screen.queryByText(feedbackAddressError)).toBeNull()
+  })
+
   it("reads missing form values as empty text", async () => {
     let emailReads = 0
     FormData.prototype.get = function patched(key) {

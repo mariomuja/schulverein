@@ -1399,6 +1399,7 @@ describe("session, bank, and join actions", () => {
       contribution: "25",
     }))
     expect(accepted).toEqual({ ok: true })
+    expect(submitJoinRequest.mock.calls.at(-1)[1].get("feedbackEmail")).toBeNull()
     expect(globalThis.__next.cookies.get("sv_join_mail")).toBe("ada@example.com")
     submitJoinRequest.mockResolvedValueOnce({ ok: true })
     expect(await submitJoin(formData({ email: "kein" }))).toEqual({ ok: true })
