@@ -49,6 +49,11 @@ function fixture() {
     item(1, 124, 426, "Werk"),
     item(1, 420, 426, "scha"),
     item(1, 124, 414, "tzraum"),
+    item(1, 40, 402, "04.01."),
+    item(1, 82, 402, "04.01."),
+    item(1, 124, 402, "Zinsauszahlung"),
+    item(1, 538, 402, "55,22"),
+    item(1, 574, 402, "S"),
     item(1, 256, 390, "neuer"),
     item(1, 292, 390, "Kontostand"),
     item(1, 358, 390, "vom"),
@@ -70,6 +75,7 @@ describe("Kontoauszug", () => {
       ["income", "2025-12-20", "Zins", 100],
       ["income", "2026-01-02", "Beitrag", 2500],
       ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
+      ["income", "2026-01-04", "Zinsauszahlung", 5522],
     ])
     expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
     expect(parsed.closingBalanceCents).toBe(11550)
@@ -84,7 +90,7 @@ describe("Kontoauszug", () => {
     expect(again.statementKey).toBe(parsed.statementKey)
     const first = planStatementImport({ entries: parsed.entries })
     expect(first.duplicate).toBe(false)
-    expect(first.entries).toHaveLength(3)
+    expect(first.entries).toHaveLength(4)
     const second = planStatementImport({ known: true, entries: parsed.entries })
     expect(second.duplicate).toBe(true)
     expect(second.entries).toEqual([])
