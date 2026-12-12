@@ -71,6 +71,7 @@ function blank() {
     bank: null,
     mentionPeople: [],
     pendingMentions: [],
+    typingPeople: [],
     accounts: [],
     writers: [{ id: 1, name: "Ada", role_label: "Vorsitzende" }],
     protocols: [],
@@ -110,6 +111,7 @@ function answer(sql) {
   if (sql.includes("chat anwesend")) return rows(state.chatOnline ?? [])
   if (sql.includes("chat nachrichten")) return rows(state.chatMessages ?? [])
   if (sql.includes("chat namen")) return rows(state.mentionPeople ?? [])
+  if (sql.includes("chat tippt")) return rows(state.typingPeople ?? [])
   if (sql.includes("chat erwaehnungen")) {
     const due = state.pendingMentions ?? []
     state.pendingMentions = []
@@ -301,6 +303,7 @@ describe("seiten und routen", () => {
     globalThis.__next.cookies.clear()
     expect((await chat.GET()).status).toBe(401)
     expect((await postChat(JSON.stringify({ text: "Hallo" }))).status).toBe(401)
+    expect((await postChat(JSON.stringify({ typing: true }))).status).toBe(401)
     signIn()
     state.chatOnline = [{ id: 4, name: "Ida Beispiel" }, { id: 5, name: "Bea" }]
     state.chatMessages = [
@@ -317,11 +320,24 @@ describe("seiten und routen", () => {
     expect(open.messages[0].at).toBe("")
     expect(open.messages[1].at).toBe("10:00")
     expect(open.messages[1].name).toBe("Bea")
+    expect(open.typing).toEqual([])
+    state.typingPeople = [{ name: "Ida Beispiel" }, { name: "Bea Beispiel" }]
+    const typingOn = await (await chat.GET()).json()
+    expect(typingOn.typing).toEqual(["Ida", "Bea"])
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("chat tippt") && String(call[0]).includes("p.user_id <> $1") && String(call[0]).includes("3 seconds"))).toBe(true)
+    expect((await postChat(JSON.stringify({ typing: true }))).status).toBe(200)
+    expect(await (await postChat(JSON.stringify({ typing: true }))).json()).toEqual({ ok: true })
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("typing_at = NOW()"))).toBe(true)
+    const cleared = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("typing_at = NULL")).length
+    expect((await postChat(JSON.stringify({ typing: false }))).status).toBe(200)
+    expect(globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("typing_at = NULL")).length).toBe(cleared + 1)
     expect((await postChat("kein json", false)).status).toBe(400)
     expect((await postChat(JSON.stringify({ text: "  " }))).status).toBe(400)
     expect((await postChat(JSON.stringify({ text: "x".repeat(501) }))).status).toBe(400)
+    const beforeClear = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("typing_at = NULL")).length
     const sent = await (await postChat(JSON.stringify({ text: "  Hallo  " }))).json()
     expect(sent.messages[0].text).toBe("Hallo")
+    expect(globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("typing_at = NULL")).length).toBe(beforeClear + 1)
     state.mentionPeople = [
       { id: 1, name: "Ada Beispiel" },
       { id: 8, name: "Ida Beispiel" },

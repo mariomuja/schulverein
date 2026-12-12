@@ -270,9 +270,11 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
 await db.query(`
   CREATE TABLE IF NOT EXISTS presence (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    typing_at TIMESTAMPTZ
   )
 `)
+await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`)
 await db.query(`
   CREATE TABLE IF NOT EXISTS chat_messages (
     id SERIAL PRIMARY KEY,

@@ -385,7 +385,7 @@ describe("BoardChat", () => {
           }),
         }
       }
-      return { ok: true, json: async () => ({ notice: 1, messages: "nein", self: 1, online: "nein" }) }
+      return { ok: true, json: async () => ({ notice: 1, messages: "nein", self: 1, online: "nein", typing: ["Ida", "Bea"] }) }
     })
     view = render(h(BoardChat))
     await act(async () => {})
@@ -399,6 +399,9 @@ describe("BoardChat", () => {
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy()
     expect(screen.getByText("Neue Nachricht:")).toBeTruthy()
     expect(screen.getByText("Noch keine Nachricht.")).toBeTruthy()
+    const typing = screen.getByText("Ida und Bea schreiben...")
+    expect(typing.className).toContain("board-chat-typing")
+    expect(typing.compareDocumentPosition(document.querySelector(".board-chat-log")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(document.querySelector(".board-chat-dialog.is-android")).toBeNull()
     expect(screen.getByText(/Gerade online: —/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Senden" })).toBeNull()
@@ -415,6 +418,7 @@ describe("BoardChat", () => {
     fireEvent.keyDown(field, { key: "Enter" })
     await act(async () => {})
     expect(screen.getByText(/Hallo/)).toBeTruthy()
+    expect(screen.queryByText("Ida und Bea schreiben...")).toBeNull()
     expect(screen.getByText("10:00")).toBeTruthy()
     expect(screen.getByText(/Gerade online: Max \(du\), Ida/)).toBeTruthy()
     expect(button.className).toContain("is-live")
@@ -460,6 +464,32 @@ describe("BoardChat", () => {
     expect(document.querySelector(".board-chat-dialog.is-android")).toBeTruthy()
     if (agent) Object.defineProperty(navigator, "userAgent", agent)
     view.unmount()
+  })
+
+  it("pings while typing and keeps the signal off the message text", async () => {
+    vi.useFakeTimers()
+    try {
+      globalThis.fetch = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ self: "Max", typing: ["Anna"], messages: [] }),
+      }))
+      const view = render(h(BoardChat))
+      await act(async () => {})
+      fireEvent.click(screen.getByRole("button", { name: "Chat" }))
+      await act(async () => {})
+      const line = screen.getByText("Anna schreibt...")
+      expect(line.className).toContain("board-chat-typing")
+      expect(line.compareDocumentPosition(document.querySelector(".board-chat-log")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      fireEvent.change(screen.getByLabelText("Neue Nachricht:"), { target: { value: "Hallo" } })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400)
+      })
+      const ping = globalThis.fetch.mock.calls.find((call) => call[1]?.method === "POST")
+      expect(JSON.parse(ping[1].body)).toEqual({ typing: true })
+      view.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("asks before a chat message is deleted", async () => {

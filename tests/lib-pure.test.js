@@ -14,7 +14,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
-import { arrivedNames, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster } from "../lib/chat.js"
+import { arrivedNames, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
@@ -452,6 +452,11 @@ describe("list query, mandate, mail text", () => {
     expect(onlineNotice(["Ada", ""])).toBe("Ada ist online.")
     expect(onlineNotice(["Ada", "Bea"])).toBe("Ada und Bea sind online.")
     expect(onlineNotice(["Ada", "Bea", "Cleo"])).toBe("Ada, Bea und Cleo sind online.")
+    expect(typingLine([])).toBe("")
+    expect(typingLine(["", "  "])).toBe("")
+    expect(typingLine(["Anna", "Anna"])).toBe("Anna schreibt...")
+    expect(typingLine(["Anna", "Ben"])).toBe("Anna und Ben schreiben...")
+    expect(typingLine(["Anna", "Ben", "Cleo"])).toBe("Anna, Ben und weitere schreiben...")
     expect(chatTime("")).toBe("")
     expect(chatTime("kein")).toBe("")
     expect(chatTime("2026-12-05T09:00:00Z")).toBe("10:00")

@@ -1,5 +1,5 @@
 import { boardUser } from "../../../lib/auth"
-import { chatSnapshot, cleanChatText } from "../../../lib/chat"
+import { chatSnapshot, cleanChatText, clearTyping, markTyping } from "../../../lib/chat"
 import { reportFailure } from "../../../lib/failure"
 
 export const dynamic = "force-dynamic"
@@ -27,11 +27,23 @@ export async function POST(request) {
   const user = await boardUser()
   if (!user) return Response.json(empty, { status: 401, ...quiet })
   let text = ""
+  let typing = null
   try {
     const body = await request.json()
     text = body?.text
+    if (body?.typing === true || body?.typing === false) typing = body.typing
   } catch {
     return Response.json({ error: "text" }, { status: 400, ...quiet })
+  }
+  if (typing != null && text == null) {
+    try {
+      if (typing) await markTyping(user.id)
+      else await clearTyping(user.id)
+      return Response.json({ ok: true }, quiet)
+    } catch (error) {
+      await reportFailure("chat", error)
+      return Response.json({ ok: false }, { status: 500, ...quiet })
+    }
   }
   if (!cleanChatText(text)) return Response.json({ error: "text" }, { status: 400, ...quiet })
   try {

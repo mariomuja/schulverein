@@ -190,7 +190,8 @@ await db.query(`
   CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC);
   CREATE TABLE IF NOT EXISTS presence (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    typing_at TIMESTAMPTZ
   );
   CREATE TABLE IF NOT EXISTS chat_messages (
     id SERIAL PRIMARY KEY,
@@ -226,6 +227,7 @@ await db.query(
 )
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
+await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`)
 await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`,
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { onlineRoster } from "../lib/chat-text"
+import { onlineRoster, typingLine } from "../lib/chat-text"
 
 const smileys = [
   "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇",
@@ -32,6 +32,7 @@ function applyChat(data) {
     messages: Array.isArray(data?.messages) ? data.messages : [],
     self: typeof data?.self === "string" ? data.self : "",
     online: Array.isArray(data?.online) ? data.online : [],
+    typing: Array.isArray(data?.typing) ? data.typing.filter((name) => typeof name === "string") : [],
   }
 }
 
@@ -54,6 +55,9 @@ export default function BoardChat() {
   const focusDraft = useRef(false)
   const [fieldHeight, setFieldHeight] = useState(null)
   const [resizing, setResizing] = useState(false)
+  const [typing, setTyping] = useState([])
+  const typingTimer = useRef(0)
+  const lastTypingPing = useRef(0)
 
   useEffect(() => setMounted(true), [])
 
@@ -111,18 +115,19 @@ export default function BoardChat() {
         setSelfName(next.self)
         setOnline(next.online)
         setMessages(next.messages)
+        setTyping(next.typing)
       } catch {
         // Der nächste Abruf versucht es erneut.
       }
     }
 
     load()
-    const timer = window.setInterval(load, 5000)
+    const timer = window.setInterval(load, open ? 2000 : 5000)
     return () => {
       stopped = true
       window.clearInterval(timer)
     }
-  }, [])
+  }, [open])
 
   useEffect(() => {
     if (!open && !pendingDelete) return undefined
@@ -177,9 +182,38 @@ export default function BoardChat() {
     window.addEventListener("pointercancel", end)
   }
 
-  function insertSmiley(smiley) {
-    setText((current) => `${current}${smiley}`.slice(0, 500))
+  function noteTyping(value) {
+    window.clearTimeout(typingTimer.current)
+    const body = String(value ?? "").trim()
+    if (!body) {
+      if (!lastTypingPing.current) return
+      lastTypingPing.current = 0
+      fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ typing: false }),
+      }).catch(() => {})
+      return
+    }
+    const elapsed = Date.now() - lastTypingPing.current
+    const wait = lastTypingPing.current && elapsed < 1500 ? 1500 - elapsed : 300
+    typingTimer.current = window.setTimeout(() => {
+      lastTypingPing.current = Date.now()
+      fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ typing: true }),
+      }).catch(() => {})
+    }, wait)
   }
+
+  function insertSmiley(smiley) {
+    const next = `${text}${smiley}`.slice(0, 500)
+    setText(next)
+    noteTyping(next)
+  }
+
+  useEffect(() => () => window.clearTimeout(typingTimer.current), [])
 
   function onMessageKeyDown(event) {
     if (event.key !== "Enter" || event.shiftKey) return
@@ -213,6 +247,7 @@ export default function BoardChat() {
       setSelfName(next.self)
       setOnline(next.online)
       setMessages(next.messages)
+      setTyping(next.typing)
       setPendingDelete(null)
     } catch {
       setDeleteError("Die Nachricht konnte nicht gelöscht werden.")
@@ -225,21 +260,27 @@ export default function BoardChat() {
     event.preventDefault()
     const body = text.trim()
     if (!body) return
+    window.clearTimeout(typingTimer.current)
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: body }),
       })
-      if (!response.ok) return
+      if (!response.ok) {
+        noteTyping(body)
+        return
+      }
       const next = applyChat(await response.json())
+      lastTypingPing.current = 0
       setText("")
       setNotice(next.notice)
       setSelfName(next.self)
       setOnline(next.online)
       setMessages(next.messages)
+      setTyping(next.typing)
     } catch {
-      // Der Text bleibt im Feld.
+      noteTyping(body)
     }
   }
 
@@ -281,6 +322,7 @@ export default function BoardChat() {
                     <button className="btn-close" type="button" aria-label="Schließen" onClick={() => setOpen(false)} />
                   </div>
                   <div className="modal-body">
+                    {typingLine(typing) ? <p className="board-chat-typing" role="status">{typingLine(typing)}</p> : null}
                     <div className="board-chat-log">
                       {messages.length === 0 ? <p className="text-secondary mb-0">Noch keine Nachricht.</p> : null}
                       {messages.map((message) => (
@@ -320,7 +362,10 @@ export default function BoardChat() {
                       style={fieldHeight == null ? undefined : { height: `${fieldHeight}px` }}
                       maxLength={500}
                       value={text}
-                      onChange={(event) => setText(event.target.value)}
+                      onChange={(event) => {
+                        setText(event.target.value)
+                        noteTyping(event.target.value)
+                      }}
                       onKeyDown={onMessageKeyDown}
                     />
                     <div className="board-chat-smileys">
