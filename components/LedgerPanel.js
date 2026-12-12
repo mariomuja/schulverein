@@ -180,9 +180,22 @@ export default function LedgerPanel({ entries, files = [], summaries = ledgerSum
         </a>
       </div>
       <div className="mb-3">
-        {summaries.map((line) => (
-          <p className="mb-1" key={line}>{line}</p>
-        ))}
+        {summaries.map((line) => {
+          const splitAt = line.lastIndexOf(" vom ")
+          const head = splitAt >= 0 ? line.slice(0, splitAt) : line
+          const tail = splitAt >= 0 ? line.slice(splitAt + 1) : ""
+          return (
+            <p className="mb-1" key={line}>
+              {head}
+              {tail ? (
+                <>
+                  <span className="d-none d-sm-inline"> </span>
+                  <span className="d-block d-sm-inline">{tail}</span>
+                </>
+              ) : null}
+            </p>
+          )
+        })}
       </div>
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
