@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { importStatement } from "../app/(board)/einnahmen/actions"
+import ApplicationFold from "./ApplicationFold"
+import StatementFiles from "./StatementFiles"
 import { alreadyImportedMessage } from "../lib/ledger-import.mjs"
+import { statementsForAccount } from "../lib/statement-account.mjs"
 import {
   initialLedgerAccount,
   ledgerAccountLabel,
@@ -88,7 +91,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
   )
 }
 
-export default function LedgerPanel({ entries, summaries = ledgerSummaries, initialNotice = "", selectedAccount = "" }) {
+export default function LedgerPanel({ entries, files = [], summaries = ledgerSummaries, initialNotice = "", selectedAccount = "" }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort((left, right) => left.localeCompare(right, "de", { numeric: true }))
@@ -176,20 +179,22 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
           Bericht herunterladen
         </a>
       </div>
-      {summaries.map((line) => {
-        const splitAt = line.lastIndexOf(": ")
-        const label = splitAt >= 0 ? line.slice(0, splitAt + 1) : line
-        const amount = splitAt >= 0 ? line.slice(splitAt + 2) : ""
-        return (
-          <div
-            className={`d-flex justify-content-between align-items-start gap-2 ${line.startsWith("Termingeld 3") ? "mb-3" : "mb-1"}`}
-            key={line}
-          >
-            <span className="min-w-0">{label}</span>
-            <span className="text-end text-nowrap">{amount}</span>
-          </div>
-        )
-      })}
+      <div
+        className="d-grid column-gap-3 row-gap-1 mb-3"
+        style={{ gridTemplateColumns: "minmax(0, max-content) max-content", width: "max-content", maxWidth: "100%" }}
+      >
+        {summaries.map((line) => {
+          const splitAt = line.lastIndexOf(": ")
+          const label = splitAt >= 0 ? line.slice(0, splitAt + 1) : line
+          const amount = splitAt >= 0 ? line.slice(splitAt + 2) : ""
+          return (
+            <div className="d-contents" key={line}>
+              <span className="min-w-0">{label}</span>
+              <span className="text-end text-nowrap">{amount}</span>
+            </div>
+          )
+        })}
+      </div>
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>
         <select
@@ -231,6 +236,9 @@ export default function LedgerPanel({ entries, summaries = ledgerSummaries, init
         sort={expenseSort}
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
       />
+      <ApplicationFold title="Kontoauszüge">
+        <StatementFiles files={statementsForAccount(files, account)} />
+      </ApplicationFold>
     </>
   )
 }
