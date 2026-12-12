@@ -179,21 +179,10 @@ export default function LedgerPanel({ entries, files = [], summaries = ledgerSum
           Bericht herunterladen
         </a>
       </div>
-      <div
-        className="d-grid column-gap-3 row-gap-1 mb-3"
-        style={{ gridTemplateColumns: "minmax(0, max-content) max-content", width: "max-content", maxWidth: "100%" }}
-      >
-        {summaries.map((line) => {
-          const splitAt = line.lastIndexOf(": ")
-          const label = splitAt >= 0 ? line.slice(0, splitAt + 1) : line
-          const amount = splitAt >= 0 ? line.slice(splitAt + 2) : ""
-          return (
-            <div className="d-contents" key={line}>
-              <span className="min-w-0">{label}</span>
-              <span className="text-end text-nowrap">{amount}</span>
-            </div>
-          )
-        })}
+      <div className="mb-3">
+        {summaries.map((line) => (
+          <p className="mb-1" key={line}>{line}</p>
+        ))}
       </div>
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">Kontonummer:</label>

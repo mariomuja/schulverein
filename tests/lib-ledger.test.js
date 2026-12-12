@@ -242,12 +242,15 @@ describe("Suche und Sortierung", () => {
     ])
     expect(ledgerSummaryLines({
       currentCents: 2628733,
+      currentOn: "2026-11-30",
       termingeld6Cents: 1500000,
+      termingeld6On: "2026-12-07",
       termingeld3Cents: 2500000,
+      termingeld3On: "2026-11-17",
     })).toEqual([
-      "Aktueller Kontostand: 26.287,33 EUR",
-      "Termingeld 6 Monate: 15.000,00 EUR",
-      "Termingeld 3 Monate: 25.000,00 EUR",
+      "Aktueller Kontostand: 26.287,33 EUR vom 30.11.2026",
+      "Termingeld 6 Monate: 15.000,00 EUR vom 07.12.2026",
+      "Termingeld 3 Monate: 25.000,00 EUR vom 17.11.2026",
     ])
     expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
     const parsed = parseStatementItems(fixture())

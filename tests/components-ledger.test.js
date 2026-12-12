@@ -53,11 +53,9 @@ function section(title) {
 describe("Einnahmen und Ausgaben", () => {
   it("sucht, sortiert und zeigt den Betrag", () => {
     render(h(LedgerPanel, { entries }))
-    const currentLabel = screen.getByText("Aktueller Kontostand:", { selector: "span" })
-    expect(currentLabel).toBeTruthy()
-    expect(screen.getByText("Termingeld 6 Monate:", { selector: "span" })).toBeTruthy()
-    expect(screen.getByText("Termingeld 3 Monate:", { selector: "span" })).toBeTruthy()
-    expect(currentLabel.parentElement.parentElement.className).toContain("column-gap-3")
+    expect(screen.getByText("Aktueller Kontostand:")).toBeTruthy()
+    expect(screen.getByText("Termingeld 6 Monate:")).toBeTruthy()
+    expect(screen.getByText("Termingeld 3 Monate:")).toBeTruthy()
     const button = screen.getByText("Kontoauszug importieren")
     expect(button.style.fontSize).toBe("0.875rem")
     const report = screen.getByRole("link", { name: "Bericht herunterladen" })
