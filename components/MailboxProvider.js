@@ -40,6 +40,19 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     )
   }, [])
 
+  useEffect(() => {
+    if (!enabled) return undefined
+    function refresh() {
+      request(
+        snapshot?.sentCount ?? 5,
+        snapshot?.inboxCount ?? 5,
+        true,
+      )
+    }
+    window.addEventListener("sv-mailbox-refresh", refresh)
+    return () => window.removeEventListener("sv-mailbox-refresh", refresh)
+  }, [enabled, request, snapshot?.inboxCount, snapshot?.sentCount])
+
   useLayoutEffect(() => {
     if (initial || !enabled) return undefined
     alive.current = true

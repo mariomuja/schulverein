@@ -1,12 +1,7 @@
-import { validEmail } from "../lib/patterns.mjs"
+import MailAddressLink from "./MailAddressLink"
 
 export default function ApplicantAddress({ applicant }) {
   const text = String(applicant ?? "").trim()
   if (!text) return null
-  if (!validEmail(text)) return <span className="small">{text}</span>
-  return (
-    <a className="small" href={`mailto:${encodeURIComponent(text)}`}>
-      {text}
-    </a>
-  )
+  return <MailAddressLink address={text} className="small" />
 }

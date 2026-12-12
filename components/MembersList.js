@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
+import MailAddressLink from "./MailAddressLink"
 import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
 import FieldHelp from "./FieldHelp"
 import { formatEuro } from "../lib/money"
@@ -438,7 +439,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           <dd>{entryDate(member.joinedOn)}</dd>
                           <dt>E-Mail</dt>
                           <dd className="text-break">
-                            {member.email || "—"}
+                            {member.email ? <MailAddressLink address={member.email} /> : "—"}
                             {member.confirmationNote ? (
                               <div className="text-warning">{member.confirmationNote}</div>
                             ) : null}
@@ -529,7 +530,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
                         <td>
-                          {member.email || "—"}
+                          {member.email ? <MailAddressLink address={member.email} /> : "—"}
                           {member.confirmationNote ? (
                             <div className="small text-warning">{member.confirmationNote}</div>
                           ) : null}

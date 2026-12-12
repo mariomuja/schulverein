@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import AppUpdate from "../components/AppUpdate"
 import JoinImpressum from "../components/JoinImpressum"
+import ComposeMailProvider from "../components/ComposeMailProvider"
 import MailboxProvider from "../components/MailboxProvider"
 import SiteHeader from "../components/SiteHeader"
 import { canReadSentMails } from "../lib/access"
@@ -63,10 +64,11 @@ export default async function RootLayout({ children }) {
       <body className="d-flex flex-column min-vh-100 bg-light">
         <AppUpdate />
         <MailboxProvider enabled={emails}>
-          <SiteHeader />
-          <main className="container-xl px-3 py-3 py-md-4 flex-grow-1">
-            {children}
-          </main>
+          <ComposeMailProvider enabled={emails}>
+            <SiteHeader />
+            <main className="container-xl px-3 py-3 py-md-4 flex-grow-1">
+              {children}
+            </main>
           <footer className="site-footer text-center text-secondary bg-white border-top">
           <div>Schulverein des Gymnasiums Heidberg e.V.</div>
           <div>
@@ -79,6 +81,7 @@ export default async function RootLayout({ children }) {
           </div>
           <JoinImpressum copy={copy} lang={lang} />
           </footer>
+          </ComposeMailProvider>
         </MailboxProvider>
       </body>
     </html>

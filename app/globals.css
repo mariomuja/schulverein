@@ -65,6 +65,19 @@ body {
   width: 100%;
 }
 
+.compose-mail-dialog {
+  width: calc(100% - 1rem);
+  max-width: none;
+  margin: 0.5rem auto;
+}
+
+@media (min-width: 576px) {
+  .compose-mail-dialog {
+    max-width: 540px;
+    margin: 1.75rem auto;
+  }
+}
+
 .deleted-members-select {
   width: 100%;
 }

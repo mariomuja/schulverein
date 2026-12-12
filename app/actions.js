@@ -24,7 +24,9 @@ import {
 } from "../lib/changes"
 import { appendLog, sealApplication } from "../lib/seal"
 import { acceptReceipt, maxProtocols, maxReceipts } from "../lib/receipts"
-import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
+import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadMembers, canReadSentMails, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, roleLabelFromIds } from "../lib/access"
+import { parseMailAddresses, readComposeAttachments } from "../lib/mail-compose.mjs"
+import { sendComposedMail } from "../lib/mail.mjs"
 import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
@@ -1133,6 +1135,36 @@ export async function sendDebitNotice() {
   } catch (error) {
     await reportFailure("vorankuendigung", error)
     return { error: "Die Vorankündigung konnte nicht gesendet werden." }
+  }
+}
+
+export async function sendBoardMail(_previous, formData) {
+  const user = await boardActor()
+  if (!canReadSentMails(user)) return { error: "recht" }
+  const to = parseMailAddresses(formData.get("to"))
+  const cc = parseMailAddresses(formData.get("cc"))
+  const bcc = parseMailAddresses(formData.get("bcc"))
+  const subject = String(formData.get("subject") ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200)
+  const body = String(formData.get("body") ?? "").trim()
+  if (!to.length || !subject || !body) return { error: "angaben" }
+  const files = await readComposeAttachments(formData)
+  if (files.error) return { error: files.error }
+  try {
+    const sent = await sendComposedMail({
+      to,
+      cc,
+      bcc,
+      subject,
+      text: body,
+      attachments: files.attachments,
+      purpose: "board",
+    })
+    if (!sent) return { error: "versand" }
+    revalidatePath("/emails")
+    return { ok: true, message: "Die Mail wurde gesendet." }
+  } catch (error) {
+    await reportFailure("boardmail", error)
+    return { error: "versand" }
   }
 }
 

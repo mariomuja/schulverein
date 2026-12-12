@@ -4,6 +4,7 @@ import { useContext, useEffect } from "react"
 import { deleteMailboxMail } from "../app/emails/load.js"
 import { emailsHref, mailboxSlice } from "../lib/mailbox-view.mjs"
 import SentMailList from "./SentMailList"
+import { useComposeMail } from "./ComposeMailProvider"
 import { MailboxContext } from "./MailboxProvider"
 
 function removeMail(mailbox, folder) {
@@ -15,18 +16,26 @@ function removeMail(mailbox, folder) {
 }
 
 function RefreshButton({ mailbox, sentCount, inboxCount }) {
+  const compose = useComposeMail()
   if (!mailbox) return null
   return (
-    <div className="d-flex justify-content-between align-items-baseline gap-3 mb-2">
-      <span className="text-body">Gesendete Mails</span>
-      <button
-        className="btn btn-outline-secondary btn-sm py-0 px-2 small"
-        type="button"
-        onClick={() => mailbox.reload(sentCount, inboxCount, true)}
-        disabled={mailbox.pending}
-      >
-        Aktualisieren
-      </button>
+    <div className="d-flex flex-column gap-2 mb-2">
+      <div className="d-flex flex-wrap gap-2">
+        <button className="btn btn-primary" type="button" onClick={() => compose?.openNew?.()}>
+          Neue Mail
+        </button>
+      </div>
+      <div className="d-flex justify-content-between align-items-baseline gap-3">
+        <span className="text-body">Gesendete Mails</span>
+        <button
+          className="btn btn-outline-secondary btn-sm py-0 px-2 small"
+          type="button"
+          onClick={() => mailbox.reload(sentCount, inboxCount, true)}
+          disabled={mailbox.pending}
+        >
+          Aktualisieren
+        </button>
+      </div>
     </div>
   )
 }

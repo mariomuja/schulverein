@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { formData, redirected, useTestState } from "./helpers.js"
 import { decryptIban, encryptMember } from "../lib/member-secret.js"
 import { issueJoinSeal } from "../lib/join-seal.mjs"
-import { sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
+import { sendComposedMail, sendPlainMail, sendPlainMails } from "../lib/mail.mjs"
 import { clipInvoiceFiles } from "../lib/payment-snippet.js"
 import { getUser } from "../lib/auth.js"
 import { confirmJoinRequest, joinMandate, mandateHash, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendWelcomeMail, submitJoinRequest } from "../lib/join.js"
@@ -35,6 +35,7 @@ import {
   saveAuditDate,
   saveMailTemplate,
   saveMember,
+  sendBoardMail,
   sendAssemblyInvitation,
   setVotingClosed,
   submitJoin,
@@ -51,6 +52,7 @@ vi.mock("../lib/payment-snippet.js", () => ({
 vi.mock("../lib/mail.mjs", () => ({
   sendPlainMail: vi.fn(async () => true),
   sendPlainMails: vi.fn(async (messages) => messages.map(() => true)),
+  sendComposedMail: vi.fn(async () => true),
 }))
 
 vi.mock("../lib/auth.js", async (importOriginal) => {
@@ -357,6 +359,8 @@ beforeEach(() => {
   sendPlainMail.mockResolvedValue(true)
   sendPlainMails.mockReset()
   sendPlainMails.mockImplementation(async (messages) => messages.map(() => true))
+  sendComposedMail.mockReset()
+  sendComposedMail.mockResolvedValue(true)
   globalThis.__next.headers.set("host", "example.test")
   globalThis.__next.headers.set("x-forwarded-proto", "https")
 })
@@ -1137,6 +1141,32 @@ describe("mail templates and invitations", () => {
       "/vorlagen?vorlage=beitritt&hinweis=gespeichert",
     )
     expect(globalThis.__next.revalidated).toContain("/vorlagen")
+  })
+
+  it("sends a board mail with cc and bcc", async () => {
+    login({ ...writer, emails_access: "none" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H", body: "T" }))).toEqual({ error: "recht" })
+    login({ ...writer, emails_access: "read" })
+    expect(await sendBoardMail(null, formData({ subject: "H", body: "T" }))).toEqual({ error: "angaben" })
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "", body: "T" }))).toEqual({ error: "angaben" })
+    const ok = await sendBoardMail(null, formData({
+      to: "ada@example.com",
+      cc: "other@example.org",
+      bcc: "hidden@example.org",
+      subject: "Hallo",
+      body: "Text",
+    }))
+    expect(ok).toEqual({ ok: true, message: "Die Mail wurde gesendet." })
+    expect(sendComposedMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: ["ada@example.com"],
+      cc: ["other@example.org"],
+      bcc: ["hidden@example.org"],
+      subject: "Hallo",
+      text: "Text",
+    }))
+    expect(globalThis.__next.revalidated).toContain("/emails")
+    sendComposedMail.mockResolvedValueOnce(false)
+    expect(await sendBoardMail(null, formData({ to: "ada@example.com", subject: "H", body: "T" }))).toEqual({ error: "versand" })
   })
 
   it("sends a test invitation, a full invitation, and reports failure", async () => {
