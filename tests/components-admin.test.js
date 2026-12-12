@@ -125,6 +125,7 @@ describe("SectionTabs", () => {
     expect(screen.getByRole("link", { name: "Mitglieder" }).className).toContain("active")
     expect(screen.getByRole("link", { name: "Vorlagen" }).getAttribute("href")).toBe("/vorlagen")
     expect(screen.getByRole("link", { name: "eMails" }).getAttribute("href")).toBe("/emails")
+    expect(screen.getByRole("link", { name: "Einnahmen & Ausgaben" }).getAttribute("href")).toBe("/einnahmen")
     expect(screen.getByRole("link", { name: "Änderungen" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Statistik" }).className).not.toContain("active")
     view.unmount()
@@ -152,6 +153,12 @@ describe("SectionTabs", () => {
     view = render(await SectionTabs({ active: "vorlagen" }))
     expect(screen.getByRole("link", { name: "Vorlagen" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
+    view.unmount()
+
+    sessionRows = [dbUser({ ledger_access: "none" })]
+    view = render(await SectionTabs({ active: "vorlagen" }))
+    expect(screen.queryByRole("link", { name: "Einnahmen & Ausgaben" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Vorlagen" })).toBeTruthy()
     view.unmount()
 
     sessionRows = [dbUser({
@@ -584,7 +591,7 @@ describe("UserAdmin", () => {
     expect(screen.getByRole("button", { name: "Neuer Benutzer" })).toBeTruthy()
     expect(screen.getByText(/Förderanträge, Dokumente/)).toBeTruthy()
     expect(screen.getByText(/und Vorlagen kein Zugang, Leserecht oder Schreibrecht/)).toBeTruthy()
-    expect(screen.getByText(/Änderungen, eMails und Statistik haben Leserecht/)).toBeTruthy()
+    expect(screen.getByText(/Änderungen, eMails, Statistik und Einnahmen & Ausgaben haben Leserecht/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Benutzer hinzufügen" })).toBeNull()
     expect(document.getElementById("applications-3")).toBeNull()
     expect(document.getElementById("changesAccess-4")).toBeNull()

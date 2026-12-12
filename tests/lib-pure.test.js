@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
+import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -195,6 +195,7 @@ describe("decision and access", () => {
       mailsAccess: "write",
       emailsAccess: "read",
       statsAccess: "read",
+      ledgerAccess: "read",
     })
     expect(boardAreasForRole("Kasse").documentsAccess).toBe("read")
     expect(areaLevel(null, "documents_access")).toBe("none")
@@ -219,7 +220,8 @@ describe("decision and access", () => {
     expect(canReadApplications({ applications_access: "none" })).toBe(false)
     expect(openBoardPath({ can_write: true })).toBe("/")
     expect(openBoardPath({ applications_access: "none", members_access: "read" })).toBe("/mitglieder")
-    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none" })).toBe("")
+    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "none" })).toBe("")
+    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "read" })).toBe("/einnahmen")
     expect(canReadChanges(null)).toBe(false)
     expect(canReadChanges({ changes_access: "none" })).toBe(false)
     expect(canReadChanges({ changes_access: "write" })).toBe(true)
@@ -230,6 +232,12 @@ describe("decision and access", () => {
     expect(canReadSentMails({ emails_access: "write" })).toBe(true)
     expect(canReadStats({ stats_access: "write" })).toBe(true)
     expect(canReadStats({ stats_access: "none" })).toBe(false)
+    expect(canReadLedger(null)).toBe(false)
+    expect(canReadLedger({ join_link: true, ledger_access: "read" })).toBe(false)
+    expect(canReadLedger({ ledger_access: "none" })).toBe(false)
+    expect(canReadLedger({ ledger_access: "read" })).toBe(true)
+    expect(canReadLedger({ ledger_access: "write" })).toBe(true)
+    expect(areaLevel({ ledger_access: "write" }, "ledger_access")).toBe("read")
     expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
     expect(canWriteChanges({ changes_access: "read" })).toBe(false)
     expect(canWriteChanges({ changes_access: "write" })).toBe(false)

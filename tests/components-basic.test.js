@@ -215,6 +215,7 @@ describe("tab paths", () => {
     expect(tabIdFromPath("/vorlagen")).toBe("vorlagen")
     expect(tabIdFromPath("/emails")).toBe("emails")
     expect(tabIdFromPath("/statistik")).toBe("statistik")
+    expect(tabIdFromPath("/einnahmen")).toBe("einnahmen")
     expect(tabIdFromPath("/" + "a".repeat(24))).toBe("antraege")
     expect(tabIdFromPath("")).toBe("antraege")
   })

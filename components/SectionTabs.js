@@ -6,7 +6,7 @@ import SectionTabBar from "./SectionTabBar"
 import SentMailNotice from "./SentMailNotice"
 import { sectionTabs } from "./section-tabs"
 import { noteAppUse } from "../lib/app-use"
-import { canReadApplications, canReadChanges, canReadDocuments, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
+import { canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats } from "../lib/access"
 import { getUser } from "../lib/auth"
 import { givenName } from "../lib/names"
 
@@ -36,6 +36,7 @@ export default async function SectionTabs({ active }) {
           if (tab.id === "emails") return canReadSentMails(user)
           if (tab.id === "aenderungen") return canReadChanges(user)
           if (tab.id === "statistik") return canReadStats(user)
+          if (tab.id === "einnahmen") return canReadLedger(user)
           return true
         })}
       />

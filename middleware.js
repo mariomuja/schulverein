@@ -12,6 +12,7 @@ const reserved = new Set([
   "protokoll",
   "protokolle",
   "dokumente",
+  "einnahmen",
   "anmelden",
   "beitritt",
 ])

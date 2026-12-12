@@ -35,13 +35,12 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`,
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
-)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`,
 )
@@ -177,6 +176,7 @@ await db.query(`
          OR NEW.stats_access IS DISTINCT FROM OLD.stats_access
          OR NEW.emails_access IS DISTINCT FROM OLD.emails_access
          OR NEW.applications_access IS DISTINCT FROM OLD.applications_access
+         OR NEW.ledger_access IS DISTINCT FROM OLD.ledger_access
          OR NEW.is_treasurer IS DISTINCT FROM OLD.is_treasurer
          OR NEW.sort_order IS DISTINCT FROM OLD.sort_order
          OR NEW.join_link IS DISTINCT FROM OLD.join_link THEN
@@ -518,6 +518,31 @@ await db.query(`
   WHERE stats_access = 'write'
     AND COALESCE(join_link, FALSE) = FALSE
 `)
+
+await db.query(`
+  CREATE TABLE IF NOT EXISTS ledger_entries (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+    booked_on DATE NOT NULL,
+    purpose TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    entry_key TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`)
+await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
+const ledgerSeed = await db.query(`SELECT ledger_access_seeded FROM settings WHERE id = 1`)
+if (!ledgerSeed.rows[0]?.ledger_access_seeded) {
+  await db.query(`UPDATE users SET ledger_access = 'read'`)
+  await db.query(`UPDATE settings SET ledger_access_seeded = TRUE WHERE id = 1`)
+}
+if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
+  const role = `"${appRole}"`
+  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`)
+}
 
 await db.end()
 console.log("Mitgliedertabelle bereit")

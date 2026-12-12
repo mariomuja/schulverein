@@ -215,6 +215,19 @@ await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT N
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`)
+await db.query(`
+  CREATE TABLE IF NOT EXISTS ledger_entries (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+    booked_on DATE NOT NULL,
+    purpose TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    entry_key TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`)
+await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
@@ -228,10 +241,8 @@ await db.query(
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
 await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`)
-await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`,
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
-)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`)
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
 
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_reject_change()
@@ -439,6 +450,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`)
   await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO ${role}`)
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO ${role}`)
+  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
 }
 
 const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)

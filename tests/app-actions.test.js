@@ -824,6 +824,13 @@ describe("users", () => {
     const coercedMail = await addUser(formData({ name: "Ina Beispiel", emailsAccess: "write", roles: ["beisitz"] }))
     expect(coercedMail.name).toBe("Ina")
     expect(state.lastUserInsert[8]).toBe("read")
+    expect(state.lastUserInsert[12]).toBe("read")
+    const hiddenLedger = await addUser(formData({ name: "Kara Beispiel", ledgerAccess: "none", roles: ["beisitz"] }))
+    expect(hiddenLedger.name).toBe("Kara")
+    expect(state.lastUserInsert[12]).toBe("none")
+    const coercedLedger = await addUser(formData({ name: "Lars Beispiel", ledgerAccess: "write", roles: ["beisitz"] }))
+    expect(coercedLedger.name).toBe("Lars")
+    expect(state.lastUserInsert[12]).toBe("read")
     await expectGo(() => addUser(formData({ name: "Ida Beispiel", documentsAccess: "nein" })), "/?hinweis=benutzer")
     await expectGo(() => addUser(formData({ name: "Gesa Beispiel", documentsAccess: "none" })), "/?hinweis=benutzer")
     const hiddenAreas = await addUser(formData({
