@@ -851,7 +851,10 @@ describe("languages", () => {
       expect(copy.rejected).not.toContain("Không lưu được")
       expect(copy.rejected).not.toContain("บันทึกข้อมูลไม่ได้")
     }
-    expect(joinCopy("de").rejected).toBe("Die Mail-Adresse / IBAN / Kontoinhaber ist bereits als Mitglied bei uns eingetragen. Wenn Sie den Mitgliedsbeitrag erhöhen oder verringern möchten, schreiben Sie uns bitte eine kurze Mail an schulverein@gymnasium-heidberg.de. Dann ändern wir die Lastschrift in Ihrer Mitgliedschaft entsprechend. Vielen Dank für Ihr Verständnis! Hinterlassen Sie uns gerne unten ein Feedback. Dann melden wir uns nochmal bei Ihnen.")
+    expect(joinCopy("de").rejected).toBe("Die Mail-Adresse / IBAN / Kontoinhaber ist bereits als Mitglied eingetragen. Wenn Sie den Mitgliedsbeitrag erhöhen oder verringern möchten, schreiben Sie uns bitte eine kurze Mail an schulverein@gymnasium-heidberg.de. Dann ändern wir die Lastschrift in Ihrer Mitgliedschaft entsprechend. Vielen Dank für Ihr Verständnis! Hinterlassen Sie uns gerne unten ein Feedback. Dann melden wir uns nochmal bei Ihnen.")
+    expect(joinCopy("en").rejected).not.toContain("with us")
+    expect(joinCopy("fr").rejected).not.toContain("chez nous")
+    expect(joinCopy("de").rejected).not.toContain("bei uns")
     expect(joinMailText("Hallo {email}", "Fallback", "")).toBe("Hallo Fallback")
     expect(joinMailText("Hallo {email}", "Fallback", "a@b.de")).toBe("Hallo a@b.de")
     expect(joinMailText("fertig", "Fallback", "a@b.de")).toBe("fertig")
