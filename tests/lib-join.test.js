@@ -21,6 +21,7 @@ import {
 import { sendPlainMail } from "../lib/mail.mjs"
 import { joinDuplicateCheck, joinDuplicateCheckEnabled } from "../lib/join-check.js"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
+import { joinCopy } from "../lib/join-i18n.mjs"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
 
@@ -392,6 +393,65 @@ describe("submit join", () => {
     }))
     joinDuplicateCheckEnabled.mockReturnValueOnce(false)
     expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).toEqual({ ok: true })
+  })
+
+  it("protokolliert Fehler und mailt sie einmal an die Vereinsadresse", async () => {
+    const notice = "noreply.schulverein.heidberg@gmail.com"
+    const notices = () => sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)
+    installQuery(fresh())
+    sendPlainMail.mockClear()
+    sendPlainMail.mockResolvedValue(true)
+    const entered = joinForm({
+      email: "nein",
+      feedback: "Hilfe",
+      feedbackEmail: "feedback@example.com",
+    })
+    expect((await submitJoinRequest(user, entered)).error).toBe("email")
+    expect(notices()).toHaveLength(1)
+    expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
+    expect(notices()[0][0].text).toContain("Prüfung: email")
+    expect(notices()[0][0].text).toContain(joinCopy("de").emailInvalid)
+    expect(notices()[0][0].text).toContain("feedback@example.com")
+    expect(notices()[0][0].text).toContain("Hilfe")
+    expect(notices()[0][0].text).not.toContain(String(entered.get("seal")))
+    expect(notices()[0][0].text).not.toContain(String(entered.get("nonce")))
+    const stored = globalThis.__pg.query.mock.calls.find((call) => String(call[0]).includes("beitritt_fehler"))
+    expect(stored[1][2]).toBe(notices()[0][0].text)
+
+    sendPlainMail.mockClear()
+    sendPlainMail.mockResolvedValueOnce(false)
+    installQuery(fresh())
+    expect((await submitJoinRequest(user, joinForm({ email: "nein" }))).error).toBe("email")
+    expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("beitritt_fehler"))).toBe(true)
+    expect(notices()).toHaveLength(1)
+
+    sendPlainMail.mockClear()
+    sendPlainMail.mockResolvedValue(true)
+    installQuery(fresh())
+    const previous = globalThis.__pg.query.getMockImplementation()
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      if (String(text).includes("bank_codes")) throw new Error("db")
+      return previous(text, params)
+    })
+    expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
+    expect(notices()).toHaveLength(1)
+    expect(notices()[0][0].text).toContain("Prüfung: angaben")
+
+    sendPlainMail.mockClear()
+    installQuery(fresh({
+      members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],
+    }))
+    expect((await submitJoinRequest(user, joinForm({ feedbackEmail: "feedback@example.com" }))).error).toBe("abgelehnt")
+    expect(notices()).toHaveLength(1)
+    expect(notices()[0][0].text).toContain("Prüfung: abgelehnt")
+    expect(notices()[0][0].text).toContain(joinCopy("de").rejected)
+    expect(notices()[0][0].text).toContain("feedback@example.com")
+
+    sendPlainMail.mockClear()
+    installQuery(fresh({ counts: [0, 0, 0] }))
+    sendTemplateMail.mockResolvedValueOnce(true)
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
+    expect(notices()).toHaveLength(0)
   })
 })
 

@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
-import { submitJoin } from "../app/actions"
+import { reportJoinFailure, submitJoin } from "../app/actions"
 import { joinMailText } from "../lib/join-i18n.mjs"
 import { ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
 import { validBic, validEmail } from "../lib/patterns.mjs"
@@ -74,6 +74,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
   const [seal, setSeal] = useState(ticket)
   const [altchaPayload, setAltchaPayload] = useState("")
   const [humanKey, setHumanKey] = useState(0)
+  const attempt = useRef({ claimed: false, reported: false })
 
   useEffect(() => {
     setReady(true)
@@ -100,7 +101,37 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
     humanReady,
   })
 
-  function checkFields(formData) {
+  function openAttempt() {
+    if (attempt.current.claimed) return
+    attempt.current = { claimed: true, reported: false }
+    queueMicrotask(() => {
+      attempt.current = { claimed: false, reported: false }
+    })
+  }
+
+  function decorate(formData) {
+    const feedbackForm = document.querySelector("form[id^='join-feedback-']")
+    if (feedbackForm) {
+      const extra = new FormData(feedbackForm)
+      const feedback = String(extra.get("feedback") ?? "").trim()
+      const reply = String(extra.get("email") ?? "").trim()
+      if (feedback) formData.set("feedback", feedback)
+      if (reply) formData.set("feedbackEmail", reply)
+    }
+    if (bank?.name) formData.set("bankName", bank.name)
+    return formData
+  }
+
+  function reportOnce(formData, code) {
+    openAttempt()
+    if (attempt.current.reported) return
+    attempt.current.reported = true
+    decorate(formData)
+    formData.set("failureCode", code)
+    void Promise.resolve(reportJoinFailure(formData)).catch(() => {})
+  }
+
+  function fieldCode(formData) {
     const emailBad = !validEmail(formData.get("email"))
     const info = sepaIbanParts(formData.get("iban"))
     const ibanBad = !info
@@ -110,11 +141,19 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
     setIbanInvalid(ibanBad)
     setBankMissing(bankBad)
     setBicInvalid(bicBad)
-    if (!emailBad && !ibanBad && !bankBad && !bicBad) return ""
-    if (emailBad) return messages.email
-    if (ibanBad) return messages.iban
-    if (bicBad) return messages.bic
-    return messages.bank
+    if (emailBad) return "email"
+    if (ibanBad) return "iban"
+    if (bicBad) return "bic"
+    if (bankBad) return "bank"
+    return ""
+  }
+
+  function shownCode(formData) {
+    if (nameInvalid) return "nameform"
+    if (disposable) return "wegwerf"
+    if (!humanReady) return "mensch"
+    if (looking) return "pruefung"
+    return fieldCode(formData)
   }
 
   function guard(event) {
@@ -122,18 +161,13 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
       event.preventDefault()
       return
     }
-    if (nameInvalid || disposable || looking || !humanReady) {
+    openAttempt()
+    const data = new FormData(event.currentTarget)
+    const code = shownCode(data)
+    if (code) {
       event.preventDefault()
-      if (nameInvalid) setMessage(messages.nameform)
-      else if (disposable) setMessage(messages.wegwerf)
-      else if (!humanReady) setMessage(messages.mensch)
-      else setMessage(messages.pruefung)
-      return
-    }
-    const problem = checkFields(new FormData(event.currentTarget))
-    if (problem) {
-      event.preventDefault()
-      setMessage(problem)
+      setMessage(messages[code] ?? "")
+      reportOnce(data, code)
       return
     }
     setSending(true)
@@ -147,23 +181,21 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
 
   async function send(formData) {
     setMessage("")
-    if (!readAccountHolder(String(formData.get("accountHolder") ?? ""))) {
-      stopSending(messages.nameform)
+    decorate(formData)
+    const blocked = !readAccountHolder(String(formData.get("accountHolder") ?? ""))
+      ? "nameform"
+      : isDisposableEmail(String(formData.get("email") ?? ""))
+        ? "wegwerf"
+        : challenge && !String(formData.get("altcha") ?? "").trim()
+          ? "mensch"
+          : fieldCode(formData)
+    if (blocked) {
+      stopSending(messages[blocked] ?? "")
+      reportOnce(formData, blocked)
       return
     }
-    if (isDisposableEmail(String(formData.get("email") ?? ""))) {
-      stopSending(messages.wegwerf)
-      return
-    }
-    if (challenge && !String(formData.get("altcha") ?? "").trim()) {
-      stopSending(messages.mensch)
-      return
-    }
-    const problem = checkFields(formData)
-    if (problem) {
-      stopSending(problem)
-      return
-    }
+    openAttempt()
+    attempt.current.reported = true
     let result
     try {
       result = await submitJoin(formData)

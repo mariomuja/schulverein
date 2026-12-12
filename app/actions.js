@@ -27,7 +27,7 @@ import { acceptReceipt, maxProtocols, maxReceipts, maxStatementFiles } from "../
 import { boardAreas, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadLedger, canReadMembers, canReadSentMails, canWriteMails, canWriteProtocols, chosenArea, ensureAccess, isJoinAccount, openBoardPath, roleLabelFromIds } from "../lib/access"
 import { composeTextGap, parseMailAddresses, readComposeAttachments } from "../lib/mail-compose.mjs"
 import { sendComposedMail } from "../lib/mail.mjs"
-import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
+import { confirmJoinRequest, readRecentJoinAddress, readWelcomeMember, recordJoinFailure, resendJoinConfirmation, resendJoinConfirmationById, sendConfirmationMail, sendJoinFeedback, sendWelcomeMail, submitBoardMember, submitJoinRequest } from "../lib/join"
 import { joinLanguage } from "../lib/join-i18n.mjs"
 import { validEmail } from "../lib/patterns.mjs"
 import { ensureMemberNumber, getMember, markMemberDeleted, memberDuty, memberFromFields, preserveBankData, replaceDraftConfirmation, restoreMember as restoreMemberRecord, splitEmails, updateMember as replaceMember } from "../lib/members"
@@ -1375,9 +1375,19 @@ function sentReturnPath(formData, notice, email = "") {
   return `/beitritt?hinweis=gesendet${again}${address}${languageQuery}`
 }
 
-export async function submitJoin(formData) {
+export async function reportJoinFailure(formData) {
   const user = await joinRecorder()
   if (!user) return { error: "angaben" }
+  await recordJoinFailure(user, formData, formData.get("failureCode"))
+  return { ok: true }
+}
+
+export async function submitJoin(formData) {
+  const user = await joinRecorder()
+  if (!user) {
+    await recordJoinFailure(null, formData, "angaben")
+    return { error: "angaben" }
+  }
   const result = await submitJoinRequest(user, formData)
   if (result?.ok) {
     const email = String(formData.get("email") ?? "").trim()

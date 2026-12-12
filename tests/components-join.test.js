@@ -42,6 +42,7 @@ const actions = vi.hoisted(() => ({
   lookupBank: vi.fn(),
   submitJoin: vi.fn(),
   submitJoinFeedback: vi.fn(),
+  reportJoinFailure: vi.fn(),
   lockJoinSession: vi.fn(),
 }))
 
@@ -132,6 +133,7 @@ beforeEach(() => {
   actions.lookupBank.mockResolvedValue({ name: "VR Bank" })
   actions.submitJoin.mockResolvedValue({ ok: true })
   actions.submitJoinFeedback.mockResolvedValue({ ok: true })
+  actions.reportJoinFailure.mockResolvedValue({ ok: true })
   actions.lockJoinSession.mockResolvedValue({ moved: false })
   globalThis.__formStatus = { pending: false }
   globalThis.__next.pathname = "/beitritt"
@@ -742,6 +744,34 @@ describe("JoinForm", () => {
     setField("IBAN", "keine-iban")
     await submitJoinForm()
     expect(screen.getAllByText("iban-invalid").length).toBeGreaterThan(0)
+  })
+
+  it("sends one client block with the feedback address and leaves server errors to the action", async () => {
+    render(h("div", null,
+      h(JoinForm, { ticket: { issued: "1", nonce: "n", seal: "s" }, copy, lang: "de", challenge: null }),
+      h(JoinFeedback, { copy }),
+    ))
+    await fillBase()
+    fireEvent.change(screen.getByLabelText("Nachricht"), { target: { value: "Hilfe" } })
+    fireEvent.change(screen.getByLabelText("eMail-Adresse"), { target: { value: "feedback@example.com" } })
+    setField(copy.email, "nein")
+    await submitJoinForm()
+    expect(actions.submitJoin).not.toHaveBeenCalled()
+    expect(actions.reportJoinFailure).toHaveBeenCalledTimes(1)
+    const sent = actions.reportJoinFailure.mock.calls[0][0]
+    expect(sent.get("failureCode")).toBe("email")
+    expect(sent.get("email")).toBe("nein")
+    expect(sent.get("feedback")).toBe("Hilfe")
+    expect(sent.get("feedbackEmail")).toBe("feedback@example.com")
+    expect(screen.getAllByText("email-invalid").length).toBeGreaterThan(0)
+
+    actions.reportJoinFailure.mockClear()
+    actions.submitJoin.mockResolvedValueOnce({ error: "abgelehnt" })
+    setField(copy.email, "ada@example.com")
+    await submitJoinForm()
+    expect(actions.submitJoin).toHaveBeenCalledTimes(1)
+    expect(actions.reportJoinFailure).not.toHaveBeenCalled()
+    expect(screen.getByText("rejected")).toBeTruthy()
   })
 
   it("reads missing form values as empty text", async () => {
