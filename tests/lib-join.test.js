@@ -405,18 +405,26 @@ describe("submit join", () => {
       email: "nein",
       feedback: "Hilfe",
       feedbackEmail: "feedback@example.com",
+      bic: "WESTGB2L",
     })
     expect((await submitJoinRequest(user, entered)).error).toBe("email")
     expect(notices()).toHaveLength(1)
     expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
     expect(notices()[0][0].text).toContain("Prüfung: email")
     expect(notices()[0][0].text).toContain(joinCopy("de").emailInvalid)
-    expect(notices()[0][0].text).toContain("feedback@example.com")
-    expect(notices()[0][0].text).toContain("Hilfe")
+    expect(notices()[0][0].text).toContain("nein")
+    expect(notices()[0][0].text).not.toContain("feedback@example.com")
+    expect(notices()[0][0].text).not.toContain("Hilfe")
+    expect(notices()[0][0].text).not.toContain("WESTGB2L")
+    expect(notices()[0][0].text).not.toContain("\nBIC:")
     expect(notices()[0][0].text).not.toContain(String(entered.get("seal")))
     expect(notices()[0][0].text).not.toContain(String(entered.get("nonce")))
     const stored = globalThis.__pg.query.mock.calls.find((call) => String(call[0]).includes("beitritt_fehler"))
-    expect(stored[1][2]).toBe(notices()[0][0].text)
+    expect(stored[1][2]).toContain("feedback@example.com")
+    expect(stored[1][2]).toContain("Hilfe")
+    expect(stored[1][2]).toContain("WESTGB2L")
+    expect(stored[1][2]).toContain("nein")
+    expect(stored[1][2]).not.toBe(notices()[0][0].text)
 
     sendPlainMail.mockClear()
     sendPlainMail.mockResolvedValueOnce(false)
@@ -445,7 +453,8 @@ describe("submit join", () => {
     expect(notices()).toHaveLength(1)
     expect(notices()[0][0].text).toContain("Prüfung: abgelehnt")
     expect(notices()[0][0].text).toContain(joinCopy("de").rejected)
-    expect(notices()[0][0].text).toContain("feedback@example.com")
+    expect(notices()[0][0].text).toContain("ada@example.de")
+    expect(notices()[0][0].text).not.toContain("feedback@example.com")
 
     sendPlainMail.mockClear()
     installQuery(fresh({ counts: [0, 0, 0] }))

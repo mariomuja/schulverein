@@ -1366,16 +1366,19 @@ describe("session, bank, and join actions", () => {
     expect(await reportJoinFailure(formData({
       failureCode: "email",
       accountHolder: "Ada Zed",
-      email: "nein",
+      email: "ada@example.com",
       feedback: "Hilfe",
       feedbackEmail: "feedback@example.com",
+      bic: "WESTGB2L",
       iban: "DE89370400440532013000",
     }))).toEqual({ ok: true })
     const note = sendPlainMail.mock.calls.filter((call) => call[0]?.to === "noreply.schulverein.heidberg@gmail.com")
     expect(note).toHaveLength(1)
     expect(note[0][0].text).toContain("Prüfung: email")
-    expect(note[0][0].text).toContain("feedback@example.com")
-    expect(note[0][0].text).toContain("Hilfe")
+    expect(note[0][0].text).toContain("ada@example.com")
+    expect(note[0][0].text).not.toContain("feedback@example.com")
+    expect(note[0][0].text).not.toContain("Hilfe")
+    expect(note[0][0].text).not.toContain("WESTGB2L")
     expect(note[0][0].text).not.toContain("DATABASE_URL")
   })
 
