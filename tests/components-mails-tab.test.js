@@ -44,6 +44,13 @@ describe("MailboxLists", () => {
       dismiss: vi.fn(),
     }
     render(h(MailboxContext.Provider, { value: mailbox }, h(MailboxLists, { sentCount: 5, inboxCount: 5 })))
-    expect(screen.getByRole("button", { name: "Neue Mail" })).toBeTruthy()
+    const neu = screen.getByRole("button", { name: "Neue Mail" })
+    const refresh = screen.getByRole("button", { name: "Aktualisieren" })
+    expect(neu.className).toContain("btn-outline-secondary")
+    expect(neu.className).toContain("btn-sm")
+    expect(neu.className).toContain("small")
+    expect(refresh.className).toContain("btn-outline-secondary")
+    expect(neu.parentElement).toBe(refresh.parentElement)
+    expect(neu.compareDocumentPosition(refresh) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

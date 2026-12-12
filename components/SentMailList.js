@@ -32,7 +32,7 @@ export default function SentMailList({
   }, [selected, pendingDelete])
 
   if (!rows.length) {
-    return <p className="text-secondary mb-0">{emptyText}</p>
+    return <p className="text-secondary small mb-0">{emptyText}</p>
   }
 
   const open = (mail) => setSelected(mail)
@@ -63,7 +63,7 @@ export default function SentMailList({
   return (
     <>
       <div className="table-responsive">
-        <table className="table table-hover table-sm bg-white mb-0">
+        <table className="table table-hover table-sm bg-white mb-0 small">
           {caption ? <caption className="caption-top text-body">{caption}</caption> : null}
           <thead>
             <tr>
@@ -107,7 +107,7 @@ export default function SentMailList({
         </table>
       </div>
       {moreHref ? (
-        <p className="mb-0 mt-2">
+        <p className="small mb-0 mt-2">
           <Link href={moreHref}>Weitere Mails laden</Link>
         </p>
       ) : null}
