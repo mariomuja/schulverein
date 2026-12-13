@@ -1,0 +1,36 @@
+# Security Policy
+
+## Supported versions
+
+Only the latest `main` branch is actively maintained. Older deployments are not
+supported.
+
+## Reporting a vulnerability
+
+Please disclose security issues responsibly. Contact the maintainer directly
+rather than opening a public issue.
+
+## Security measures in place
+
+- **Authentication:** Single-use personal access links; sessions stored as
+  SHA-256 hashes in `httpOnly`, `Secure` (production), `SameSite=Lax` cookies.
+- **Authorization:** Role-based access control per board area (documents, mails,
+  statistics, ledger, applications, members). Join accounts (`sv_join`) cannot
+  access board functions.
+- **Data protection:** Member payloads and IBANs are encrypted with AES-256-GCM
+  (`MEMBER_DATA_KEY` from environment variables). Emails and IBANs are stored
+  only as SHA-256 hashes in the join protocol.
+- **Transport:** Production enforces HTTPS (HSTS). CSP restricts scripts, styles,
+  fonts, and connections. Pages cannot be embedded in frames (`frame-ancestors
+  'none'`).
+- **Revision protection:** Completed votes are protected by PostgreSQL triggers
+  that reject changes to applications, votes, ballots, and records.
+- **Error logging:** Errors and mail delivery results are logged to `error_log`
+  and `mail_log` tables with PII masked.
+- **Rate limiting:** The join form is protected by ALTCHA (human verification).
+  Automatic mass submissions and feedback are limited.
+
+## Dependencies
+
+Dependencies are kept up to date via Renovator / manual review. `package-lock.json`
+is committed for reproducible installs.
