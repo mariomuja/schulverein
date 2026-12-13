@@ -39,15 +39,24 @@ if (!directUrl || !databaseUrl) {
   process.exit(1);
 }
 
-const ssl = { rejectUnauthorized: true };
+function postgresSsl() {
+  return process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: true };
+}
+
+const ssl = postgresSsl();
 const admin = new pg.Client({ connectionString: directUrl, ssl });
 await admin.connect();
+const {
+  rows: [{ current_database: currentDb }],
+} = await admin.query('SELECT current_database()');
 const existing = await admin.query("SELECT 1 FROM pg_database WHERE datname = 'schulverein'");
-if (existing.rowCount === 0) {
+if (existing.rowCount > 0) {
+  console.log('Datenbank schulverein vorhanden');
+} else if (currentDb === 'postgres' || currentDb === 'template1') {
   await admin.query('CREATE DATABASE schulverein');
   console.log('Datenbank schulverein erstellt');
 } else {
-  console.log('Datenbank schulverein vorhanden');
+  console.log(`CREATE DATABASE schulverein übersprungen (verbunden mit ${currentDb})`);
 }
 await admin.end();
 
@@ -295,6 +304,17 @@ await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`
 );
 
+await db.query(`
+  CREATE TABLE IF NOT EXISTS members (
+    id SERIAL PRIMARY KEY,
+    payload TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by INTEGER REFERENCES users(id)
+  )
+`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS joined_on DATE`);
+
 await db.query(`CREATE INDEX IF NOT EXISTS members_deleted_at_id ON members (deleted_at, id)`);
 await db.query(
   `CREATE INDEX IF NOT EXISTS vote_record_ballots_record_id ON vote_record_ballots (record_id)`
@@ -533,6 +553,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON members TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE members_id_seq TO ${role}`);
 }
 
 const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`);
@@ -553,7 +575,7 @@ const lines = freshLinks.map((row) => {
   const role = row.roleLabel ? ` (${row.roleLabel})` : '';
   return `${row.name}${role} [${right}]\n/${row.raw}`;
 });
-if (lines.length > 0) {
+if (lines.length > 0 && process.env.CI !== 'true') {
   fs.writeFileSync('tokens.local.txt', `${lines.join('\n\n')}\n`);
 }
 console.log(`${freshLinks.length} neue Benutzer, Tokens nur als Hash in der Datenbank`);

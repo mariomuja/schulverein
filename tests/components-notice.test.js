@@ -60,8 +60,8 @@ describe("NewApplicationNotice", () => {
 
     body = { ids: [1, 2, 3], members: [4, 8, 9] }
     await settle(2000)
-    expect(screen.getByText("Es gibt neue Förderanträge.")).toBeTruthy()
-    expect(screen.getByText("Es gibt neue Mitglieder.")).toBeTruthy()
+    expect(screen.getByText("Es gibt einen neuen Förderantrag.")).toBeTruthy()
+    expect(screen.getByText("Es gibt ein neues Mitglied.")).toBeTruthy()
   })
 
   it("opens the application list when the current filter would hide the new one", async () => {

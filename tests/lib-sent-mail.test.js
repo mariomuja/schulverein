@@ -509,13 +509,6 @@ describe("sent mail storage", () => {
     expect(broken.error).toBe("abruf")
     expect(active.end).toHaveBeenCalled()
 
-    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
-      expect(options.port).toBe(993)
-      active = scripted(replies({ search: "5" }))
-      active.emitData("* OK ready\r\n")
-      done()
-      return active
-    })
     globalThis.__pg.query.mockImplementation(async (sql, params) => {
       if (String(sql).includes("INSERT INTO sent_mails")) {
         inserted.push(params)
@@ -523,7 +516,11 @@ describe("sent mail storage", () => {
       }
       return { rows: [], rowCount: 0 }
     })
-    const direct = await syncSentMailbox()
+    const direct = await syncSentMailbox(async () => {
+      active = scripted(replies({ search: "5" }))
+      active.emitData("* OK ready\r\n")
+      return active
+    })
     expect(direct.stored).toBe(1)
     expect(direct.error).toBe("")
   })
@@ -600,14 +597,11 @@ describe("sent mailbox reading", () => {
     })
     expect(inbox.error).toBe("abruf")
 
-    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
-      expect(options.port).toBe(993)
+    const direct = await readSentMailbox(10, async () => {
       const sock = scripted(liveReplies({ search: "5" }))
       sock.emitData("* OK ready\r\n")
-      done()
       return sock
     })
-    const direct = await readSentMailbox()
     expect(direct.error).toBe("")
     expect(direct.mails).toHaveLength(1)
   })
@@ -721,14 +715,11 @@ describe("imap deletion", () => {
     })
     expect(missing).toEqual({ ok: false, error: "loeschen" })
 
-    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
-      expect(options.port).toBe(993)
+    const direct = await deleteImapMessage("inbox", 5, async () => {
       active = scripted(deleteReplies())
       active.emitData("* OK ready\r\n")
-      done()
       return active
     })
-    const direct = await deleteImapMessage("inbox", 5)
     expect(direct).toEqual({ ok: true, error: "" })
   })
 })

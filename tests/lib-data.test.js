@@ -296,7 +296,10 @@ describe("origin and mail templates", () => {
       values: { Link: "https://example.test" },
     })).toBe(true)
     expect(await sendTemplateMail({ templateId: "beitritt", addresses: "a@b.de", values: {} })).toBe(false)
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ id: "beitritt", subject: " ", body: " " }] })
+    globalThis.__pg.query.mockImplementation(async () => ({
+      rows: [{ id: "beitritt", subject: " ", body: " " }],
+      rowCount: 1,
+    }))
     expect(await sendTemplateMail({ templateId: "beitritt", addresses: ["a@b.de"], values: {} })).toBe(false)
   })
 })
@@ -406,14 +409,14 @@ describe("members and board", () => {
     globalThis.__pg.query.mockResolvedValue({ rows: [{ count: 4 }] })
     expect(await countMembers()).toBe(4)
 
-    expect(memberFromFields({ accountHolder: "", contribution: "25" })).toBeNull()
-    expect(memberFromFields({ accountHolder: "Ada", contribution: "10" })).toBeNull()
-    expect(memberFromFields({ accountHolder: "Ada", contribution: "0,01", minimumCents: 1 }).contributionCents).toBe(1)
-    expect(memberFromFields({ accountHolder: "Ada", contribution: "1000,01" })).toBeNull()
-    expect(memberFromFields({ accountHolder: "Ada", contribution: "25", email: "kaputt" })).toBeNull()
+    expect(memberFromFields({ accountHolder: "", contribution: "25", ibanRequired: false })).toBeNull()
+    expect(memberFromFields({ accountHolder: "Ada", contribution: "10", ibanRequired: false })).toBeNull()
+    expect(memberFromFields({ accountHolder: "Ada", contribution: "0,01", minimumCents: 1, ibanRequired: false }).contributionCents).toBe(1)
+    expect(memberFromFields({ accountHolder: "Ada", contribution: "1000,01", ibanRequired: false })).toBeNull()
+    expect(memberFromFields({ accountHolder: "Ada", contribution: "25", email: "kaputt", ibanRequired: false })).toBeNull()
     expect(memberFromFields({ accountHolder: "Ada", contribution: "25", iban: "DE00" })).toBeNull()
     expect(memberFromFields({ accountHolder: "Ada", contribution: "25", iban: britishIban, bic: "NEIN" })).toBeNull()
-    expect(memberFromFields({ accountHolder: "Ada", contribution: "25", joinedOn: "gestern" })).toBeNull()
+    expect(memberFromFields({ accountHolder: "Ada", contribution: "25", joinedOn: "gestern", ibanRequired: false })).toBeNull()
     expect(memberFromFields({
       accountHolder: "Ada Zed",
       contribution: "25",

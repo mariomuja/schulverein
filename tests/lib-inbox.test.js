@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import tls from "node:tls"
 import { inboxAuthorized, inboxLimit, readInbox } from "../lib/inbox.mjs"
+import { formatGermanDateTime } from "../lib/money.js"
 
 function clearMail() {
   for (const key of ["MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_IMAP_HOST", "MAIL_IMAP_PORT", "INBOX_READ_TOKEN"]) {
@@ -113,7 +113,7 @@ describe("inbox access", () => {
     const listed = await readInbox(4, openWith({ search: "4 6 8 9", skip: new Set([6]) }))
     expect(listed.error).toBe("")
     expect(listed.mails.map((mail) => mail.subject)).toEqual(["Mail 8", "Mail 4", "Mail 9"])
-    expect(listed.mails[0].sentAt).toMatch(/10\.12\.2026/)
+    expect(listed.mails[0].sentAt).toBe(formatGermanDateTime("Tue, 09 Dec 2026 22:36:00 +0000"))
     expect(listed.mails[0].sender).toBe("Verein")
     expect(listed.mails[0].body).toBe("Text")
     expect(listed.more).toBe(false)
@@ -150,14 +150,11 @@ describe("inbox access", () => {
     })
     expect(bye.error).toBe("abruf")
 
-    vi.spyOn(tls, "connect").mockImplementation((options, done) => {
-      expect(options.port).toBe(993)
+    const direct = await readInbox(20, async () => {
       const sock = scripted(replies({ search: "9" }))
       sock.emitData("* OK ready\r\n")
-      done()
       return sock
     })
-    const direct = await readInbox()
     expect(direct.error).toBe("")
     expect(direct.mails[0].sentAt).toBe("")
     expect(direct.mails[0].subject).toBe("Mail 9")

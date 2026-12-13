@@ -431,7 +431,8 @@ describe("CloseControl", () => {
       ),
     )
     expect(screen.getByText("nicht").tagName).toBe("STRONG")
-    expect(screen.getByText(/noch nicht/).textContent).toContain("genehmigten Höchstbetrag")
+    expect(screen.getByText((_, el) => el?.tagName === "P" && /noch/.test(el.textContent) && /nicht/.test(el.textContent)).textContent)
+      .toContain("genehmigten Höchstbetrag")
     expect(screen.queryByRole("button", { name: "Abschließen" })).toBeNull()
 
     view.rerender(
@@ -809,7 +810,10 @@ describe("InvitationDialog", () => {
     })
     expect(screen.getByText("Gesendet")).toBeTruthy()
     actions.sendAssemblyInvitation.mockResolvedValueOnce({ error: "Fehler" })
-    await submitForm(document.querySelector("form"))
+    fireEvent.click(screen.getByRole("button", { name: "An alle Mitglieder senden" }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Senden" }))
+    })
     expect(screen.getByText("Fehler")).toBeTruthy()
   })
 

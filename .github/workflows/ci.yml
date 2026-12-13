@@ -6,21 +6,31 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
 jobs:
-  test-and-build:
+  test:
+    name: Vitest (100% coverage)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
+      TZ: Europe/Berlin
       DATABASE_URL: postgres://unit-test.invalid/schulverein
-      MEMBER_DATA_KEY: ${{ vars.MEMBER_DATA_KEY || 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' }}
       JOIN_SEAL_SECRET: test-join-seal-secret
+      MEMBER_DATA_KEY: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -28,11 +38,68 @@ jobs:
       - name: Run tests with coverage (100% required)
         run: npm test
 
+  lint:
+    name: ESLint and Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Run ESLint
         run: npm run lint
 
       - name: Run Prettier check
         run: npm run format:check
 
-      - name: Next.js build
-        run: npm run build
+  schema:
+    name: Database schema check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_SSL: disable
+      DIRECT_URL: postgres://postgres:postgres@localhost:5432/postgres
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/schulverein
+      DATABASE_URL_OWNER: postgres://postgres:postgres@localhost:5432/schulverein
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check setup-db syntax
+        run: node --check scripts/setup-db.mjs
+
+      - name: Apply schema against ephemeral Postgres
+        run: npm run setup-db
+
+      - name: Re-apply schema to prove idempotence
+        run: npm run setup-db

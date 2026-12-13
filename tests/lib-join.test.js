@@ -83,6 +83,7 @@ function installQuery(state) {
     if (sql.includes("ip_hash = $1") && sql.includes("FROM join_requests")) {
       return { rows: state.ipRequests ?? [] }
     }
+    if (sql.includes("FROM join_requests WHERE id =")) return { rows: state.pendingRequests ?? [] }
     if (sql.includes("FROM join_requests WHERE expires_at")) return { rows: state.pendingRequests ?? [] }
     if (sql.includes("INSERT INTO join_requests")) {
       if (state.insertError) throw new Error("db")
@@ -649,6 +650,7 @@ describe("resend join confirmation", () => {
 
     const missing = fresh()
     installQuery(missing)
+    sendTemplateMail.mockClear()
     expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "keine" })
     expect(sendTemplateMail).not.toHaveBeenCalled()
 

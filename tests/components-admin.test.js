@@ -103,7 +103,7 @@ describe("SectionTabs", () => {
     expect(document.querySelector(".courage-box")).toBeNull()
     expect(notice.compareDocumentPosition(tabList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole("link", { name: "Förderanträge" }).className).toContain("active")
-    expect(screen.getByRole("link", { name: "Änderungen" }).className).not.toContain("active")
+    expect(screen.queryByRole("link", { name: "Änderungen" })).toBeNull()
     view.unmount()
 
     globalThis.__next.cookies.set("sv_session", "session")
@@ -189,6 +189,7 @@ describe("SectionTabs", () => {
     lastUsedAt = "2026-12-01T10:00:00.000Z"
     sentMailCount = 1
     sessionRows = [dbUser()]
+    globalThis.__next.cookies.set("sv_session", "session")
     let view = render(await SectionTabs({ active: "antraege" }))
     const notice = screen.getByRole("link", { name: "Es ist eine neue eMail eingegangen." })
     expect(notice.getAttribute("href")).toBe("/emails")
@@ -354,6 +355,7 @@ describe("BoardChat", () => {
     const button = screen.getByRole("button", { name: "Chat" })
     expect(button.className).not.toContain("is-live")
     fireEvent.click(button)
+    await act(async () => {})
     expect(screen.getByRole("dialog")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Höhe anpassen" })).toBeTruthy()
     expect(document.body.classList.contains("modal-open")).toBe(true)
@@ -397,10 +399,12 @@ describe("BoardChat", () => {
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
     window.dispatchEvent(new Event("sv-open-chat"))
+    await act(async () => {})
     expect(screen.getByRole("dialog")).toBeTruthy()
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
     window.dispatchEvent(new CustomEvent("sv-open-chat", { detail: { draft: "Hallo @Ida" } }))
+    await act(async () => {})
     expect(screen.getByLabelText("Neue Nachricht:").value).toBe("Hallo @Ida")
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()

@@ -29,6 +29,7 @@ describe("altcha", () => {
     process.env.ALTCHA_HMAC_KEY = "second-secret"
     const rotated = await createJoinChallenge("other")
     expect(rotated.parameters.data.challengeId).toBe("other")
+    process.env.ALTCHA_HMAC_KEY = "first-secret"
 
     const solution = await solveChallenge({ challenge: first, deriveKey })
     const payload = payloadFor(first, solution)

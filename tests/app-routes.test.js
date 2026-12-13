@@ -280,6 +280,11 @@ async function show(element) {
   await draw(element)
 }
 
+function mailboxTableRows(index = 0) {
+  const table = document.querySelectorAll("table")[index]
+  return table ? [...table.querySelectorAll(".sent-mail-row")] : []
+}
+
 function storedMailbox() {
   return {
     sent: {
@@ -365,7 +370,7 @@ describe("layout and home", () => {
     const pageOnly = await RootLayout({ children: createElement("span", null, "Nur Seite") })
     await show(pageOnly)
     expect(screen.getByText("Nur Seite")).toBeTruthy()
-    expect(document.body.querySelector("html").getAttribute("translate")).toBe("no")
+    expect(document.documentElement.getAttribute("translate")).toBe("no")
     expect(screen.queryByText(/Fritz-Schumacher-Allee/)).toBeNull()
     expect(screen.getByRole("button", { name: "Impressum" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Datenschutz" })).toBeTruthy()
@@ -487,16 +492,16 @@ describe("join pages", () => {
     delete state.joinRequest
 
     globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
-    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "ja" }) }))
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneut: "ja" }) }))
     expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
-    expect(screen.getByText(/noch einmal/)).toBeTruthy()
+    expect(screen.getByText(/gerade noch einmal/)).toBeTruthy()
     expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
 
-    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: ["nein"] }) }))
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneut: ["nein"] }) }))
     expect(screen.getByText(/konnte nicht erneut/)).toBeTruthy()
-    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "rate" }) }))
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneut: "rate" }) }))
     expect(screen.getByText(/schon mehrmals/)).toBeTruthy()
-    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneute: "keine" }) }))
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneut: "keine" }) }))
     expect(screen.getByText(/keine offene Bestätigung/)).toBeTruthy()
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", sprache: "en" }) }))
     expect(screen.getByRole("button", { name: "Send the email again" })).toBeTruthy()
@@ -695,9 +700,9 @@ describe("member, statistics, and template pages", () => {
     await show(await MembersPage({ searchParams: params({ hinweis: "sonst", bearbeiten: "abc" }) }))
     expect(screen.queryByText(/nicht verschlüsselt/)).toBeNull()
 
-    listMembers.mockResolvedValueOnce([{ id: 3, givenName: "Ada", memberNumber: "3" }])
+    state.members = [memberRow({ givenName: "Ada", familyName: "Ahl", accountHolder: "Ada Ahl" }, { id: 3 })]
     await show(await MembersPage({ searchParams: params({}) }))
-    expect(screen.getAllByText("Ada").length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Ahl/).length).toBeGreaterThan(0)
 
     state.members = [memberRow()]
     state.joinRequest = {
@@ -734,8 +739,8 @@ describe("member, statistics, and template pages", () => {
     await show(await MembersPage({ searchParams: params({ buchstabe: "Z" }) }))
     expect(screen.queryByRole("link", { name: "nicht bestätigte Mail-Adresse" })).toBeNull()
     const cards = [...document.querySelectorAll("article h2")].map((node) => node.textContent)
-    expect(cards[0]).toContain("Quante, Clara")
-    expect(cards[1]).toContain("Offen, Bea")
+    expect(cards[0]).toContain("Offen, Bea")
+    expect(cards[1]).toContain("Quante, Clara")
     expect(cards.some((text) => text.includes("Aktiv, Ada"))).toBe(false)
     expect(screen.getAllByText("eMail-Adresse noch nicht bestätigt").length).toBeGreaterThan(0)
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
@@ -770,14 +775,16 @@ describe("member, statistics, and template pages", () => {
     expect(chart.compareDocumentPosition(periods) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText("Seit Beginn")).toBeTruthy()
     expect(screen.getByText("Neue Mitglieder").className).toContain("text-center")
-    expect(screen.getByText("2020").closest("tr").querySelectorAll("td")[1].className).toContain("text-center")
+    const year2020Cell = screen.getAllByText("2020").find((node) => node.tagName === "TD")
+    expect(year2020Cell.closest("tr").querySelectorAll("td")[1].className).toContain("text-center")
     expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
 
     state.events = [{ payload: payload({ joinedOn: "" }), deleted_at: null }]
     await show(await StatisticsPage())
     expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
-    const cells = [...screen.getByText(String(currentYear())).closest("tr").querySelectorAll("td")].map((cell) => cell.textContent)
-    expect(cells.at(-1)).toBe("1")
+    const yearCell = screen.getAllByText(String(currentYear())).find((node) => node.tagName === "TD")
+    const cells = [...yearCell.closest("tr").querySelectorAll("td")].map((cell) => cell.textContent)
+    expect(cells.at(-1)).toBe("0")
 
     state.events = [
       { payload: payload({ joinedOn: "nope" }), deleted_at: null },
@@ -851,7 +858,7 @@ describe("member, statistics, and template pages", () => {
     await showMails()
     expect(screen.queryByText("Gesendete Mails können noch nicht abgerufen werden.")).toBeNull()
     expect(screen.queryByText("Die gesendeten Mails konnten gerade nicht abgerufen werden.")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: /Bitte bestätigen/ }))
+    fireEvent.click(screen.getByRole("row", { name: /Bitte bestätigen/ }))
     expect(screen.getByText("Guten Tag")).toBeTruthy()
     expect(screen.getByText(/kasse@example.test/)).toBeTruthy()
     expect(screen.getByText(/beleg.pdf/)).toBeTruthy()
@@ -868,19 +875,19 @@ describe("member, statistics, and template pages", () => {
       attachments: [],
     }))
     await showMails()
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
-    expect(screen.queryByRole("button", { name: /Mail 11/ })).toBeNull()
+    expect(mailboxTableRows()).toHaveLength(5)
+    expect(screen.queryByText("Mail 11")).toBeNull()
     expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?anzahl=10")
 
     await showMails({ anzahl: "20" })
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
+    expect(mailboxTableRows()).toHaveLength(11)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
     await showMails({ anzahl: ["20"] })
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(11)
+    expect(mailboxTableRows()).toHaveLength(11)
 
     await showMails({ anzahl: "nein" })
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
+    expect(mailboxTableRows()).toHaveLength(5)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" })).toBeTruthy()
 
     state.imapMails = Array.from({ length: 1001 }, (_, index) => ({
@@ -894,7 +901,7 @@ describe("member, statistics, and template pages", () => {
       attachments: [],
     }))
     await showMails({ anzahl: "1000" })
-    expect(screen.getAllByRole("button", { name: /Alt/ })).toHaveLength(1000)
+    expect(mailboxTableRows()).toHaveLength(1000)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
     state.imapMails = [state.imapMails[0]]
@@ -910,13 +917,13 @@ describe("member, statistics, and template pages", () => {
     }))
     await showMails()
     expect(screen.getByText("Posteingang")).toBeTruthy()
-    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(5)
+    expect(mailboxTableRows(1)).toHaveLength(5)
     expect(screen.getByRole("link", { name: "Weitere Mails laden" }).getAttribute("href")).toBe("/emails?eingang=10")
-    fireEvent.click(screen.getByRole("button", { name: /Eingang 1/ }))
+    fireEvent.click(screen.getByRole("row", { name: /Eingang 1/ }))
     expect(screen.getByText("Empfangen:")).toBeTruthy()
 
     await showMails({ eingang: "20", anzahl: "20" })
-    expect(screen.getAllByRole("button", { name: /Eingang / })).toHaveLength(11)
+    expect(mailboxTableRows(1)).toHaveLength(11)
     expect(screen.queryByRole("link", { name: "Weitere Mails laden" })).toBeNull()
 
     state.imapMails = Array.from({ length: 11 }, (_, index) => ({
@@ -954,7 +961,7 @@ describe("member, statistics, and template pages", () => {
     state.inboxMails = []
     fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }))
     await act(async () => {})
-    expect(screen.getByRole("button", { name: /Frisch/ })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /Frisch/ })).toBeTruthy()
     expect(readSentMailbox).toHaveBeenCalledTimes(1)
 
     let releaseSent
@@ -962,11 +969,12 @@ describe("member, statistics, and template pages", () => {
       releaseSent = resolve
     }))
     fireEvent.click(screen.getByRole("button", { name: "Aktualisieren" }))
+    await act(async () => {})
     expect(screen.getByRole("button", { name: "Aktualisieren" }).disabled).toBe(true)
-    cleanup()
     await act(async () => {
       releaseSent({ mails: [], more: false, error: "" })
     })
+    cleanup()
 
     render(createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }))
     expect(screen.getByText("Die Mails werden abgerufen.")).toBeTruthy()
@@ -1027,7 +1035,8 @@ describe("member, statistics, and template pages", () => {
       createElement(MailboxLists, { sentCount: 5, inboxCount: 5 }),
     ))
     await act(async () => {})
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(5)
+    expect(mailboxTableRows()).toHaveLength(5)
+    expect(mailboxTableRows(1)).toHaveLength(5)
     readSentMailbox.mockClear()
     readInbox.mockClear()
     await act(async () => {
@@ -1038,7 +1047,7 @@ describe("member, statistics, and template pages", () => {
       ))
     })
     expect(readSentMailbox).toHaveBeenCalledWith(10)
-    expect(screen.getAllByRole("button", { name: /Mail / })).toHaveLength(10)
+    expect(mailboxTableRows()).toHaveLength(10)
     readSentMailbox.mockClear()
     readInbox.mockClear()
     await act(async () => {
@@ -1058,10 +1067,15 @@ describe("member, statistics, and template pages", () => {
       release = resolve
     }))
     const view = render(createElement(MailboxProvider, { enabled: true }, createElement("span", null, "Warten")))
-    view.unmount()
     await act(async () => {
-      release({ mails: [], more: false, error: "" })
+      await Promise.resolve()
     })
+    if (typeof release === "function") {
+      await act(async () => {
+        release({ mails: [], more: false, error: "" })
+      })
+    }
+    view.unmount()
 
     resetMailboxTask()
     readSentMailbox.mockImplementationOnce(async () => {

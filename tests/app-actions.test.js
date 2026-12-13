@@ -64,6 +64,7 @@ vi.mock("../lib/statement.mjs", () => ({
       entryKey: "test-key",
     }],
   })),
+  assignStatementAccount: vi.fn((parsed) => parsed),
 }))
 
 vi.mock("../lib/mail.mjs", () => ({
@@ -219,7 +220,7 @@ function route(sql, params) {
   if (sql.includes("set payload = $2, confirm_hash")) return ok([], state.draftUpdateCount ?? 1)
   if (sql.includes("set deleted_at = now()")) return ok([], state.deleteMemberCount ?? 1)
   if (sql.includes("set deleted_at = null")) return ok([], 1)
-  if (sql.includes("set payload = $2 where id = $1")) {
+  if (sql.includes("set payload = $2, joined_on = $3")) {
     if (state.memberUpdate === "boom") throw new Error("key")
     return ok([], state.updateMemberCount ?? 1)
   }
