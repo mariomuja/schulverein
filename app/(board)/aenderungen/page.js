@@ -1,29 +1,32 @@
-import Link from "next/link"
-import { redirect } from "next/navigation"
-import { canReadChanges, canReadMembers } from "../../../lib/access"
-import { boardUser } from "../../../lib/auth"
-import { changeLimit, listChanges } from "../../../lib/changes"
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { canReadChanges, canReadMembers } from '../../../lib/access';
+import { boardUser } from '../../../lib/auth';
+import { changeLimit, listChanges } from '../../../lib/changes';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "Änderungen · Schulverein Gymnasium Heidberg",
-}
+  title: 'Änderungen · Schulverein Gymnasium Heidberg',
+};
 
 export default async function ChangesPage({ searchParams } = {}) {
-  const user = await boardUser()
-  if (!user || !canReadChanges(user)) redirect("/")
-  const params = searchParams ? await searchParams : {}
-  const requested = Array.isArray(params.anzahl) ? params.anzahl[0] : params.anzahl
-  const visible = changeLimit(requested)
-  const changes = await listChanges({ includeMembers: canReadMembers(user) })
-  const shown = changes.slice(0, visible)
-  const next = changeLimit(visible + 10)
-  const moreHref = changes.length > visible && next > visible ? `/aenderungen?anzahl=${next}` : ""
+  const user = await boardUser();
+  if (!user || !canReadChanges(user)) redirect('/');
+  const params = searchParams ? await searchParams : {};
+  const requested = Array.isArray(params.anzahl) ? params.anzahl[0] : params.anzahl;
+  const visible = changeLimit(requested);
+  const changes = await listChanges({ includeMembers: canReadMembers(user) });
+  const shown = changes.slice(0, visible);
+  const next = changeLimit(visible + 10);
+  const moreHref = changes.length > visible && next > visible ? `/aenderungen?anzahl=${next}` : '';
 
   return (
     <>
-      <p>Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch aufgeführt.</p>
+      <p>
+        Hier werden alle Änderungen an Mitgliedern, Förderanträgen und Protokollen chronologisch
+        aufgeführt.
+      </p>
       {shown.length === 0 ? (
         <p className="text-secondary">Bisher sind keine Änderungen verzeichnet.</p>
       ) : (
@@ -46,5 +49,5 @@ export default async function ChangesPage({ searchParams } = {}) {
         </>
       )}
     </>
-  )
+  );
 }

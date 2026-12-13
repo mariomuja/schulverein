@@ -1,50 +1,50 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useRef, useState } from "react"
-import { sendDebitNotice } from "../app/actions"
+import { useEffect, useId, useRef, useState } from 'react';
+import { sendDebitNotice } from '../app/actions';
 
-export default function SepaDownload({ subject = "", body = "" }) {
-  const titleId = useId()
-  const confirmTitleId = useId()
-  const dialogRef = useRef(null)
-  const confirmRef = useRef(null)
-  const [open, setOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [result, setResult] = useState(null)
+export default function SepaDownload({ subject = '', body = '' }) {
+  const titleId = useId();
+  const confirmTitleId = useId();
+  const dialogRef = useRef(null);
+  const confirmRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!open) return undefined
-    ;(confirming ? confirmRef : dialogRef).current?.focus()
-    document.body.classList.add("modal-open")
+    if (!open) return undefined;
+    (confirming ? confirmRef : dialogRef).current?.focus();
+    document.body.classList.add('modal-open');
     function onKeyDown(event) {
-      if (event.key !== "Escape" || pending) return
+      if (event.key !== 'Escape' || pending) return;
       if (confirming) {
-        setConfirming(false)
-        return
+        setConfirming(false);
+        return;
       }
-      setOpen(false)
+      setOpen(false);
     }
-    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.classList.remove("modal-open")
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [open, confirming, pending])
+      document.body.classList.remove('modal-open');
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, confirming, pending]);
 
   function close() {
-    if (pending) return
-    setConfirming(false)
-    setOpen(false)
+    if (pending) return;
+    setConfirming(false);
+    setOpen(false);
   }
 
   async function send() {
-    setPending(true)
+    setPending(true);
     try {
-      setResult(await sendDebitNotice())
-      setConfirming(false)
+      setResult(await sendDebitNotice());
+      setConfirming(false);
     } finally {
-      setPending(false)
+      setPending(false);
     }
   }
 
@@ -54,8 +54,8 @@ export default function SepaDownload({ subject = "", body = "" }) {
         className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
         type="button"
         onClick={() => {
-          setResult(null)
-          setOpen(true)
+          setResult(null);
+          setOpen(true);
         }}
       >
         <i className="bi bi-download" aria-hidden="true" />
@@ -79,18 +79,28 @@ export default function SepaDownload({ subject = "", body = "" }) {
                   <h2 className="modal-title h5" id={titleId}>
                     Vorankündigung
                   </h2>
-                  <button className="btn-close" type="button" aria-label="Schließen" onClick={close} disabled={pending} />
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label="Schließen"
+                    onClick={close}
+                    disabled={pending}
+                  />
                 </div>
                 <div className="modal-body">
                   {result?.message ? (
-                    <div className="alert alert-success" role="status">{result.message}</div>
+                    <div className="alert alert-success" role="status">
+                      {result.message}
+                    </div>
                   ) : null}
                   {result?.error ? (
-                    <div className="alert alert-warning" role="status">{result.error}</div>
+                    <div className="alert alert-warning" role="status">
+                      {result.error}
+                    </div>
                   ) : null}
                   <p>
-                    Vor der Abbuchung sollte eine E-Mail an alle Mitglieder als Vorankündigung gesendet
-                    werden, um die Zahl der Rückläufer klein zu halten.
+                    Vor der Abbuchung sollte eine E-Mail an alle Mitglieder als Vorankündigung
+                    gesendet werden, um die Zahl der Rückläufer klein zu halten.
                   </p>
                   {subject || body ? (
                     <div className="mb-3">
@@ -123,11 +133,18 @@ export default function SepaDownload({ subject = "", body = "" }) {
           </div>
           {confirming ? (
             <>
-              <div className="modal-backdrop fade show" onClick={() => { if (!pending) setConfirming(false) }} />
+              <div
+                className="modal-backdrop fade show"
+                onClick={() => {
+                  if (!pending) setConfirming(false);
+                }}
+              />
               <div
                 className="modal fade show d-block"
                 role="presentation"
-                onClick={() => { if (!pending) setConfirming(false) }}
+                onClick={() => {
+                  if (!pending) setConfirming(false);
+                }}
               >
                 <div
                   ref={confirmRef}
@@ -153,12 +170,18 @@ export default function SepaDownload({ subject = "", body = "" }) {
                     </div>
                     <div className="modal-body">
                       <p className="mb-0">
-                        Wenn du Senden drückst, wird eine Vorankündigung der Abbuchung an alle Mitglieder versendet.
+                        Wenn du Senden drückst, wird eine Vorankündigung der Abbuchung an alle
+                        Mitglieder versendet.
                       </p>
                     </div>
                     <div className="modal-footer">
-                      <button className="btn btn-primary" type="button" onClick={send} disabled={pending}>
-                        {pending ? "Wird gesendet …" : "Senden"}
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        onClick={send}
+                        disabled={pending}
+                      >
+                        {pending ? 'Wird gesendet …' : 'Senden'}
                       </button>
                     </div>
                   </div>
@@ -169,5 +192,5 @@ export default function SepaDownload({ subject = "", body = "" }) {
         </>
       ) : null}
     </>
-  )
+  );
 }

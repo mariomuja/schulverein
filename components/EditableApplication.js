@@ -1,10 +1,10 @@
-"use client"
+'use client';
 
-import { useEffect, useState } from "react"
-import EditApplication from "./EditApplication"
+import { useEffect, useState } from 'react';
+import EditApplication from './EditApplication';
 
 export default function EditableApplication({
-  as: Tag = "div",
+  as: Tag = 'div',
   className,
   enabled,
   editOnLoad = false,
@@ -14,19 +14,24 @@ export default function EditableApplication({
   filter,
   children,
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!enabled || !editOnLoad) return undefined
-    const wide = window.matchMedia("(min-width: 1200px)").matches
-    if (wide === wideLayout) setOpen(true)
-    return undefined
-  }, [enabled, editOnLoad, wideLayout])
+    if (!enabled || !editOnLoad) return undefined;
+    const wide = window.matchMedia('(min-width: 1200px)').matches;
+    if (wide === wideLayout) setOpen(true);
+    return undefined;
+  }, [enabled, editOnLoad, wideLayout]);
 
   function onClick(event) {
-    if (!enabled) return
-    if (event.target.closest("button, a, input, textarea, select, label, summary, .application-fold, .close-control")) return
-    setOpen(true)
+    if (!enabled) return;
+    if (
+      event.target.closest(
+        'button, a, input, textarea, select, label, summary, .application-fold, .close-control'
+      )
+    )
+      return;
+    setOpen(true);
   }
 
   return (
@@ -34,9 +39,9 @@ export default function EditableApplication({
       <Tag
         className={className}
         onClick={onClick}
-        title={enabled ? "Förderantrag bearbeiten" : undefined}
+        title={enabled ? 'Förderantrag bearbeiten' : undefined}
       >
-        {typeof children === "function" ? children(() => setOpen(true)) : children}
+        {typeof children === 'function' ? children(() => setOpen(true)) : children}
       </Tag>
       {open ? (
         <EditApplication
@@ -47,5 +52,5 @@ export default function EditableApplication({
         />
       ) : null}
     </>
-  )
+  );
 }

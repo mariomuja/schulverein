@@ -1,45 +1,55 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useRef, useState } from "react"
-import { useFormStatus } from "react-dom"
-import { useRouter } from "next/navigation"
-import { reportJoinFailure, submitJoin } from "../app/actions"
-import { joinMailText } from "../lib/join-i18n.mjs"
-import { ibanEntryState, sepaIbanParts } from "../lib/iban.mjs"
-import { validBic, validEmail } from "../lib/patterns.mjs"
-import { readAccountHolder } from "../lib/names"
-import { isDisposableEmail } from "../lib/disposable-mail.mjs"
+import { useEffect, useId, useRef, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import { reportJoinFailure, submitJoin } from '../app/actions';
+import { joinMailText } from '../lib/join-i18n.mjs';
+import { ibanEntryState, sepaIbanParts } from '../lib/iban.mjs';
+import { validBic, validEmail } from '../lib/patterns.mjs';
+import { readAccountHolder } from '../lib/names';
+import { isDisposableEmail } from '../lib/disposable-mail.mjs';
 import {
   joinAccountState,
   joinContributionState,
   joinFormReady,
   joinIbanState,
   joinMailState,
-} from "../lib/join-form.mjs"
-import AltchaCheck from "./AltchaCheck"
-import FieldHelp from "./FieldHelp"
-import useJoinBankLookup from "./useJoinBankLookup"
+} from '../lib/join-form.mjs';
+import AltchaCheck from './AltchaCheck';
+import FieldHelp from './FieldHelp';
+import useJoinBankLookup from './useJoinBankLookup';
 
 export function JoinResendButton({ label, busy }) {
-  const { pending } = useFormStatus()
+  const { pending } = useFormStatus();
   return (
-    <button className="btn btn-outline-primary btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+    <button
+      className="btn btn-outline-primary btn-sm"
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+    >
       {pending ? busy : label}
     </button>
-  )
+  );
 }
 
 function SubmitButton({ ready, busy, idle, waitingLabel }) {
-  const { pending } = useFormStatus()
-  const waiting = busy || pending
+  const { pending } = useFormStatus();
+  const waiting = busy || pending;
   return (
-    <button className="btn btn-primary" type="submit" disabled={!ready || waiting} aria-busy={waiting}>
+    <button
+      className="btn btn-primary"
+      type="submit"
+      disabled={!ready || waiting}
+      aria-busy={waiting}
+    >
       {waiting ? waitingLabel : idle}
     </button>
-  )
+  );
 }
 
-export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }) {
+export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }) {
   const messages = {
     angaben: copy.angaben,
     nameform: copy.nameform,
@@ -54,41 +64,41 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
     mensch: copy.human,
     abgelehnt: copy.rejected,
     pruefung: copy.checking,
-  }
-  const router = useRouter()
-  const titleId = useId()
-  const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup()
-  const [ready, setReady] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [message, setMessage] = useState("")
-  const [emailInvalid, setEmailInvalid] = useState(false)
-  const [ibanInvalid, setIbanInvalid] = useState(false)
-  const [accountHolder, setAccountHolder] = useState("")
-  const [email, setEmail] = useState("")
-  const [amount, setAmount] = useState("")
-  const [iban, setIban] = useState("")
-  const [bic, setBic] = useState("")
-  const [bicInvalid, setBicInvalid] = useState(false)
-  const [choice, setChoice] = useState("25")
-  const [seal, setSeal] = useState(ticket)
-  const [altchaPayload, setAltchaPayload] = useState("")
-  const [humanKey, setHumanKey] = useState(0)
-  const attempt = useRef({ claimed: false, reported: false })
+  };
+  const router = useRouter();
+  const titleId = useId();
+  const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup();
+  const [ready, setReady] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const [ibanInvalid, setIbanInvalid] = useState(false);
+  const [accountHolder, setAccountHolder] = useState('');
+  const [email, setEmail] = useState('');
+  const [amount, setAmount] = useState('');
+  const [iban, setIban] = useState('');
+  const [bic, setBic] = useState('');
+  const [bicInvalid, setBicInvalid] = useState(false);
+  const [choice, setChoice] = useState('25');
+  const [seal, setSeal] = useState(ticket);
+  const [altchaPayload, setAltchaPayload] = useState('');
+  const [humanKey, setHumanKey] = useState(0);
+  const attempt = useRef({ claimed: false, reported: false });
 
   useEffect(() => {
-    setReady(true)
-  }, [])
+    setReady(true);
+  }, []);
 
   useEffect(() => {
-    setSeal(ticket)
-  }, [ticket])
+    setSeal(ticket);
+  }, [ticket]);
 
-  const { belowMinimum, contributionOk } = joinContributionState(choice, amount)
-  const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name)
-  const { disposable, emailOk } = joinMailState(email)
-  const humanReady = !challenge || altchaPayload !== ""
-  const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking)
+  const { belowMinimum, contributionOk } = joinContributionState(choice, amount);
+  const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name);
+  const { disposable, emailOk } = joinMailState(email);
+  const humanReady = !challenge || altchaPayload !== '';
+  const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking);
   const complete = joinFormReady({
     holder,
     emailOk,
@@ -99,132 +109,132 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
     disposable,
     nameInvalid,
     humanReady,
-  })
+  });
 
   function openAttempt() {
-    if (attempt.current.claimed) return
-    attempt.current = { claimed: true, reported: false }
+    if (attempt.current.claimed) return;
+    attempt.current = { claimed: true, reported: false };
     queueMicrotask(() => {
-      attempt.current = { claimed: false, reported: false }
-    })
+      attempt.current = { claimed: false, reported: false };
+    });
   }
 
   function decorate(formData) {
-    const feedbackForm = document.querySelector("form[id^='join-feedback-']")
+    const feedbackForm = document.querySelector("form[id^='join-feedback-']");
     if (feedbackForm) {
-      const extra = new FormData(feedbackForm)
-      const feedback = String(extra.get("feedback") ?? "").trim()
-      const reply = String(extra.get("email") ?? "").trim()
-      if (feedback) formData.set("feedback", feedback)
-      if (reply) formData.set("feedbackEmail", reply)
+      const extra = new FormData(feedbackForm);
+      const feedback = String(extra.get('feedback') ?? '').trim();
+      const reply = String(extra.get('email') ?? '').trim();
+      if (feedback) formData.set('feedback', feedback);
+      if (reply) formData.set('feedbackEmail', reply);
     }
-    if (bank?.name) formData.set("bankName", bank.name)
-    return formData
+    if (bank?.name) formData.set('bankName', bank.name);
+    return formData;
   }
 
   function reportOnce(formData, code) {
-    openAttempt()
-    if (attempt.current.reported) return
-    attempt.current.reported = true
-    decorate(formData)
-    formData.set("failureCode", code)
-    void Promise.resolve(reportJoinFailure(formData)).catch(() => {})
+    openAttempt();
+    if (attempt.current.reported) return;
+    attempt.current.reported = true;
+    decorate(formData);
+    formData.set('failureCode', code);
+    void Promise.resolve(reportJoinFailure(formData)).catch(() => {});
   }
 
   function fieldCode(formData) {
-    const emailBad = !validEmail(formData.get("email"))
-    const info = sepaIbanParts(formData.get("iban"))
-    const ibanBad = !info
-    const bankBad = info?.country === "DE" && !bank?.name
-    const bicBad = Boolean(info && !info.eea && !validBic(formData.get("bic")))
-    setEmailInvalid(emailBad)
-    setIbanInvalid(ibanBad)
-    setBankMissing(bankBad)
-    setBicInvalid(bicBad)
-    if (emailBad) return "email"
-    if (ibanBad) return "iban"
-    if (bicBad) return "bic"
-    if (bankBad) return "bank"
-    return ""
+    const emailBad = !validEmail(formData.get('email'));
+    const info = sepaIbanParts(formData.get('iban'));
+    const ibanBad = !info;
+    const bankBad = info?.country === 'DE' && !bank?.name;
+    const bicBad = Boolean(info && !info.eea && !validBic(formData.get('bic')));
+    setEmailInvalid(emailBad);
+    setIbanInvalid(ibanBad);
+    setBankMissing(bankBad);
+    setBicInvalid(bicBad);
+    if (emailBad) return 'email';
+    if (ibanBad) return 'iban';
+    if (bicBad) return 'bic';
+    if (bankBad) return 'bank';
+    return '';
   }
 
   function shownCode(formData) {
-    if (nameInvalid) return "nameform"
-    if (disposable) return "wegwerf"
-    if (!humanReady) return "mensch"
-    if (looking) return "pruefung"
-    return fieldCode(formData)
+    if (nameInvalid) return 'nameform';
+    if (disposable) return 'wegwerf';
+    if (!humanReady) return 'mensch';
+    if (looking) return 'pruefung';
+    return fieldCode(formData);
   }
 
   function guard(event) {
     if (sending || sent) {
-      event.preventDefault()
-      return
+      event.preventDefault();
+      return;
     }
-    openAttempt()
-    const data = new FormData(event.currentTarget)
-    const code = shownCode(data)
+    openAttempt();
+    const data = new FormData(event.currentTarget);
+    const code = shownCode(data);
     if (code) {
-      event.preventDefault()
-      setMessage(messages[code] ?? "")
-      reportOnce(data, code)
-      return
+      event.preventDefault();
+      setMessage(messages[code] ?? '');
+      reportOnce(data, code);
+      return;
     }
-    setSending(true)
-    setMessage("")
+    setSending(true);
+    setMessage('');
   }
 
   function stopSending(text) {
-    setSending(false)
-    if (text) setMessage(text)
+    setSending(false);
+    if (text) setMessage(text);
   }
 
   async function send(formData) {
-    setMessage("")
-    decorate(formData)
-    const blocked = !readAccountHolder(String(formData.get("accountHolder") ?? ""))
-      ? "nameform"
-      : isDisposableEmail(String(formData.get("email") ?? ""))
-        ? "wegwerf"
-        : challenge && !String(formData.get("altcha") ?? "").trim()
-          ? "mensch"
-          : fieldCode(formData)
+    setMessage('');
+    decorate(formData);
+    const blocked = !readAccountHolder(String(formData.get('accountHolder') ?? ''))
+      ? 'nameform'
+      : isDisposableEmail(String(formData.get('email') ?? ''))
+        ? 'wegwerf'
+        : challenge && !String(formData.get('altcha') ?? '').trim()
+          ? 'mensch'
+          : fieldCode(formData);
     if (blocked) {
-      stopSending(messages[blocked] ?? "")
-      reportOnce(formData, blocked)
-      return
+      stopSending(messages[blocked] ?? '');
+      reportOnce(formData, blocked);
+      return;
     }
-    openAttempt()
-    attempt.current.reported = true
-    let result
+    openAttempt();
+    attempt.current.reported = true;
+    let result;
     try {
-      result = await submitJoin(formData)
+      result = await submitJoin(formData);
     } catch {
-      stopSending(messages.angaben)
-      return
+      stopSending(messages.angaben);
+      return;
     }
     if (result?.ok) {
-      setSent(true)
-      setSending(false)
-      const next = new URLSearchParams()
-      next.set("hinweis", "gesendet")
-      const sentTo = String(formData.get("email") ?? "").trim()
-      if (validEmail(sentTo)) next.set("email", sentTo)
-      if (lang !== "de") next.set("sprache", lang)
-      router.replace(`/beitritt?${next}`)
-      return
+      setSent(true);
+      setSending(false);
+      const next = new URLSearchParams();
+      next.set('hinweis', 'gesendet');
+      const sentTo = String(formData.get('email') ?? '').trim();
+      if (validEmail(sentTo)) next.set('email', sentTo);
+      if (lang !== 'de') next.set('sprache', lang);
+      router.replace(`/beitritt?${next}`);
+      return;
     }
-    setSending(false)
-    if (result?.reload) router.refresh()
-    if (result?.error === "email") setEmailInvalid(true)
-    if (result?.error === "iban") setIbanInvalid(true)
-    if (result?.error === "bic") setBicInvalid(true)
-    if (result?.error === "bank") setBankMissing(true)
-    if (result?.error === "mensch") {
-      setAltchaPayload("")
-      setHumanKey((value) => value + 1)
+    setSending(false);
+    if (result?.reload) router.refresh();
+    if (result?.error === 'email') setEmailInvalid(true);
+    if (result?.error === 'iban') setIbanInvalid(true);
+    if (result?.error === 'bic') setBicInvalid(true);
+    if (result?.error === 'bank') setBankMissing(true);
+    if (result?.error === 'mensch') {
+      setAltchaPayload('');
+      setHumanKey((value) => value + 1);
     }
-    setMessage(messages[result?.error] ?? messages.angaben)
+    setMessage(messages[result?.error] ?? messages.angaben);
   }
 
   if (sent) {
@@ -232,11 +242,16 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
       <div className="alert alert-success" role="status">
         {joinMailText(copy.sent, copy.sentAddress, email)}
       </div>
-    )
+    );
   }
 
   return (
-    <form action={send} className="card shadow-sm position-relative h-100 d-flex flex-column" autoComplete="on" onSubmit={guard}>
+    <form
+      action={send}
+      className="card shadow-sm position-relative h-100 d-flex flex-column"
+      autoComplete="on"
+      onSubmit={guard}
+    >
       <div className="card-body flex-grow-1">
         <noscript>
           <div className="alert alert-warning" role="alert">
@@ -263,7 +278,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
             </label>
             <input
               id={`${titleId}-name`}
-              className={`form-control${nameInvalid ? " is-invalid" : ""}`}
+              className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
               name="accountHolder"
               required
               maxLength={170}
@@ -275,7 +290,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
             />
             <div className="form-text">{copy.accountHolderHint}</div>
             {nameInvalid ? (
-              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-name-form`} role="alert">
+              <div
+                className="alert alert-warning mt-2 mb-0"
+                id={`${titleId}-name-form`}
+                role="alert"
+              >
                 {messages.nameform}
               </div>
             ) : null}
@@ -286,7 +305,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
             </label>
             <input
               id={`${titleId}-email`}
-              className={`form-control${emailInvalid || disposable ? " is-invalid" : ""}`}
+              className={`form-control${emailInvalid || disposable ? ' is-invalid' : ''}`}
               name="email"
               type="email"
               required
@@ -299,14 +318,18 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
               aria-describedby={disposable ? `${titleId}-email-temp` : `${titleId}-email-hint`}
               value={email}
               onChange={(event) => {
-                const value = event.target.value
-                setEmail(value)
-                setEmailInvalid(false)
-                const reply = document.querySelector("form[id^='join-feedback-'] input[name='email']")
-                if (reply && reply.dataset.touched !== "1") reply.value = value
+                const value = event.target.value;
+                setEmail(value);
+                setEmailInvalid(false);
+                const reply = document.querySelector(
+                  "form[id^='join-feedback-'] input[name='email']"
+                );
+                if (reply && reply.dataset.touched !== '1') reply.value = value;
               }}
               onBlur={(event) => {
-                setEmailInvalid(event.target.value.trim() !== "" && !validEmail(event.target.value))
+                setEmailInvalid(
+                  event.target.value.trim() !== '' && !validEmail(event.target.value)
+                );
               }}
             />
             <div className="form-text" id={`${titleId}-email-hint`}>
@@ -314,7 +337,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
             </div>
             {emailInvalid ? <div className="invalid-feedback d-block">{messages.email}</div> : null}
             {disposable ? (
-              <div className="alert alert-warning mt-2 mb-0" id={`${titleId}-email-temp`} role="alert">
+              <div
+                className="alert alert-warning mt-2 mb-0"
+                id={`${titleId}-email-temp`}
+                role="alert"
+              >
                 {messages.wegwerf}
               </div>
             ) : null}
@@ -328,8 +355,8 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
                   type="radio"
                   name="contributionChoice"
                   id={`${titleId}-choice-25`}
-                  checked={choice === "25"}
-                  onChange={() => setChoice("25")}
+                  checked={choice === '25'}
+                  onChange={() => setChoice('25')}
                   required
                 />
                 <label className="form-check-label" htmlFor={`${titleId}-choice-25`}>
@@ -343,19 +370,19 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
                     type="radio"
                     name="contributionChoice"
                     id={`${titleId}-choice-custom`}
-                    checked={choice === "custom"}
-                    onChange={() => setChoice("custom")}
+                    checked={choice === 'custom'}
+                    onChange={() => setChoice('custom')}
                     required
                   />
                   <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
                     {copy.otherAmount}
                   </label>
                 </div>
-                {choice === "custom" ? (
+                {choice === 'custom' ? (
                   <input
                     id={`${titleId}-amount`}
-                    className={`form-control${belowMinimum ? " is-invalid" : ""}`}
-                    style={{ width: "8rem" }}
+                    className={`form-control${belowMinimum ? ' is-invalid' : ''}`}
+                    style={{ width: '8rem' }}
                     aria-invalid={belowMinimum || undefined}
                     aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
                     name="contribution"
@@ -383,14 +410,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
               <label className="form-label mb-0" htmlFor={`${titleId}-iban`}>
                 IBAN
               </label>
-              <FieldHelp
-                label={copy.ibanHelpLabel}
-                text={copy.ibanHelp}
-              />
+              <FieldHelp label={copy.ibanHelpLabel} text={copy.ibanHelp} />
             </div>
             <input
               id={`${titleId}-iban`}
-              className={`form-control${ibanInvalid ? " is-invalid" : ""}`}
+              className={`form-control${ibanInvalid ? ' is-invalid' : ''}`}
               name="iban"
               required
               maxLength={42}
@@ -398,24 +422,34 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
               autoCapitalize="characters"
               spellCheck={false}
               aria-invalid={ibanInvalid || undefined}
-              aria-describedby={[`${titleId}-iban-hint`, ibanInvalid ? `${titleId}-iban-error` : "", bank?.name ? `${titleId}-bank` : ""].filter(Boolean).join(" ")}
+              aria-describedby={[
+                `${titleId}-iban-hint`,
+                ibanInvalid ? `${titleId}-iban-error` : '',
+                bank?.name ? `${titleId}-bank` : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               value={iban}
               onChange={(event) => {
-                const next = event.target.value
-                setIban(next)
-                setIbanInvalid(ibanEntryState(next) === "invalid")
-                resolveBank(next)
+                const next = event.target.value;
+                setIban(next);
+                setIbanInvalid(ibanEntryState(next) === 'invalid');
+                resolveBank(next);
               }}
               onBlur={(event) => {
-                const state = ibanEntryState(event.target.value)
-                setIbanInvalid(state === "invalid" || state === "partial")
+                const state = ibanEntryState(event.target.value);
+                setIbanInvalid(state === 'invalid' || state === 'partial');
               }}
             />
             <div className="form-text" id={`${titleId}-iban-hint`}>
               {copy.ibanHint}
             </div>
-            {ibanInvalid ? <div className="invalid-feedback d-block" id={`${titleId}-iban-error`} role="alert">{messages.iban}</div> : null}
-            {ibanInfo?.country === "DE" && (looking || bank?.name || bankMissing) ? (
+            {ibanInvalid ? (
+              <div className="invalid-feedback d-block" id={`${titleId}-iban-error`} role="alert">
+                {messages.iban}
+              </div>
+            ) : null}
+            {ibanInfo?.country === 'DE' && (looking || bank?.name || bankMissing) ? (
               <div className="mt-2" aria-live="polite">
                 {looking ? <div className="form-text mb-0">{copy.bankLooking}</div> : null}
                 {bank?.name ? (
@@ -424,7 +458,9 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
                     <span>{bank.name}</span>
                   </p>
                 ) : null}
-                {bankMissing ? <div className="invalid-feedback d-block">{messages.bank}</div> : null}
+                {bankMissing ? (
+                  <div className="invalid-feedback d-block">{messages.bank}</div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -435,7 +471,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
               </label>
               <input
                 id={`${titleId}-bic`}
-                className={`form-control${bicInvalid ? " is-invalid" : ""}`}
+                className={`form-control${bicInvalid ? ' is-invalid' : ''}`}
                 name="bic"
                 required
                 maxLength={11}
@@ -446,11 +482,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
                 aria-describedby={`${titleId}-bic-hint`}
                 value={bic}
                 onChange={(event) => {
-                  setBic(event.target.value)
-                  setBicInvalid(false)
+                  setBic(event.target.value);
+                  setBicInvalid(false);
                 }}
                 onBlur={(event) => {
-                  setBicInvalid(event.target.value.trim() !== "" && !validBic(event.target.value))
+                  setBicInvalid(event.target.value.trim() !== '' && !validBic(event.target.value));
                 }}
               />
               <div className="form-text" id={`${titleId}-bic-hint`}>
@@ -472,8 +508,13 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = "de" }
         </div>
       </div>
       <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">
-        <SubmitButton ready={ready && complete} busy={sending} idle={copy.submit} waitingLabel={copy.submitting} />
+        <SubmitButton
+          ready={ready && complete}
+          busy={sending}
+          idle={copy.submit}
+          waitingLabel={copy.submitting}
+        />
       </div>
     </form>
-  )
+  );
 }

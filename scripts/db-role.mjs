@@ -1,8 +1,8 @@
 export function roleFromDatabaseUrl(url) {
-  if (!url) return null
+  if (!url) return null;
   try {
-    return decodeURIComponent(new URL(url).username)
+    return decodeURIComponent(new URL(url).username);
   } catch {
-    return null
+    return null;
   }
 }

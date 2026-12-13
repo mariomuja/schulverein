@@ -1,20 +1,20 @@
-"use client"
+'use client';
 
-import { useEffect, useRef } from "react"
-import { lockJoinSession } from "../app/actions"
+import { useEffect, useRef } from 'react';
+import { lockJoinSession } from '../app/actions';
 
 export default function JoinScope() {
-  const started = useRef(false)
+  const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return
-    started.current = true
+    if (started.current) return;
+    started.current = true;
     lockJoinSession()
       .then((result) => {
-        if (result?.moved) window.location.reload()
+        if (result?.moved) window.location.reload();
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => {});
+  }, []);
 
-  return null
+  return null;
 }

@@ -1,43 +1,43 @@
-import { redirect } from "next/navigation"
-import Protocols from "../../../components/Protocols"
-import { canReadDocuments, canWriteProtocols, openBoardPath } from "../../../lib/access"
-import { boardUser } from "../../../lib/auth"
-import { query } from "../../../lib/db"
-import { compareDocuments, documentColumn, documentSort } from "../../../lib/list-query"
-import { maxProtocols } from "../../../lib/receipts"
+import { redirect } from 'next/navigation';
+import Protocols from '../../../components/Protocols';
+import { canReadDocuments, canWriteProtocols, openBoardPath } from '../../../lib/access';
+import { boardUser } from '../../../lib/auth';
+import { query } from '../../../lib/db';
+import { compareDocuments, documentColumn, documentSort } from '../../../lib/list-query';
+import { maxProtocols } from '../../../lib/receipts';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "Dokumente · Schulverein Gymnasium Heidberg",
-}
+  title: 'Dokumente · Schulverein Gymnasium Heidberg',
+};
 
 const hints = {
-  recht: "Dafür fehlt die Berechtigung.",
+  recht: 'Dafür fehlt die Berechtigung.',
   datei: `Das Protokoll konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens ${maxProtocols} Dateien.`,
-  datum: "Das Datum konnte nicht gespeichert werden.",
-}
+  datum: 'Das Datum konnte nicht gespeichert werden.',
+};
 
 export default async function DocumentsPage({ searchParams }) {
-  const user = await boardUser()
-  if (!user) redirect("/")
-  if (!canReadDocuments(user)) redirect(openBoardPath(user) || "/")
-  const params = await searchParams
-  const hintKey = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis
-  const hint = hints[hintKey] ?? ""
-  const sort = documentSort(params?.sort)
-  const column = documentColumn(params?.spalte)
+  const user = await boardUser();
+  if (!user) redirect('/');
+  if (!canReadDocuments(user)) redirect(openBoardPath(user) || '/');
+  const params = await searchParams;
+  const hintKey = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis;
+  const hint = hints[hintKey] ?? '';
+  const sort = documentSort(params?.sort);
+  const column = documentColumn(params?.spalte);
   const { rows } = await query(
     `SELECT id, file_name, document_date::text AS document_date
-     FROM meeting_protocols`,
-  )
+     FROM meeting_protocols`
+  );
   const files = rows
     .map((row) => ({
       id: row.id,
       name: row.file_name,
-      date: String(row.document_date ?? "").slice(0, 10),
+      date: String(row.document_date ?? '').slice(0, 10),
     }))
-    .sort((left, right) => compareDocuments(left, right, sort, column))
+    .sort((left, right) => compareDocuments(left, right, sort, column));
 
   return (
     <>
@@ -50,5 +50,5 @@ export default async function DocumentsPage({ searchParams }) {
       {files.length === 0 ? <p className="text-secondary">Noch kein Protokoll.</p> : null}
       <Protocols files={files} sort={sort} column={column} canChange={canWriteProtocols(user)} />
     </>
-  )
+  );
 }

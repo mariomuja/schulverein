@@ -1,10 +1,7 @@
-import { appVersion } from "../../../lib/app-version.mjs"
+import { appVersion } from '../../../lib/app-version.mjs';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export function GET() {
-  return Response.json(
-    { version: appVersion() },
-    { headers: { "Cache-Control": "no-store" } },
-  )
+  return Response.json({ version: appVersion() }, { headers: { 'Cache-Control': 'no-store' } });
 }

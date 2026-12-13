@@ -1,9 +1,9 @@
-"use client"
+'use client';
 
-import { addProtocols, removeProtocol, saveProtocolDate } from "../app/actions"
-import StoredFiles from "./StoredFiles"
+import { addProtocols, removeProtocol, saveProtocolDate } from '../app/actions';
+import StoredFiles from './StoredFiles';
 
-export default function Protocols({ files, canChange = false, sort = "asc", column = "name" }) {
+export default function Protocols({ files, canChange = false, sort = 'asc', column = 'name' }) {
   return (
     <StoredFiles
       files={files}
@@ -11,8 +11,8 @@ export default function Protocols({ files, canChange = false, sort = "asc", colu
       addAction={addProtocols}
       removeAction={removeProtocol}
       fields={[
-        { name: "sort", value: sort },
-        { name: "spalte", value: column },
+        { name: 'sort', value: sort },
+        { name: 'spalte', value: column },
       ]}
       removeField="fileId"
       previewPath="/protokoll"
@@ -21,5 +21,5 @@ export default function Protocols({ files, canChange = false, sort = "asc", colu
       icon="bi-journal-text"
       dates={{ sort, column, action: saveProtocolDate }}
     />
-  )
+  );
 }

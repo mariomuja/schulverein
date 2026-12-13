@@ -1,14 +1,14 @@
-"use client"
+'use client';
 
-import { useRouter } from "next/navigation"
+import { useRouter } from 'next/navigation';
 
 export default function SectionTabLink({ href, className, current, children }) {
-  const router = useRouter()
+  const router = useRouter();
   return (
     <a
       className={className}
       href={href}
-      aria-current={current ? "page" : undefined}
+      aria-current={current ? 'page' : undefined}
       onClick={(event) => {
         if (
           event.defaultPrevented ||
@@ -18,13 +18,13 @@ export default function SectionTabLink({ href, className, current, children }) {
           event.shiftKey ||
           event.altKey
         ) {
-          return
+          return;
         }
-        event.preventDefault()
-        router.push(href)
+        event.preventDefault();
+        router.push(href);
       }}
     >
       {children}
     </a>
-  )
+  );
 }

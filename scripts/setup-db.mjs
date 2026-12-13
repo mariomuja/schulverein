@@ -1,64 +1,61 @@
-import { createHash, randomBytes } from "crypto"
-import fs from "fs"
-import pg from "pg"
-import { roleFromDatabaseUrl } from "./db-role.mjs"
+import { createHash, randomBytes } from 'crypto';
+import fs from 'fs';
+import pg from 'pg';
+import { roleFromDatabaseUrl } from './db-role.mjs';
 function loadEnv(file) {
-  if (!fs.existsSync(file)) return
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (!match) continue
-    process.env[match[1]] = match[2]
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (!match) continue;
+    process.env[match[1]] = match[2];
   }
 }
 
 function token() {
-  return randomBytes(32).toString("base64url")
+  return randomBytes(32).toString('base64url');
 }
 
 function hashSecret(value) {
-  return createHash("sha256").update(value).digest("hex")
+  return createHash('sha256').update(value).digest('hex');
 }
 
 const users = [
-  ["Mario", "Vorsitzender und Schatzmeister", true, true, 1],
-  ["Meike", "Stellvertretende Vorsitzende", true, false, 2],
-  ["Sebastian", "Beisitzer", true, false, 3],
-  ["Alexander", "Beisitzer", true, false, 4],
-  ["Markus", "Kassenprüfung", false, false, 5],
-  ["Miriam", "Kassenprüfung", false, false, 6],
-]
+  ['Mario', 'Vorsitzender und Schatzmeister', true, true, 1],
+  ['Meike', 'Stellvertretende Vorsitzende', true, false, 2],
+  ['Sebastian', 'Beisitzer', true, false, 3],
+  ['Alexander', 'Beisitzer', true, false, 4],
+  ['Markus', 'Kassenprüfung', false, false, 5],
+  ['Miriam', 'Kassenprüfung', false, false, 6],
+];
 
-const firstPurpose =
-  "präsent für thomas als dank für die tätigkeit als schatzmeister"
+const firstPurpose = 'präsent für thomas als dank für die tätigkeit als schatzmeister';
 
-loadEnv(".env.local")
+loadEnv('.env.local');
 
-const directUrl = process.env.DIRECT_URL
-const databaseUrl = process.env.DATABASE_URL
+const directUrl = process.env.DIRECT_URL;
+const databaseUrl = process.env.DATABASE_URL;
 if (!directUrl || !databaseUrl) {
-  console.error("DIRECT_URL und DATABASE_URL fehlen in .env.local")
-  process.exit(1)
+  console.error('DIRECT_URL und DATABASE_URL fehlen in .env.local');
+  process.exit(1);
 }
 
-const ssl = { rejectUnauthorized: true }
-const admin = new pg.Client({ connectionString: directUrl, ssl })
-await admin.connect()
-const existing = await admin.query(
-  "SELECT 1 FROM pg_database WHERE datname = 'schulverein'",
-)
+const ssl = { rejectUnauthorized: true };
+const admin = new pg.Client({ connectionString: directUrl, ssl });
+await admin.connect();
+const existing = await admin.query("SELECT 1 FROM pg_database WHERE datname = 'schulverein'");
 if (existing.rowCount === 0) {
-  await admin.query("CREATE DATABASE schulverein")
-  console.log("Datenbank schulverein erstellt")
+  await admin.query('CREATE DATABASE schulverein');
+  console.log('Datenbank schulverein erstellt');
 } else {
-  console.log("Datenbank schulverein vorhanden")
+  console.log('Datenbank schulverein vorhanden');
 }
-await admin.end()
+await admin.end();
 
 const db = new pg.Client({
   connectionString: process.env.DATABASE_URL_OWNER || databaseUrl,
   ssl,
-})
-await db.connect()
+});
+await db.connect();
 await db.query(`
   CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
@@ -216,14 +213,26 @@ await db.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, message_id)
   );
-`)
-await db.query(`ALTER TABLE users ALTER COLUMN login_token DROP NOT NULL`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`)
+`);
+await db.query(`ALTER TABLE users ALTER COLUMN login_token DROP NOT NULL`);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_entries (
     id SERIAL PRIMARY KEY,
@@ -234,39 +243,57 @@ await db.query(`
     entry_key TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
-await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
-await db.query(`ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`)
-await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`)
+`);
+await db.query(
+  `CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`
+);
+await db.query(
+  `ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`
+);
+await db.query(
+  `CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS imported_statements (
     statement_key TEXT PRIMARY KEY,
     imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
+`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_account_balances (
     account_number TEXT PRIMARY KEY,
     balance_cents INTEGER NOT NULL,
     balance_on DATE NOT NULL
   )
-`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
-await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_snippet BYTEA`)
+`);
 await db.query(
-  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
-)
-await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
-await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
-await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`
+);
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_snippet BYTEA`);
+await db.query(
+  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`
+);
+await db.query(
+  `ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+);
+await db.query(
+  `ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`
+);
 
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_reject_change()
@@ -385,56 +412,56 @@ await db.query(`
     RETURN NEW;
   END;
   $$;
-`)
+`);
 
 for (const [table, fn] of [
-  ["vote_records", "schulverein_reject_change"],
-  ["vote_record_ballots", "schulverein_reject_change"],
-  ["audit_log", "schulverein_reject_change"],
+  ['vote_records', 'schulverein_reject_change'],
+  ['vote_record_ballots', 'schulverein_reject_change'],
+  ['audit_log', 'schulverein_reject_change'],
 ]) {
-  await db.query(`DROP TRIGGER IF EXISTS ${table}_frozen ON ${table}`)
+  await db.query(`DROP TRIGGER IF EXISTS ${table}_frozen ON ${table}`);
   await db.query(
     `CREATE TRIGGER ${table}_frozen
      BEFORE UPDATE OR DELETE ON ${table}
-     FOR EACH ROW EXECUTE FUNCTION ${fn}()`,
-  )
+     FOR EACH ROW EXECUTE FUNCTION ${fn}()`
+  );
 }
-await db.query(`DROP TRIGGER IF EXISTS applications_sealed ON applications`)
+await db.query(`DROP TRIGGER IF EXISTS applications_sealed ON applications`);
 await db.query(
   `CREATE TRIGGER applications_sealed
    BEFORE UPDATE OR DELETE ON applications
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_application()`,
-)
-await db.query(`DROP TRIGGER IF EXISTS votes_sealed ON votes`)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_application()`
+);
+await db.query(`DROP TRIGGER IF EXISTS votes_sealed ON votes`);
 await db.query(
   `CREATE TRIGGER votes_sealed
    BEFORE INSERT OR UPDATE OR DELETE ON votes
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_vote()`,
-)
-await db.query(`DROP TRIGGER IF EXISTS vote_record_ballots_extend ON vote_record_ballots`)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_vote()`
+);
+await db.query(`DROP TRIGGER IF EXISTS vote_record_ballots_extend ON vote_record_ballots`);
 await db.query(
   `CREATE TRIGGER vote_record_ballots_extend
    BEFORE INSERT ON vote_record_ballots
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_ballot()`,
-)
-await db.query(`DROP TRIGGER IF EXISTS application_files_sealed ON application_files`)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_ballot()`
+);
+await db.query(`DROP TRIGGER IF EXISTS application_files_sealed ON application_files`);
 await db.query(
   `CREATE TRIGGER application_files_sealed
    BEFORE INSERT OR UPDATE OR DELETE ON application_files
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_file()`,
-)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_file()`
+);
 
-const freshLinks = []
+const freshLinks = [];
 for (const [name, roleLabel, canWrite, isTreasurer, sortOrder] of users) {
-  const raw = token()
+  const raw = token();
   const inserted = await db.query(
     `INSERT INTO users (name, role_label, can_write, is_treasurer, sort_order, login_token)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (name) DO NOTHING
      RETURNING name`,
-    [name, roleLabel, canWrite, isTreasurer, sortOrder, hashSecret(raw)],
-  )
-  if (inserted.rowCount > 0) freshLinks.push({ name, roleLabel, canWrite, raw })
+    [name, roleLabel, canWrite, isTreasurer, sortOrder, hashSecret(raw)]
+  );
+  if (inserted.rowCount > 0) freshLinks.push({ name, roleLabel, canWrite, raw });
 }
 
 const inserted = await db.query(
@@ -447,60 +474,60 @@ const inserted = await db.query(
        AND purpose = $1
    )
    RETURNING id`,
-  [firstPurpose],
-)
+  [firstPurpose]
+);
 if (inserted.rows[0]) {
   await db.query(
     `INSERT INTO votes (application_id, user_id, decision)
      SELECT $1, id, 'yes' FROM users WHERE can_write`,
-    [inserted.rows[0].id],
-  )
-  console.log("Erstantrag angelegt")
+    [inserted.rows[0].id]
+  );
+  console.log('Erstantrag angelegt');
 }
 
-const appRole = roleFromDatabaseUrl(databaseUrl)
+const appRole = roleFromDatabaseUrl(databaseUrl);
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  const role = `"${appRole}"`
-  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`)
+  const role = `"${appRole}"`;
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);
 }
 
-const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)
+const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`);
 if (!boardAreas.rows[0]?.board_areas_seeded) {
   await db.query(`
     UPDATE users
     SET documents_access = 'write',
         mails_access = 'write'
     WHERE role_label ILIKE '%vorsitz%'
-  `)
-  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)
+  `);
+  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`);
 }
 
-await db.end()
+await db.end();
 
 const lines = freshLinks.map((row) => {
-  const right = row.canWrite ? "schreiben" : "lesen"
-  const role = row.roleLabel ? ` (${row.roleLabel})` : ""
-  return `${row.name}${role} [${right}]\n/${row.raw}`
-})
+  const right = row.canWrite ? 'schreiben' : 'lesen';
+  const role = row.roleLabel ? ` (${row.roleLabel})` : '';
+  return `${row.name}${role} [${right}]\n/${row.raw}`;
+});
 if (lines.length > 0) {
-  fs.writeFileSync("tokens.local.txt", `${lines.join("\n\n")}\n`)
+  fs.writeFileSync('tokens.local.txt', `${lines.join('\n\n')}\n`);
 }
-console.log(`${freshLinks.length} neue Benutzer, Tokens nur als Hash in der Datenbank`)
+console.log(`${freshLinks.length} neue Benutzer, Tokens nur als Hash in der Datenbank`);

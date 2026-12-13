@@ -1,46 +1,47 @@
-import { notFound, redirect } from "next/navigation"
-import ClearOpenAttempt from "../../../components/ClearOpenAttempt"
-import EstablishSession from "../../../components/EstablishSession"
-import { isJoinAccount, isMembersAdmin } from "../../../lib/access"
-import { getJoinUser, getUser } from "../../../lib/auth"
-import { isJoinLoginToken, tokenMatchesSession, tokenPattern } from "../../../lib/login"
-import { HomeScreen } from "../page"
+import { notFound, redirect } from 'next/navigation';
+import ClearOpenAttempt from '../../../components/ClearOpenAttempt';
+import EstablishSession from '../../../components/EstablishSession';
+import { isJoinAccount, isMembersAdmin } from '../../../lib/access';
+import { getJoinUser, getUser } from '../../../lib/auth';
+import { isJoinLoginToken, tokenMatchesSession, tokenPattern } from '../../../lib/login';
+import { HomeScreen } from '../page';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
-const joinTitle = "Neues Mitglied - Schulverein des Gymnasiums Heidberg e.V."
-const joinDescription = "Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. in Hamburg werden."
+const joinTitle = 'Neues Mitglied - Schulverein des Gymnasiums Heidberg e.V.';
+const joinDescription =
+  'Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. in Hamburg werden.';
 
 export async function generateMetadata({ params }) {
-  const { token } = await params
+  const { token } = await params;
   if (await isJoinLoginToken(token)) {
     return {
       title: { absolute: joinTitle },
       description: joinDescription,
       openGraph: { title: joinTitle, description: joinDescription },
-    }
+    };
   }
-  return { title: "Förderanträge · Schulverein Gymnasium Heidberg" }
+  return { title: 'Förderanträge · Schulverein Gymnasium Heidberg' };
 }
 
 export default async function TokenPage({ params, searchParams }) {
-  const { token } = await params
-  if (!tokenPattern.test(token ?? "")) notFound()
-  if (await isJoinLoginToken(token)) redirect("/beitritt")
-  const joinUser = await getJoinUser()
+  const { token } = await params;
+  if (!tokenPattern.test(token ?? '')) notFound();
+  if (await isJoinLoginToken(token)) redirect('/beitritt');
+  const joinUser = await getJoinUser();
   if (isJoinAccount(joinUser) && (await tokenMatchesSession(joinUser, token))) {
-    redirect("/beitritt")
+    redirect('/beitritt');
   }
-  const user = await getUser()
+  const user = await getUser();
   if (!(await tokenMatchesSession(user, token))) {
-    return <EstablishSession token={token} />
+    return <EstablishSession token={token} />;
   }
-  if (isMembersAdmin(user)) redirect("/mitglieder")
+  if (isMembersAdmin(user)) redirect('/mitglieder');
 
   return (
     <>
       <ClearOpenAttempt />
       <HomeScreen searchParams={searchParams} />
     </>
-  )
+  );
 }

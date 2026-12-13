@@ -1,24 +1,27 @@
-import { redirect } from "next/navigation"
-import MembershipCharts from "../../../components/MembershipCharts"
-import { canReadStats } from "../../../lib/access"
-import { boardUser } from "../../../lib/auth"
-import { listMembershipEvents } from "../../../lib/members"
-import { membershipStats } from "../../../lib/membership-stats"
+import { redirect } from 'next/navigation';
+import MembershipCharts from '../../../components/MembershipCharts';
+import { canReadStats } from '../../../lib/access';
+import { boardUser } from '../../../lib/auth';
+import { listMembershipEvents } from '../../../lib/members';
+import { membershipStats } from '../../../lib/membership-stats';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "Statistik · Schulverein Gymnasium Heidberg",
-}
+  title: 'Statistik · Schulverein Gymnasium Heidberg',
+};
 
 export default async function StatisticsPage() {
-  const user = await boardUser()
-  if (!user || !canReadStats(user)) redirect("/")
-  const stats = membershipStats(await listMembershipEvents())
+  const user = await boardUser();
+  if (!user || !canReadStats(user)) redirect('/');
+  const stats = membershipStats(await listMembershipEvents());
 
   return (
     <>
-      <p className="mb-3">Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026 gezählt.</p>
+      <p className="mb-3">
+        Austritte werden erst ab Einführung der Mitgliederverwaltung in dieser App am 30.11.2026
+        gezählt.
+      </p>
       <MembershipCharts years={stats.years} />
       <div className="table-responsive mb-3">
         <table className="table table-sm table-striped bg-white mb-0">
@@ -65,5 +68,5 @@ export default async function StatisticsPage() {
         </table>
       </div>
     </>
-  )
+  );
 }

@@ -1,12 +1,12 @@
-import Link from "next/link"
-import { boardHref } from "../lib/list-query"
+import Link from 'next/link';
+import { boardHref } from '../lib/list-query';
 
-export default function DateSort({ sort, filter = "", className = "" }) {
-  const nextSort = sort === "asc" ? "desc" : "asc"
+export default function DateSort({ sort, filter = '', className = '' }) {
+  const nextSort = sort === 'asc' ? 'desc' : 'asc';
   const label =
-    sort === "asc"
-      ? "Datum aufwärts, älteste zuerst. Auf abwärts umschalten."
-      : "Datum abwärts, jüngste zuerst. Auf aufwärts umschalten."
+    sort === 'asc'
+      ? 'Datum aufwärts, älteste zuerst. Auf abwärts umschalten.'
+      : 'Datum abwärts, jüngste zuerst. Auf aufwärts umschalten.';
 
   return (
     <Link
@@ -14,7 +14,7 @@ export default function DateSort({ sort, filter = "", className = "" }) {
       className={`date-sort ${className}`.trim()}
       aria-label={label}
     >
-      Datum <span aria-hidden="true">{sort === "asc" ? "↑" : "↓"}</span>
+      Datum <span aria-hidden="true">{sort === 'asc' ? '↑' : '↓'}</span>
     </Link>
-  )
+  );
 }

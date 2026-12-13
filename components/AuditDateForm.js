@@ -1,10 +1,10 @@
-"use client"
+'use client';
 
-import { useRef } from "react"
-import { saveAuditDate } from "../app/actions"
+import { useRef } from 'react';
+import { saveAuditDate } from '../app/actions';
 
-export default function AuditDateForm({ canWrite, defaultValue, min = "" }) {
-  const formRef = useRef(null)
+export default function AuditDateForm({ canWrite, defaultValue, min = '' }) {
+  const formRef = useRef(null);
 
   return (
     <form action={saveAuditDate} ref={formRef}>
@@ -22,5 +22,5 @@ export default function AuditDateForm({ canWrite, defaultValue, min = "" }) {
         onChange={() => formRef.current?.requestSubmit()}
       />
     </form>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-"use client"
+'use client';
 
-import { addStatementFiles, removeStatementFile } from "../app/actions"
-import StoredFiles from "./StoredFiles"
+import { addStatementFiles, removeStatementFile } from '../app/actions';
+import StoredFiles from './StoredFiles';
 
 export default function StatementFiles({ files }) {
   return (
@@ -17,5 +17,5 @@ export default function StatementFiles({ files }) {
       loupeHint="Zum Vergrößern mit der Maus über den Kontoauszug fahren."
       icon="bi-file-earmark-pdf"
     />
-  )
+  );
 }

@@ -1,94 +1,100 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useRef, useState, useTransition } from "react"
-import { createPortal } from "react-dom"
-import DocumentSort from "./DocumentSort"
-import { isNavigationError } from "../lib/failure"
-import { formatGermanDate } from "../lib/money"
-import ReceiptPdf from "./ReceiptPdf"
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
+import DocumentSort from './DocumentSort';
+import { isNavigationError } from '../lib/failure';
+import { formatGermanDate } from '../lib/money';
+import ReceiptPdf from './ReceiptPdf';
 
 function isPdf(name) {
-  return String(name).toLowerCase().endsWith(".pdf")
+  return String(name).toLowerCase().endsWith('.pdf');
 }
 
-const LOUPE_SIZE = 240
-const LOUPE_ZOOM = 3
+const LOUPE_SIZE = 240;
+const LOUPE_ZOOM = 3;
 
 function moveLoupe(event, url, lens) {
-  if (!lens) return
-  const rect = event.currentTarget.getBoundingClientRect()
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
+  if (!lens) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
   if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
-    lens.hidden = true
-    return
+    lens.hidden = true;
+    return;
   }
-  lens.hidden = false
-  lens.style.left = `${event.clientX}px`
-  lens.style.top = `${event.clientY}px`
-  lens.style.backgroundImage = `url("${url}")`
-  lens.style.backgroundSize = `${rect.width * LOUPE_ZOOM}px ${rect.height * LOUPE_ZOOM}px`
-  lens.style.backgroundPosition = `${LOUPE_SIZE / 2 - x * LOUPE_ZOOM}px ${LOUPE_SIZE / 2 - y * LOUPE_ZOOM}px`
+  lens.hidden = false;
+  lens.style.left = `${event.clientX}px`;
+  lens.style.top = `${event.clientY}px`;
+  lens.style.backgroundImage = `url("${url}")`;
+  lens.style.backgroundSize = `${rect.width * LOUPE_ZOOM}px ${rect.height * LOUPE_ZOOM}px`;
+  lens.style.backgroundPosition = `${LOUPE_SIZE / 2 - x * LOUPE_ZOOM}px ${LOUPE_SIZE / 2 - y * LOUPE_ZOOM}px`;
 }
 
 export function FilePreview({ file, href, loupeHint, onClose }) {
-  const titleId = useId()
-  const dialogRef = useRef(null)
-  const lensRef = useRef(null)
-  const onCloseRef = useRef(onClose)
-  const [url, setUrl] = useState(null)
-  const [pdfBytes, setPdfBytes] = useState(null)
-  const [failed, setFailed] = useState(false)
-  onCloseRef.current = onClose
-  const pdf = isPdf(file.name)
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const lensRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const [url, setUrl] = useState(null);
+  const [pdfBytes, setPdfBytes] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    dialogRef.current?.focus()
-    document.body.classList.add("modal-open")
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const pdf = isPdf(file.name);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+    document.body.classList.add('modal-open');
 
     function onKeyDown(event) {
-      if (event.key === "Escape") onCloseRef.current()
+      if (event.key === 'Escape') onCloseRef.current();
     }
 
-    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.classList.remove("modal-open")
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [])
+      document.body.classList.remove('modal-open');
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
-    const controller = new AbortController()
-    let objectUrl = ""
+    const controller = new AbortController();
+    let objectUrl = '';
 
-    setFailed(false)
-    setUrl(null)
-    setPdfBytes(null)
+    setFailed(false);
+    setUrl(null);
+    setPdfBytes(null);
 
     async function load() {
       try {
-        const response = await fetch(href, { signal: controller.signal })
-        const type = (response.headers.get("content-type") ?? "").split(";")[0].trim()
-        if (!response.ok || type.includes("text/html")) throw new Error("vorschau")
-        const bytes = await response.arrayBuffer()
-        if (pdf || type === "application/pdf") {
-          setPdfBytes(bytes)
-          return
+        const response = await fetch(href, { signal: controller.signal });
+        const type = (response.headers.get('content-type') ?? '').split(';')[0].trim();
+        if (!response.ok || type.includes('text/html')) throw new Error('vorschau');
+        const bytes = await response.arrayBuffer();
+        if (pdf || type === 'application/pdf') {
+          setPdfBytes(bytes);
+          return;
         }
-        objectUrl = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }))
-        setUrl(objectUrl)
+        objectUrl = URL.createObjectURL(
+          new Blob([bytes], { type: type || 'application/octet-stream' })
+        );
+        setUrl(objectUrl);
       } catch (error) {
-        if (error?.name === "AbortError") return
-        setFailed(true)
+        if (error?.name === 'AbortError') return;
+        setFailed(true);
       }
     }
 
-    load()
+    load();
     return () => {
-      controller.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [href, pdf])
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [href, pdf]);
 
   return createPortal(
     <>
@@ -120,9 +126,7 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
               />
             </div>
             <div className="modal-body">
-              {failed ? (
-                <p className="mb-0">Die Vorschau konnte nicht geladen werden.</p>
-              ) : null}
+              {failed ? <p className="mb-0">Die Vorschau konnte nicht geladen werden.</p> : null}
               {!failed && !url && !pdfBytes ? <p className="mb-0">Vorschau wird geladen.</p> : null}
               {pdfBytes ? <ReceiptPdf data={pdfBytes} /> : null}
               {url && !pdf && !failed ? (
@@ -133,11 +137,11 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
                     alt={file.name}
                     onError={() => setFailed(true)}
                     onPointerMove={(event) => {
-                      if (event.pointerType === "touch") return
-                      moveLoupe(event, url, lensRef.current)
+                      if (event.pointerType === 'touch') return;
+                      moveLoupe(event, url, lensRef.current);
                     }}
                     onPointerLeave={() => {
-                      if (lensRef.current) lensRef.current.hidden = true
+                      if (lensRef.current) lensRef.current.hidden = true;
                     }}
                   />
                   <p className="receipt-loupe-hint text-secondary small text-center mt-2 mb-0">
@@ -156,13 +160,13 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
       </div>
       {url && !pdf && !failed ? <div ref={lensRef} className="receipt-loupe" hidden /> : null}
     </>,
-    document.body,
-  )
+    document.body
+  );
 }
 
 function DocumentDate({ file, fields, action }) {
-  const formRef = useRef(null)
-  const fieldId = `document-date-${file.id}`
+  const formRef = useRef(null);
+  const fieldId = `document-date-${file.id}`;
   return (
     <form action={action} ref={formRef}>
       {fields.map((field) => (
@@ -177,22 +181,22 @@ function DocumentDate({ file, fields, action }) {
         className="document-date"
         type="date"
         name="documentDate"
-        defaultValue={file.date || ""}
+        defaultValue={file.date || ''}
         onChange={() => formRef.current?.requestSubmit()}
       />
     </form>
-  )
+  );
 }
 
 function rememberFailure(error) {
-  const message = String(error?.message ?? "").slice(0, 180) || "unbekannt"
-  const stack = String(error?.stack ?? "").slice(0, 1200)
-  void fetch("/api/fehler", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ scope: "datei auswahl", message, stack }),
+  const message = String(error?.message ?? '').slice(0, 180) || 'unbekannt';
+  const stack = String(error?.stack ?? '').slice(0, 1200);
+  void fetch('/api/fehler', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ scope: 'datei auswahl', message, stack }),
     keepalive: true,
-  }).catch(() => {})
+  }).catch(() => {});
 }
 
 export default function StoredFiles({
@@ -205,18 +209,20 @@ export default function StoredFiles({
   previewPath,
   addLabel,
   loupeHint,
-  icon = "bi-camera",
+  icon = 'bi-camera',
   dates = null,
 }) {
-  const [preview, setPreview] = useState(null)
-  const [failed, setFailed] = useState(false)
-  const [pending, startTransition] = useTransition()
+  const [preview, setPreview] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
 
   return (
     <div className="d-flex flex-column align-items-start gap-1">
       {canChange ? (
         <>
-          <label className={`btn btn-sm btn-outline-secondary receipt-add${pending ? " disabled" : ""}`}>
+          <label
+            className={`btn btn-sm btn-outline-secondary receipt-add${pending ? ' disabled' : ''}`}
+          >
             <i className={`bi ${icon}`} aria-hidden="true" />
             <span className="visually-hidden">{addLabel}</span>
             <input
@@ -227,23 +233,23 @@ export default function StoredFiles({
               multiple
               disabled={pending}
               onChange={(event) => {
-                const input = event.currentTarget
-                const selected = Array.from(input.files ?? [])
-                if (selected.length === 0) return
-                const data = new FormData()
-                for (const field of fields) data.append(field.name, String(field.value))
-                for (const file of selected) data.append("files", file)
-                input.value = ""
-                setFailed(false)
+                const input = event.currentTarget;
+                const selected = Array.from(input.files ?? []);
+                if (selected.length === 0) return;
+                const data = new FormData();
+                for (const field of fields) data.append(field.name, String(field.value));
+                for (const file of selected) data.append('files', file);
+                input.value = '';
+                setFailed(false);
                 startTransition(async () => {
                   try {
-                    await addAction(data)
+                    await addAction(data);
                   } catch (error) {
-                    if (isNavigationError(error)) return
-                    setFailed(true)
-                    rememberFailure(error)
+                    if (isNavigationError(error)) return;
+                    setFailed(true);
+                    rememberFailure(error);
                   }
-                })
+                });
               }}
             />
           </label>
@@ -266,7 +272,11 @@ export default function StoredFiles({
                 <th>
                   <DocumentSort sort={dates.sort} column="name" active={dates.column} />
                 </th>
-                {canChange ? <th className="member-delete-col"><span className="visually-hidden">Entfernen</span></th> : null}
+                {canChange ? (
+                  <th className="member-delete-col">
+                    <span className="visually-hidden">Entfernen</span>
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -276,7 +286,7 @@ export default function StoredFiles({
                     {canChange ? (
                       <DocumentDate file={file} fields={fields} action={dates.action} />
                     ) : (
-                      formatGermanDate(file.date) || "—"
+                      formatGermanDate(file.date) || '—'
                     )}
                   </td>
                   <td>
@@ -292,7 +302,12 @@ export default function StoredFiles({
                     <td className="member-delete-col text-end">
                       <form action={removeAction}>
                         {fields.map((field) => (
-                          <input key={field.name} type="hidden" name={field.name} value={field.value} />
+                          <input
+                            key={field.name}
+                            type="hidden"
+                            name={field.name}
+                            value={field.value}
+                          />
                         ))}
                         <input type="hidden" name={removeField} value={file.id} />
                         <button
@@ -310,32 +325,34 @@ export default function StoredFiles({
             </tbody>
           </table>
         </div>
-      ) : files.map((file) => (
-        <div className="d-flex align-items-start gap-1" key={file.id}>
-          <button
-            className="btn btn-link btn-sm receipt-name p-0 text-start"
-            type="button"
-            onClick={() => setPreview(file)}
-          >
-            {file.name}
-          </button>
-          {canChange ? (
-            <form action={removeAction}>
-              {fields.map((field) => (
-                <input key={field.name} type="hidden" name={field.name} value={field.value} />
-              ))}
-              <input type="hidden" name={removeField} value={file.id} />
-              <button
-                className="btn btn-link btn-sm receipt-remove p-0"
-                type="submit"
-                aria-label={`${file.name} entfernen`}
-              >
-                <i className="bi bi-x-lg" aria-hidden="true" />
-              </button>
-            </form>
-          ) : null}
-        </div>
-      ))}
+      ) : (
+        files.map((file) => (
+          <div className="d-flex align-items-start gap-1" key={file.id}>
+            <button
+              className="btn btn-link btn-sm receipt-name p-0 text-start"
+              type="button"
+              onClick={() => setPreview(file)}
+            >
+              {file.name}
+            </button>
+            {canChange ? (
+              <form action={removeAction}>
+                {fields.map((field) => (
+                  <input key={field.name} type="hidden" name={field.name} value={field.value} />
+                ))}
+                <input type="hidden" name={removeField} value={file.id} />
+                <button
+                  className="btn btn-link btn-sm receipt-remove p-0"
+                  type="submit"
+                  aria-label={`${file.name} entfernen`}
+                >
+                  <i className="bi bi-x-lg" aria-hidden="true" />
+                </button>
+              </form>
+            ) : null}
+          </div>
+        ))
+      )}
       {preview ? (
         <FilePreview
           file={preview}
@@ -345,5 +362,5 @@ export default function StoredFiles({
         />
       ) : null}
     </div>
-  )
+  );
 }

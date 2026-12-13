@@ -1,33 +1,37 @@
-import { redirect } from "next/navigation"
-import LedgerPanel from "../../../components/LedgerPanel"
-import { canReadLedger, openBoardPath } from "../../../lib/access"
-import { boardUser } from "../../../lib/auth"
-import { listLedgerEntries, listStatementFiles, readLedgerAccountBalances } from "../../../lib/ledger.mjs"
-import { ledgerBalanceNotice, ledgerSummaryLines } from "../../../lib/ledger-view.mjs"
+import { redirect } from 'next/navigation';
+import LedgerPanel from '../../../components/LedgerPanel';
+import { canReadLedger, openBoardPath } from '../../../lib/access';
+import { boardUser } from '../../../lib/auth';
+import {
+  listLedgerEntries,
+  listStatementFiles,
+  readLedgerAccountBalances,
+} from '../../../lib/ledger.mjs';
+import { ledgerBalanceNotice, ledgerSummaryLines } from '../../../lib/ledger-view.mjs';
 
-export const dynamic = "force-dynamic"
-export const maxDuration = 60
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export const metadata = {
-  title: "Einnahmen & Ausgaben · Schulverein Gymnasium Heidberg",
-}
+  title: 'Einnahmen & Ausgaben · Schulverein Gymnasium Heidberg',
+};
 
 export default async function LedgerPage({ searchParams }) {
-  const user = await boardUser()
-  if (!user || !canReadLedger(user)) redirect(openBoardPath(user) || "/")
-  const params = await searchParams
-  const entries = await listLedgerEntries()
-  const files = await listStatementFiles()
-  const summaries = ledgerSummaryLines(await readLedgerAccountBalances())
-  const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug)
-  const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto
+  const user = await boardUser();
+  if (!user || !canReadLedger(user)) redirect(openBoardPath(user) || '/');
+  const params = await searchParams;
+  const entries = await listLedgerEntries();
+  const files = await listStatementFiles();
+  const summaries = ledgerSummaryLines(await readLedgerAccountBalances());
+  const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug);
+  const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto;
   return (
     <LedgerPanel
       entries={entries}
       files={files}
       summaries={summaries}
       initialNotice={notice}
-      selectedAccount={requestedAccount ?? ""}
+      selectedAccount={requestedAccount ?? ''}
     />
-  )
+  );
 }

@@ -1,13 +1,13 @@
-"use client"
+'use client';
 
-import { useState } from "react"
-import { setVotingClosed } from "../app/actions"
-import { canCloseVoting } from "../lib/access"
+import { useState } from 'react';
+import { setVotingClosed } from '../app/actions';
+import { canCloseVoting } from '../lib/access';
 
 const missingReceiptMessage =
-  "Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist."
+  'Die Abstimmung kann erst abgeschlossen werden, wenn ein Beleg hinterlegt ist.';
 
-const closeNote = "(weitere Überweisungen nicht mehr möglich)"
+const closeNote = '(weitere Überweisungen nicht mehr möglich)';
 
 function CloseLabel() {
   return (
@@ -15,33 +15,43 @@ function CloseLabel() {
       <span className="d-block w-100 text-center">Abschließen</span>
       <span className="close-btn-note d-block w-100 text-center">{closeNote}</span>
     </>
-  )
+  );
 }
 
 export default function CloseControl({ application, user }) {
-  const [missingReceipt, setMissingReceipt] = useState(false)
-  const hasReceipt = (application.files ?? []).length > 0
+  const [missingReceipt, setMissingReceipt] = useState(false);
+  const hasReceipt = (application.files ?? []).length > 0;
 
   if (application.voting_closed) {
-    return <p className="mb-0">Dieser Antrag ist abgeschlossen. Es erfolgen keine weiteren Überweisungen.</p>
+    return (
+      <p className="mb-0">
+        Dieser Antrag ist abgeschlossen. Es erfolgen keine weiteren Überweisungen.
+      </p>
+    );
   }
 
   if (!canCloseVoting(user)) {
     return (
       <p className="mb-0">
-        Dieser Antrag ist noch <strong>nicht</strong> abgeschlossen. Nach Vorlage von Belegen können weitere Überweisungen folgen (bis zum genehmigten Höchstbetrag).
+        Dieser Antrag ist noch <strong>nicht</strong> abgeschlossen. Nach Vorlage von Belegen können
+        weitere Überweisungen folgen (bis zum genehmigten Höchstbetrag).
       </p>
-    )
+    );
   }
 
   function keepCardClosed(event) {
-    event.stopPropagation()
+    event.stopPropagation();
   }
 
   if (!hasReceipt) {
     return (
       <div className="close-control" onClick={keepCardClosed}>
-        <button className="btn close-btn btn-primary" type="button" aria-label="Abschließen" onClick={() => setMissingReceipt(true)}>
+        <button
+          className="btn close-btn btn-primary"
+          type="button"
+          aria-label="Abschließen"
+          onClick={() => setMissingReceipt(true)}
+        >
           <CloseLabel />
         </button>
         {missingReceipt ? (
@@ -50,7 +60,7 @@ export default function CloseControl({ application, user }) {
           </div>
         ) : null}
       </div>
-    )
+    );
   }
 
   return (
@@ -61,5 +71,5 @@ export default function CloseControl({ application, user }) {
         <CloseLabel />
       </button>
     </form>
-  )
+  );
 }

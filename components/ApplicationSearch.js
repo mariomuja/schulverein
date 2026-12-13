@@ -1,65 +1,65 @@
-"use client"
+'use client';
 
-import { createContext, useContext, useMemo, useState } from "react"
-import Link from "next/link"
-import { statusSentence } from "../lib/decision"
-import { limitClosed } from "../lib/list-query"
-import { formatEuro, formatGermanDate } from "../lib/money"
-import { givenName } from "../lib/names"
-import ApplicationCards from "./ApplicationCards"
-import ApplicationsTable from "./ApplicationsTable"
+import { createContext, useContext, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { statusSentence } from '../lib/decision';
+import { limitClosed } from '../lib/list-query';
+import { formatEuro, formatGermanDate } from '../lib/money';
+import { givenName } from '../lib/names';
+import ApplicationCards from './ApplicationCards';
+import ApplicationsTable from './ApplicationsTable';
 
 function fold(value) {
-  return String(value ?? "")
-    .toLocaleLowerCase("de")
-    .replaceAll("ä", "a")
-    .replaceAll("ö", "o")
-    .replaceAll("ü", "u")
-    .replaceAll("ß", "ss")
+  return String(value ?? '')
+    .toLocaleLowerCase('de')
+    .replaceAll('ä', 'a')
+    .replaceAll('ö', 'o')
+    .replaceAll('ü', 'u')
+    .replaceAll('ß', 'ss');
 }
 
 function applicationSearchText(application) {
-  const cents = Number(application.amount_cents)
-  const amount = Number.isFinite(cents) ? formatEuro(cents) : ""
+  const cents = Number(application.amount_cents);
+  const amount = Number.isFinite(cents) ? formatEuro(cents) : '';
   const votes = (application.voters ?? []).flatMap((voter) => {
-    const decision = application.votes?.[voter.id]
+    const decision = application.votes?.[voter.id];
     return [
       voter.name,
       givenName(voter.name),
       voter.role_label,
-      decision === "yes" ? "ja" : decision === "no" ? "nein" : "",
-    ]
-  })
+      decision === 'yes' ? 'ja' : decision === 'no' ? 'nein' : '',
+    ];
+  });
   return [
     formatGermanDate(application.application_date),
     application.application_date,
     application.applicant,
     application.purpose,
     amount,
-    amount.replace(/\./g, ""),
-    Number.isFinite(cents) ? String(cents) : "",
+    amount.replace(/\./g, ''),
+    Number.isFinite(cents) ? String(cents) : '',
     ...(application.files ?? []).map((file) => file.name),
     ...votes,
     application.payment_holder,
     application.payment_iban,
     statusSentence(application),
     application.sealedByName,
-    application.voting_closed ? "abgeschlossen" : "offen",
-    application.approved ? "genehmigt" : "",
-  ].join(" ")
+    application.voting_closed ? 'abgeschlossen' : 'offen',
+    application.approved ? 'genehmigt' : '',
+  ].join(' ');
 }
 
 function matchesQuery(application, query) {
-  const tokens = fold(query).split(/\s+/).filter(Boolean)
-  if (!tokens.length) return true
-  const haystack = fold(applicationSearchText(application))
-  return tokens.every((token) => haystack.includes(token))
+  const tokens = fold(query).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const haystack = fold(applicationSearchText(application));
+  return tokens.every((token) => haystack.includes(token));
 }
 
-const SearchContext = createContext(null)
+const SearchContext = createContext(null);
 
 export function ApplicationSearchField() {
-  const search = useContext(SearchContext)
+  const search = useContext(SearchContext);
   return (
     <div className="board-search">
       <label className="visually-hidden" htmlFor="application-search">
@@ -75,7 +75,7 @@ export function ApplicationSearchField() {
         autoComplete="off"
       />
     </div>
-  )
+  );
 }
 
 export default function ApplicationSearch({
@@ -88,20 +88,22 @@ export default function ApplicationSearch({
   closedCount = 10,
   children,
 }) {
-  const [query, setQuery] = useState("")
-  const searching = query.trim() !== ""
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
   const visible = useMemo(() => {
-    const matched = applications.filter((application) => matchesQuery(application, query))
-    if (searching) return { applications: matched, moreHref: "" }
-    return limitClosed(matched, closedCount, { sort, filter })
-  }, [applications, query, searching, closedCount, sort, filter])
+    const matched = applications.filter((application) => matchesQuery(application, query));
+    if (searching) return { applications: matched, moreHref: '' };
+    return limitClosed(matched, closedCount, { sort, filter });
+  }, [applications, query, searching, closedCount, sort, filter]);
 
   return (
     <SearchContext.Provider value={{ query, setQuery }}>
       {children}
       {visible.applications.length === 0 ? (
         <p className="text-secondary">
-          {searching ? "Keine Förderanträge für diese Suche." : "Keine Förderanträge in dieser Ansicht."}
+          {searching
+            ? 'Keine Förderanträge für diese Suche.'
+            : 'Keine Förderanträge in dieser Ansicht.'}
         </p>
       ) : (
         <>
@@ -132,5 +134,5 @@ export default function ApplicationSearch({
         </>
       )}
     </SearchContext.Provider>
-  )
+  );
 }

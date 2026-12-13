@@ -4,5 +4,5 @@ export default function ApplicationFold({ title, children }) {
       <summary className="application-fold-summary">{title}</summary>
       <div className="application-fold-body">{children}</div>
     </details>
-  )
+  );
 }

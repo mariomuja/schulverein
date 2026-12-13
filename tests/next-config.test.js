@@ -28,9 +28,12 @@ describe("next.config", () => {
     const headers = headerMap(rules)
     expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains")
     expect(headers["Content-Security-Policy"]).toContain(
-      "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+      "script-src 'self' https://cdn.jsdelivr.net",
     )
     expect(headers["Content-Security-Policy"]).not.toContain("unsafe-eval")
+    expect(headers["Content-Security-Policy"]).not.toMatch(
+      /script-src[^;]*unsafe-inline/,
+    )
     expect(headers["X-Content-Type-Options"]).toBe("nosniff")
     expect(headers["X-Frame-Options"]).toBe("DENY")
     expect(headers["Referrer-Policy"]).toBe("no-referrer")
@@ -49,7 +52,12 @@ describe("next.config", () => {
     const rules = await loaded.default.headers()
     const headers = headerMap(rules)
     expect(headers["Strict-Transport-Security"]).toBeUndefined()
-    expect(headers["Content-Security-Policy"]).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+    expect(headers["Content-Security-Policy"]).toContain(
+      "script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net",
+    )
+    expect(headers["Content-Security-Policy"]).not.toMatch(
+      /script-src[^;]*unsafe-inline/,
+    )
     expect(loaded.default.env.NEXT_PUBLIC_APP_VERSION).toBe("")
     expect(headers["Cache-Control"]).toBeUndefined()
     expect(rules.find((rule) => rule.source === "/:token").headers[0]).toEqual({

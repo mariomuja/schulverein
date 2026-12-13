@@ -1,24 +1,24 @@
-import { createHash } from "crypto"
-import fs from "fs"
-import pg from "pg"
+import { createHash } from 'crypto';
+import fs from 'fs';
+import pg from 'pg';
 
-for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-  if (match) process.env[match[1]] = match[2]
+for (const line of fs.readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
+  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+  if (match) process.env[match[1]] = match[2];
 }
 
 function canonicalInstant(value) {
-  return new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z")
+  return new Date(value).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 function sealProof(record) {
   const ballots = record.ballots
     .slice()
     .sort((left, right) => left.userId - right.userId)
-    .map((ballot) => `${ballot.userId}|${ballot.name}|${ballot.role ?? ""}|${ballot.decision}`)
-    .join(",")
+    .map((ballot) => `${ballot.userId}|${ballot.name}|${ballot.role ?? ''}|${ballot.decision}`)
+    .join(',');
   const text = [
-    "v1",
+    'v1',
     record.applicationId,
     record.applicationDate,
     record.applicant,
@@ -27,20 +27,20 @@ function sealProof(record) {
     record.eligibleCount,
     record.yesCount,
     record.noCount,
-    record.approved ? "1" : "0",
+    record.approved ? '1' : '0',
     record.closedAt,
     record.closedByName,
-    record.closedByRole ?? "",
+    record.closedByRole ?? '',
     ballots,
-  ].join("\n")
-  return createHash("sha256").update(text).digest("hex")
+  ].join('\n');
+  return createHash('sha256').update(text).digest('hex');
 }
 
 const db = new pg.Client({
   connectionString: process.env.DATABASE_URL_OWNER || process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: true },
-})
-await db.connect()
+});
+await db.connect();
 
 await db.query(`
   CREATE TABLE IF NOT EXISTS vote_records (
@@ -78,7 +78,7 @@ await db.query(`
     application_id INTEGER,
     detail TEXT NOT NULL
   );
-`)
+`);
 
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_reject_change()
@@ -153,47 +153,47 @@ await db.query(`
     RETURN NEW;
   END;
   $$;
-`)
+`);
 
 await db.query(
-  `ALTER TABLE vote_records ADD COLUMN IF NOT EXISTS adopted BOOLEAN NOT NULL DEFAULT FALSE`,
-)
-await db.query(`DROP TRIGGER IF EXISTS vote_records_frozen ON vote_records`)
+  `ALTER TABLE vote_records ADD COLUMN IF NOT EXISTS adopted BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(`DROP TRIGGER IF EXISTS vote_records_frozen ON vote_records`);
 await db.query(
   `UPDATE vote_records
    SET adopted = TRUE
    WHERE application_id IN (
      SELECT application_id FROM audit_log WHERE action = 'abschluss_uebernommen'
-   )`,
-)
+   )`
+);
 
-for (const table of ["vote_records", "vote_record_ballots", "audit_log"]) {
-  await db.query(`DROP TRIGGER IF EXISTS ${table}_frozen ON ${table}`)
+for (const table of ['vote_records', 'vote_record_ballots', 'audit_log']) {
+  await db.query(`DROP TRIGGER IF EXISTS ${table}_frozen ON ${table}`);
   await db.query(
     `CREATE TRIGGER ${table}_frozen BEFORE UPDATE OR DELETE ON ${table}
-     FOR EACH ROW EXECUTE FUNCTION schulverein_reject_change()`,
-  )
+     FOR EACH ROW EXECUTE FUNCTION schulverein_reject_change()`
+  );
 }
-await db.query(`DROP TRIGGER IF EXISTS applications_sealed ON applications`)
+await db.query(`DROP TRIGGER IF EXISTS applications_sealed ON applications`);
 await db.query(
   `CREATE TRIGGER applications_sealed BEFORE UPDATE OR DELETE ON applications
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_application()`,
-)
-await db.query(`DROP TRIGGER IF EXISTS votes_sealed ON votes`)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_application()`
+);
+await db.query(`DROP TRIGGER IF EXISTS votes_sealed ON votes`);
 await db.query(
   `CREATE TRIGGER votes_sealed BEFORE INSERT OR UPDATE OR DELETE ON votes
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_vote()`,
-)
-await db.query(`DROP TRIGGER IF EXISTS vote_record_ballots_extend ON vote_record_ballots`)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_vote()`
+);
+await db.query(`DROP TRIGGER IF EXISTS vote_record_ballots_extend ON vote_record_ballots`);
 await db.query(
   `CREATE TRIGGER vote_record_ballots_extend BEFORE INSERT ON vote_record_ballots
-   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_ballot()`,
-)
+   FOR EACH ROW EXECUTE FUNCTION schulverein_protect_ballot()`
+);
 
 const treasurer = await db.query(
-  `SELECT id, name, role_label FROM users WHERE is_treasurer ORDER BY sort_order, id LIMIT 1`,
-)
-const closer = treasurer.rows[0]
+  `SELECT id, name, role_label FROM users WHERE is_treasurer ORDER BY sort_order, id LIMIT 1`
+);
+const closer = treasurer.rows[0];
 const pending = await db.query(
   `SELECT a.id,
           a.application_date::text AS application_date,
@@ -205,8 +205,8 @@ const pending = await db.query(
    LEFT JOIN votes v ON v.application_id = a.id
    WHERE a.voting_closed
      AND NOT EXISTS (SELECT 1 FROM vote_records r WHERE r.application_id = a.id)
-   GROUP BY a.id`,
-)
+   GROUP BY a.id`
+);
 
 for (const application of pending.rows) {
   const people = await db.query(
@@ -218,23 +218,22 @@ for (const application of pending.rows) {
           WHERE v.application_id = $1 AND v.user_id = u.id
         )
      ORDER BY sort_order, id`,
-    [application.id],
-  )
-  const votes = await db.query(
-    `SELECT user_id, decision FROM votes WHERE application_id = $1`,
-    [application.id],
-  )
-  const decisions = new Map(votes.rows.map((vote) => [vote.user_id, vote.decision]))
+    [application.id]
+  );
+  const votes = await db.query(`SELECT user_id, decision FROM votes WHERE application_id = $1`, [
+    application.id,
+  ]);
+  const decisions = new Map(votes.rows.map((vote) => [vote.user_id, vote.decision]));
   const ballots = people.rows.map((person) => ({
     userId: person.id,
     name: person.name,
     role: person.role_label,
-    decision: decisions.get(person.id) ?? "none",
-  }))
-  const yesCount = ballots.filter((ballot) => ballot.decision === "yes").length
-  const noCount = ballots.filter((ballot) => ballot.decision === "no").length
-  const approved = ballots.length > 0 && yesCount * 2 > ballots.length
-  const closedAt = canonicalInstant(application.last_vote_at ?? new Date())
+    decision: decisions.get(person.id) ?? 'none',
+  }));
+  const yesCount = ballots.filter((ballot) => ballot.decision === 'yes').length;
+  const noCount = ballots.filter((ballot) => ballot.decision === 'no').length;
+  const approved = ballots.length > 0 && yesCount * 2 > ballots.length;
+  const closedAt = canonicalInstant(application.last_vote_at ?? new Date());
   const proof = sealProof({
     applicationId: application.id,
     applicationDate: application.application_date,
@@ -249,7 +248,7 @@ for (const application of pending.rows) {
     closedByName: closer.name,
     closedByRole: closer.role_label,
     ballots,
-  })
+  });
   const inserted = await db.query(
     `INSERT INTO vote_records (
        application_id, closed_at, closed_by_user_id, closed_by_name, closed_by_role,
@@ -273,14 +272,14 @@ for (const application of pending.rows) {
       noCount,
       approved,
       proof,
-    ],
-  )
+    ]
+  );
   for (const ballot of ballots) {
     await db.query(
       `INSERT INTO vote_record_ballots (record_id, user_id, voter_name, voter_role, decision)
        VALUES ($1, $2, $3, $4, $5)`,
-      [inserted.rows[0].id, ballot.userId, ballot.name, ballot.role, ballot.decision],
-    )
+      [inserted.rows[0].id, ballot.userId, ballot.name, ballot.role, ballot.decision]
+    );
   }
   await db.query(
     `INSERT INTO audit_log (actor_user_id, actor_name, action, application_id, detail)
@@ -290,8 +289,8 @@ for (const application of pending.rows) {
       closer.name,
       application.id,
       `Bestehender Abschluss festgeschrieben. Zeitpunkt ist die letzte gespeicherte Stimme, weil der Abschluss selbst nicht protokolliert war. Prüfcode ${proof.slice(0, 12)}.`,
-    ],
-  )
+    ]
+  );
   console.log(
     JSON.stringify({
       id: application.id,
@@ -301,17 +300,17 @@ for (const application of pending.rows) {
       eligible: ballots.length,
       closedAt,
       proof: proof.slice(0, 12),
-    }),
-  )
+    })
+  );
 }
 
-await db.query("BEGIN")
+await db.query('BEGIN');
 const probe = await db.query(
   `INSERT INTO applications (application_date, applicant, purpose, amount_cents, voting_closed)
    VALUES (DATE '2026-11-16', 'Probe', 'Schutztest', 100, TRUE)
-   RETURNING id`,
-)
-const probeId = probe.rows[0].id
+   RETURNING id`
+);
+const probeId = probe.rows[0].id;
 await db.query(
   `INSERT INTO vote_records (
      application_id, closed_at, closed_by_user_id, closed_by_name,
@@ -319,9 +318,9 @@ await db.query(
      eligible_count, yes_count, no_count, approved, proof
    )
    VALUES ($1, NOW(), $2, $3, DATE '2026-11-16', 'Probe', 'Schutztest', 100, 1, 1, 0, TRUE, 'test')`,
-  [probeId, closer.id, closer.name],
-)
-let blocked = 0
+  [probeId, closer.id, closer.name]
+);
+let blocked = 0;
 for (const statement of [
   `UPDATE applications SET purpose = 'geaendert' WHERE id = ${probeId}`,
   `UPDATE applications SET voting_closed = FALSE WHERE id = ${probeId}`,
@@ -329,15 +328,15 @@ for (const statement of [
   `UPDATE vote_records SET purpose = 'geaendert' WHERE application_id = ${probeId}`,
 ]) {
   try {
-    await db.query("SAVEPOINT probe")
-    await db.query(statement)
-    console.log("NICHT blockiert: " + statement)
+    await db.query('SAVEPOINT probe');
+    await db.query(statement);
+    console.log('NICHT blockiert: ' + statement);
   } catch (error) {
-    await db.query("ROLLBACK TO SAVEPOINT probe")
-    if (String(error.message).includes("revisionssicher")) blocked += 1
-    else console.log(error.message)
+    await db.query('ROLLBACK TO SAVEPOINT probe');
+    if (String(error.message).includes('revisionssicher')) blocked += 1;
+    else console.log(error.message);
   }
 }
-await db.query("ROLLBACK")
-console.log(JSON.stringify({ blocked }))
-await db.end()
+await db.query('ROLLBACK');
+console.log(JSON.stringify({ blocked }));
+await db.end();

@@ -1,4 +1,4 @@
-import { removeApplication } from "../app/actions"
+import { removeApplication } from '../app/actions';
 
 export default function RemoveApplication({ applicationId }) {
   return (
@@ -8,5 +8,5 @@ export default function RemoveApplication({ applicationId }) {
         Entfernen
       </button>
     </form>
-  )
+  );
 }

@@ -1,15 +1,15 @@
-"use client"
+'use client';
 
-import { useId, useState } from "react"
+import { useId, useState } from 'react';
 
-export default function FieldHelp({ label, text, align = "start" }) {
-  const tipId = useId()
-  const [open, setOpen] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
-  const end = align === "end"
+export default function FieldHelp({ label, text, align = 'start' }) {
+  const tipId = useId();
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const end = align === 'end';
   return (
     <span
-      className={`join-help${open ? " is-open" : ""}${dismissed ? " is-dismissed" : ""}${end ? " join-help-end" : ""}`}
+      className={`join-help${open ? ' is-open' : ''}${dismissed ? ' is-dismissed' : ''}${end ? ' join-help-end' : ''}`}
       onPointerLeave={() => setDismissed(false)}
     >
       <button
@@ -19,9 +19,9 @@ export default function FieldHelp({ label, text, align = "start" }) {
         aria-expanded={open}
         aria-describedby={tipId}
         onClick={(event) => {
-          event.preventDefault()
-          setDismissed(open)
-          setOpen(!open)
+          event.preventDefault();
+          setDismissed(open);
+          setOpen(!open);
         }}
       >
         ?
@@ -30,5 +30,5 @@ export default function FieldHelp({ label, text, align = "start" }) {
         {text}
       </span>
     </span>
-  )
+  );
 }

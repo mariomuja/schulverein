@@ -1,47 +1,47 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { addApplication } from "../app/actions"
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { addApplication } from '../app/actions';
 
 function todayInBerlin() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date())
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
-export default function NewApplication({ sort, filter, openOnError = false, className = "" }) {
-  const titleId = useId()
-  const dateId = useId()
-  const applicantId = useId()
-  const purposeId = useId()
-  const amountId = useId()
-  const dialogRef = useRef(null)
-  const formRef = useRef(null)
-  const [open, setOpen] = useState(openOnError)
+export default function NewApplication({ sort, filter, openOnError = false, className = '' }) {
+  const titleId = useId();
+  const dateId = useId();
+  const applicantId = useId();
+  const purposeId = useId();
+  const amountId = useId();
+  const dialogRef = useRef(null);
+  const formRef = useRef(null);
+  const [open, setOpen] = useState(openOnError);
 
   useEffect(() => {
-    if (openOnError) setOpen(true)
-  }, [openOnError])
+    if (openOnError) setOpen(true);
+  }, [openOnError]);
 
   useEffect(() => {
-    if (!open) return undefined
-    dialogRef.current?.focus()
-    document.body.classList.add("modal-open")
+    if (!open) return undefined;
+    dialogRef.current?.focus();
+    document.body.classList.add('modal-open');
 
     function onKeyDown(event) {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key === 'Escape') setOpen(false);
     }
 
-    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.classList.remove("modal-open")
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [open])
+      document.body.classList.remove('modal-open');
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   return (
     <>
@@ -74,9 +74,9 @@ export default function NewApplication({ sort, filter, openOnError = false, clas
                     ref={formRef}
                     className="modal-content"
                     action={async (formData) => {
-                      await addApplication(formData)
-                      formRef.current?.reset()
-                      setOpen(false)
+                      await addApplication(formData);
+                      formRef.current?.reset();
+                      setOpen(false);
                     }}
                   >
                     <div className="modal-header">
@@ -161,9 +161,9 @@ export default function NewApplication({ sort, filter, openOnError = false, clas
                 </div>
               </div>
             </>,
-            document.body,
+            document.body
           )
         : null}
     </>
-  )
+  );
 }

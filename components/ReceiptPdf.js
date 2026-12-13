@@ -1,77 +1,77 @@
-"use client"
+'use client';
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from 'react';
 
-const PAGE_LIMIT = 40
+const PAGE_LIMIT = 40;
 
 export default function ReceiptPdf({ data }) {
-  const hostRef = useRef(null)
-  const [failed, setFailed] = useState(false)
-  const [pending, setPending] = useState(true)
-  const [morePages, setMorePages] = useState(false)
+  const hostRef = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(true);
+  const [morePages, setMorePages] = useState(false);
 
   useEffect(() => {
-    const host = hostRef.current
-    let cancelled = false
-    let documentTask = null
-    let pdf = null
-    const renders = []
+    const host = hostRef.current;
+    let cancelled = false;
+    let documentTask = null;
+    let pdf = null;
+    const renders = [];
 
     async function draw() {
-      const pdfjs = await import("pdfjs-dist")
-      if (cancelled) return
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs"
+      const pdfjs = await import('pdfjs-dist');
+      if (cancelled) return;
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
       documentTask = pdfjs.getDocument({
         data: data.slice(0),
-        wasmUrl: "/pdfjs/wasm/",
-        standardFontDataUrl: "/pdfjs/standard_fonts/",
-      })
-      pdf = await documentTask.promise
-      if (cancelled) return
+        wasmUrl: '/pdfjs/wasm/',
+        standardFontDataUrl: '/pdfjs/standard_fonts/',
+      });
+      pdf = await documentTask.promise;
+      if (cancelled) return;
 
-      const width = Math.max(host.clientWidth, 280)
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-      const pageCount = Math.min(pdf.numPages, PAGE_LIMIT)
-      host.replaceChildren()
-      setMorePages(pdf.numPages > PAGE_LIMIT)
+      const width = Math.max(host.clientWidth, 280);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const pageCount = Math.min(pdf.numPages, PAGE_LIMIT);
+      host.replaceChildren();
+      setMorePages(pdf.numPages > PAGE_LIMIT);
 
       for (let number = 1; number <= pageCount; number += 1) {
-        if (cancelled) return
-        const page = await pdf.getPage(number)
-        const base = page.getViewport({ scale: 1 })
+        if (cancelled) return;
+        const page = await pdf.getPage(number);
+        const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({
           scale: (width / base.width) * pixelRatio,
-        })
-        const canvas = document.createElement("canvas")
-        canvas.className = "receipt-pdf-page"
-        canvas.width = Math.floor(viewport.width)
-        canvas.height = Math.floor(viewport.height)
-        canvas.setAttribute("role", "img")
-        canvas.setAttribute("aria-label", `Seite ${number} von ${pdf.numPages}`)
-        host.appendChild(canvas)
-        const render = page.render({ canvas, viewport })
-        renders.push(render)
-        await render.promise
-        if (!cancelled) setPending(false)
+        });
+        const canvas = document.createElement('canvas');
+        canvas.className = 'receipt-pdf-page';
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', `Seite ${number} von ${pdf.numPages}`);
+        host.appendChild(canvas);
+        const render = page.render({ canvas, viewport });
+        renders.push(render);
+        await render.promise;
+        if (!cancelled) setPending(false);
       }
     }
 
     draw().catch(() => {
-      if (!cancelled) setFailed(true)
-    })
+      if (!cancelled) setFailed(true);
+    });
 
     return () => {
-      cancelled = true
+      cancelled = true;
       for (const render of renders) {
         try {
-          render.cancel()
+          render.cancel();
         } catch {
           // Eine fertige Seite lässt sich nicht mehr abbrechen.
         }
       }
-      documentTask?.destroy().catch(() => {})
-    }
-  }, [data])
+      documentTask?.destroy().catch(() => {});
+    };
+  }, [data]);
 
   return (
     <>
@@ -84,5 +84,5 @@ export default function ReceiptPdf({ data }) {
         </p>
       ) : null}
     </>
-  )
+  );
 }

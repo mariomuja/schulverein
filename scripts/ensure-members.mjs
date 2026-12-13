@@ -1,61 +1,77 @@
-import fs from "fs"
-import pg from "pg"
-import { roleFromDatabaseUrl } from "./db-role.mjs"
-import { templateDefaults } from "../lib/mail-templates.mjs"
+import fs from 'fs';
+import pg from 'pg';
+import { roleFromDatabaseUrl } from './db-role.mjs';
+import { templateDefaults } from '../lib/mail-templates.mjs';
 
-for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (match && process.env[match[1]] == null) {
-      let value = match[2]
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1)
-      }
-      process.env[match[1]] = value
+for (const line of fs.readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
+  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+  if (match && process.env[match[1]] == null) {
+    let value = match[2];
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
     }
+    process.env[match[1]] = value;
+  }
 }
 
 if (!process.env.DATABASE_URL_OWNER) {
-  console.error("DATABASE_URL_OWNER fehlt")
-  process.exit(1)
+  console.error('DATABASE_URL_OWNER fehlt');
+  process.exit(1);
 }
 
 const db = new pg.Client({
   connectionString: process.env.DATABASE_URL_OWNER,
   ssl: { rejectUnauthorized: true },
-})
-await db.connect()
+});
+await db.connect();
 
 await db.query(
-  `ALTER TABLE users ADD COLUMN IF NOT EXISTS members_access TEXT NOT NULL DEFAULT 'none'`,
-)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`)
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS members_access TEXT NOT NULL DEFAULT 'none'`
+);
 await db.query(
-  `ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS documents_access TEXT NOT NULL DEFAULT 'read'`
+);
 await db.query(
-  `ALTER TABLE users ADD COLUMN IF NOT EXISTS token_hint_pending BOOLEAN NOT NULL DEFAULT TRUE`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS changes_access TEXT NOT NULL DEFAULT 'read'`
+);
 await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS mails_access TEXT NOT NULL DEFAULT 'read'`
+);
 await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_tab_limited BOOLEAN NOT NULL DEFAULT FALSE`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS emails_access TEXT NOT NULL DEFAULT 'read'`
+);
 await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_demo_editors BOOLEAN NOT NULL DEFAULT FALSE`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`
+);
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS stats_access TEXT NOT NULL DEFAULT 'read'`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS token_hint_pending BOOLEAN NOT NULL DEFAULT TRUE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_tab_limited BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_demo_editors BOOLEAN NOT NULL DEFAULT FALSE`
+);
 
 await db.query(`
   CREATE TABLE IF NOT EXISTS members (
@@ -64,22 +80,24 @@ await db.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_by INTEGER REFERENCES users(id)
   )
-`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`)
+`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
 
-const appRole = roleFromDatabaseUrl(process.env.DATABASE_URL)
+const appRole = roleFromDatabaseUrl(process.env.DATABASE_URL);
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  const role = `"${appRole}"`
-  await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`)
-  await db.query(`GRANT SELECT, UPDATE ON settings TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON members TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE members_id_seq TO ${role}`)
+  const role = `"${appRole}"`;
+  await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`);
+  await db.query(`GRANT SELECT, UPDATE ON settings TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON members TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE members_id_seq TO ${role}`);
 }
 
-await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS join_link BOOLEAN NOT NULL DEFAULT FALSE`)
 await db.query(
-  `CREATE UNIQUE INDEX IF NOT EXISTS users_one_join_link ON users (join_link) WHERE join_link`,
-)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS join_link BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `CREATE UNIQUE INDEX IF NOT EXISTS users_one_join_link ON users (join_link) WHERE join_link`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS join_requests (
     id SERIAL PRIMARY KEY,
@@ -91,16 +109,16 @@ await db.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMPTZ NOT NULL
   )
-`)
+`);
 await db.query(
-  `CREATE INDEX IF NOT EXISTS join_requests_ip_created ON join_requests (ip_hash, created_at)`,
-)
+  `CREATE INDEX IF NOT EXISTS join_requests_ip_created ON join_requests (ip_hash, created_at)`
+);
 await db.query(
-  `CREATE INDEX IF NOT EXISTS join_requests_email_created ON join_requests (email_hash, created_at)`,
-)
+  `CREATE INDEX IF NOT EXISTS join_requests_email_created ON join_requests (email_hash, created_at)`
+);
 await db.query(
-  `ALTER TABLE join_requests ADD COLUMN IF NOT EXISTS resend_count INTEGER NOT NULL DEFAULT 0`,
-)
+  `ALTER TABLE join_requests ADD COLUMN IF NOT EXISTS resend_count INTEGER NOT NULL DEFAULT 0`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS mail_log (
     id SERIAL PRIMARY KEY,
@@ -112,8 +130,8 @@ await db.query(`
     detail TEXT NOT NULL DEFAULT '',
     recipient_mask TEXT NOT NULL
   )
-`)
-await db.query(`CREATE INDEX IF NOT EXISTS mail_log_occurred_at ON mail_log (occurred_at DESC)`)
+`);
+await db.query(`CREATE INDEX IF NOT EXISTS mail_log_occurred_at ON mail_log (occurred_at DESC)`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS sent_mails (
     id SERIAL PRIMARY KEY,
@@ -130,18 +148,22 @@ await db.query(`
     stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (mailbox, uid)
   )
-`)
-await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`)
-await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`)
-await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_snippet BYTEA`)
+`);
+await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`);
+await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`);
+await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_snippet BYTEA`);
 await db.query(
-  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`,
-)
-await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
-await db.query(`ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`)
+  `UPDATE meeting_protocols SET document_date = (uploaded_at AT TIME ZONE 'Europe/Berlin')::date WHERE document_date IS NULL`
+);
+await db.query(
+  `ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS stored_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+);
+await db.query(
+  `ALTER TABLE sent_mails ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS join_nonces (
     nonce_hash TEXT PRIMARY KEY,
@@ -149,10 +171,10 @@ await db.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     used_at TIMESTAMPTZ
   )
-`)
+`);
 await db.query(
-  `CREATE INDEX IF NOT EXISTS join_nonces_ip_created ON join_nonces (ip_hash, created_at)`,
-)
+  `CREATE INDEX IF NOT EXISTS join_nonces_ip_created ON join_nonces (ip_hash, created_at)`
+);
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_protect_join_user()
   RETURNS trigger
@@ -188,21 +210,21 @@ await db.query(`
     RETURN NEW;
   END;
   $fn$
-`)
-await db.query(`DROP TRIGGER IF EXISTS schulverein_protect_join_user ON users`)
+`);
+await db.query(`DROP TRIGGER IF EXISTS schulverein_protect_join_user ON users`);
 await db.query(`
   CREATE TRIGGER schulverein_protect_join_user
   BEFORE UPDATE OR DELETE ON users
   FOR EACH ROW
   EXECUTE FUNCTION schulverein_protect_join_user()
-`)
+`);
 
-const joinUser = await db.query(`SELECT id FROM users WHERE join_link = TRUE`)
+const joinUser = await db.query(`SELECT id FROM users WHERE join_link = TRUE`);
 if (joinUser.rowCount === 0) {
-  const named = await db.query(`SELECT id FROM users WHERE name = 'Neues Mitglied'`)
+  const named = await db.query(`SELECT id FROM users WHERE name = 'Neues Mitglied'`);
   if (named.rowCount > 0) {
-    console.error("Beitrittsnutzer nicht angelegt, der Name ist belegt")
-    process.exit(1)
+    console.error('Beitrittsnutzer nicht angelegt, der Name ist belegt');
+    process.exit(1);
   }
   await db.query(`
     INSERT INTO users (
@@ -214,36 +236,36 @@ if (joinUser.rowCount === 0) {
       (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
       NULL, FALSE, TRUE
     )
-  `)
+  `);
 }
 
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  const role = `"${appRole}"`
-  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_requests TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE join_requests_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`)
+  const role = `"${appRole}"`;
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_requests TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE join_requests_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE sent_mails_id_seq TO ${role}`);
 }
 
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_hash TEXT`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_expires_at TIMESTAMPTZ`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmation_note TEXT`)
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_hash TEXT`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_expires_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmation_note TEXT`);
 await db.query(
-  `CREATE UNIQUE INDEX IF NOT EXISTS members_confirm_hash ON members (confirm_hash) WHERE confirm_hash IS NOT NULL`,
-)
+  `CREATE UNIQUE INDEX IF NOT EXISTS members_confirm_hash ON members (confirm_hash) WHERE confirm_hash IS NOT NULL`
+);
 await db.query(
-  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_confirmed_backfill BOOLEAN NOT NULL DEFAULT FALSE`,
-)
-const backfill = await db.query(`SELECT members_confirmed_backfill FROM settings WHERE id = 1`)
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS members_confirmed_backfill BOOLEAN NOT NULL DEFAULT FALSE`
+);
+const backfill = await db.query(`SELECT members_confirmed_backfill FROM settings WHERE id = 1`);
 if (!backfill.rows[0]?.members_confirmed_backfill) {
   await db.query(
-    `UPDATE members SET confirmed_at = COALESCE(created_at, NOW()) WHERE confirmed_at IS NULL`,
-  )
-  await db.query(`UPDATE settings SET members_confirmed_backfill = TRUE WHERE id = 1`)
+    `UPDATE members SET confirmed_at = COALESCE(created_at, NOW()) WHERE confirmed_at IS NULL`
+  );
+  await db.query(`UPDATE settings SET members_confirmed_backfill = TRUE WHERE id = 1`);
 }
 
 await db.query(`
@@ -254,17 +276,17 @@ await db.query(`
     body TEXT NOT NULL,
     sort_order INTEGER NOT NULL
   )
-`)
+`);
 for (const template of templateDefaults) {
   await db.query(
     `INSERT INTO mail_templates (id, name, subject, body, sort_order)
      VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (id) DO NOTHING`,
-    [template.id, template.name, template.subject, template.body, template.sortOrder],
-  )
+    [template.id, template.name, template.subject, template.body, template.sortOrder]
+  );
 }
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON mail_templates TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON mail_templates TO "${appRole}"`);
 }
 
 await db.query(`
@@ -273,8 +295,8 @@ await db.query(`
     seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     typing_at TIMESTAMPTZ
   )
-`)
-await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`)
+`);
+await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAMPTZ`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS chat_messages (
     id SERIAL PRIMARY KEY,
@@ -282,8 +304,8 @@ await db.query(`
     body TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
-await db.query(`CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at)`)
+`);
+await db.query(`CREATE INDEX IF NOT EXISTS chat_messages_created_at ON chat_messages (created_at)`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS chat_mentions (
     id SERIAL PRIMARY KEY,
@@ -293,13 +315,13 @@ await db.query(`
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, message_id)
   )
-`)
+`);
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO "${appRole}"`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO "${appRole}"`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO "${appRole}"`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO "${appRole}"`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON presence TO "${appRole}"`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_messages TO "${appRole}"`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO "${appRole}"`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO "${appRole}"`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO "${appRole}"`);
 }
 
 await db.query(`
@@ -308,9 +330,9 @@ await db.query(`
     bic TEXT NOT NULL,
     name TEXT NOT NULL
   )
-`)
+`);
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  await db.query(`GRANT SELECT ON bank_codes TO "${appRole}"`)
+  await db.query(`GRANT SELECT ON bank_codes TO "${appRole}"`);
 }
 
 await db.query(`
@@ -320,38 +342,40 @@ await db.query(`
     sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (batch_hash, email_hash)
   )
-`)
+`);
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  await db.query(`GRANT SELECT, INSERT ON invitation_deliveries TO "${appRole}"`)
+  await db.query(`GRANT SELECT, INSERT ON invitation_deliveries TO "${appRole}"`);
 }
 
 if (process.env.DATABASE_URL) {
   const app = new pg.Client({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: true },
-  })
-  await app.connect()
+  });
+  await app.connect();
   try {
-    await app.query("BEGIN")
-    await app.query(`INSERT INTO join_nonces (nonce_hash, ip_hash) VALUES ('probe', 'probe')`)
-    await app.query("ROLLBACK")
-    await app.query("BEGIN")
-    await app.query(`INSERT INTO invitation_deliveries (batch_hash, email_hash) VALUES ('probe', 'probe')`)
-    await app.query("ROLLBACK")
-    await app.query("BEGIN")
-    let blocked = false
+    await app.query('BEGIN');
+    await app.query(`INSERT INTO join_nonces (nonce_hash, ip_hash) VALUES ('probe', 'probe')`);
+    await app.query('ROLLBACK');
+    await app.query('BEGIN');
+    await app.query(
+      `INSERT INTO invitation_deliveries (batch_hash, email_hash) VALUES ('probe', 'probe')`
+    );
+    await app.query('ROLLBACK');
+    await app.query('BEGIN');
+    let blocked = false;
     try {
-      await app.query(`UPDATE users SET role_label = 'anders' WHERE join_link = TRUE`)
+      await app.query(`UPDATE users SET role_label = 'anders' WHERE join_link = TRUE`);
     } catch (error) {
-      blocked = String(error?.message ?? "").includes("beitrittslink bleibt")
+      blocked = String(error?.message ?? '').includes('beitrittslink bleibt');
     }
-    await app.query("ROLLBACK")
+    await app.query('ROLLBACK');
     if (!blocked) {
-      console.error("Beitrittsnutzer ist nicht geschuetzt")
-      process.exit(1)
+      console.error('Beitrittsnutzer ist nicht geschuetzt');
+      process.exit(1);
     }
   } finally {
-    await app.end()
+    await app.end();
   }
 }
 
@@ -382,12 +406,12 @@ await db.query(`
     RETURN NEW;
   END;
   $$
-`)
-await db.query(`DROP TABLE IF EXISTS donation_entries`)
-await db.query(`ALTER TABLE applications DROP COLUMN IF EXISTS pot_id`)
-await db.query(`DROP TABLE IF EXISTS donation_pots`)
-await db.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_pots_access_check`)
-await db.query(`ALTER TABLE users DROP COLUMN IF EXISTS pots_access`)
+`);
+await db.query(`DROP TABLE IF EXISTS donation_entries`);
+await db.query(`ALTER TABLE applications DROP COLUMN IF EXISTS pot_id`);
+await db.query(`DROP TABLE IF EXISTS donation_pots`);
+await db.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_pots_access_check`);
+await db.query(`ALTER TABLE users DROP COLUMN IF EXISTS pots_access`);
 
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_valid_iban(value TEXT)
@@ -433,10 +457,10 @@ await db.query(`
     RETURN remainder = 1;
   END;
   $$
-`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS joined_on DATE`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS account_holder TEXT`)
-await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS iban TEXT`)
+`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS joined_on DATE`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS account_holder TEXT`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS iban TEXT`);
 await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_member_pflicht()
   RETURNS trigger
@@ -456,46 +480,47 @@ await db.query(`
     RETURN NEW;
   END;
   $$
-`)
-await db.query(`DROP TRIGGER IF EXISTS schulverein_member_pflicht ON members`)
+`);
+await db.query(`DROP TRIGGER IF EXISTS schulverein_member_pflicht ON members`);
 await db.query(`
   CREATE TRIGGER schulverein_member_pflicht
   BEFORE INSERT OR UPDATE ON members
   FOR EACH ROW
   EXECUTE FUNCTION schulverein_member_pflicht()
-`)
+`);
 
-const { decryptMember } = await import("../lib/member-secret.js")
-const { validSepaIban, cleanIban } = await import("../lib/iban.mjs")
-const stored = await db.query(`SELECT id, payload FROM members`)
-let filled = 0
-let open = 0
+const { decryptMember } = await import('../lib/member-secret.js');
+const { validSepaIban, cleanIban } = await import('../lib/iban.mjs');
+const stored = await db.query(`SELECT id, payload FROM members`);
+let filled = 0;
+let open = 0;
 for (const row of stored.rows) {
-  let data = {}
+  let data = {};
   try {
-    data = decryptMember(row.payload)
+    data = decryptMember(row.payload);
   } catch {
-    open += 1
-    continue
+    open += 1;
+    continue;
   }
-  const accountHolder = String(data.accountHolder ?? "").trim()
-    || [data.givenName, data.familyName].filter(Boolean).join(" ").trim()
-  const joinedOn = String(data.joinedOn ?? "").trim()
-  const iban = cleanIban(data.iban)
+  const accountHolder =
+    String(data.accountHolder ?? '').trim() ||
+    [data.givenName, data.familyName].filter(Boolean).join(' ').trim();
+  const joinedOn = String(data.joinedOn ?? '').trim();
+  const iban = cleanIban(data.iban);
   if (!accountHolder || !validSepaIban(iban)) {
-    open += 1
-    continue
+    open += 1;
+    continue;
   }
-  const joined = /^\d{4}-\d{2}-\d{2}$/.test(joinedOn) ? joinedOn : null
+  const joined = /^\d{4}-\d{2}-\d{2}$/.test(joinedOn) ? joinedOn : null;
   await db.query(
     `UPDATE members SET joined_on = $2, account_holder = $3, iban = $4 WHERE id = $1`,
-    [row.id, joined, accountHolder, iban],
-  )
-  filled += 1
+    [row.id, joined, accountHolder, iban]
+  );
+  filled += 1;
 }
-console.log(`Pflichtfelder gesetzt: ${filled}, noch offen: ${open}`)
+console.log(`Pflichtfelder gesetzt: ${filled}, noch offen: ${open}`);
 
-const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`)
+const boardAreas = await db.query(`SELECT board_areas_seeded FROM settings WHERE id = 1`);
 if (!boardAreas.rows[0]?.board_areas_seeded) {
   await db.query(`
     UPDATE users
@@ -503,21 +528,21 @@ if (!boardAreas.rows[0]?.board_areas_seeded) {
         mails_access = 'write'
     WHERE join_link = FALSE
       AND role_label ILIKE '%vorsitz%'
-  `)
-  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`)
+  `);
+  await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`);
 }
 await db.query(`
   UPDATE users
   SET changes_access = 'read'
   WHERE changes_access = 'write'
     AND COALESCE(join_link, FALSE) = FALSE
-`)
+`);
 await db.query(`
   UPDATE users
   SET stats_access = 'read'
   WHERE stats_access = 'write'
     AND COALESCE(join_link, FALSE) = FALSE
-`)
+`);
 
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_entries (
@@ -529,23 +554,29 @@ await db.query(`
     entry_key TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
-await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`)
-await db.query(`ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`)
-await db.query(`CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`)
+`);
+await db.query(
+  `CREATE INDEX IF NOT EXISTS ledger_entries_booked_on ON ledger_entries (booked_on DESC, id DESC)`
+);
+await db.query(
+  `ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`
+);
+await db.query(
+  `CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS imported_statements (
     statement_key TEXT PRIMARY KEY,
     imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
+`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_account_balances (
     account_number TEXT PRIMARY KEY,
     balance_cents INTEGER NOT NULL,
     balance_on DATE NOT NULL
   )
-`)
+`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS statement_files (
     id SERIAL PRIMARY KEY,
@@ -555,24 +586,28 @@ await db.query(`
     uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
-await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`)
-const ledgerSeed = await db.query(`SELECT ledger_access_seeded FROM settings WHERE id = 1`)
+`);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`
+);
+const ledgerSeed = await db.query(`SELECT ledger_access_seeded FROM settings WHERE id = 1`);
 if (!ledgerSeed.rows[0]?.ledger_access_seeded) {
-  await db.query(`UPDATE users SET ledger_access = 'read'`)
-  await db.query(`UPDATE settings SET ledger_access_seeded = TRUE WHERE id = 1`)
+  await db.query(`UPDATE users SET ledger_access = 'read'`);
+  await db.query(`UPDATE settings SET ledger_access_seeded = TRUE WHERE id = 1`);
 }
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
-  const role = `"${appRole}"`
-  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`)
-  await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`)
-  await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`)
-  await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`)
+  const role = `"${appRole}"`;
+  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, UPDATE ON users TO ${role}`);
 }
 
-await db.end()
-console.log("Mitgliedertabelle bereit")
+await db.end();
+console.log('Mitgliedertabelle bereit');

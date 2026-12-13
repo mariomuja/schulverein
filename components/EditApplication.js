@@ -1,39 +1,46 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useRef } from "react"
-import { createPortal } from "react-dom"
-import { updateApplication } from "../app/actions"
-import { formatEuro } from "../lib/money"
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { updateApplication } from '../app/actions';
+import { formatEuro } from '../lib/money';
 
 export default function EditApplication({ application, sort, filter, onClose }) {
-  const titleId = useId()
-  const dateId = useId()
-  const applicantId = useId()
-  const purposeId = useId()
-  const amountId = useId()
-  const dialogRef = useRef(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  const titleId = useId();
+  const dateId = useId();
+  const applicantId = useId();
+  const purposeId = useId();
+  const amountId = useId();
+  const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    dialogRef.current?.focus()
-    document.body.classList.add("modal-open")
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+    document.body.classList.add('modal-open');
 
     function onKeyDown(event) {
-      if (event.key === "Escape") onCloseRef.current()
+      if (event.key === 'Escape') onCloseRef.current();
     }
 
-    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.classList.remove("modal-open")
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [])
+      document.body.classList.remove('modal-open');
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   return createPortal(
     <>
       <div className="modal-backdrop fade show" onClick={() => onCloseRef.current()} />
-      <div className="modal fade show d-block" role="presentation" onClick={() => onCloseRef.current()}>
+      <div
+        className="modal fade show d-block"
+        role="presentation"
+        onClick={() => onCloseRef.current()}
+      >
         <div
           ref={dialogRef}
           className="modal-dialog modal-dialog-scrollable"
@@ -46,8 +53,8 @@ export default function EditApplication({ application, sort, filter, onClose }) 
           <form
             className="modal-content"
             action={async (formData) => {
-              await updateApplication(formData)
-              onCloseRef.current()
+              await updateApplication(formData);
+              onCloseRef.current();
             }}
           >
             <div className="modal-header">
@@ -124,12 +131,11 @@ export default function EditApplication({ application, sort, filter, onClose }) 
                     required
                   />
                   <div className="form-text">
-                    Ist der Antrag genehmigt und noch nicht abgeschlossen, kann
-                    der Höchstbetrag nur auf einen geringeren Betrag geändert
-                    werden. Der tatsächlich überwiesene Betrag aus der Rechnung
-                    kann niedriger als der Höchstbetrag sein. Ein Förderantrag
-                    wird vom Schatzmeister abgeschlossen, sobald alle
-                    Überweisungen für den Antrag erledigt sind.
+                    Ist der Antrag genehmigt und noch nicht abgeschlossen, kann der Höchstbetrag nur
+                    auf einen geringeren Betrag geändert werden. Der tatsächlich überwiesene Betrag
+                    aus der Rechnung kann niedriger als der Höchstbetrag sein. Ein Förderantrag wird
+                    vom Schatzmeister abgeschlossen, sobald alle Überweisungen für den Antrag
+                    erledigt sind.
                   </div>
                 </div>
               </div>
@@ -143,6 +149,6 @@ export default function EditApplication({ application, sort, filter, onClose }) 
         </div>
       </div>
     </>,
-    document.body,
-  )
+    document.body
+  );
 }

@@ -1,4 +1,4 @@
-"use client"
+'use client';
 
 export default function ChatGreeting({ name }) {
   return (
@@ -7,12 +7,12 @@ export default function ChatGreeting({ name }) {
         className="chat-greeting"
         href="#chat"
         onClick={(event) => {
-          event.preventDefault()
-          window.dispatchEvent(new Event("sv-open-chat"))
+          event.preventDefault();
+          window.dispatchEvent(new Event('sv-open-chat'));
         }}
       >
         Hallo {name}! Schön, dass du wieder hier bist.
       </a>
     </p>
-  )
+  );
 }

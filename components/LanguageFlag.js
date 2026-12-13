@@ -1,19 +1,19 @@
-import { useId } from "react"
+import { useId } from 'react';
 
 function starPoints(cx, cy, outer, inner, rotation) {
-  const points = []
+  const points = [];
   for (let i = 0; i < 10; i += 1) {
-    const radius = i % 2 === 0 ? outer : inner
-    const angle = ((rotation - 90) + i * 36) * (Math.PI / 180)
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (rotation - 90 + i * 36) * (Math.PI / 180);
     points.push(
-      `${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`,
-    )
+      `${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`
+    );
   }
-  return points.join(" ")
+  return points.join(' ');
 }
 
 function aim(fromX, fromY, toX, toY) {
-  return (Math.atan2(toY - fromY, toX - fromX) * 180) / Math.PI + 90
+  return (Math.atan2(toY - fromY, toX - fromX) * 180) / Math.PI + 90;
 }
 
 function Germany() {
@@ -23,11 +23,11 @@ function Germany() {
       <rect y="5.333" width="24" height="5.334" fill="#DD0000" />
       <rect y="10.667" width="24" height="5.333" fill="#FFCE00" />
     </svg>
-  )
+  );
 }
 
 function UnitedKingdom() {
-  const clipId = `join-flag-gb-${useId().replace(/:/g, "")}`
+  const clipId = `join-flag-gb-${useId().replace(/:/g, '')}`;
   return (
     <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <clipPath id={clipId}>
@@ -41,13 +41,13 @@ function UnitedKingdom() {
         <path d="M30 0v30M0 15h60" stroke="#C8102E" strokeWidth="6" />
       </g>
     </svg>
-  )
+  );
 }
 
 function India() {
-  const spokes = []
+  const spokes = [];
   for (let index = 0; index < 24; index += 1) {
-    const angle = (index * 15 * Math.PI) / 180
+    const angle = (index * 15 * Math.PI) / 180;
     spokes.push(
       <line
         key={index}
@@ -57,8 +57,8 @@ function India() {
         y2={(8 + Math.sin(angle) * 2.05).toFixed(2)}
         stroke="#000080"
         strokeWidth="0.18"
-      />,
-    )
+      />
+    );
   }
   return (
     <svg viewBox="0 0 24 16" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -69,7 +69,7 @@ function India() {
       {spokes}
       <circle cx="12" cy="8" r="0.28" fill="#000080" />
     </svg>
-  )
+  );
 }
 
 function Spain() {
@@ -79,7 +79,7 @@ function Spain() {
       <rect y="4" width="24" height="8" fill="#F1BF00" />
       <rect y="12" width="24" height="4" fill="#AA151B" />
     </svg>
-  )
+  );
 }
 
 function France() {
@@ -89,7 +89,7 @@ function France() {
       <rect x="8" width="8" height="16" fill="#fff" />
       <rect x="16" width="8" height="16" fill="#EF4135" />
     </svg>
-  )
+  );
 }
 
 function Bangladesh() {
@@ -98,7 +98,7 @@ function Bangladesh() {
       <rect width="25" height="15" fill="#006A4E" />
       <circle cx="11" cy="7.5" r="4.5" fill="#F42A41" />
     </svg>
-  )
+  );
 }
 
 function SaudiArabia() {
@@ -122,7 +122,7 @@ function SaudiArabia() {
       <path fill="#fff" d="M5 11.2h12.4l-.7.9H6.1z" />
       <path fill="#fff" d="M16.8 10.5l1.5 1.2-.4.5-1.5-1.2z" />
     </svg>
-  )
+  );
 }
 
 function Turkey() {
@@ -133,7 +133,7 @@ function Turkey() {
       <circle cx="9.7" cy="8" r="3.3" fill="#E30A17" />
       <polygon fill="#fff" points={starPoints(14.4, 8, 2.05, 0.82, 18)} />
     </svg>
-  )
+  );
 }
 
 function China() {
@@ -143,7 +143,7 @@ function China() {
     [12.1, 3.8, 0.9, aim(12.1, 3.8, 5, 5)],
     [12.1, 6.5, 0.9, aim(12.1, 6.5, 5, 5)],
     [10.2, 8.5, 0.9, aim(10.2, 8.5, 5, 5)],
-  ]
+  ];
   return (
     <svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="30" height="20" fill="#DE2910" />
@@ -155,7 +155,7 @@ function China() {
         />
       ))}
     </svg>
-  )
+  );
 }
 
 function Vietnam() {
@@ -164,7 +164,7 @@ function Vietnam() {
       <rect width="30" height="20" fill="#DA251D" />
       <polygon fill="#FF0" points={starPoints(15, 10, 4.4, 1.7, 0)} />
     </svg>
-  )
+  );
 }
 
 function Thailand() {
@@ -174,7 +174,7 @@ function Thailand() {
       <rect y="2.67" width="24" height="10.66" fill="#F4F5F8" />
       <rect y="5.33" width="24" height="5.34" fill="#2D2A4A" />
     </svg>
-  )
+  );
 }
 
 const flags = {
@@ -189,13 +189,13 @@ const flags = {
   zh: China,
   vi: Vietnam,
   th: Thailand,
-}
+};
 
 export default function LanguageFlag({ id }) {
-  const Flag = flags[id] ?? Germany
+  const Flag = flags[id] ?? Germany;
   return (
     <span className="language-flag">
       <Flag />
     </span>
-  )
+  );
 }

@@ -1,12 +1,12 @@
-"use client"
+'use client';
 
-import { useFormStatus } from "react-dom"
+import { useFormStatus } from 'react-dom';
 
 export default function ConfirmJoinButton() {
-  const { pending } = useFormStatus()
+  const { pending } = useFormStatus();
   return (
     <button className="btn btn-primary" type="submit" disabled={pending}>
-      {pending ? "Wird bestätigt…" : "zahlungspflichtig bestellen"}
+      {pending ? 'Wird bestätigt…' : 'zahlungspflichtig bestellen'}
     </button>
-  )
+  );
 }

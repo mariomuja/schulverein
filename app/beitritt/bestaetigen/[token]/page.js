@@ -1,19 +1,19 @@
-import ConfirmJoinButton from "../../../../components/ConfirmJoinButton"
-import { confirmJoin } from "../../../actions"
-import { mandateHash, readJoinRequest } from "../../../../lib/join"
-import { formatEuro } from "../../../../lib/money"
+import ConfirmJoinButton from '../../../../components/ConfirmJoinButton';
+import { confirmJoin } from '../../../actions';
+import { mandateHash, readJoinRequest } from '../../../../lib/join';
+import { formatEuro } from '../../../../lib/money';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "Mandat bestätigen · Schulverein Gymnasium Heidberg",
-}
+  title: 'Mandat bestätigen · Schulverein Gymnasium Heidberg',
+};
 
 export default async function ConfirmJoinPage({ params, searchParams }) {
-  const { token } = await params
-  const query = await searchParams
-  const hint = Array.isArray(query.hinweis) ? query.hinweis[0] : query.hinweis
-  const request = await readJoinRequest(token)
+  const { token } = await params;
+  const query = await searchParams;
+  const hint = Array.isArray(query.hinweis) ? query.hinweis[0] : query.hinweis;
+  const request = await readJoinRequest(token);
   if (!request) {
     return (
       <div className="row justify-content-center">
@@ -24,7 +24,7 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -33,19 +33,20 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
         <h1 className="h4 mb-3">E-Mail-Adresse und Lastschriftmandat bestätigen</h1>
         <p>
           Mit dem Button „zahlungspflichtig bestellen“ bestätigst du die E-Mail-Adresse, das
-          Lastschriftmandat und die jährliche Zahlung. Erst damit wird die Mitgliedschaft eingetragen.
+          Lastschriftmandat und die jährliche Zahlung. Erst damit wird die Mitgliedschaft
+          eingetragen.
         </p>
-        {hint === "neu" ? (
+        {hint === 'neu' ? (
           <div className="alert alert-warning" role="alert">
             Der Mandatstext wurde aktualisiert. Bitte lies ihn und bestätige erneut.
           </div>
         ) : null}
-        {hint === "belegt" ? (
+        {hint === 'belegt' ? (
           <div className="alert alert-warning" role="alert">
             Diese Mitgliedschaft ist bereits erfasst. Eine zweite Eintragung ist nicht möglich.
           </div>
         ) : null}
-        {hint === "ungueltig" ? (
+        {hint === 'ungueltig' ? (
           <div className="alert alert-warning" role="alert">
             Die Bestätigung konnte nicht gespeichert werden. Bitte den Link erneut öffnen.
           </div>
@@ -54,7 +55,9 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
           {request.givenName || request.familyName ? (
             <>
               <dt className="col-sm-4">Name</dt>
-              <dd className="col-sm-8">{request.givenName} {request.familyName}</dd>
+              <dd className="col-sm-8">
+                {request.givenName} {request.familyName}
+              </dd>
             </>
           ) : null}
           <dt className="col-sm-4">E-Mail-Adresse</dt>
@@ -69,7 +72,7 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
         <div className="card shadow-sm mb-3">
           <div className="card-body">
             <h2 className="h5">Lastschriftmandat</h2>
-            {request.mandate.split("\n\n").map((paragraph) => (
+            {request.mandate.split('\n\n').map((paragraph) => (
               <p key={paragraph.slice(0, 24)}>{paragraph}</p>
             ))}
           </div>
@@ -81,5 +84,5 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
         </form>
       </div>
     </div>
-  )
+  );
 }

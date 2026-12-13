@@ -1,24 +1,24 @@
-import { canReadMembers } from "../../../../lib/access"
-import { boardUser } from "../../../../lib/auth"
-import { findBicsByIbans } from "../../../../lib/banks.mjs"
-import { encodeWindows1252, membersToSepaCsv } from "../../../../lib/csv"
-import { listMemberRecords } from "../../../../lib/members"
-import { currentYear } from "../../../../lib/membership-stats"
+import { canReadMembers } from '../../../../lib/access';
+import { boardUser } from '../../../../lib/auth';
+import { findBicsByIbans } from '../../../../lib/banks.mjs';
+import { encodeWindows1252, membersToSepaCsv } from '../../../../lib/csv';
+import { listMemberRecords } from '../../../../lib/members';
+import { currentYear } from '../../../../lib/membership-stats';
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const user = await boardUser()
-  if (!canReadMembers(user)) return Response.redirect(new URL("/statistik", request.url))
-  const year = currentYear()
-  const members = await listMemberRecords()
-  const bicByIban = await findBicsByIbans(members.map((member) => member.iban))
-  const csv = encodeWindows1252(membersToSepaCsv(members, year, bicByIban))
+  const user = await boardUser();
+  if (!canReadMembers(user)) return Response.redirect(new URL('/statistik', request.url));
+  const year = currentYear();
+  const members = await listMemberRecords();
+  const bicByIban = await findBicsByIbans(members.map((member) => member.iban));
+  const csv = encodeWindows1252(membersToSepaCsv(members, year, bicByIban));
   return new Response(csv, {
     headers: {
-      "Content-Type": "text/csv; charset=windows-1252",
-      "Content-Disposition": `attachment; filename="SEPA-Einzug-${year}.csv"`,
-      "Cache-Control": "no-store",
+      'Content-Type': 'text/csv; charset=windows-1252',
+      'Content-Disposition': `attachment; filename="SEPA-Einzug-${year}.csv"`,
+      'Cache-Control': 'no-store',
     },
-  })
+  });
 }

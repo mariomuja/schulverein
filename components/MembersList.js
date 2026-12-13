@@ -1,70 +1,70 @@
-"use client"
+'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { useFormStatus } from "react-dom"
-import { useRouter } from "next/navigation"
-import MailAddressLink from "./MailAddressLink"
-import { deleteMember, resendMandateLink, restoreMember } from "../app/actions"
-import FieldHelp from "./FieldHelp"
-import { formatEuro } from "../lib/money"
-import { filingName, listedAccountHolder } from "../lib/names"
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useFormStatus } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import MailAddressLink from './MailAddressLink';
+import { deleteMember, resendMandateLink, restoreMember } from '../app/actions';
+import FieldHelp from './FieldHelp';
+import { formatEuro } from '../lib/money';
+import { filingName, listedAccountHolder } from '../lib/names';
 
 const unconfirmedHelp =
-  "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet."
+  'Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet.';
 
 const columns = [
-  { key: "number", label: "Nr.", className: "col-number" },
-  { key: "name", label: "Name", className: "col-name" },
-  { key: "joined", label: "Eintritt", className: "col-joined" },
-  { key: "email", label: "E-Mail", className: "col-email" },
-  { key: "contribution", label: "Beitrag", className: "col-contribution" },
-]
+  { key: 'number', label: 'Nr.', className: 'col-number' },
+  { key: 'name', label: 'Name', className: 'col-name' },
+  { key: 'joined', label: 'Eintritt', className: 'col-joined' },
+  { key: 'email', label: 'E-Mail', className: 'col-email' },
+  { key: 'contribution', label: 'Beitrag', className: 'col-contribution' },
+];
 
-const storageKey = "schulverein-member-column-widths"
-const minColumn = 72
+const storageKey = 'schulverein-member-column-widths';
+const minColumn = 72;
 
 function editHref(letter, id) {
-  const params = new URLSearchParams()
-  if (letter) params.set("buchstabe", letter)
-  params.set("bearbeiten", String(id))
-  return `/mitglieder?${params}`
+  const params = new URLSearchParams();
+  if (letter) params.set('buchstabe', letter);
+  params.set('bearbeiten', String(id));
+  return `/mitglieder?${params}`;
 }
 
 function entryDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""))) return "—"
-  const [year, month, day] = value.split("-")
-  return `${day}.${month}.${year}`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ''))) return '—';
+  const [year, month, day] = value.split('-');
+  return `${day}.${month}.${year}`;
 }
 
 function person(member) {
-  if (member.unreadable) return "Nicht lesbar"
-  const holder = listedAccountHolder(member.accountHolder)
-  if (holder) return holder
-  return [member.familyName, member.givenName].filter(Boolean).join(", ")
+  if (member.unreadable) return 'Nicht lesbar';
+  const holder = listedAccountHolder(member.accountHolder);
+  if (holder) return holder;
+  return [member.familyName, member.givenName].filter(Boolean).join(', ');
 }
 
 function fold(value) {
-  return String(value ?? "")
-    .toLocaleLowerCase("de")
-    .replaceAll("ä", "a")
-    .replaceAll("ö", "o")
-    .replaceAll("ü", "u")
-    .replaceAll("ß", "ss")
+  return String(value ?? '')
+    .toLocaleLowerCase('de')
+    .replaceAll('ä', 'a')
+    .replaceAll('ö', 'o')
+    .replaceAll('ü', 'u')
+    .replaceAll('ß', 'ss');
 }
 
 function statusNote(member) {
-  if (member.pending) return "noch nicht bestätigt"
-  if (member.draft) return "eMail-Adresse noch nicht bestätigt"
-  return ""
+  if (member.pending) return 'noch nicht bestätigt';
+  if (member.draft) return 'eMail-Adresse noch nicht bestätigt';
+  return '';
 }
 
 function canOpenMember(member, canEdit) {
-  return canEdit && !member.unreadable && !member.pending
+  return canEdit && !member.unreadable && !member.pending;
 }
 
 function searchText(member) {
-  const amount = member.contributionCents ? formatEuro(member.contributionCents) : ""
+  const amount = member.contributionCents ? formatEuro(member.contributionCents) : '';
   return [
     person(member),
     member.memberNumber,
@@ -74,77 +74,78 @@ function searchText(member) {
     statusNote(member),
     member.confirmationNote,
     amount,
-    amount.replace(/\./g, ""),
-  ].join(" ")
+    amount.replace(/\./g, ''),
+  ].join(' ');
 }
 
 function joinedValue(member) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(member.joinedOn ?? "")) ? member.joinedOn : ""
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(member.joinedOn ?? '')) ? member.joinedOn : '';
 }
 
 function compareRows(left, right, sort) {
-  if (left.unreadable || right.unreadable) return Number(Boolean(left.unreadable)) - Number(Boolean(right.unreadable))
-  let result = 0
-  if (sort.key === "number") {
-    const leftNumber = Number(String(left.memberNumber ?? "").trim())
-    const rightNumber = Number(String(right.memberNumber ?? "").trim())
-    const leftOk = String(left.memberNumber ?? "").trim() !== "" && Number.isInteger(leftNumber)
-    const rightOk = String(right.memberNumber ?? "").trim() !== "" && Number.isInteger(rightNumber)
-    if (!leftOk || !rightOk) return leftOk ? -1 : rightOk ? 1 : 0
-    result = leftNumber - rightNumber
-  } else if (sort.key === "joined") {
-    const leftDate = joinedValue(left)
-    const rightDate = joinedValue(right)
-    if (!leftDate || !rightDate) return leftDate ? -1 : rightDate ? 1 : 0
-    result = leftDate.localeCompare(rightDate)
-  } else if (sort.key === "email") {
-    result = fold(left.email).localeCompare(fold(right.email), "de")
-  } else if (sort.key === "contribution") {
-    result = (left.contributionCents ?? 0) - (right.contributionCents ?? 0)
+  if (left.unreadable || right.unreadable)
+    return Number(Boolean(left.unreadable)) - Number(Boolean(right.unreadable));
+  let result = 0;
+  if (sort.key === 'number') {
+    const leftNumber = Number(String(left.memberNumber ?? '').trim());
+    const rightNumber = Number(String(right.memberNumber ?? '').trim());
+    const leftOk = String(left.memberNumber ?? '').trim() !== '' && Number.isInteger(leftNumber);
+    const rightOk = String(right.memberNumber ?? '').trim() !== '' && Number.isInteger(rightNumber);
+    if (!leftOk || !rightOk) return leftOk ? -1 : rightOk ? 1 : 0;
+    result = leftNumber - rightNumber;
+  } else if (sort.key === 'joined') {
+    const leftDate = joinedValue(left);
+    const rightDate = joinedValue(right);
+    if (!leftDate || !rightDate) return leftDate ? -1 : rightDate ? 1 : 0;
+    result = leftDate.localeCompare(rightDate);
+  } else if (sort.key === 'email') {
+    result = fold(left.email).localeCompare(fold(right.email), 'de');
+  } else if (sort.key === 'contribution') {
+    result = (left.contributionCents ?? 0) - (right.contributionCents ?? 0);
   } else {
-    result = fold(filingName(left)).localeCompare(fold(filingName(right)), "de")
-    if (!result) result = fold(left.givenName).localeCompare(fold(right.givenName), "de")
+    result = fold(filingName(left)).localeCompare(fold(filingName(right)), 'de');
+    if (!result) result = fold(left.givenName).localeCompare(fold(right.givenName), 'de');
   }
-  if (sort.key === "joined") return sort.dir === "asc" ? result : -result
-  return sort.dir === "asc" ? result : -result
+  if (sort.key === 'joined') return sort.dir === 'asc' ? result : -result;
+  return sort.dir === 'asc' ? result : -result;
 }
 
 function openEdit(event, router, href) {
-  if (event.target.closest(".member-delete, .member-unconfirmed-help")) return
-  if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return
-  if (event.key === " ") event.preventDefault()
-  router.push(href, { scroll: false })
+  if (event.target.closest('.member-delete, .member-unconfirmed-help')) return;
+  if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+  if (event.key === ' ') event.preventDefault();
+  router.push(href, { scroll: false });
 }
 
 function needsFreshLink(member) {
-  return Boolean(member.pending || member.draft)
+  return Boolean(member.pending || member.draft);
 }
 
 function ResendLinkTrigger({ compact = false, onAsk, member }) {
   return (
     <div
-      className={compact ? "mt-3" : "mt-2"}
+      className={compact ? 'mt-3' : 'mt-2'}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
       <button
-        className={`btn btn-outline-primary btn-sm${compact ? " resend-link-compact" : ""}`}
+        className={`btn btn-outline-primary btn-sm${compact ? ' resend-link-compact' : ''}`}
         type="button"
         onClick={() => onAsk(member)}
       >
         Bestätigungslink erneut versenden
       </button>
     </div>
-  )
+  );
 }
 
 function ResendSubmit() {
-  const { pending } = useFormStatus()
+  const { pending } = useFormStatus();
   return (
     <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
       Senden
     </button>
-  )
+  );
 }
 
 function DeleteButton({ member, onAsk }) {
@@ -154,215 +155,216 @@ function DeleteButton({ member, onAsk }) {
       className="member-delete"
       aria-label={`${person(member)} löschen`}
       onClick={(event) => {
-        event.stopPropagation()
-        onAsk(member)
+        event.stopPropagation();
+        onAsk(member);
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
       <i className="bi bi-x-lg" aria-hidden="true" />
     </button>
-  )
+  );
 }
 
 function readWidths(key, count) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "")
-    if (!Array.isArray(saved) || saved.length !== count) return null
-    if (!saved.every((value) => typeof value === "number" && value > 0)) return null
-    return saved
+    const saved = JSON.parse(localStorage.getItem(key) ?? '');
+    if (!Array.isArray(saved) || saved.length !== count) return null;
+    if (!saved.every((value) => typeof value === 'number' && value > 0)) return null;
+    return saved;
   } catch {
-    return null
+    return null;
   }
 }
 
 function headerFloor(header) {
-  const marked = Number(header.dataset.floor)
-  if (marked) return marked
-  const style = getComputedStyle(header)
+  const marked = Number(header.dataset.floor);
+  if (marked) return marked;
+  const style = getComputedStyle(header);
   const extra =
     parseFloat(style.paddingLeft) +
     parseFloat(style.paddingRight) +
     parseFloat(style.borderLeftWidth) +
-    parseFloat(style.borderRightWidth)
-  const label = header.querySelector(".member-sort-label")
-  const widest = label ? label.getBoundingClientRect().width : 0
-  return Math.max(minColumn, Math.ceil(widest + extra + 18))
+    parseFloat(style.borderRightWidth);
+  const label = header.querySelector('.member-sort-label');
+  const widest = label ? label.getBoundingClientRect().width : 0;
+  return Math.max(minColumn, Math.ceil(widest + extra + 18));
 }
 
 function deletedLabel(member) {
-  if (member.unreadable) return "Nicht lesbar"
-  return person(member) || "Ohne Namen"
+  if (member.unreadable) return 'Nicht lesbar';
+  return person(member) || 'Ohne Namen';
 }
 
 export default function MembersList({ members, deletedMembers = [], letter, canEdit = false }) {
-  const router = useRouter()
-  const wrapRef = useRef(null)
-  const tableRef = useRef(null)
-  const lineRefs = useRef([])
-  const resizingRef = useRef(false)
-  const confirmTitleId = useId()
-  const sendExitId = useId()
-  const confirmRef = useRef(null)
-  const [query, setQuery] = useState("")
-  const [sort, setSort] = useState(null)
-  const [pendingDelete, setPendingDelete] = useState(null)
-  const [selectedDeleted, setSelectedDeleted] = useState("")
-  const [pendingRestore, setPendingRestore] = useState(null)
-  const [pendingResend, setPendingResend] = useState(null)
-  const resendTitleId = useId()
-  const widthCount = columns.length + (canEdit ? 1 : 0)
-  const widthKey = canEdit ? storageKey : `${storageKey}-read`
+  const router = useRouter();
+  const wrapRef = useRef(null);
+  const tableRef = useRef(null);
+  const lineRefs = useRef([]);
+  const resizingRef = useRef(false);
+  const confirmTitleId = useId();
+  const sendExitId = useId();
+  const confirmRef = useRef(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [selectedDeleted, setSelectedDeleted] = useState('');
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [pendingResend, setPendingResend] = useState(null);
+  const resendTitleId = useId();
+  const widthCount = columns.length + (canEdit ? 1 : 0);
+  const widthKey = canEdit ? storageKey : `${storageKey}-read`;
 
   const rows = useMemo(() => {
-    const tokens = fold(query).split(/\s+/).filter(Boolean)
+    const tokens = fold(query).split(/\s+/).filter(Boolean);
     const matched = members.filter((member) => {
-      if (tokens.length === 0) return true
-      const haystack = fold(searchText(member))
-      return tokens.every((token) => haystack.includes(token))
-    })
-    if (!sort) return matched
-    return matched.slice().sort((left, right) => compareRows(left, right, sort))
-  }, [members, query, sort])
+      if (tokens.length === 0) return true;
+      const haystack = fold(searchText(member));
+      return tokens.every((token) => haystack.includes(token));
+    });
+    if (!sort) return matched;
+    return matched.slice().sort((left, right) => compareRows(left, right, sort));
+  }, [members, query, sort]);
 
   useEffect(() => {
-    const table = tableRef.current
-    const wrap = wrapRef.current
-    if (!table || !wrap) return
+    const table = tableRef.current;
+    const wrap = wrapRef.current;
+    if (!table || !wrap) return;
 
     function placeLines() {
-      const wrapLeft = wrap.getBoundingClientRect().left
-      const height = table.getBoundingClientRect().height
-      const headers = [...table.querySelectorAll("thead th")]
+      const wrapLeft = wrap.getBoundingClientRect().left;
+      const height = table.getBoundingClientRect().height;
+      const headers = [...table.querySelectorAll('thead th')];
       headers.slice(0, -1).forEach((header, index) => {
-        const line = lineRefs.current[index]
-        if (!line) return
-        line.style.left = `${header.getBoundingClientRect().right - wrapLeft - 4}px`
-        line.style.height = `${height}px`
-      })
+        const line = lineRefs.current[index];
+        if (!line) return;
+        line.style.left = `${header.getBoundingClientRect().right - wrapLeft - 4}px`;
+        line.style.height = `${height}px`;
+      });
     }
 
     function applyPercents(percents) {
-      const elements = [...table.querySelectorAll("col")]
+      const elements = [...table.querySelectorAll('col')];
       percents.forEach((percent, index) => {
-        if (elements[index]) elements[index].style.width = `${percent}%`
-      })
-      placeLines()
+        if (elements[index]) elements[index].style.width = `${percent}%`;
+      });
+      placeLines();
     }
 
-    const saved = readWidths(widthKey, widthCount)
-    if (saved) applyPercents(saved)
-    placeLines()
+    const saved = readWidths(widthKey, widthCount);
+    if (saved) applyPercents(saved);
+    placeLines();
 
     const observer = new ResizeObserver(() => {
-      if (resizingRef.current) return
-      placeLines()
-    })
-    observer.observe(table)
-    window.addEventListener("resize", placeLines)
+      if (resizingRef.current) return;
+      placeLines();
+    });
+    observer.observe(table);
+    window.addEventListener('resize', placeLines);
 
     return () => {
-      observer.disconnect()
-      window.removeEventListener("resize", placeLines)
-    }
-  }, [rows, canEdit, widthKey, widthCount])
+      observer.disconnect();
+      window.removeEventListener('resize', placeLines);
+    };
+  }, [rows, canEdit, widthKey, widthCount]);
 
   useEffect(() => {
-    if (!pendingDelete && !pendingRestore && !pendingResend) return undefined
-    confirmRef.current?.focus()
+    if (!pendingDelete && !pendingRestore && !pendingResend) return undefined;
+    confirmRef.current?.focus();
     function onKeyDown(event) {
-      if (event.key === "Escape") {
-        setPendingDelete(null)
-        setPendingRestore(null)
-        setPendingResend(null)
+      if (event.key === 'Escape') {
+        setPendingDelete(null);
+        setPendingRestore(null);
+        setPendingResend(null);
       }
     }
-    document.addEventListener("keydown", onKeyDown)
-    return () => document.removeEventListener("keydown", onKeyDown)
-  }, [pendingDelete, pendingRestore, pendingResend])
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [pendingDelete, pendingRestore, pendingResend]);
 
-  const chosenDeleted = deletedMembers.find((member) => String(member.id) === selectedDeleted) ?? null
+  const chosenDeleted =
+    deletedMembers.find((member) => String(member.id) === selectedDeleted) ?? null;
 
   function toggleSort(key) {
     setSort((current) => {
-      if (!current || current.key !== key) return { key, dir: "asc" }
-      return { key, dir: current.dir === "asc" ? "desc" : "asc" }
-    })
+      if (!current || current.key !== key) return { key, dir: 'asc' };
+      return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };
+    });
   }
 
   function startResize(event, index) {
-    if (event.button !== 0) return
-    const table = tableRef.current
-    const wrap = wrapRef.current
-    const line = event.currentTarget
-    if (!table || !wrap) return
+    if (event.button !== 0) return;
+    const table = tableRef.current;
+    const wrap = wrapRef.current;
+    const line = event.currentTarget;
+    if (!table || !wrap) return;
 
-    event.preventDefault()
+    event.preventDefault();
     try {
-      line.setPointerCapture(event.pointerId)
+      line.setPointerCapture(event.pointerId);
     } catch {
       // Manche Browser verweigern die Pointer-Capture für dieses Ereignis.
     }
-    line.classList.add("is-active")
-    document.body.classList.add("is-resizing-columns")
-    resizingRef.current = true
+    line.classList.add('is-active');
+    document.body.classList.add('is-resizing-columns');
+    resizingRef.current = true;
 
-    const elements = [...table.querySelectorAll("col")]
-    const headers = [...table.querySelectorAll("thead th")]
-    const start = headers.map((header) => header.getBoundingClientRect().width)
-    const startX = event.clientX
-    const floors = headers.map((header) => headerFloor(header))
+    const elements = [...table.querySelectorAll('col')];
+    const headers = [...table.querySelectorAll('thead th')];
+    const start = headers.map((header) => header.getBoundingClientRect().width);
+    const startX = event.clientX;
+    const floors = headers.map((header) => headerFloor(header));
 
     function apply(widths) {
-      const total = widths.reduce((sum, width) => sum + width, 0)
-      const percents = widths.map((width) => (width / total) * 100)
+      const total = widths.reduce((sum, width) => sum + width, 0);
+      const percents = widths.map((width) => (width / total) * 100);
       percents.forEach((percent, column) => {
-        elements[column].style.width = `${percent}%`
-      })
-      const wrapLeft = wrap.getBoundingClientRect().left
-      const height = table.getBoundingClientRect().height
-      const nextHeaders = [...table.querySelectorAll("thead th")]
+        elements[column].style.width = `${percent}%`;
+      });
+      const wrapLeft = wrap.getBoundingClientRect().left;
+      const height = table.getBoundingClientRect().height;
+      const nextHeaders = [...table.querySelectorAll('thead th')];
       nextHeaders.slice(0, -1).forEach((header, lineIndex) => {
-        const handle = lineRefs.current[lineIndex]
-        if (!handle) return
-        handle.style.left = `${header.getBoundingClientRect().right - wrapLeft - 4}px`
-        handle.style.height = `${height}px`
-      })
-      return percents
+        const handle = lineRefs.current[lineIndex];
+        if (!handle) return;
+        handle.style.left = `${header.getBoundingClientRect().right - wrapLeft - 4}px`;
+        handle.style.height = `${height}px`;
+      });
+      return percents;
     }
 
     function onMove(moveEvent) {
-      if (moveEvent.pointerId !== event.pointerId) return
-      let left = start[index] + (moveEvent.clientX - startX)
-      let right = start[index + 1] - (moveEvent.clientX - startX)
+      if (moveEvent.pointerId !== event.pointerId) return;
+      let left = start[index] + (moveEvent.clientX - startX);
+      let right = start[index + 1] - (moveEvent.clientX - startX);
       if (left < floors[index]) {
-        right -= floors[index] - left
-        left = floors[index]
+        right -= floors[index] - left;
+        left = floors[index];
       }
       if (right < floors[index + 1]) {
-        left -= floors[index + 1] - right
-        right = floors[index + 1]
+        left -= floors[index + 1] - right;
+        right = floors[index + 1];
       }
-      const next = start.slice()
-      next[index] = left
-      next[index + 1] = right
-      apply(next)
+      const next = start.slice();
+      next[index] = left;
+      next[index + 1] = right;
+      apply(next);
     }
 
     function onUp(upEvent) {
-      if (upEvent.pointerId !== event.pointerId) return
-      line.classList.remove("is-active")
-      document.body.classList.remove("is-resizing-columns")
-      resizingRef.current = false
-      line.removeEventListener("pointermove", onMove)
-      line.removeEventListener("pointerup", onUp)
-      line.removeEventListener("pointercancel", onUp)
-      const percents = apply(headers.map((header) => header.getBoundingClientRect().width))
-      localStorage.setItem(widthKey, JSON.stringify(percents))
+      if (upEvent.pointerId !== event.pointerId) return;
+      line.classList.remove('is-active');
+      document.body.classList.remove('is-resizing-columns');
+      resizingRef.current = false;
+      line.removeEventListener('pointermove', onMove);
+      line.removeEventListener('pointerup', onUp);
+      line.removeEventListener('pointercancel', onUp);
+      const percents = apply(headers.map((header) => header.getBoundingClientRect().width));
+      localStorage.setItem(widthKey, JSON.stringify(percents));
     }
 
-    line.addEventListener("pointermove", onMove)
-    line.addEventListener("pointerup", onUp)
-    line.addEventListener("pointercancel", onUp)
+    line.addEventListener('pointermove', onMove);
+    line.addEventListener('pointerup', onUp);
+    line.addEventListener('pointercancel', onUp);
   }
 
   return (
@@ -384,31 +386,31 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       {rows.length === 0 ? (
         <p className="text-secondary mb-0">
           {query.trim()
-            ? "Keine Mitglieder für diese Suche."
-            : "Keine Mitglieder für diesen Anfangsbuchstaben."}
+            ? 'Keine Mitglieder für diese Suche.'
+            : 'Keine Mitglieder für diesen Anfangsbuchstaben.'}
         </p>
       ) : (
         <>
           <div className="d-xl-none">
             <div className="row g-3">
               {rows.map((member) => {
-                const href = editHref(letter, member.id)
-                const note = statusNote(member)
-                const open = canOpenMember(member, canEdit)
-                const shownAsButton = canEdit && !member.pending
+                const href = editHref(letter, member.id);
+                const note = statusNote(member);
+                const open = canOpenMember(member, canEdit);
+                const shownAsButton = canEdit && !member.pending;
                 return (
                   <div className="col-12 col-md-6" key={member.id}>
                     <article
-                      className={`card h-100${shownAsButton ? " member-row" : ""}`}
-                      role={shownAsButton ? "button" : undefined}
+                      className={`card h-100${shownAsButton ? ' member-row' : ''}`}
+                      role={shownAsButton ? 'button' : undefined}
                       tabIndex={open ? 0 : undefined}
                       aria-label={shownAsButton ? `${person(member)} ändern` : undefined}
                       aria-disabled={canEdit && member.unreadable ? true : undefined}
                       onClick={(event) => {
-                        if (open) openEdit(event, router, href)
+                        if (open) openEdit(event, router, href);
                       }}
                       onKeyDown={(event) => {
-                        if (open) openEdit(event, router, href)
+                        if (open) openEdit(event, router, href);
                       }}
                     >
                       <div className="card-body member-card-body">
@@ -425,28 +427,35 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                             />
                           </div>
                         ) : null}
-                        {canEdit && !member.pending ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
-                        <h2 className={`h6 ${note ? "mb-1" : "mb-3"}`}>
-                          {person(member)}
-                        </h2>
-                        {note ? (
-                          <p className="small text-warning mb-3">{note}</p>
+                        {canEdit && !member.pending ? (
+                          <DeleteButton member={member} onAsk={setPendingDelete} />
                         ) : null}
+                        <h2 className={`h6 ${note ? 'mb-1' : 'mb-3'}`}>{person(member)}</h2>
+                        {note ? <p className="small text-warning mb-3">{note}</p> : null}
                         <dl className="member-fields mb-0 small">
                           <dt>Nr.</dt>
-                          <dd>{member.memberNumber || "—"}</dd>
+                          <dd>{member.memberNumber || '—'}</dd>
                           <dt>Eintritt</dt>
                           <dd>{entryDate(member.joinedOn)}</dd>
                           <dt>E-Mail</dt>
                           <dd className="text-break">
-                            {member.email ? <MailAddressLink address={member.email} className="member-mail-link" /> : "—"}
+                            {member.email ? (
+                              <MailAddressLink
+                                address={member.email}
+                                className="member-mail-link"
+                              />
+                            ) : (
+                              '—'
+                            )}
                             {member.confirmationNote ? (
                               <div className="text-warning">{member.confirmationNote}</div>
                             ) : null}
                           </dd>
                           <dt>Beitrag</dt>
                           <dd>
-                            {member.contributionCents ? `${formatEuro(member.contributionCents)} €` : "—"}
+                            {member.contributionCents
+                              ? `${formatEuro(member.contributionCents)} €`
+                              : '—'}
                           </dd>
                         </dl>
                         {canEdit && needsFreshLink(member) ? (
@@ -455,7 +464,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       </div>
                     </article>
                   </div>
-                )
+                );
               })}
             </div>
           </div>
@@ -474,75 +483,90 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 <thead>
                   <tr>
                     {columns.map((column) => {
-                      const active = sort?.key === column.key
-                      const dir = active ? sort.dir : "asc"
+                      const active = sort?.key === column.key;
+                      const dir = active ? sort.dir : 'asc';
                       return (
-                        <th key={column.key} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+                        <th
+                          key={column.key}
+                          aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                        >
                           <button
                             type="button"
                             className="member-sort"
                             onClick={() => toggleSort(column.key)}
                             aria-label={
-                              active && dir === "asc"
+                              active && dir === 'asc'
                                 ? `${column.label} absteigend sortieren`
                                 : `${column.label} aufsteigend sortieren`
                             }
                           >
                             <span className="member-sort-label">{column.label}</span>
-                            {active ? <span aria-hidden="true">{dir === "asc" ? "↑" : "↓"}</span> : null}
+                            {active ? (
+                              <span aria-hidden="true">{dir === 'asc' ? '↑' : '↓'}</span>
+                            ) : null}
                           </button>
                         </th>
-                      )
+                      );
                     })}
-                    {canEdit ? <th className="member-delete-col" data-floor="44" aria-label="Löschen" /> : null}
+                    {canEdit ? (
+                      <th className="member-delete-col" data-floor="44" aria-label="Löschen" />
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((member) => {
-                    const href = editHref(letter, member.id)
-                    const note = statusNote(member)
-                    const open = canOpenMember(member, canEdit)
-                    const shownAsButton = canEdit && !member.pending
+                    const href = editHref(letter, member.id);
+                    const note = statusNote(member);
+                    const open = canOpenMember(member, canEdit);
+                    const shownAsButton = canEdit && !member.pending;
                     return (
                       <tr
                         key={member.id}
-                        className={shownAsButton ? "member-row" : undefined}
-                        role={shownAsButton ? "button" : undefined}
+                        className={shownAsButton ? 'member-row' : undefined}
+                        role={shownAsButton ? 'button' : undefined}
                         tabIndex={open ? 0 : undefined}
                         aria-label={shownAsButton ? `${person(member)} ändern` : undefined}
                         aria-disabled={canEdit && member.unreadable ? true : undefined}
                         onClick={(event) => {
-                          if (open) openEdit(event, router, href)
+                          if (open) openEdit(event, router, href);
                         }}
                         onKeyDown={(event) => {
-                          if (open) openEdit(event, router, href)
+                          if (open) openEdit(event, router, href);
                         }}
                       >
-                        <td>{member.memberNumber || "—"}</td>
+                        <td>{member.memberNumber || '—'}</td>
                         <td className="fw-semibold">
                           {person(member)}
-                          {note ? (
-                            <div className="small fw-normal text-warning">{note}</div>
-                          ) : null}
+                          {note ? <div className="small fw-normal text-warning">{note}</div> : null}
                           {canEdit && needsFreshLink(member) ? (
                             <ResendLinkTrigger member={member} onAsk={setPendingResend} />
                           ) : null}
                         </td>
                         <td>{entryDate(member.joinedOn)}</td>
                         <td>
-                          {member.email ? <MailAddressLink address={member.email} className="member-mail-link" /> : "—"}
+                          {member.email ? (
+                            <MailAddressLink address={member.email} className="member-mail-link" />
+                          ) : (
+                            '—'
+                          )}
                           {member.confirmationNote ? (
                             <div className="small text-warning">{member.confirmationNote}</div>
                           ) : null}
                         </td>
-                        <td>{member.contributionCents ? `${formatEuro(member.contributionCents)} €` : "—"}</td>
+                        <td>
+                          {member.contributionCents
+                            ? `${formatEuro(member.contributionCents)} €`
+                            : '—'}
+                        </td>
                         {canEdit ? (
                           <td className="member-delete-col">
-                            {member.pending ? null : <DeleteButton member={member} onAsk={setPendingDelete} />}
+                            {member.pending ? null : (
+                              <DeleteButton member={member} onAsk={setPendingDelete} />
+                            )}
                           </td>
                         ) : null}
                       </tr>
-                    )
+                    );
                   })}
                 </tbody>
               </table>
@@ -555,10 +579,10 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                   aria-label={
                     columns[index + 1]
                       ? `Breite zwischen ${column.label} und ${columns[index + 1].label} ändern`
-                      : "Breite der letzten Spalte ändern"
+                      : 'Breite der letzten Spalte ändern'
                   }
                   ref={(node) => {
-                    lineRefs.current[index] = node
+                    lineRefs.current[index] = node;
                   }}
                   onPointerDown={(event) => startResize(event, index)}
                 />
@@ -575,11 +599,17 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
           <select
             id="deleted-members"
             className="form-select form-select-sm deleted-members-select"
-            value={deletedMembers.some((member) => String(member.id) === selectedDeleted) ? selectedDeleted : ""}
+            value={
+              deletedMembers.some((member) => String(member.id) === selectedDeleted)
+                ? selectedDeleted
+                : ''
+            }
             onChange={(event) => setSelectedDeleted(event.target.value)}
             disabled={deletedMembers.length === 0}
           >
-            <option value="">{deletedMembers.length === 0 ? "Keine gelöschten Mitglieder" : "Bitte wählen"}</option>
+            <option value="">
+              {deletedMembers.length === 0 ? 'Keine gelöschten Mitglieder' : 'Bitte wählen'}
+            </option>
             {deletedMembers.map((member) => (
               <option key={member.id} value={member.id}>
                 {deletedLabel(member)}
@@ -601,7 +631,10 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       {pendingDelete
         ? createPortal(
             <>
-              <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingDelete(null)} />
+              <div
+                className="modal-backdrop fade show member-delete-backdrop"
+                onClick={() => setPendingDelete(null)}
+              />
               <div
                 className="modal fade show d-block member-delete-modal"
                 role="presentation"
@@ -632,8 +665,8 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                     </div>
                     <div className="modal-body">
                       <p>
-                        {person(pendingDelete)} wirklich löschen? Das Mitglied verschwindet aus der Liste und
-                        aus den Exporten.
+                        {person(pendingDelete)} wirklich löschen? Das Mitglied verschwindet aus der
+                        Liste und aus den Exporten.
                       </p>
                       <div className="form-check form-switch mb-0">
                         <input
@@ -643,19 +676,25 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                           id={sendExitId}
                           name="sendExitMail"
                           value="1"
-                          defaultChecked={Boolean(String(pendingDelete.email ?? "").trim())}
-                          disabled={!String(pendingDelete.email ?? "").trim()}
+                          defaultChecked={Boolean(String(pendingDelete.email ?? '').trim())}
+                          disabled={!String(pendingDelete.email ?? '').trim()}
                         />
                         <label className="form-check-label" htmlFor={sendExitId}>
                           Bestätigung an das Mitglied senden.
                         </label>
                       </div>
-                      {String(pendingDelete.email ?? "").trim() ? null : (
-                        <div className="form-text">Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.</div>
+                      {String(pendingDelete.email ?? '').trim() ? null : (
+                        <div className="form-text">
+                          Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.
+                        </div>
                       )}
                     </div>
                     <div className="modal-footer">
-                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPendingDelete(null)}>
+                      <button
+                        className="btn btn-outline-secondary"
+                        type="button"
+                        onClick={() => setPendingDelete(null)}
+                      >
                         Abbrechen
                       </button>
                       <button className="btn btn-danger" type="submit">
@@ -666,13 +705,16 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 </div>
               </div>
             </>,
-            document.body,
+            document.body
           )
         : null}
       {pendingResend
         ? createPortal(
             <>
-              <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingResend(null)} />
+              <div
+                className="modal-backdrop fade show member-delete-backdrop"
+                onClick={() => setPendingResend(null)}
+              />
               <div
                 className="modal fade show d-block member-delete-modal"
                 role="presentation"
@@ -689,7 +731,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 >
                   <form action={resendMandateLink} className="modal-content">
                     <input type="hidden" name="memberId" value={pendingResend.id} />
-                    <input type="hidden" name="letter" value={letter || ""} />
+                    <input type="hidden" name="letter" value={letter || ''} />
                     <div className="modal-header">
                       <h2 className="modal-title h5" id={resendTitleId}>
                         Bestätigungslink erneut versenden
@@ -703,11 +745,16 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                     </div>
                     <div className="modal-body">
                       <p className="mb-0">
-                        Dem Interessenten wird eine neue Mail zur Bestätigung der Lastschrift gesendet mit einem frischen Link, der zwei Tage gültig ist.
+                        Dem Interessenten wird eine neue Mail zur Bestätigung der Lastschrift
+                        gesendet mit einem frischen Link, der zwei Tage gültig ist.
                       </p>
                     </div>
                     <div className="modal-footer">
-                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPendingResend(null)}>
+                      <button
+                        className="btn btn-outline-secondary"
+                        type="button"
+                        onClick={() => setPendingResend(null)}
+                      >
                         Abbrechen
                       </button>
                       <ResendSubmit />
@@ -716,13 +763,16 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 </div>
               </div>
             </>,
-            document.body,
+            document.body
           )
         : null}
       {pendingRestore
         ? createPortal(
             <>
-              <div className="modal-backdrop fade show member-delete-backdrop" onClick={() => setPendingRestore(null)} />
+              <div
+                className="modal-backdrop fade show member-delete-backdrop"
+                onClick={() => setPendingRestore(null)}
+              />
               <div
                 className="modal fade show d-block member-delete-modal"
                 role="presentation"
@@ -752,10 +802,16 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       />
                     </div>
                     <div className="modal-body">
-                      <p className="mb-0">{deletedLabel(pendingRestore)} wieder in die Liste aufnehmen?</p>
+                      <p className="mb-0">
+                        {deletedLabel(pendingRestore)} wieder in die Liste aufnehmen?
+                      </p>
                     </div>
                     <div className="modal-footer">
-                      <button className="btn btn-outline-secondary" type="button" onClick={() => setPendingRestore(null)}>
+                      <button
+                        className="btn btn-outline-secondary"
+                        type="button"
+                        onClick={() => setPendingRestore(null)}
+                      >
                         Abbrechen
                       </button>
                       <button className="btn btn-primary" type="submit">
@@ -766,9 +822,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                 </div>
               </div>
             </>,
-            document.body,
+            document.body
           )
         : null}
     </>
-  )
+  );
 }

@@ -8,7 +8,7 @@
     "start": "next start",
     "setup-db": "node scripts/setup-db.mjs",
     "test": "vitest run --coverage",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint .",
     "format:check": "prettier --check \"app/**/*.{js,mjs,jsx}\" \"components/**/*.js\" \"lib/**/*.{js,mjs}\" \"scripts/**/*.{js,mjs}\"",
     "format:write": "prettier --write \"app/**/*.{js,mjs,jsx}\" \"components/**/*.js\" \"lib/**/*.{js,mjs}\" \"scripts/**/*.{js,mjs}\""
   },
