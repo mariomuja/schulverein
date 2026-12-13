@@ -1,4 +1,4 @@
-'use server';
+// Shared helpers for domain server-action modules (not server actions themselves).
 
 import { cookies } from 'next/headers';
 import { getUser } from '../../lib/auth';

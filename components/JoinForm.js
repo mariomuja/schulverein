@@ -281,6 +281,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
               className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
               name="accountHolder"
               required
+              minLength={5}
               maxLength={170}
               autoComplete="name"
               value={accountHolder}

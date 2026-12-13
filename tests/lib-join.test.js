@@ -243,6 +243,7 @@ describe("join mail", () => {
 describe("shared join fields", () => {
   it("liest Board- und Beitrittsfelder gleich", () => {
     expect(readJoinFields(formData({ accountHolder: "" })).error).toBe("nameform")
+    expect(readJoinFields(formData({ accountHolder: "Ab" })).error).toBe("nameform")
     expect(readJoinFields(formData({ accountHolder: "" }), { board: true }).error).toBe("angaben")
     expect(readJoinFields(formData({
       accountHolder: "Ada Zed",
@@ -383,18 +384,18 @@ describe("submit join", () => {
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
-    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).error).toBe("abgelehnt")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).error).toBe("abgelehnt")
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "anders@example.de", iban: germanIban }) }],
     }))
-    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu", email: "neu@example.de" }))).error).toBe("abgelehnt")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada", email: "neu@example.de" }))).error).toBe("abgelehnt")
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
     joinDuplicateCheckEnabled.mockReturnValueOnce(false)
-    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).toEqual({ ok: true })
   })
 
   it("protokolliert Fehler und mailt sie einmal an die Vereinsadresse", async () => {

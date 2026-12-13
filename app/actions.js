@@ -1,4 +1,6 @@
-'use server';
+// Re-export domain server actions. Keep 'use server' only in app/actions/*.js —
+// a barrel marked 'use server' that only re-exports is empty in the client graph
+// and breaks Next.js production builds.
 
 export { saveAuditDate } from './actions/settings';
 
