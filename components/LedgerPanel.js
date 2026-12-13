@@ -181,7 +181,7 @@ export default function LedgerPanel({ entries, files = [], summaries = ledgerSum
       </div>
       <div className="mb-3">
         {summaries.map((line) => {
-          const splitAt = line.lastIndexOf(" vom ")
+          const splitAt = line.lastIndexOf(" (")
           const head = splitAt >= 0 ? line.slice(0, splitAt) : line
           const tail = splitAt >= 0 ? line.slice(splitAt + 1) : ""
           return (

@@ -53,7 +53,7 @@ function section(title) {
 describe("Einnahmen und Ausgaben", () => {
   it("sucht, sortiert und zeigt den Betrag", () => {
     render(h(LedgerPanel, { entries }))
-    expect(screen.getByText("Aktueller Kontostand:")).toBeTruthy()
+    expect(screen.getByText("Kontostand:")).toBeTruthy()
     expect(screen.getByText("Termingeld 6 Monate:")).toBeTruthy()
     expect(screen.getByText("Termingeld 3 Monate:")).toBeTruthy()
     const button = screen.getByText("Kontoauszug importieren")

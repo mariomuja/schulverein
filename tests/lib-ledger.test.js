@@ -236,7 +236,7 @@ describe("Suche und Sortierung", () => {
     const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported)
     expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050)
     expect(ledgerSummaryLines({})).toEqual([
-      "Aktueller Kontostand:",
+      "Kontostand:",
       "Termingeld 6 Monate:",
       "Termingeld 3 Monate:",
     ])
@@ -248,9 +248,9 @@ describe("Suche und Sortierung", () => {
       termingeld3Cents: 2500000,
       termingeld3On: "2026-11-17",
     })).toEqual([
-      "Aktueller Kontostand: 26.287,33 EUR vom 30.11.2026",
-      "Termingeld 6 Monate: 15.000,00 EUR vom 07.12.2026",
-      "Termingeld 3 Monate: 25.000,00 EUR vom 17.11.2026",
+      "Kontostand: 26.287,33 EUR (30.11.2026)",
+      "Termingeld 6 Monate: 15.000,00 EUR (07.12.2026)",
+      "Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)",
     ])
     expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
     const parsed = parseStatementItems(fixture())
@@ -267,7 +267,7 @@ describe("Suche und Sortierung", () => {
       { id: 2, kind: "expense", bookedOn: "2025-12-20", purpose: "Echtzeitüberweisung Material", amountCents: 1050 },
     ])
     expect(sections.summaries).toEqual([
-      "Aktueller Kontostand:",
+      "Kontostand:",
       "Termingeld 6 Monate:",
       "Termingeld 3 Monate:",
     ])
