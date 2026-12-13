@@ -56,9 +56,7 @@ if (existing.rowCount > 0) {
   await admin.query('CREATE DATABASE schulverein');
   console.log('Datenbank schulverein erstellt');
 } else {
-  console.log(
-    `CREATE DATABASE schulverein übersprungen (verbunden mit ${currentDb})`
-  );
+  console.log(`CREATE DATABASE schulverein übersprungen (verbunden mit ${currentDb})`);
 }
 await admin.end();
 
