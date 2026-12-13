@@ -16,6 +16,7 @@
 - Print CSS for member and application tables
 - Chat pagination (last 50, cap 100)
 - `setup-db` accepts `DATABASE_SSL=disable` so CI can use local Postgres
+- `setup-db` creates `members` before indexing it (fresh databases)
 - Indexes for members, votes, applications, presence, logs and rate limits
 
 ### Changed
