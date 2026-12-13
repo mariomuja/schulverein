@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { randomBytes } from "crypto"
 
 const reserved = new Set([
   "mitglieder",
@@ -25,8 +26,14 @@ function joinPathAllowed(pathname) {
   return /^[A-Za-z0-9_-]{20,128}$/.test(parts[0])
 }
 
+function generateRequestId() {
+  return randomBytes(16).toString("hex")
+}
+
 export function middleware(request) {
+  const requestId = generateRequestId()
   const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-request-id", requestId)
   requestHeaders.delete("x-join-page")
   requestHeaders.delete("x-join-form")
   requestHeaders.delete("x-join-lang")
@@ -39,7 +46,11 @@ export function middleware(request) {
   if (pathname === "/beitritt") {
     requestHeaders.set("x-join-form", "1")
   }
-  const forward = () => NextResponse.next({ request: { headers: requestHeaders } })
+  const forward = () =>
+    NextResponse.next({
+      request: { headers: requestHeaders },
+      headers: { "x-request-id": requestId },
+    })
   if (pathname === "/api/version") return forward()
   const joinSession = request.cookies.get("sv_join")?.value
   if (!joinSession) return forward()

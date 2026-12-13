@@ -1681,3 +1681,44 @@ table.join-funding {
   white-space: pre-wrap;
   font-family: inherit;
 }
+
+@media print {
+  body {
+    background: white !important;
+    padding: 0 !important;
+  }
+  .site-footer,
+  .btn,
+  .dropdown,
+  .nav,
+  .alert,
+  .toast {
+    display: none !important;
+  }
+  .member-table,
+  .application-table,
+  table {
+    border-collapse: collapse !important;
+  }
+  .member-table td,
+  .member-table th,
+  .application-table td,
+  .application-table th,
+  td,
+  th {
+    border: 1px solid #dee2e6 !important;
+  }
+  .board-chat-dialog,
+  .modal {
+    display: none !important;
+  }
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+  a::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8rem;
+    color: #666;
+  }
+}

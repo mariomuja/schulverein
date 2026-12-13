@@ -17,8 +17,20 @@ export async function GET(request) {
   const deliverMentions = request
     ? new URL(request.url).searchParams.get('hinweis') === '1'
     : false;
+  const beforeId = request
+    ? Number(new URL(request.url).searchParams.get('before'))
+    : null;
+  const limit = request
+    ? Number(new URL(request.url).searchParams.get('limit'))
+    : null;
   try {
-    return payload(await chatSnapshot(user, null, null, { deliverMentions }));
+    return payload(
+      await chatSnapshot(user, null, null, {
+        deliverMentions,
+        beforeId: Number.isNaN(beforeId) ? null : beforeId,
+        limit: Number.isNaN(limit) ? null : limit,
+      })
+    );
   } catch (error) {
     await reportFailure('chat', error);
     return Response.json(empty, { status: 500, ...quiet });
