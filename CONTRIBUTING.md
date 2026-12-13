@@ -46,9 +46,25 @@ and `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements so the script is idemp
 and can be re-run safely. Do not modify existing columns or drop tables without a
 migration plan.
 
+Schema changes are applied automatically to the production Neon database by a GitHub
+Actions workflow on every push to `main`. The workflow runs `npm run setup-db` using
+repository secrets (`DIRECT_URL`, `DATABASE_URL`, `DATABASE_URL_OWNER`). Because the
+script is idempotent, it is safe to run on every merge.
+
+### Required GitHub repository secrets
+
+Add these in your repository settings (Settings → Secrets and variables → Actions):
+
+| Secret | Source |
+|--------|--------|
+| `DIRECT_URL` | Neon admin connection string (same as local `.env.local`) |
+| `DATABASE_URL` | App connection string (same as local `.env.local`) |
+| `DATABASE_URL_OWNER` | Owner connection for schema changes (or reuse `DATABASE_URL`) |
+
 ## Deployment
 
-Changes merged to `main` are deployed to Vercel automatically. Do not push
+Changes merged to `main` are deployed to Vercel automatically. Database schema changes
+are applied automatically by the GitHub Actions workflow on the same push. Do not push
 `.env.local` or `tokens.local.txt` — they contain secrets and access links.
 
 ## License
