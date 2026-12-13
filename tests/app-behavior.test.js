@@ -109,6 +109,8 @@ function answer(sql) {
   if (state.failSql && sql.includes(state.failSql)) {
     throw Object.assign(new Error("db"), state.failError || {})
   }
+  if (sql.includes("rate-limit") && sql.includes("COUNT")) return rows([{ cnt: 0 }])
+  if (sql.includes("rate-limit")) return rows([], 1)
   if (sql.includes("chat anwesend")) return rows(state.chatOnline ?? [])
   if (sql.includes("chat nachrichten")) return rows(state.chatMessages ?? [])
   if (sql.includes("chat namen")) return rows(state.mentionPeople ?? [])
@@ -307,6 +309,20 @@ describe("seiten und routen", () => {
     expect((await postChat(JSON.stringify({ text: "Hallo" }))).status).toBe(401)
     expect((await postChat(JSON.stringify({ typing: true }))).status).toBe(401)
     signIn()
+    expect(
+      (
+        await chat.POST(
+          new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin: "https://evil.example" },
+            body: JSON.stringify({ text: "Hallo" }),
+          }),
+        )
+      ).status,
+    ).toBe(403)
+    state.user = null
+    globalThis.__next.cookies.clear()
+    signIn()
     state.chatOnline = [{ id: 4, name: "Ida Beispiel" }, { id: 5, name: "Bea" }]
     state.mentionNames = [
       { name: "Ida Beispiel" },
@@ -397,6 +413,17 @@ describe("seiten und routen", () => {
 
     expect((await post(JSON.stringify({ scope: "datei auswahl", message: "netz" }))).status).toBe(401)
     signIn()
+    expect(
+      (
+        await route.POST(
+          new Request("http://localhost/api/fehler", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin: "https://evil.example" },
+            body: JSON.stringify({ scope: "datei auswahl", message: "netz" }),
+          }),
+        )
+      ).status,
+    ).toBe(403)
     expect((await post("kein json", false)).status).toBe(400)
     expect((await post("null")).status).toBe(400)
     expect((await post(JSON.stringify({ scope: 1, message: "netz" }))).status).toBe(400)

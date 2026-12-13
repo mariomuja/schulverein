@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, ensureAccess, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
+import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -261,7 +261,6 @@ describe("decision and access", () => {
     expect(isMembersAdmin({ join_link: true })).toBe(false)
     expect(isJoinAccount({ join_link: true })).toBe(true)
     expect(isJoinAccount(null)).toBe(false)
-    await expect(ensureAccess()).resolves.toBeUndefined()
   })
 })
 

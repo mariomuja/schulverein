@@ -116,5 +116,6 @@ describe("reportFailure", () => {
     })
     await expect(reportFailure("mail", { code: 12, message: "smtp" })).resolves.toBeUndefined()
     expect(logged[0].includes("scope=mail")).toBe(true)
+    expect(logged.some((line) => line.includes("fehler persistenz"))).toBe(true)
   })
 })

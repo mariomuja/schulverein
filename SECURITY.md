@@ -21,14 +21,16 @@ rather than opening a public issue.
   (`MEMBER_DATA_KEY` from environment variables). Emails and IBANs are stored
   only as SHA-256 hashes in the join protocol.
 - **Transport:** Production enforces HTTPS (HSTS). CSP restricts scripts, styles,
-  fonts, and connections. Pages cannot be embedded in frames (`frame-ancestors
-  'none'`).
+  fonts, and connections. CDN stylesheets carry Subresource Integrity hashes.
+  Pages cannot be embedded in frames (`frame-ancestors 'none'`).
+- **Request tracing:** Middleware sets `x-request-id` with Web Crypto (Edge-safe).
 - **Revision protection:** Completed votes are protected by PostgreSQL triggers
   that reject changes to applications, votes, ballots, and records.
 - **Error logging:** Errors and mail delivery results are logged to `error_log`
   and `mail_log` tables with PII masked.
 - **Rate limiting:** The join form is protected by ALTCHA (human verification).
-  Automatic mass submissions and feedback are limited.
+  Join loads, pending joins, feedback, chat posts and `/api/fehler` use
+  `rate_limits`. Mutating chat and error API calls also require same origin.
 
 ## Dependencies
 

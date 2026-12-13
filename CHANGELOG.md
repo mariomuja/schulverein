@@ -3,21 +3,41 @@
 ## [Unreleased]
 
 ### Added
-- GitHub Actions CI workflow (`npm test`, `npm run lint`, `npm run format:check`, `next build`)
-- ESLint (Next.js flat config) and Prettier configuration
-- `npm run lint` and `npm run format:check`/`format:write` scripts
-- `/api/health` health-check endpoint (database connectivity)
+- GitHub Actions CI (`npm test`, `npm run lint`, `npm run format:check`, `next build`)
+- Database apply workflow on push to `main` (`npm run setup-db`)
+- ESLint (Next.js flat config) and Prettier
+- `/api/health` health-check endpoint
 - `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`
-- Removed dead `ensureAccess()` helper and its call sites
-- Hardened Content Security Policy (removed `unsafe-inline` from `script-src`)
+- ADRs in `docs/adr/` (AES-GCM, ALTCHA, Neon/Vercel)
+- Request correlation id (`x-request-id`) from Edge-safe Web Crypto
+- Rate limits for join form, join store, join feedback, `/api/chat` and `/api/fehler`
+- Same-origin check on mutating chat and error API routes
+- Subresource Integrity on Bootstrap, Bootstrap Icons and Patrick Hand CDN styles
+- Print CSS for member and application tables
+- Chat pagination (last 50, cap 100)
+- SQL `ensureMemberNumber` via `MAX` instead of loading all payloads
+- Indexes for members, votes, applications, presence, logs and rate limits
 
 ### Changed
-- `lib/auth.js` no longer calls the removed `ensureAccess()`
+- Removed dead `ensureAccess()` helper and remaining call sites
+- CSP `script-src` without `'unsafe-inline'`
+- Database pool: `max` 5, connection and idle timeouts
+- Login updates `token_used_at`
+- Persistence failures in `error_log` are logged with prefix `fehler persistenz`
 
 ### Fixed
-- None yet
+- Middleware no longer imports Node `crypto` (Edge `MIDDLEWARE_INVOCATION_FAILED`)
+- `loadAccounts` / user access updates no longer call the removed `ensureAccess`
+
+## Remaining (larger follow-ups)
+
+- Incremental TypeScript (`tsc --noEmit` in CI)
+- Split `app/actions.js` into domain modules
+- Board UI language switcher and toast instead of `?hinweis=`
+- Board page for `error_log` / `mail_log`
+- Numbered SQL migration runner (setup-db remains the current apply path)
 
 ## [Previous releases]
 
 See the git history at https://github.com/mariomuja/schulverein/commits/main
-for prior changes (512+ commits on `main`).
+for prior changes.

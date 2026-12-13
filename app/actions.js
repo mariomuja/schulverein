@@ -839,7 +839,6 @@ export async function addUser(formData) {
   const token = randomBytes(32).toString('base64url');
   let created;
   try {
-    await ensureAccess();
     created = await withTransaction(async (q) => {
       const inserted = await q(
         `INSERT INTO users (
@@ -1028,7 +1027,6 @@ export async function updateUserAccess(formData) {
     redirect('/?hinweis=benutzer');
   const target = await query(`SELECT join_link FROM users WHERE id = $1`, [id]);
   if (!target.rows[0] || target.rows[0].join_link) redirect('/?hinweis=recht');
-  await ensureAccess();
   const updated = await query(
     `UPDATE users
      SET can_write = $2, members_access = $3,

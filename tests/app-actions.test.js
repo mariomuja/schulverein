@@ -231,6 +231,8 @@ function route(sql, params) {
   if (sql.includes("delete from join_requests") || sql.includes("delete from join_nonces") || sql.includes("insert into join_nonces")) {
     return ok()
   }
+  if (sql.includes("rate-limit") && sql.includes("count")) return ok([{ cnt: 0 }])
+  if (sql.includes("rate-limit")) return ok()
   if (sql.includes("count(*)")) return ok([{ count: state.count ?? 0 }])
   if (sql.includes("insert into audit_log")) return ok()
   if (sql.includes("from invitation_deliveries")) return ok(state.deliveries ?? [])

@@ -153,6 +153,8 @@ function route(sql) {
   if (sql.includes("select join_link from users where login_token")) return ok(state.loginLookup ? [state.loginLookup] : [])
   if (sql.includes("and login_token")) return ok(state.tokenMatch ? [{ id: state.user?.id ?? 1 }] : [])
   if (sql.includes("sealed_approved") || sql.includes("as writers")) return ok(state.recent ?? [])
+  if (sql.includes("rate-limit") && sql.includes("count")) return ok([{ cnt: 0 }])
+  if (sql.includes("rate-limit")) return ok()
   if (sql.includes("join_nonces where ip_hash")) return ok([{ count: state.ownLoads ?? 0 }])
   if (sql.includes("from join_nonces")) return ok([{ count: state.allLoads ?? 0 }])
   if (sql.includes("insert into join_nonces") || sql.includes("delete from join_")) return ok()

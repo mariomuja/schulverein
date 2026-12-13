@@ -69,6 +69,7 @@ function installQuery(state) {
       state.restored = true
       return { rowCount: 1, rows: [] }
     }
+    if (sql.includes("rate-limit") && sql.includes("COUNT")) return { rows: [{ cnt: 0 }], rowCount: 1 }
     if (sql.includes("COUNT(*)")) return { rows: [{ count: state.counts.shift() ?? 0 }], rowCount: 1 }
     if (sql.includes("UPDATE join_nonces")) return { rowCount: state.nonce }
     if (sql.includes("bank_codes")) return { rows: state.bank }

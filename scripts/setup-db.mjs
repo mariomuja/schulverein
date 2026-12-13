@@ -514,6 +514,8 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`;
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON rate_limits TO ${role}`);
+  await db.query(`GRANT USAGE, SELECT ON SEQUENCE rate_limits_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE error_log_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`);

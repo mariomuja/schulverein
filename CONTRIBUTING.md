@@ -35,9 +35,14 @@ CI runs all of the above on every push and pull request.
 
 - Prettier formatting (2 spaces, single quotes, semicolons)
 - ESLint with the Next.js flat-config preset
-- Plain JavaScript (`.js` / `.mjs`); no TypeScript yet
-- Keep server actions in `app/actions.js` (or domain-specific action files)
+- Plain JavaScript. Use `.mjs` for ESM scripts and modules that run outside Next
+  (for example `lib/mail.mjs`, `scripts/*.mjs`). Use `.js` for App Router files
+  and React components.
+- TypeScript is not enabled yet; convert `lib/` first when that work starts.
+- Server actions currently live in `app/actions.js`. Prefer extracting a domain
+  module in `lib/` rather than growing that file.
 - Put pure business logic in `lib/` and UI components in `components/`
+- Architecture decisions: `docs/adr/`
 
 ## Database changes
 

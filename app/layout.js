@@ -46,18 +46,26 @@ export default async function RootLayout({ children }) {
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+          crossOrigin="anonymous"
         />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"
+          integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ"
+          crossOrigin="anonymous"
         />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.2.8/latin-400.css"
+          integrity="sha384-bRv4Og6LOuoVz7IEU6hF9pVk7wTVhKPRODGWOxDww6VELTsApNMantCE1dpI9z8V"
+          crossOrigin="anonymous"
         />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.2.8/latin-ext-400.css"
+          integrity="sha384-E7oC7PxoElnHcxC+Mk4hiV7kI9/uSoSp1c305D1oRApfD4GElAGsm9E33eg6AMib"
+          crossOrigin="anonymous"
         />
       </head>
       <body className="d-flex flex-column min-vh-100 bg-light">

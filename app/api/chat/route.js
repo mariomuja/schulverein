@@ -1,6 +1,8 @@
 import { boardUser } from '../../../lib/auth';
 import { chatSnapshot, cleanChatText, clearTyping, markTyping } from '../../../lib/chat';
 import { reportFailure } from '../../../lib/failure';
+import { checkRateLimit } from '../../../lib/rate-limit.mjs';
+import { isSameOrigin } from '../../../lib/same-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +38,9 @@ export async function GET(request) {
 export async function POST(request) {
   const user = await boardUser();
   if (!user) return Response.json(empty, { status: 401, ...quiet });
+  if (!isSameOrigin(request)) return Response.json(empty, { status: 403, ...quiet });
+  const limited = await checkRateLimit(`chat:${user.id}`, { max: 120, windowMs: 60 * 60 * 1000 });
+  if (!limited.allowed) return Response.json(empty, { status: 429, ...quiet });
   let text = '';
   let typing = null;
   try {
@@ -67,6 +72,7 @@ export async function POST(request) {
 export async function DELETE(request) {
   const user = await boardUser();
   if (!user) return Response.json(empty, { status: 401, ...quiet });
+  if (!isSameOrigin(request)) return Response.json(empty, { status: 403, ...quiet });
   let id = 0;
   try {
     const body = await request.json();
