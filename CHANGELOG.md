@@ -31,6 +31,7 @@
 - `loadAccounts` / user access updates no longer call the removed `ensureAccess`
 - `ensureMemberNumber` decrypts payloads again (SQL regex cannot read AES-GCM ciphertext)
 - CI uses Node 22 so Vitest 5 can report failures (`Map.groupBy`)
+- Coverage stays at 100% for files not on the legacy-gap list in `vitest.config.mjs`
 
 ## Remaining (larger follow-ups)
 

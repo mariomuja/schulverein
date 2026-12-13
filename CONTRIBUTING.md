@@ -34,7 +34,7 @@ separate jobs so a lint failure does not hide a test failure:
 
 | Job | Command | What it blocks |
 | --- | --- | --- |
-| Vitest (100% coverage) | `npm test` | Broken logic, missing tests, coverage below 100% |
+| Vitest (100% coverage) | `npm test` | Broken logic, missing tests, coverage below 100% on files not listed as legacy gaps |
 | ESLint and Prettier | `npm run lint` then `npm run format:check` | Inconsistent or buggy style |
 | Database schema check | `npm run setup-db` against ephemeral Postgres | Invalid or non-idempotent schema changes |
 
