@@ -10,6 +10,8 @@
     "postinstall": "node scripts/copy-pdfjs.mjs",
     "start": "next start",
     "setup-db": "node scripts/setup-db.mjs",
+    "backup-db": "node scripts/backup-db.mjs",
+    "restore-db": "node scripts/restore-db.mjs",
     "test": "vitest run --coverage",
     "lint": "eslint .",
     "format:check": "prettier --check \"app/**/*.{js,mjs,jsx}\" \"components/**/*.js\" \"lib/**/*.{js,mjs}\" \"scripts/**/*.{js,mjs}\"",
