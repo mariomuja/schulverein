@@ -46,12 +46,19 @@ function postgresSsl() {
 const ssl = postgresSsl();
 const admin = new pg.Client({ connectionString: directUrl, ssl });
 await admin.connect();
+const {
+  rows: [{ current_database: currentDb }],
+} = await admin.query('SELECT current_database()');
 const existing = await admin.query("SELECT 1 FROM pg_database WHERE datname = 'schulverein'");
-if (existing.rowCount === 0) {
+if (existing.rowCount > 0) {
+  console.log('Datenbank schulverein vorhanden');
+} else if (currentDb === 'postgres' || currentDb === 'template1') {
   await admin.query('CREATE DATABASE schulverein');
   console.log('Datenbank schulverein erstellt');
 } else {
-  console.log('Datenbank schulverein vorhanden');
+  console.log(
+    `CREATE DATABASE schulverein übersprungen (verbunden mit ${currentDb})`
+  );
 }
 await admin.end();
 
