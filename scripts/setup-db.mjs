@@ -295,30 +295,18 @@ await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS ledger_balance_cents INTEGER NOT NULL DEFAULT 2570455`
 );
 
-await db.query(
-  `CREATE INDEX IF NOT EXISTS members_deleted_at_id ON members (deleted_at, id)`
-);
+await db.query(`CREATE INDEX IF NOT EXISTS members_deleted_at_id ON members (deleted_at, id)`);
 await db.query(
   `CREATE INDEX IF NOT EXISTS vote_record_ballots_record_id ON vote_record_ballots (record_id)`
 );
 await db.query(
   `CREATE INDEX IF NOT EXISTS applications_date_id ON applications (application_date DESC, id DESC)`
 );
-await db.query(
-  `CREATE INDEX IF NOT EXISTS presence_seen_at ON presence (seen_at)`
-);
-await db.query(
-  `CREATE INDEX IF NOT EXISTS presence_typing_at ON presence (typing_at)`
-);
-await db.query(
-  `CREATE INDEX IF NOT EXISTS members_joined_on ON members (joined_on)`
-);
-await db.query(
-  `CREATE INDEX IF NOT EXISTS error_log_scope ON error_log (scope)`
-);
-await db.query(
-  `CREATE INDEX IF NOT EXISTS mail_log_purpose ON mail_log (purpose)`
-);
+await db.query(`CREATE INDEX IF NOT EXISTS presence_seen_at ON presence (seen_at)`);
+await db.query(`CREATE INDEX IF NOT EXISTS presence_typing_at ON presence (typing_at)`);
+await db.query(`CREATE INDEX IF NOT EXISTS members_joined_on ON members (joined_on)`);
+await db.query(`CREATE INDEX IF NOT EXISTS error_log_scope ON error_log (scope)`);
+await db.query(`CREATE INDEX IF NOT EXISTS mail_log_purpose ON mail_log (purpose)`);
 
 await db.query(`
   CREATE TABLE IF NOT EXISTS rate_limits (

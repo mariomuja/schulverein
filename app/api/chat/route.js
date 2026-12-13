@@ -17,12 +17,8 @@ export async function GET(request) {
   const deliverMentions = request
     ? new URL(request.url).searchParams.get('hinweis') === '1'
     : false;
-  const beforeId = request
-    ? Number(new URL(request.url).searchParams.get('before'))
-    : null;
-  const limit = request
-    ? Number(new URL(request.url).searchParams.get('limit'))
-    : null;
+  const beforeId = request ? Number(new URL(request.url).searchParams.get('before')) : null;
+  const limit = request ? Number(new URL(request.url).searchParams.get('limit')) : null;
   try {
     return payload(
       await chatSnapshot(user, null, null, {
