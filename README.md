@@ -79,14 +79,15 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 
 ## Technik
 
-- Next.js 16.4 (App Router) und React 19.3
+- Next.js 16.4 (App Router) und React 19.3, Node.js 22+
 - Bootstrap 5.3.9 und Bootstrap Icons 1.13
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
 - Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied, die Austrittsbestätigung, die Einladung zur Mitgliederversammlung und das Feedback zum Beitrittsformular.
 - ALTCHA am Beitrittsformular, geprüft in der Anwendung selbst
-- Vitest 5 für die Unit-Tests
-- Betrieb auf Vercel
+- Vitest 5 für die Unit-Tests (100 % Abdeckung für Dateien außerhalb der Legacy-Liste in `vitest.config.mjs`)
+- ESLint und Prettier
+- GitHub Actions für Tests, Lint und Schema-Prüfung; Betrieb auf Vercel
 
 ## Lokal starten
 
@@ -98,28 +99,64 @@ npm run dev
 
 Die App läuft danach unter [http://localhost:3000](http://localhost:3000).
 
+Vor dem Push lokal:
+
 ```bash
 npm test
+npm run lint
+npm run format:check
 ```
 
-`npm test` führt die Unit-Tests aus und verlangt volle Abdeckung von Anweisungen, Zweigen, Funktionen und Zeilen.
+`npm test` führt die Unit-Tests aus und verlangt volle Abdeckung von Anweisungen, Zweigen, Funktionen und Zeilen für alle Dateien, die nicht in `legacyCoverageGaps` stehen.
 
 In `.env.local` werden erwartet, ohne die Datei einzuchecken:
 
-- `DATABASE_URL` für die App
-- `DIRECT_URL` für das Anlegen der Datenbank
-- `DATABASE_URL_OWNER` für Einrichtung und Revisionsschutz, wenn das App-Konto die Trigger nicht anlegen darf
+- `DATABASE_URL` — gepoolte App-URL (Rolle `schulverein_app`, Host mit `-pooler`)
+- `DIRECT_URL` — Neon-Owner-URL ohne Pooler (für `CREATE DATABASE` lokal und Schema-Checks)
+- `DATABASE_URL_OWNER` — Owner-URL gegen `neondb` für Tabellen, Indizes und Trigger (falls das App-Konto keine Schema-Rechte hat)
 - `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` und `MAIL_PASSWORD` für den Versand
 - `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` für die Prüfung am Beitrittsformular
 
-`npm run setup-db` legt Tabellen, Trigger und die ersten Konten an. Die ausgegebenen Zugangslinks gehören nicht ins Repository.
+Die Verbindungswerte kommen aus der Neon-Konsole (Connection details) oder aus den Vercel-Umgebungsvariablen. Sie gehören nicht ins Repository und nicht in Issues oder Chat.
+
+`npm run setup-db` legt Tabellen, Indizes, Trigger und die ersten Konten an. Auf Neon (`neondb`) wird `CREATE DATABASE schulverein` übersprungen. Die ausgegebenen Zugangslinks gehören nicht ins Repository.
+
+## Qualitätssicherung auf GitHub
+
+Jeder Push und Pull Request auf `main` startet drei unabhängige Jobs:
+
+| Job | Inhalt |
+| --- | --- |
+| Vitest (100 % coverage) | `npm test` auf Node 22 |
+| ESLint and Prettier | `npm run lint` und `npm run format:check` |
+| Database schema check | `npm run setup-db` zweimal gegen Postgres 16 (Syntax und Idempotenz) |
+
+Die Produktions-Migration läuft getrennt davon. Details für Mitwirkende stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Backup und Wiederherstellung
+
+Für den Notfall:
+
+1. In der Neon-Konsole unter **Backup & restore** einen **Snapshot** anlegen und behalten (auf dem Free-Plan ein manueller Snapshot).
+2. Lokal eine Dump-Datei erzeugen (braucht `pg_dump` oder Docker und die Owner-URL in `.env.local`):
+
+```bash
+npm run backup-db
+```
+
+Die Datei landet unter `backups/` (gitignored). Wiederherstellen:
+
+```bash
+npm run restore-db -- backups/schulverein-….dump
+```
+
+Dumps nicht committen und nicht als öffentliche GitHub-Actions-Artefakte ablegen.
 
 ## Deployment
 
-Änderungen an `main` werden nach GitHub gepusht und die Produktion mit der Vercel-CLI ausgerollt:
+Ein Merge auf `main` löst zwei Dinge aus:
 
-```bash
-npx vercel deploy --prod --yes --scope mario-muja
-```
+1. **Vercel** baut und rollt die App aus (kein zusätzlicher Build-Job in GitHub Actions nötig).
+2. **GitHub Actions** (`Deploy & migrate database`) führt `npm run setup-db` gegen Neon aus. Dafür müssen in den Repository-Secrets `DIRECT_URL`, `DATABASE_URL` und `DATABASE_URL_OWNER` stehen. Der Workflow lässt sich unter Actions auch manuell starten (`workflow_dispatch`).
 
-Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon.
+Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon bzw. in den GitHub-Actions-Secrets.

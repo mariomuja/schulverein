@@ -18,6 +18,8 @@
 - `setup-db` accepts `DATABASE_SSL=disable` so CI can use local Postgres
 - `setup-db` creates `members` before indexing it (fresh databases)
 - Indexes for members, votes, applications, presence, logs and rate limits
+- `npm run backup-db` / `npm run restore-db` for local Neon dumps (`backups/` gitignored)
+- Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
 - Removed dead `ensureAccess()` helper and remaining call sites

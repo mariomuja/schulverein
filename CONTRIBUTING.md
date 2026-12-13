@@ -78,15 +78,27 @@ Add these in your repository settings (Settings → Secrets and variables → Ac
 
 | Secret | Source |
 |--------|--------|
-| `DIRECT_URL` | Neon admin connection string (same as local `.env.local`) |
-| `DATABASE_URL` | App connection string (same as local `.env.local`) |
-| `DATABASE_URL_OWNER` | Owner connection for schema changes (or reuse `DATABASE_URL`) |
+| `DIRECT_URL` | Neon owner connection string, pooled off (same as local `.env.local`) |
+| `DATABASE_URL` | App pooled connection string (`schulverein_app`, host with `-pooler`) |
+| `DATABASE_URL_OWNER` | Owner connection against `neondb` for schema/indexes/triggers |
+
+`DATABASE_URL` must stay the app role. Using the owner URI for all three secrets
+fails least-privilege separation; using only the app role for migrate fails with
+`permission denied for schema public`.
+
+## Backup
+
+Prefer a Neon Console snapshot (**Backup & restore → Create snapshot**). Locally,
+`npm run backup-db` writes `backups/*.dump` (gitignored). Restore with
+`npm run restore-db -- backups/<file>.dump`. Do not commit dumps or upload them
+as public Actions artifacts.
 
 ## Deployment
 
-Changes merged to `main` are deployed to Vercel automatically. Database schema changes
-are applied automatically by the GitHub Actions workflow on the same push. Do not push
-`.env.local` or `tokens.local.txt` — they contain secrets and access links.
+Changes merged to `main` are deployed to Vercel automatically (Vercel builds from
+`main`). Database schema changes are applied by the GitHub Actions migrate workflow
+on the same push, or via **Actions → Deploy & migrate database → Run workflow**.
+Do not push `.env.local` or `tokens.local.txt` — they contain secrets and access links.
 
 ## License
 
