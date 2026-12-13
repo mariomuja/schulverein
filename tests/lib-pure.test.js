@@ -286,8 +286,9 @@ describe("join form helpers", () => {
     const swiss = iban("CH", "00762ABCDEF123456")
     expect(joinIbanState(german, "", { name: "Haspa" }, false).bankOk).toBe(true)
     expect(joinIbanState(german, "", null, false).bankOk).toBe(false)
-    expect(joinIbanState(swiss, "NOPE", null, false).bicBad).toBe(true)
-    expect(joinIbanState(swiss, "DEUTCHZZ", null, false).needsBic).toBe(true)
+    expect(joinIbanState(swiss, "", null, false).bicBad).toBe(false)
+    expect(joinIbanState(swiss, "", null, false).needsBic).toBe(false)
+    expect(joinIbanState(swiss, "", null, false).accountOk).toBe(true)
     expect(joinFormReady({
       holder: "Ada",
       emailOk: true,

@@ -611,13 +611,7 @@ describe("JoinForm", () => {
     })
 
     setField("IBAN", CH_IBAN)
-    const bic = screen.getByLabelText(copy.bicLabel)
-    fireEvent.change(bic, { target: { value: "NOPE" } })
-    fireEvent.blur(bic)
-    expect(screen.getAllByText("bic-invalid").length).toBeGreaterThan(0)
-    fireEvent.change(bic, { target: { value: "DEUTDEFF" } })
-    fireEvent.blur(bic, { target: { value: "" } })
-    fireEvent.blur(bic)
+    expect(screen.queryByLabelText(copy.bicLabel)).toBeNull()
   })
 
   it("blocks the submit for each guard and for a second click", async () => {
@@ -658,10 +652,10 @@ describe("JoinForm", () => {
   it("maps server errors and a thrown action", async () => {
     renderForm({ challenge: joinChallenge })
     await fillBase({ iban: GB_IBAN })
-    setField(copy.bicLabel, "DEUTDEFF")
+    expect(screen.queryByLabelText(copy.bicLabel)).toBeNull()
     await solveJoin()
 
-    for (const error of ["email", "iban", "bic", "bank", "mensch", "unbekannt"]) {
+    for (const error of ["email", "iban", "bank", "mensch", "unbekannt"]) {
       actions.submitJoin.mockResolvedValueOnce(error === "unbekannt" ? {} : { error, reload: false })
       await submitJoinForm()
       if (error === "mensch") await solveJoin()
@@ -740,11 +734,10 @@ describe("JoinForm", () => {
     expect(screen.getAllByText("checking").length).toBeGreaterThan(0)
   })
 
-  it("reports a missing BIC and a missing German bank from the form", async () => {
+  it("reports a missing German bank from the form", async () => {
     renderForm()
     await fillBase({ iban: CH_IBAN })
-    await submitJoinForm()
-    expect(screen.getAllByText("bic-invalid").length).toBeGreaterThan(0)
+    expect(screen.queryByLabelText(copy.bicLabel)).toBeNull()
     actions.lookupBank.mockResolvedValueOnce(null)
     await fillBase({ iban: DE_IBAN })
     await submitJoinForm()
