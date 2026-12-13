@@ -46,8 +46,7 @@ export async function JoinScreen({ searchParams }) {
   let sentEmail = validEmail(queryMail) ? queryMail : validEmail(storedMail) ? storedMail : '';
   if (sent && !sentEmail) sentEmail = await readRecentJoinAddress();
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3];
-  const ipHash = await requestIpHash();
-  const ticket = sent ? null : await issueJoinForm(ipHash);
+  const ticket = sent ? null : await issueJoinForm();
 
   const showForm = !sent && ticket && !ticket.limited;
   const challenge = showForm ? await createJoinChallenge(ticket.nonce) : null;
