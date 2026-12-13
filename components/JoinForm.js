@@ -13,7 +13,7 @@ import {
   joinAccountState,
   joinContributionState,
   joinFormReady,
-  joinIbanState,
+  joinIbanReady,
   joinMailState,
 } from '../lib/join-form.mjs';
 import AltchaCheck from './AltchaCheck';
@@ -95,13 +95,13 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name);
   const { disposable, emailOk } = joinMailState(email);
   const humanReady = !challenge || altchaPayload !== '';
-  const { ibanInfo, bankOk } = joinIbanState(iban, '', bank, looking);
+  const { ibanInfo, bankOk, accountOk } = joinIbanReady(iban, bank, looking);
   const complete = joinFormReady({
     holder,
     emailOk,
     contributionOk,
     ibanInfo,
-    bankOk,
+    bankOk: accountOk,
     looking,
     disposable,
     nameInvalid,
