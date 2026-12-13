@@ -1,34 +1,21 @@
-const securityHeaders = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "no-referrer" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      process.env.NODE_ENV === "production"
-        ? "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net"
-        : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net",
-      "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-      "font-src 'self' blob: data: https://cdn.jsdelivr.net",
-      "img-src 'self' data: blob:",
-      "connect-src 'self' https://cdn.jsdelivr.net",
-      "frame-src 'self' blob:",
-      "object-src 'self' blob:",
-      "worker-src 'self' blob:",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join("; "),
-  },
-]
+import { contentSecurityPolicy } from './lib/csp.mjs';
 
-if (process.env.NODE_ENV === "production") {
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  {
+    key: 'Content-Security-Policy',
+    value: contentSecurityPolicy({ production: process.env.NODE_ENV === 'production' }),
+  },
+];
+
+if (process.env.NODE_ENV === 'production') {
   securityHeaders.push({
-    key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains",
-  })
+    key: 'Strict-Transport-Security',
+    value: 'max-age=63072000; includeSubDomains',
+  });
 }
 
 /** @type {import('next').NextConfig} */
@@ -36,22 +23,22 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   env: {
-    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "",
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || '',
   },
-  serverExternalPackages: ["tesseract.js", "@napi-rs/canvas"],
+  serverExternalPackages: ['tesseract.js', '@napi-rs/canvas'],
   experimental: {
     serverActions: {
-      bodySizeLimit: "12mb",
+      bodySizeLimit: '12mb',
     },
   },
   async headers() {
-    const privatePage = { key: "Cache-Control", value: "private, no-store" }
+    const privatePage = { key: 'Cache-Control', value: 'private, no-store' };
     return [
-      { source: "/:path*", headers: securityHeaders },
-      { source: "/:token", headers: [privatePage] },
-      { source: "/beitritt/:path*", headers: [privatePage] },
-    ]
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/:token', headers: [privatePage] },
+      { source: '/beitritt/:path*', headers: [privatePage] },
+    ];
   },
-}
+};
 
-export default nextConfig
+export default nextConfig;

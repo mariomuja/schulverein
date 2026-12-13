@@ -20,9 +20,13 @@ rather than opening a public issue.
 - **Data protection:** Member payloads and IBANs are encrypted with AES-256-GCM
   (`MEMBER_DATA_KEY` from environment variables). Emails and IBANs are stored
   only as SHA-256 hashes in the join protocol.
-- **Transport:** Production enforces HTTPS (HSTS). CSP restricts scripts, styles,
-  fonts, and connections. CDN stylesheets carry Subresource Integrity hashes.
-  Pages cannot be embedded in frames (`frame-ancestors 'none'`).
+- **Transport:** Production enforces HTTPS (HSTS). CSP is one policy for every
+  route (`/:path*`). `script-src` must keep `'unsafe-inline'` so Next.js can
+  hydrate and run server actions on all `'use client'` pages (join form, eMails,
+  board, chat, receipts). `'wasm-unsafe-eval'` is required for ALTCHA and pdf.js.
+  Do not drop those tokens without a nonce-based Next CSP. CDN stylesheets carry
+  Subresource Integrity hashes. Pages cannot be embedded in frames
+  (`frame-ancestors 'none'`).
 - **Request tracing:** Middleware sets `x-request-id` with Web Crypto (Edge-safe).
 - **Revision protection:** Completed votes are protected by PostgreSQL triggers
   that reject changes to applications, votes, ballots, and records.

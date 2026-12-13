@@ -20,7 +20,7 @@
 
 ### Changed
 - Removed dead `ensureAccess()` helper and remaining call sites
-- CSP `script-src` keeps `'unsafe-inline'` so Next.js hydration and the eMails tab can fetch mail
+- CSP `script-src` keeps `'unsafe-inline'` for Next.js hydration on every client page (join, eMails, board) and `'wasm-unsafe-eval'` for ALTCHA and pdf.js
 - Database pool: `max` 5, connection and idle timeouts
 - Login updates `token_used_at`
 - Persistence failures in `error_log` are logged with prefix `fehler persistenz`

@@ -76,14 +76,19 @@ describe("middleware and config", () => {
     const production = (await import("../next.config.mjs")).default
     const secured = await production.headers()
     expect(secured[0].headers.some((header) => header.key === "Strict-Transport-Security")).toBe(true)
-    expect(secured[0].headers.find((header) => header.key === "Content-Security-Policy").value).not.toContain("unsafe-eval")
+    const productionCsp = secured[0].headers.find((header) => header.key === "Content-Security-Policy").value
+    expect(productionCsp).toContain("'unsafe-inline'")
+    expect(productionCsp).toContain("'wasm-unsafe-eval'")
+    expect(productionCsp.split(/\s+/).includes("'unsafe-eval'")).toBe(false)
 
     vi.resetModules()
     process.env.NODE_ENV = "test"
     const development = (await import("../next.config.mjs")).default
     const local = await development.headers()
     expect(local[0].headers.some((header) => header.key === "Strict-Transport-Security")).toBe(false)
-    expect(local[0].headers.find((header) => header.key === "Content-Security-Policy").value).toContain("unsafe-eval")
+    const localCsp = local[0].headers.find((header) => header.key === "Content-Security-Policy").value
+    expect(localCsp).toContain("'unsafe-inline'")
+    expect(localCsp.split(/\s+/).includes("'unsafe-eval'")).toBe(true)
     expect(development.poweredByHeader).toBe(false)
   })
 })
