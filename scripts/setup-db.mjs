@@ -1,7 +1,11 @@
 import { createHash, randomBytes } from 'crypto';
 import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import pg from 'pg';
 import { roleFromDatabaseUrl } from './db-role.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function loadEnv(file) {
   if (!fs.existsSync(file)) return;
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
@@ -569,6 +573,16 @@ if (!boardAreas.rows[0]?.board_areas_seeded) {
 }
 
 await db.end();
+
+// Incremental numbered migrations (setup-db remains the full schema path).
+const { spawnSync } = await import('child_process');
+const migrate = spawnSync(process.execPath, [path.join(__dirname, 'migrate.mjs')], {
+  stdio: 'inherit',
+  env: process.env,
+});
+if (migrate.status !== 0) {
+  process.exit(migrate.status || 1);
+}
 
 const lines = freshLinks.map((row) => {
   const right = row.canWrite ? 'schreiben' : 'lesen';

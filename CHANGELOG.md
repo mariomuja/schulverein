@@ -3,7 +3,12 @@
 ## [Unreleased]
 
 ### Added
-- GitHub Actions CI as three required-style jobs: Vitest with 100% coverage, ESLint/Prettier, and `setup-db` against ephemeral Postgres
+- Incremental TypeScript (`allowJs`, `tsc --noEmit`) and a CI `typecheck` job (no `next build` in GitHub Actions)
+- Numbered SQL migration runner (`npm run migrate`, `scripts/migrations/`); `setup-db` still applies the full schema and then runs pending migrations
+- Board toast flash cookie instead of relying on `?hinweis=` for board mutations
+- Board language switcher (Deutsch / English) for flash and logs copy
+- Chair-only board page `/logs` for `error_log` and `mail_log`
+- GitHub Actions CI as three required-style jobs: Vitest with 100% coverage, ESLint/Prettier, and `setup-db` against ephemeral Postgres (plus TypeScript check)
 - Database apply workflow on push to `main` (`npm run setup-db`), with a clear failure when Neon secrets are missing
 - ESLint (Next.js flat config) and Prettier
 - `/api/health` health-check endpoint
@@ -22,6 +27,7 @@
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
+- Split `app/actions.js` into domain modules under `app/actions/` with a thin re-export barrel
 - Removed dead `ensureAccess()` helper and remaining call sites
 - CSP `script-src` keeps `'unsafe-inline'` for Next.js hydration on every client page (join, eMails, board) and `'wasm-unsafe-eval'` for ALTCHA and pdf.js
 - Database pool: `max` 5, connection and idle timeouts
@@ -37,11 +43,7 @@
 
 ## Remaining (larger follow-ups)
 
-- Incremental TypeScript (`tsc --noEmit` in CI)
-- Split `app/actions.js` into domain modules
-- Board UI language switcher and toast instead of `?hinweis=`
-- Board page for `error_log` / `mail_log`
-- Numbered SQL migration runner (setup-db remains the current apply path)
+- _(none — previous Remaining items shipped in this release)_
 
 ## [Previous releases]
 

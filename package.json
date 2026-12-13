@@ -10,12 +10,14 @@
     "postinstall": "node scripts/copy-pdfjs.mjs",
     "start": "next start",
     "setup-db": "node scripts/setup-db.mjs",
+    "migrate": "node scripts/migrate.mjs",
     "backup-db": "node scripts/backup-db.mjs",
     "restore-db": "node scripts/restore-db.mjs",
     "test": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format:check": "prettier --check \"app/**/*.{js,mjs,jsx}\" \"components/**/*.js\" \"lib/**/*.{js,mjs}\" \"scripts/**/*.{js,mjs}\"",
-    "format:write": "prettier --write \"app/**/*.{js,mjs,jsx}\" \"components/**/*.js\" \"lib/**/*.{js,mjs}\" \"scripts/**/*.{js,mjs}\""
+    "format:check": "prettier --check \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\"",
+    "format:write": "prettier --write \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\""
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
@@ -39,6 +41,7 @@
     "eslint-config-next": "^16.4.6",
     "happy-dom": "^21.0.4",
     "prettier": "^3.5.0",
+    "typescript": "^5.9.3",
     "typescript-eslint": "^8.25.0",
     "vitest": "^5.1.2"
   }

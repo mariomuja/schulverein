@@ -1,0 +1,228 @@
+'use server';
+
+import { randomBytes } from 'crypto';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { query } from '../../lib/db';
+import { reportFailure } from '../../lib/failure';
+import { consistentName } from '../../lib/names';
+import {
+  logMemberEvent,
+  logMemberFields,
+  memberDeletedText,
+  memberFieldChanges,
+  memberName,
+} from '../../lib/changes';
+import { canEditMembers } from '../../lib/access';
+import {
+  resendJoinConfirmationById,
+  sendConfirmationMail,
+  submitBoardMember,
+} from '../../lib/join';
+import { validEmail } from '../../lib/patterns.mjs';
+import {
+  ensureMemberNumber,
+  getMember,
+  markMemberDeleted,
+  memberDuty,
+  preserveBankData,
+  replaceDraftConfirmation,
+  restoreMember as restoreMemberRecord,
+  splitEmails,
+  updateMember as replaceMember,
+} from '../../lib/members';
+import { decryptMember } from '../../lib/member-secret';
+import { hashSecret } from '../../lib/secret';
+import { sendTemplateMail } from '../../lib/outgoing-mail';
+import { redirectWithFlash } from '../../lib/board-flash';
+import { boardActor, memberRedirect, memberFields } from './_shared';
+
+export async function saveMember(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  if (!canEditMembers(user)) redirect('/mitglieder');
+  const result = await submitBoardMember(user, formData);
+  if (!result?.ok) {
+    await redirectWithFlash(
+      memberRedirect(letter, null),
+      result?.error === 'schluessel' ? 'schluessel' : 'mitglied'
+    );
+  }
+  revalidatePath('/mitglieder');
+  revalidatePath('/statistik');
+  await redirectWithFlash(memberRedirect(letter, null), result.notice || '');
+}
+
+export async function resendMandateLink(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  if (!canEditMembers(user)) redirect('/mitglieder');
+  const raw = String(formData.get('memberId') ?? '');
+  const requestId = raw.startsWith('antrag-') ? Number(raw.slice('antrag-'.length)) : 0;
+  if (requestId > 0) {
+    const result = await resendJoinConfirmationById(requestId);
+    revalidatePath('/mitglieder');
+    const notice = result?.ok ? 'link' : result?.error === 'rate' ? 'rate' : 'bestaetigung';
+    await redirectWithFlash(memberRedirect(letter, null), notice);
+  }
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0)
+    await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
+  const existing = await getMember(id);
+  if (!existing?.draft) await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
+  const addresses = splitEmails(existing.email);
+  if (addresses.length === 0 || addresses.some((part) => !validEmail(part))) {
+    await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
+  }
+  const data = { ...existing };
+  delete data.id;
+  delete data.draft;
+  delete data.confirmationNote;
+  const token = randomBytes(32).toString('base64url');
+  const mailing = await sendConfirmationMail({
+    token,
+    addresses,
+    accountHolder:
+      data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(' '),
+  });
+  const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note);
+  if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
+  revalidatePath('/mitglieder');
+  await redirectWithFlash(memberRedirect(letter, null), mailing.note ? 'zustellung' : 'link');
+}
+
+export async function resendMemberConfirmation(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  const id = Number(formData.get('memberId'));
+  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  const existing = await getMember(id);
+  if (!existing?.draft) await redirectWithFlash(memberRedirect(letter, null, id), 'mitglied');
+  const email = String(formData.get('email') ?? '').trim();
+  const addresses = splitEmails(email);
+  if (
+    addresses.length === 0 ||
+    addresses.some((part) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part))
+  ) {
+    await redirectWithFlash(memberRedirect(letter, null, id), 'mitglied');
+  }
+  const data = { ...existing, email };
+  delete data.id;
+  delete data.draft;
+  delete data.confirmationNote;
+  const lines = memberFieldChanges(existing, data);
+  const token = randomBytes(32).toString('base64url');
+  const mailing = await sendConfirmationMail({
+    token,
+    addresses,
+    accountHolder:
+      data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(' '),
+  });
+  const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note);
+  if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
+  await logMemberFields(user, id, lines);
+  revalidatePath('/mitglieder');
+  if (mailing.note) await redirectWithFlash(memberRedirect(letter, null, id), 'zustellung');
+  redirect(memberRedirect(letter, null, id));
+}
+
+export async function updateMember(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  const id = Number(formData.get('memberId'));
+  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  const parsed = memberFields(formData, 1);
+  if (!parsed) await redirectWithFlash(memberRedirect(letter, null, id), 'mitglied');
+  const existing = await getMember(id);
+  if (!existing) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
+  const kept = preserveBankData(parsed, existing);
+  kept.familyName = consistentName(existing.familyName);
+  kept.givenName = consistentName(existing.givenName);
+  kept.accountHolder = parsed.accountHolder;
+  if (!memberDuty(kept)) await redirectWithFlash(memberRedirect(letter, null, id), 'mitglied');
+  const data = await ensureMemberNumber(kept, undefined, id);
+  try {
+    const saved = await replaceMember(id, data);
+    if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
+  } catch (error) {
+    await reportFailure('mitglied speichern', error);
+    await redirectWithFlash(memberRedirect(letter, null), 'schluessel');
+  }
+  await logMemberFields(user, id, memberFieldChanges(existing, data));
+  revalidatePath('/mitglieder');
+  revalidatePath('/statistik');
+  redirect(memberRedirect(letter));
+}
+
+export async function deleteMember(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  const id = Number(formData.get('memberId'));
+  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  const member = await getMember(id);
+  const removed = await markMemberDeleted(id);
+  if (!removed) redirect(memberRedirect(letter));
+  await logMemberEvent(query, {
+    user,
+    id,
+    action: 'mitglied_entfernt',
+    detail: memberDeletedText(member),
+  });
+  let notice = '';
+  if (formData.get('sendExitMail') === '1') {
+    const addresses = splitEmails(member?.email);
+    if (addresses.length === 0) {
+      notice = 'keine-mail';
+    } else {
+      let sent = false;
+      try {
+        sent = await sendTemplateMail({
+          templateId: 'austritt',
+          addresses,
+          values: {
+            Kontoinhaber:
+              member?.accountHolder ||
+              [member?.givenName, member?.familyName].filter(Boolean).join(' '),
+          },
+        });
+      } catch (error) {
+        await reportFailure('austritt mail', error);
+        sent = false;
+      }
+      if (sent !== true) notice = 'austritt-mail';
+    }
+  }
+  revalidatePath('/mitglieder');
+  revalidatePath('/statistik');
+  await redirectWithFlash(memberRedirect(letter, null), notice);
+}
+
+export async function restoreMember(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  const id = Number(formData.get('memberId'));
+  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  const existing = await query(
+    `SELECT payload FROM members WHERE id = $1 AND deleted_at IS NOT NULL`,
+    [id]
+  );
+  let name = '';
+  try {
+    if (existing.rows[0]) name = memberName(decryptMember(existing.rows[0].payload));
+  } catch (error) {
+    await reportFailure('mitglied lesen', error);
+    name = '';
+  }
+  const restored = await restoreMemberRecord(id);
+  if (restored) {
+    await logMemberEvent(query, {
+      user,
+      id,
+      action: 'mitglied_wiederhergestellt',
+      detail: name ? `Mitglied ${name} wiederhergestellt.` : 'Mitglied wiederhergestellt.',
+    });
+  }
+  revalidatePath('/mitglieder');
+  revalidatePath('/statistik');
+  redirect(memberRedirect(letter));
+}

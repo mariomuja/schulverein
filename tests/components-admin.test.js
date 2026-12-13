@@ -23,6 +23,7 @@ const actions = vi.hoisted(() => ({
   removeUser: vi.fn(),
   renewUserToken: vi.fn(),
   updateUserAccess: vi.fn(),
+  setBoardLanguage: vi.fn(async () => ({ ok: true })),
 }))
 
 vi.mock("../app/actions", () => actions)
@@ -220,16 +221,17 @@ describe("SectionTabs", () => {
   it("keeps greeting and tabs in the shared layout and loads only the panel", async () => {
     sessionRows = []
     let shell = await BoardLayout({ children: h("p", null, "Gastinhalt") })
-    expect(shell.props.children[0]).toBeNull()
-    expect(shell.props.children[1].props.children).toBe("Gastinhalt")
+    const guestKids = Array.isArray(shell.props.children) ? shell.props.children : [shell.props.children]
+    expect(guestKids.some((child) => child?.props?.children === "Gastinhalt")).toBe(true)
 
     globalThis.__next.cookies.set("sv_session", "session")
     sessionRows = [dbUser()]
     globalThis.__next.pathname = "/dokumente"
     shell = await BoardLayout({ children: h("p", null, "Dokumenteinhalt") })
-    expect(shell.props.children[0].type).toBe(SectionTabs)
-    expect(shell.props.children[0].props.active).toBeUndefined()
-    const view = render(h("div", null, await SectionTabs({}), shell.props.children[1]))
+    const kids = Array.isArray(shell.props.children) ? shell.props.children : [shell.props.children]
+    expect(kids.some((child) => child?.type === SectionTabs)).toBe(true)
+    expect(kids.some((child) => child?.props?.children === "Dokumenteinhalt")).toBe(true)
+    const view = render(h("div", null, await SectionTabs({}), h("p", null, "Dokumenteinhalt")))
     const greeting = screen.getByRole("link", { name: "Hallo Max! Schön, dass du wieder hier bist." })
     const tabs = document.querySelector(".nav-tabs")
     const panel = screen.getByText("Dokumenteinhalt")

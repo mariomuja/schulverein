@@ -15,6 +15,7 @@ import {
   canReadMembers,
   canReadSentMails,
   canReadStats,
+  isChairRole,
 } from '../lib/access';
 import { getUser } from '../lib/auth';
 import { givenName } from '../lib/names';
@@ -46,6 +47,7 @@ export default async function SectionTabs({ active }) {
           if (tab.id === 'aenderungen') return canReadChanges(user);
           if (tab.id === 'statistik') return canReadStats(user);
           if (tab.id === 'einnahmen') return canReadLedger(user);
+          if (tab.id === 'logs') return isChairRole(user);
           return true;
         })}
       />
