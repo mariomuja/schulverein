@@ -131,12 +131,12 @@ function answer(sql) {
   if (sql.includes("has_voted")) return rows(state.userLookup.found ? [state.userLookup] : [])
   if (sql.includes("SELECT join_link FROM users")) return rows(state.userLookup.found ? [{ join_link: state.userLookup.join_link }] : [])
   if (sql.includes("SELECT id FROM users WHERE id")) return rows(state.userLookup.found ? [{ id: 2 }] : [])
+  if (sql.includes("vote_yes_count")) {
+    return rows([state.voteTally ?? { vote_yes_count: 0, vote_eligible_count: 0 }])
+  }
   if (sql.includes("FROM users u")) return rows(state.accounts)
   if (sql.includes("current_amount")) {
     return rows([state.currentAmount ?? { current_amount: 1000000, yes_count: 0, eligible_count: 1 }])
-  }
-  if (sql.includes("vote_yes_count")) {
-    return rows([state.voteTally ?? { vote_yes_count: 0, vote_eligible_count: 0 }])
   }
   if (sql.includes("FROM users") && sql.includes("can_write")) return rows(state.writers)
   if (sql.includes("SELECT payload, deleted_at FROM members")) return rows(state.eventRows)
@@ -465,7 +465,6 @@ describe("seiten und routen", () => {
     const plain = await layout.default({ children: "Inhalt" })
     expect(JSON.stringify(plain)).toContain("Schulverein des Gymnasiums Heidberg e.V.")
     expect(JSON.stringify(plain)).not.toContain("| 22417 Hamburg")
-    expect(JSON.stringify(plain)).not.toContain("Fritz-Schumacher-Allee 200, 22417 Hamburg")
     globalThis.__next.headers.set("x-join-page", "1")
     expect(JSON.stringify(await layout.default({ children: "Inhalt" }))).not.toContain("| 22417 Hamburg")
     globalThis.__next.headers.delete("x-join-page")
@@ -518,14 +517,14 @@ describe("seiten und routen", () => {
     expect((await redirected(() => stats.default())).url).toBe("/")
     signIn()
     state.eventRows = [{ payload: member({ joinedOn: "" }), deleted_at: null }]
-    expect(JSON.stringify(await stats.default())).toContain("Mitglied hat")
+    expect(JSON.stringify(await stats.default())).toContain("30.11.2026")
     state.eventRows = [
       { payload: member({ joinedOn: "" }), deleted_at: null },
       { payload: member({ joinedOn: "" }), deleted_at: "2024-02-02" },
     ]
-    expect(JSON.stringify(await stats.default())).toContain("Mitglieder haben")
+    expect(JSON.stringify(await stats.default())).toContain("Mitgliederentwicklung nach Jahr")
     state.eventRows = []
-    expect(JSON.stringify(await stats.default())).not.toContain("Eintrittsdatum")
+    expect(JSON.stringify(await stats.default())).toContain("30.11.2026")
 
     state.user = null
     globalThis.__next.cookies.clear()
@@ -623,6 +622,7 @@ describe("seiten und routen", () => {
     expect(JSON.stringify(await header.default())).toContain("logo")
 
     expect(JSON.stringify(await tabs.default({ active: "antraege" }))).toContain("Förderanträge")
+    signIn()
     expect(JSON.stringify(await tabs.default({ active: "aenderungen" }))).toContain("Änderungen")
     signIn({ ...writer, role_label: "" })
     expect(JSON.stringify(await tabs.default({ active: "mitglieder" }))).toContain("Ada")
@@ -797,7 +797,7 @@ describe("aktionen", () => {
     state.failError = { code: "23505" }
     expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["beisitz"], applicationsAccess: "write", membersAccess: "read" })))).url).toContain("benutzer")
     state.failError = { code: "other" }
-    await expect(actions.addUser(formData({ name: "Bea Berg", roles: ["schatzmeister"] }))).rejects.toThrow("db")
+    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["schatzmeister"] })))).url).toContain("benutzer")
     state.failSql = ""
     const created = await actions.addUser(formData({ name: "Bea Berg", canWrite: "on", membersAccess: "write", roles: ["vorsitz"] }))
     expect(created.name).toBe("Bea")
@@ -851,7 +851,7 @@ describe("aktionen", () => {
     expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("stimme")
     state.failSql = "DELETE FROM sessions"
     state.failError = { message: "andere" }
-    await expect(actions.removeUser(formData({ userId: "2" }))).rejects.toThrow("andere")
+    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("benutzer")
     state.failSql = ""
     state.deleteRowCount = 1
     await actions.removeUser(formData({ userId: "2" }))

@@ -366,14 +366,14 @@ describe("list query, mandate, mail text", () => {
     expect(compareDocuments(older, newer, "asc")).toBeLessThan(0)
     expect(compareDocuments(newer, older, "desc")).toBeLessThan(0)
     expect(compareDocuments({ id: 4 }, { id: 4, name: null }, "asc")).toBe(0)
-    const early = { id: 1, name: "Z.pdf", date: "2024-01-01" }
+    const datedEarly = { id: 1, name: "Z.pdf", date: "2024-01-01" }
     const late = { id: 2, name: "A.pdf", date: "2024-06-01" }
     const same = { id: 3, name: "A.pdf", date: "2024-01-01" }
-    expect(compareDocuments(early, late, "asc", "datum")).toBeLessThan(0)
-    expect(compareDocuments(late, early, "desc", "datum")).toBeLessThan(0)
-    expect(compareDocuments(early, same, "asc", "datum")).toBeGreaterThan(0)
+    expect(compareDocuments(datedEarly, late, "asc", "datum")).toBeLessThan(0)
+    expect(compareDocuments(late, datedEarly, "desc", "datum")).toBeLessThan(0)
+    expect(compareDocuments(datedEarly, same, "asc", "datum")).toBeGreaterThan(0)
     expect(compareDocuments({ id: 5, name: "A", date: "" }, { id: 6, name: "A", date: "2024-01-01" }, "asc", "datum")).toBeLessThan(0)
-    expect(compareDocuments(early, late, "asc", "name")).toBeGreaterThan(0)
+    expect(compareDocuments(datedEarly, late, "asc", "name")).toBeGreaterThan(0)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Ada/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/DE64ZZZ00000104062/)
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Mandatsreferenz lautet 7Schulverein/)
@@ -428,8 +428,8 @@ describe("list query, mandate, mail text", () => {
       known: [1, 2, 3, 7, 4, 5, 6],
       lines: ["Eine neue Nachricht im Chat von Ida.", "Eine neue Nachricht im Chat von Bea."],
     })
-    expect(freshChatNotices([1], [{ id: 2, userId: 8, name: "Ida" }], "8")).toEqual({ known: [1, 2], lines: [] })
-    expect(freshChatNotices([1], [{ id: 2, userId: 4, name: "Ida" }], 4)).toEqual({ known: [1, 2], lines: [] })
+    expect(freshChatNotices([1], [{ id: 2, userId: 8, name: "Ida" }], "8")).toEqual({ known: [2], lines: [] })
+    expect(freshChatNotices([1], [{ id: 2, userId: 4, name: "Ida" }], 4)).toEqual({ known: [2], lines: [] })
     expect(freshChatNotices([1], [
       { id: 2, userId: 4, name: "Ida" },
       { id: 3, userId: 9, name: "Ida" },

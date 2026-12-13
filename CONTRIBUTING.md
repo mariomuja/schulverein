@@ -4,7 +4,7 @@ Thank you for wanting to contribute to the Schulverein web app.
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22+
 - A PostgreSQL database (Neon is used in production)
 - Environment variables in `.env.local` (see README.md)
 
@@ -29,7 +29,18 @@ npm run format:check  # Prettier
 npm run build   # Next.js build
 ```
 
-CI runs all of the above on every push and pull request.
+GitHub Actions runs these gates on every push and pull request to `main`, as
+separate jobs so a lint failure does not hide a test failure:
+
+| Job | Command | What it blocks |
+| --- | --- | --- |
+| Vitest (100% coverage) | `npm test` | Broken logic, missing tests, coverage below 100% |
+| ESLint and Prettier | `npm run lint` then `npm run format:check` | Inconsistent or buggy style |
+| Database schema check | `npm run setup-db` against ephemeral Postgres | Invalid or non-idempotent schema changes |
+
+Mark the three checks required for `main` under **Settings → Branches → Branch
+protection** so a red pipeline cannot be merged. Vercel deploys from `main`;
+required checks are what keep a failed `npm test` from reaching production.
 
 ## Code style
 
@@ -51,10 +62,15 @@ and `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements so the script is idemp
 and can be re-run safely. Do not modify existing columns or drop tables without a
 migration plan.
 
-Schema changes are applied automatically to the production Neon database by a GitHub
-Actions workflow on every push to `main`. The workflow runs `npm run setup-db` using
+Pull requests run `scripts/setup-db.mjs` twice against a throwaway Postgres 16
+service (`DATABASE_SSL=disable`). That validates syntax and idempotence without
+touching Neon.
+
+Schema changes are applied to the production Neon database by a GitHub Actions
+workflow on every push to `main`. The workflow runs `npm run setup-db` using
 repository secrets (`DIRECT_URL`, `DATABASE_URL`, `DATABASE_URL_OWNER`). Because the
-script is idempotent, it is safe to run on every merge.
+script is idempotent, it is safe to run on every merge. The apply job fails
+loudly if those secrets are missing; the PR schema check still runs without them.
 
 ### Required GitHub repository secrets
 

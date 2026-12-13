@@ -39,7 +39,11 @@ if (!directUrl || !databaseUrl) {
   process.exit(1);
 }
 
-const ssl = { rejectUnauthorized: true };
+function postgresSsl() {
+  return process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: true };
+}
+
+const ssl = postgresSsl();
 const admin = new pg.Client({ connectionString: directUrl, ssl });
 await admin.connect();
 const existing = await admin.query("SELECT 1 FROM pg_database WHERE datname = 'schulverein'");

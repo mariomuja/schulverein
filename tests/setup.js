@@ -5,13 +5,18 @@ process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 3).toString("base64")
 process.env.JOIN_SEAL_SECRET = "test-join-seal-secret"
 process.env.DATABASE_URL = "postgres://unit-test.invalid/schulverein"
 
-vi.mock("pg", () => {
+function createPgMocks() {
   const query = vi.fn(async () => ({ rows: [], rowCount: 0 }))
   const clientQuery = vi.fn(async (text, params) => {
     if (text === "BEGIN" || text === "COMMIT" || text === "ROLLBACK") return { rows: [], rowCount: 0 }
     return query(text, params)
   })
-  globalThis.__pg = { query, clientQuery, connects: 0 }
+  return { query, clientQuery, connects: 0 }
+}
+
+globalThis.__pg = createPgMocks()
+
+vi.mock("pg", () => {
   class Pool {
     query(...args) {
       return globalThis.__pg.query(...args)

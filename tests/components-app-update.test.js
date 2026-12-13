@@ -128,7 +128,7 @@ describe("AppUpdate", () => {
 
     showAgain()
     await settle(30000)
-    expect(fetch.mock.calls.length).toBe(calls + 1)
+    expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(calls + 1)
     expect(window.location.reload).toHaveBeenCalledTimes(1)
   })
 

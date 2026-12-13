@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
 import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
+import { listLedgerEntries, listStatementFiles, readLedgerAccountBalances, readLedgerBalanceCents } from "../lib/ledger.mjs"
 import { PDFDocument } from "pdf-lib"
 import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, newerStatementBalance, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
 import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber, statementsForAccount } from "../lib/statement.mjs"
+import { useTestState } from "./helpers.js"
+
+useTestState()
 
 function item(page, x, y, str) {
   return { page, x, y, str }
@@ -299,5 +303,48 @@ describe("Suche und Sortierung", () => {
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1)
     const several = await buildLedgerPdf(mixed)
     expect((await PDFDocument.load(several)).getPageCount()).toBe(3)
+  })
+})
+
+describe("ledger queries", () => {
+  it("liest Dateien, Salden und Buchungen", async () => {
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [{ id: 3, name: "Konto.pdf" }],
+    })
+    expect(await listStatementFiles()).toEqual([{ id: 3, name: "Konto.pdf" }])
+
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [] })
+    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents)
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: "12" }] })
+    expect(await readLedgerBalanceCents()).toBe(12)
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: "nein" }] })
+    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents)
+
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        { account_number: "31838740", balance_cents: 100, balance_on: "2026-01-02" },
+        { account_number: "3031838740", balance_cents: 200, balance_on: "2026-02-03" },
+        { account_number: "3031838741", balance_cents: 300, balance_on: "2026-03-04" },
+      ],
+    })
+    expect(await readLedgerAccountBalances()).toEqual({
+      currentCents: 100,
+      currentOn: "2026-01-02",
+      termingeld6Cents: 200,
+      termingeld6On: "2026-02-03",
+      termingeld3Cents: 300,
+      termingeld3On: "2026-03-04",
+    })
+
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        { id: 1, kind: "income", booked_on: "2026-12-12", purpose: "Beitrag", amount_cents: 2500, account_number: "31838740" },
+        { id: 2, kind: "other", booked_on: "2026-01-01T00:00:00.000Z", purpose: "Material", amount_cents: 1050, account_number: null },
+      ],
+    })
+    expect(await listLedgerEntries()).toEqual([
+      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag", amountCents: 2500, accountNumber: "31838740" },
+      { id: 2, kind: "expense", bookedOn: "2026-01-01", purpose: "Material", amountCents: 1050, accountNumber: "" },
+    ])
   })
 })

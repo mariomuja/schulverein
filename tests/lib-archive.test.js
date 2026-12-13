@@ -247,13 +247,13 @@ describe("invitation", () => {
     })
     expect(mixed.message).toMatch(/abgelehnt/)
 
-    const plain = encryptMember({ email: "ada@example.de" })
+    const emailOnly = encryptMember({ email: "ada@example.de" })
     sendPlainMails.mockResolvedValueOnce([true])
     globalThis.__pg.query.mockImplementation(async (text) => {
       if (String(text).includes("FROM members")) {
         return {
           rows: [
-            { id: 1, payload: plain, confirmed_at: "2024-01-01" },
+            { id: 1, payload: emailOnly, confirmed_at: "2024-01-01" },
             { id: 8, payload: encryptMember({ email: "offen@example.de" }), confirmed_at: null },
             { id: 9, payload: encryptMember({ email: "weg@example.de" }), confirmed_at: "2024-01-01", deleted_at: "2024-06-01" },
           ],

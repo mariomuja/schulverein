@@ -550,14 +550,14 @@ describe("MemberForm", () => {
     fireEvent.click(document.querySelector(".modal-backdrop"))
     view.unmount()
     render(h(MemberForm, { letter: "", nextNumber: "", startOpen: true, usedFields: { email: false, iban: 0, bankName: 1 } }))
-    expect(screen.getByLabelText("E-Mail-Adresse")).toBeTruthy()
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
     expect(screen.queryByLabelText("Name der Bank")).toBeNull()
     expect(screen.getByLabelText("IBAN")).toBeTruthy()
   })
 
   it("updates a member, resends mail, and cleans the address", async () => {
     window.location.search = "?buchstabe=A&bearbeiten=4"
-    const view = render(h(MemberForm, { member: member(), letter: "A" }))
+    const view = render(h(MemberForm, { member: member({ ibanStored: true, accountHolder: "Ada Lovelace" }), letter: "A" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
     expect(screen.getByText("Bitte bestaetigen")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "E-Mail zur Bestätigung" }))
@@ -568,8 +568,9 @@ describe("MemberForm", () => {
       await Promise.resolve()
     })
     expect(actions.resendMemberConfirmation).toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "Ada Lovelace" } })
     fireEvent.click(screen.getByLabelText("Anderer Betrag"))
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "10" } })
+    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "30" } })
     expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(false)
     fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "" } })
     expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
@@ -579,7 +580,7 @@ describe("MemberForm", () => {
     await submitMember()
     expect(actions.updateMember).toHaveBeenCalled()
     window.location.search = "?buchstabe=A&bearbeiten=4"
-    view.rerender(h(MemberForm, { member: member({ email: "", confirmationNote: "", draft: false, contributionCents: 3000, accountHolder: "Ada Lovelace" }), letter: "A" }))
+    view.rerender(h(MemberForm, { member: member({ email: "", confirmationNote: "", draft: false, contributionCents: 3000, accountHolder: "Ada Lovelace", ibanStored: true }), letter: "A" }))
     expect(screen.queryByLabelText("IBAN")).toBeNull()
     fireEvent.click(document.querySelector(".modal-footer .btn-outline-secondary"))
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/mitglieder?buchstabe=A", { scroll: false })

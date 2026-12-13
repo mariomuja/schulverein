@@ -105,10 +105,10 @@ describe("ComposeMailProvider", () => {
     await act(async () => {
       form.requestSubmit(screen.getByRole("button", { name: "Senden" }))
     })
-    expect(sendBoardMail).toHaveBeenCalledTimes(2)
+    expect(sendBoardMail).toHaveBeenCalledTimes(1)
     expect(screen.getByRole("alert").textContent).toBe("Bitte Betreff und Text ausfüllen.")
-    expect(screen.getByLabelText("Betreff").className).not.toContain("is-invalid")
-    expect(screen.getByLabelText("Text").className).not.toContain("is-invalid")
+    expect(screen.getByLabelText("Betreff").className).toContain("is-invalid")
+    expect(screen.getByLabelText("Text").className).toContain("is-invalid")
     expect(document.querySelector(".modal-footer")).toBeNull()
   })
 })

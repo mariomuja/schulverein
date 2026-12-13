@@ -129,7 +129,7 @@ describe("SentMailList", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
 
     fireEvent.click(screen.getAllByRole("button", { name: "Mail löschen" })[1])
-    expect(screen.getByText(/\(ohne Betreff\) wirklich löschen/)).toBeTruthy()
+    expect(screen.getByText(/wirklich\s+löschen/)).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("dialog")).toBeNull()
 

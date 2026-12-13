@@ -71,7 +71,7 @@ describe("Vorankündigung", () => {
     sendPlainMails.mockResolvedValueOnce([true, true])
     const done = await deliverDebitNotice({ user })
     expect(done.message).toBe("Die Vorankündigung wurde an 2 Adressen gesendet.")
-    const logged = globalThis.__pg.query.mock.calls.find((call) => String(call[0]).includes("audit_log"))
+    const logged = globalThis.__pg.query.mock.calls.findLast((call) => String(call[0]).includes("audit_log"))
     expect(logged[1][2]).toBe("vorankuendigung")
     expect(logged[1][4]).toContain("2 Adressen")
   })

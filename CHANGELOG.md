@@ -3,8 +3,8 @@
 ## [Unreleased]
 
 ### Added
-- GitHub Actions CI (`npm test`, `npm run lint`, `npm run format:check`, `next build`)
-- Database apply workflow on push to `main` (`npm run setup-db`)
+- GitHub Actions CI as three required-style jobs: Vitest with 100% coverage, ESLint/Prettier, and `setup-db` against ephemeral Postgres
+- Database apply workflow on push to `main` (`npm run setup-db`), with a clear failure when Neon secrets are missing
 - ESLint (Next.js flat config) and Prettier
 - `/api/health` health-check endpoint
 - `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`
@@ -15,7 +15,7 @@
 - Subresource Integrity on Bootstrap, Bootstrap Icons and Patrick Hand CDN styles
 - Print CSS for member and application tables
 - Chat pagination (last 50, cap 100)
-- SQL `ensureMemberNumber` via `MAX` instead of loading all payloads
+- `setup-db` accepts `DATABASE_SSL=disable` so CI can use local Postgres
 - Indexes for members, votes, applications, presence, logs and rate limits
 
 ### Changed
@@ -28,6 +28,8 @@
 ### Fixed
 - Middleware no longer imports Node `crypto` (Edge `MIDDLEWARE_INVOCATION_FAILED`)
 - `loadAccounts` / user access updates no longer call the removed `ensureAccess`
+- `ensureMemberNumber` decrypts payloads again (SQL regex cannot read AES-GCM ciphertext)
+- CI uses Node 22 so Vitest 5 can report failures (`Map.groupBy`)
 
 ## Remaining (larger follow-ups)
 
