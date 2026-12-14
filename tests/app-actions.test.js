@@ -11,6 +11,7 @@ import {
   joinMandate,
   mandateHash,
   readWelcomeMember,
+  resendJoinByHandle,
   resendJoinConfirmation,
   resendJoinConfirmationById,
   sendWelcomeMail,
@@ -99,6 +100,7 @@ vi.mock('../lib/join.js', async (importOriginal) => {
     ...actual,
     confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
     readWelcomeMember: vi.fn((...args) => actual.readWelcomeMember(...args)),
+    resendJoinByHandle: vi.fn((...args) => actual.resendJoinByHandle(...args)),
     resendJoinConfirmation: vi.fn((...args) => actual.resendJoinConfirmation(...args)),
     resendJoinConfirmationById: vi.fn((...args) => actual.resendJoinConfirmationById(...args)),
     sendWelcomeMail: vi.fn((...args) => actual.sendWelcomeMail(...args)),
@@ -448,6 +450,9 @@ beforeEach(() => {
   );
   readWelcomeMember.mockImplementation((...args) =>
     globalThis.__joinActual.readWelcomeMember(...args)
+  );
+  resendJoinByHandle.mockImplementation((...args) =>
+    globalThis.__joinActual.resendJoinByHandle(...args)
   );
   resendJoinConfirmation.mockImplementation((...args) =>
     globalThis.__joinActual.resendJoinConfirmation(...args)
@@ -1898,61 +1903,50 @@ describe('session, bank, and join actions', () => {
     );
     expect(accepted).toEqual({ ok: true });
     expect(submitJoinRequest.mock.calls.at(-1)[1].get('feedbackEmail')).toBeNull();
-    expect(globalThis.__next.cookies.get('sv_join_mail')).toBe('ada@example.com');
+    expect(globalThis.__next.cookies.get('sv_join_handle')).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    expect(globalThis.__next.cookies.get('sv_join_mail')).toBe('');
     submitJoinRequest.mockResolvedValueOnce({ ok: true });
     expect(await submitJoin(formData({ email: 'kein' }))).toEqual({ ok: true });
   });
 
   it('sends the confirmation mail again', async () => {
+    const handle = 'h'.repeat(43);
     await expectGo(() => resendJoinMail(), '/beitritt?hinweis=gesendet&erneut=nein');
     await expectGo(
-      () => resendJoinMail(formData({ email: 'kein' })),
+      () => resendJoinMail(formData({ email: 'ada@example.com' })),
       '/beitritt?hinweis=gesendet&erneut=nein'
     );
-    state.ipJoinRows = [{ payload: 'kaputt' }];
+    globalThis.__next.cookies.set('sv_join_handle', 'kurz');
     await expectGo(() => resendJoinMail(formData({})), '/beitritt?hinweis=gesendet&erneut=nein');
-    state.ipJoinRows = [
-      { payload: encryptMember({ accountHolder: 'Ada', email: 'ada@example.com' }) },
-    ];
-    resendJoinConfirmation.mockResolvedValueOnce({ ok: true });
+    globalThis.__next.cookies.set('sv_join_handle', handle);
+    resendJoinByHandle.mockResolvedValueOnce({ ok: true });
+    await expectGo(() => resendJoinMail(), '/beitritt?hinweis=gesendet&erneut=ja');
+    expect(resendJoinByHandle).toHaveBeenCalledWith(handle);
+    resendJoinByHandle.mockResolvedValueOnce({ ok: true });
     await expectGo(
-      () => resendJoinMail(),
-      '/beitritt?hinweis=gesendet&erneut=ja&email=ada%40example.com'
+      () => resendJoinMail(formData({ email: 'neu@example.com', sprache: 'en' })),
+      '/beitritt?hinweis=gesendet&erneut=ja&sprache=en'
     );
-    expect(resendJoinConfirmation).toHaveBeenCalledWith('ada@example.com');
-    state.ipJoinRows = [];
-    globalThis.__next.cookies.set('sv_join_mail', 'ada@example.com');
-    resendJoinConfirmation.mockResolvedValueOnce({ ok: true });
-    await expectGo(
-      () => resendJoinMail(formData({ email: 'kein', sprache: 'en' })),
-      '/beitritt?hinweis=gesendet&erneut=ja&email=ada%40example.com&sprache=en'
-    );
-    expect(globalThis.__next.cookies.get('sv_join_mail')).toBe('ada@example.com');
-    resendJoinConfirmation.mockResolvedValueOnce({ ok: true });
-    await expectGo(
-      () => resendJoinMail(formData({ email: 'neu@example.com', sprache: 'xx' })),
-      '/beitritt?hinweis=gesendet&erneut=ja&email=neu%40example.com'
-    );
-    expect(globalThis.__next.cookies.get('sv_join_mail')).toBe('neu@example.com');
-    resendJoinConfirmation.mockResolvedValueOnce({ error: 'keine' });
+    expect(resendJoinByHandle).toHaveBeenLastCalledWith(handle);
+    resendJoinByHandle.mockResolvedValueOnce({ error: 'keine' });
     await expectGo(
       () => resendJoinMail(formData({ email: 'neu@example.com' })),
-      '/beitritt?hinweis=gesendet&erneut=keine&email=neu%40example.com'
+      '/beitritt?hinweis=gesendet&erneut=keine'
     );
-    resendJoinConfirmation.mockResolvedValueOnce({ error: 'rate' });
+    resendJoinByHandle.mockResolvedValueOnce({ error: 'rate' });
     await expectGo(
       () => resendJoinMail(formData({ email: 'neu@example.com' })),
-      '/beitritt?hinweis=gesendet&erneut=rate&email=neu%40example.com'
+      '/beitritt?hinweis=gesendet&erneut=rate'
     );
-    resendJoinConfirmation.mockResolvedValueOnce({ error: 'mail' });
+    resendJoinByHandle.mockResolvedValueOnce({ error: 'mail' });
     await expectGo(
       () => resendJoinMail(formData({ email: 'neu@example.com' })),
-      '/beitritt?hinweis=gesendet&erneut=nein&email=neu%40example.com'
+      '/beitritt?hinweis=gesendet&erneut=nein'
     );
-    resendJoinConfirmation.mockResolvedValueOnce(undefined);
+    resendJoinByHandle.mockResolvedValueOnce(undefined);
     await expectGo(
       () => resendJoinMail(formData({ email: 'neu@example.com' })),
-      '/beitritt?hinweis=gesendet&erneut=nein&email=neu%40example.com'
+      '/beitritt?hinweis=gesendet&erneut=nein'
     );
   });
 

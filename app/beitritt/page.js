@@ -8,8 +8,7 @@ import { resendJoinMail } from '../actions';
 import { listRecentApprovedApplications } from '../../lib/board';
 import { joinFormQrSvg } from '../../lib/form-qr';
 import { joinCopy, joinLanguage, joinLanguages, joinMailText } from '../../lib/join-i18n.mjs';
-import { issueJoinForm, readRecentJoinAddress } from '../../lib/join';
-import { validEmail } from '../../lib/patterns.mjs';
+import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
 
 function firstParam(value) {
@@ -41,10 +40,8 @@ export async function JoinScreen({ searchParams }) {
   const lang = joinLanguage(params.sprache);
   const copy = joinCopy(lang);
   const jar = await cookies();
-  const queryMail = String(firstParam(params.email) ?? '').trim();
-  const storedMail = String(jar.get('sv_join_mail')?.value ?? '').trim();
-  let sentEmail = validEmail(queryMail) ? queryMail : validEmail(storedMail) ? storedMail : '';
-  if (sent && !sentEmail) sentEmail = await readRecentJoinAddress();
+  const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
+  const sentEmail = sent ? await readJoinResume(handle) : '';
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3];
   const ticket = sent ? null : await issueJoinForm();
 
@@ -80,7 +77,6 @@ export async function JoinScreen({ searchParams }) {
           {again === 'keine' ? <p className="mb-2">{copy.resendNone}</p> : null}
           <form action={resendJoinMail} className="mt-2">
             {lang !== 'de' ? <input type="hidden" name="sprache" value={lang} /> : null}
-            {sentEmail ? <input type="hidden" name="email" value={sentEmail} /> : null}
             <JoinResendButton label={copy.resend} busy={copy.resendBusy} />
           </form>
         </div>

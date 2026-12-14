@@ -22,10 +22,10 @@ import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/m
 import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
 import { accountHolderIsBank, consistentName, familyNameFromHolder, filingName, givenName, hasGivenAndFamilyName, listedAccountHolder, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
-import { cleanBic, validBic, validEmail } from "../lib/patterns.mjs"
+import { cleanBic, maskEmail, validBic, validEmail } from "../lib/patterns.mjs"
 import { acceptReceipt, fileMatchesSignature, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
 import { appendLog, canonicalInstant, proofMatches, sealApplication, sealProof } from "../lib/seal.js"
-import { hashSecret, sessionDays } from "../lib/secret.js"
+import { hashSecret, rateHash, sessionDays } from "../lib/secret.js"
 import { isVoteParticipant, voterColumns } from "../lib/voters.js"
 
 function iban(country, bban) {
@@ -119,6 +119,11 @@ describe("patterns", () => {
     expect(validEmail("a..b@example.com")).toBe(false)
     expect(validEmail("ada@example.com")).toBe(true)
     expect(validEmail("nicht")).toBe(false)
+    expect(maskEmail()).toBe("")
+    expect(maskEmail("ada")).toBe("")
+    expect(maskEmail("@example.com")).toBe("")
+    expect(maskEmail("ada@")).toBe("")
+    expect(maskEmail("ada@example.com")).toBe("a***@example.com")
     expect(cleanBic(" de ut de ff ")).toBe("DEUTDEFF")
     expect(validBic("")).toBe(false)
     expect(validBic("DEUTDEFF")).toBe(true)
@@ -651,14 +656,18 @@ describe("secrets and join seal", () => {
   it("hasht, ver- und entschluesselt", () => {
     expect(sessionDays).toBe(30)
     expect(hashSecret("abc")).toHaveLength(64)
+    expect(rateHash("join-ip:1")).toHaveLength(64)
+    expect(rateHash("join-ip:1")).not.toBe(hashSecret("join-ip:1"))
     const hidden = encryptMember({ name: "Ada" })
     expect(decryptMember(hidden)).toEqual({ name: "Ada" })
     expect(() => decryptMember("kurz")).toThrow()
     const saved = process.env.MEMBER_DATA_KEY
     delete process.env.MEMBER_DATA_KEY
+    expect(() => rateHash("join-ip:1")).toThrow(/MEMBER_DATA_KEY/)
     expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
     expect(() => decryptMember()).toThrow()
     process.env.MEMBER_DATA_KEY = "zu-kurz"
+    expect(() => rateHash("join-ip:1")).toThrow(/MEMBER_DATA_KEY/)
     expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
     process.env.MEMBER_DATA_KEY = saved
     const hiddenIban = encryptIban("DE41500105170123456789")

@@ -567,7 +567,7 @@ describe('JoinForm', () => {
     await submitJoinForm();
     expect(actions.submitJoin).toHaveBeenCalled();
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith(
-      '/beitritt?hinweis=gesendet&email=ada%40example.com'
+      '/beitritt?hinweis=gesendet'
     );
     expect(screen.getByRole('status').textContent).toBe('sent-ok');
   });
@@ -579,7 +579,7 @@ describe('JoinForm', () => {
     await fillBase({ iban: AT_IBAN });
     await submitJoinForm();
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith(
-      '/beitritt?hinweis=gesendet&email=ada%40example.com&sprache=en'
+      '/beitritt?hinweis=gesendet&sprache=en'
     );
   });
 

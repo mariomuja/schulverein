@@ -120,6 +120,10 @@ await db.query(
 await db.query(
   `ALTER TABLE join_requests ADD COLUMN IF NOT EXISTS resend_count INTEGER NOT NULL DEFAULT 0`
 );
+await db.query(`ALTER TABLE join_requests ADD COLUMN IF NOT EXISTS resend_handle_hash TEXT`);
+await db.query(
+  `CREATE UNIQUE INDEX IF NOT EXISTS join_requests_resend_handle ON join_requests (resend_handle_hash)`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS mail_log (
     id SERIAL PRIMARY KEY,

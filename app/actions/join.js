@@ -7,10 +7,9 @@ import { joinRecorder } from '../../lib/auth';
 import { reportFailure } from '../../lib/failure';
 import {
   confirmJoinRequest,
-  readRecentJoinAddress,
   readWelcomeMember,
   recordJoinFailure,
-  resendJoinConfirmation,
+  resendJoinByHandle,
   sendJoinFeedback,
   sendWelcomeMail,
   submitJoinRequest,
@@ -46,10 +45,11 @@ export async function submitJoin(formData) {
   const user = await joinRecorder();
   const result = await submitJoinRequest(user, formData);
   if (result?.ok) {
-    const email = String(formData.get('email') ?? '').trim();
-    if (validEmail(email)) {
+    const handle = String(result.handle ?? '').trim();
+    if (/^[A-Za-z0-9_-]{20,128}$/.test(handle)) {
       const jar = await cookies();
-      jar.set('sv_join_mail', email, cookieOptions(60 * 60 * 48));
+      jar.set('sv_join_handle', handle, cookieOptions(60 * 60 * 48));
+      jar.set('sv_join_mail', '', cookieOptions(0));
     }
     return { ok: true };
   }
@@ -58,13 +58,9 @@ export async function submitJoin(formData) {
 
 export async function resendJoinMail(formData) {
   const jar = await cookies();
-  const typed = String(formData?.get?.('email') ?? '').trim();
-  const stored = String(jar.get('sv_join_mail')?.value ?? '').trim();
-  let email = validEmail(typed) ? typed : stored;
-  if (!validEmail(email)) email = await readRecentJoinAddress();
-  if (!validEmail(email)) redirect(sentReturnPath(formData, 'nein'));
-  jar.set('sv_join_mail', email, cookieOptions(60 * 60 * 48));
-  const result = await resendJoinConfirmation(email);
+  const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
+  if (!/^[A-Za-z0-9_-]{20,128}$/.test(handle)) redirect(sentReturnPath(formData, 'nein'));
+  const result = await resendJoinByHandle(handle);
   const notice = result?.ok
     ? 'ja'
     : result?.error === 'keine'
@@ -72,7 +68,7 @@ export async function resendJoinMail(formData) {
       : result?.error === 'rate'
         ? 'rate'
         : 'nein';
-  redirect(sentReturnPath(formData, notice, email));
+  redirect(sentReturnPath(formData, notice));
 }
 
 export async function confirmJoin(formData) {

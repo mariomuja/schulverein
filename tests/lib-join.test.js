@@ -8,7 +8,8 @@ import {
   mandateHash,
   readJoinFields,
   readJoinRequest,
-  readRecentJoinAddress,
+  readJoinResume,
+  resendJoinByHandle,
   readWelcomeMember,
   resendJoinConfirmation,
   resendJoinConfirmationById,
@@ -88,8 +89,8 @@ function installQuery(state) {
     if (sql.includes("confirm_hash") && sql.includes("FROM members")) return { rows: state.drafts }
     if (sql.includes("FROM join_requests j")) return { rows: state.requests }
     if (sql.includes("FROM join_requests WHERE confirm_hash")) return { rows: state.requests }
-    if (sql.includes("ip_hash = $1") && sql.includes("FROM join_requests")) {
-      return { rows: state.ipRequests ?? [] }
+    if (sql.includes("resend_handle_hash") && sql.includes("FROM join_requests") && !sql.includes("FOR UPDATE")) {
+      return { rows: state.resumeRows ?? [] }
     }
     if (sql.includes("FROM join_requests WHERE id =")) return { rows: state.pendingRequests ?? [] }
     if (sql.includes("FROM join_requests WHERE expires_at")) return { rows: state.pendingRequests ?? [] }
@@ -633,15 +634,21 @@ describe("confirm join", () => {
 describe("resend join confirmation", () => {
   it("sendet denselben Antrag erneut und stellt den alten Link wieder her", async () => {
     const holder = encryptMember({ accountHolder: "Ada Zed", email: "ada@example.com" })
-    expect(await readRecentJoinAddress()).toBe("")
+    const handle = "a".repeat(43)
+    expect(await readJoinResume("")).toBe("")
+    expect(await readJoinResume("kurz")).toBe("")
     installQuery(fresh({
-      ipRequests: [{ payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }],
+      resumeRows: [{ payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }],
     }))
-    expect(await readRecentJoinAddress()).toBe("ada@example.com")
-    installQuery(fresh({ ipRequests: [{ payload: encryptMember({ accountHolder: "Ada" }) }] }))
-    expect(await readRecentJoinAddress()).toBe("")
-    installQuery(fresh({ ipRequests: [{ payload: "kaputt" }] }))
-    expect(await readRecentJoinAddress()).toBe("")
+    expect(await readJoinResume(handle)).toBe("a***@example.com")
+    installQuery(fresh({ resumeRows: [{ payload: encryptMember({ accountHolder: "Ada" }) }] }))
+    expect(await readJoinResume(handle)).toBe("")
+    installQuery(fresh({ resumeRows: [{ payload: "kaputt" }] }))
+    expect(await readJoinResume(handle)).toBe("")
+    installQuery(fresh())
+    expect(await readJoinResume(handle)).toBe("")
+    expect(await resendJoinByHandle("")).toEqual({ error: "keine" })
+    expect(await resendJoinByHandle("kurz")).toEqual({ error: "keine" })
     expect(await resendJoinConfirmationById("")).toEqual({ error: "keine" })
     expect(await resendJoinConfirmationById("x")).toEqual({ error: "keine" })
     expect(await resendJoinConfirmationById(1.5)).toEqual({ error: "keine" })
@@ -710,5 +717,17 @@ describe("resend join confirmation", () => {
     installQuery(blank)
     expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
     expect(blank.restored).toBeUndefined()
+
+    const nameless = fresh({
+      resendRows: [{ id: 9, payload: encryptMember({ accountHolder: "Ada" }), confirm_hash: "alt", resend_count: 0 }],
+    })
+    installQuery(nameless)
+    expect(await resendJoinByHandle(handle)).toEqual({ error: "email" })
+    const again = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+    })
+    installQuery(again)
+    expect(await resendJoinByHandle(handle)).toEqual({ ok: true })
+    expect(again.resent).toBe(1)
   })
 })

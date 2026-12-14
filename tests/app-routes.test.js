@@ -479,23 +479,32 @@ describe("join pages", () => {
     expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: ["ada@example.com"] }) }))
-    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    expect(screen.queryByText(/ada@example.com/)).toBeNull()
+    expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
     expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
     expect(document.querySelector("input[type='email']")).toBeNull()
-    expect(document.querySelector("input[name='email']").value).toBe("ada@example.com")
+    expect(document.querySelector("input[name='email']")).toBeNull()
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", email: "kein" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
+    globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
+    await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
+    expect(screen.queryByText(/ada@example.com/)).toBeNull()
+    globalThis.__next.cookies.delete("sv_join_mail")
+    globalThis.__next.cookies.set("sv_join_handle", "h".repeat(43))
     state.joinRequest = { payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
-    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    expect(screen.getByText(/Wir haben eine E-Mail an a\*\*\*@example.com geschickt/)).toBeTruthy()
+    expect(screen.queryByText(/ada@example.com/)).toBeNull()
     state.joinRequest = { payload: "kaputt" }
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
     delete state.joinRequest
+    globalThis.__next.cookies.delete("sv_join_handle")
 
-    globalThis.__next.cookies.set("sv_join_mail", "ada@example.com")
+    globalThis.__next.cookies.set("sv_join_handle", "h".repeat(43))
+    state.joinRequest = { payload: encryptMember({ email: "ada@example.com", accountHolder: "Ada" }) }
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet", erneut: "ja" }) }))
-    expect(screen.getByText(/Wir haben eine E-Mail an ada@example.com geschickt/)).toBeTruthy()
+    expect(screen.getByText(/Wir haben eine E-Mail an a\*\*\*@example.com geschickt/)).toBeTruthy()
     expect(screen.getByText(/gerade noch einmal/)).toBeTruthy()
     expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
 

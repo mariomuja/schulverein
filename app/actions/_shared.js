@@ -10,7 +10,6 @@ import { acceptReceipt, maxUploadFiles } from '../../lib/receipts';
 import { applicationsChoice, formPositiveInt, postedAreas } from '../../lib/action-input';
 import { boardAreas, isJoinAccount, openBoardPath } from '../../lib/access';
 import { joinLanguage } from '../../lib/join-i18n.mjs';
-import { validEmail } from '../../lib/patterns.mjs';
 import { memberFromFields } from '../../lib/members';
 import { encryptIban } from '../../lib/member-secret';
 import { clipInvoiceFiles } from '../../lib/payment-snippet';
@@ -139,10 +138,9 @@ export function memberFields(formData, minimumCents = 2500) {
   });
 }
 
-export function sentReturnPath(formData, notice, email = '') {
+export function sentReturnPath(formData, notice) {
   const language = joinLanguage(formData?.get?.('sprache'));
   const languageQuery = language === 'de' ? '' : `&sprache=${language}`;
   const again = notice ? `&erneut=${notice}` : '';
-  const address = validEmail(email) ? `&email=${encodeURIComponent(email)}` : '';
-  return `/beitritt?hinweis=gesendet${again}${address}${languageQuery}`;
+  return `/beitritt?hinweis=gesendet${again}${languageQuery}`;
 }

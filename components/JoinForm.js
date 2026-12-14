@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { reportJoinFailure, submitJoin } from '../app/actions';
 import { joinMailText } from '../lib/join-i18n.mjs';
 import { ibanEntryState, sepaIbanParts } from '../lib/iban.mjs';
-import { validEmail } from '../lib/patterns.mjs';
+import { maskEmail, validEmail } from '../lib/patterns.mjs';
 import { readAccountHolder } from '../lib/names';
 import { isDisposableEmail } from '../lib/disposable-mail.mjs';
 import {
@@ -215,8 +215,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
       setSending(false);
       const next = new URLSearchParams();
       next.set('hinweis', 'gesendet');
-      const sentTo = String(formData.get('email') ?? '').trim();
-      if (validEmail(sentTo)) next.set('email', sentTo);
       if (lang !== 'de') next.set('sprache', lang);
       router.replace(`/beitritt?${next}`);
       return;
@@ -236,7 +234,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   if (sent) {
     return (
       <div className="alert alert-success" role="status">
-        {joinMailText(copy.sent, copy.sentAddress, email)}
+        {joinMailText(copy.sent, copy.sentAddress, maskEmail(email))}
       </div>
     );
   }

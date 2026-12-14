@@ -170,3 +170,10 @@ jobs:
 
       - name: Re-run migrations alone (idempotent)
         run: npm run migrate
+
+      - name: Two parallel join confirmations
+        env:
+          PG_POOL_MAX: '2'
+          MEMBER_DATA_KEY: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
+          JOIN_SEAL_SECRET: test-join-seal-secret
+        run: npx vitest run --config vitest.race.mjs
