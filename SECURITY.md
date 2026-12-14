@@ -18,7 +18,8 @@ rather than opening a public issue.
   statistics, ledger, applications, members). Join accounts (`sv_join`) cannot
   access board functions.
 - **Data protection:** Member payloads and IBANs are encrypted with AES-256-GCM
-  (`MEMBER_DATA_KEY` from environment variables). Emails and IBANs are stored
+  (`MEMBER_DATA_KEY`; optional `MEMBER_DATA_KEY_PREVIOUS` during rotation;
+  versioned envelope `m1.`). Emails and IBANs are stored
   only as SHA-256 hashes in the join protocol.
 - **Transport:** Production enforces HTTPS (HSTS). CSP is one policy for every
   route (`/:path*`). `script-src` must keep `'unsafe-inline'` so Next.js can
@@ -35,6 +36,8 @@ rather than opening a public issue.
 - **Rate limiting:** The join form is protected by ALTCHA (human verification).
   Join loads, pending joins, feedback, chat posts and `/api/fehler` use
   `rate_limits`. Mutating chat and error API calls also require same origin.
+- **Cron:** `/api/cron/maintenance` requires `Authorization: Bearer $CRON_SECRET`
+  in production. Set the same value in Vercel env and GitHub Actions secrets.
 
 ## Dependencies
 

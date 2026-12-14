@@ -189,9 +189,20 @@ describe('chat poll', () => {
     const seen = [];
     globalThis.fetch = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) })
       .mockRejectedValueOnce(new Error('netz'))
-      .mockResolvedValue({ ok: true, json: async () => ({ online: ['Ada'] }) });
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({ online: ['Ada'], messages: 'nein', revision: 'r1' }),
+      })
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({ online: ['Ada'], messages: [] }),
+      });
     const stopHint = watchChat({
       ms: 5000,
       hint: true,
@@ -207,13 +218,77 @@ describe('chat poll', () => {
       },
     });
     await vi.advanceTimersByTimeAsync(0);
-    expect(globalThis.fetch.mock.calls[0][0]).toBe('/api/chat?hinweis=1');
+    expect(String(globalThis.fetch.mock.calls[0][0])).toContain('/api/chat?hinweis=1');
+    await vi.advanceTimersByTimeAsync(5000);
     await vi.advanceTimersByTimeAsync(5000);
     await vi.advanceTimersByTimeAsync(5000);
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.at(-1)).toEqual({ online: ['Ada'] });
+    expect(seen.at(-1)).toMatchObject({ online: ['Ada'] });
     stopHint();
     stopPlain();
+  });
+
+  it('sends after/ETag and merges delta payloads', async () => {
+    vi.useFakeTimers();
+    const seen = [];
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: { get: (name) => (name === 'etag' ? '"1-1"' : null) },
+        json: async () => ({
+          online: ['Ada'],
+          messages: [{ id: 1, text: 'Hallo' }, { text: 'ohne-id' }],
+          revision: '1-1',
+          delta: false,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 304,
+        headers: { get: () => '"1-1"' },
+        json: async () => ({}),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: { get: (name) => (name === 'etag' ? '"2-2"' : null) },
+        json: async () => ({
+          online: ['Ada'],
+          messages: [{ id: 2, text: 'Neu' }],
+          revision: '2-2',
+          delta: true,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          online: ['Ada'],
+          revision: '3-3',
+          delta: true,
+        }),
+      });
+    const stop = watchChat({
+      ms: 1000,
+      hint: false,
+      onData(data) {
+        seen.push(data);
+      },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen[0].messages.map((item) => item.id)).toEqual([1, undefined]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(globalThis.fetch.mock.calls[1][1].headers['If-None-Match']).toBe('"1-1"');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(String(globalThis.fetch.mock.calls[2][0])).toContain('after=1');
+    expect(seen.at(-1).messages.map((item) => item.id).filter(Boolean).sort()).toEqual([1, 2]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(globalThis.fetch.mock.calls[3][1].headers['If-None-Match']).toBe('"2-2"');
+    expect(seen.at(-1).revision).toBe('3-3');
+    expect(seen.at(-1).messages).toHaveLength(3);
+    stop();
   });
 });
 

@@ -6,29 +6,44 @@ import { isSameOrigin } from '../../../lib/same-origin';
 
 export const dynamic = 'force-dynamic';
 
-const empty = { online: [], notice: '', messages: [] };
+const empty = { online: [], notice: '', messages: [], revision: '0-0', delta: false };
 const quiet = { headers: { 'Cache-Control': 'no-store' } };
 
+function etagHeaders(revision) {
+  return {
+    'Cache-Control': 'no-store',
+    ETag: `"${revision}"`,
+  };
+}
+
 function payload(snapshot) {
-  return Response.json(snapshot, quiet);
+  return Response.json(snapshot, { headers: etagHeaders(snapshot.revision || '0-0') });
 }
 
 export async function GET(request) {
   const user = await boardUser();
   if (!user) return Response.json(empty, { status: 401, ...quiet });
-  const deliverMentions = request
-    ? new URL(request.url).searchParams.get('hinweis') === '1'
-    : false;
-  const beforeId = request ? Number(new URL(request.url).searchParams.get('before')) : null;
-  const limit = request ? Number(new URL(request.url).searchParams.get('limit')) : null;
+  const url = new URL(request?.url || 'http://localhost/api/chat');
+  const deliverMentions = url.searchParams.get('hinweis') === '1';
+  const beforeId = Number(url.searchParams.get('before'));
+  const afterId = Number(url.searchParams.get('after'));
+  const limit = Number(url.searchParams.get('limit'));
+  const ifNoneMatch = request?.headers?.get?.('if-none-match') ?? null;
   try {
-    return payload(
-      await chatSnapshot(user, null, null, {
-        deliverMentions,
-        beforeId: Number.isNaN(beforeId) ? null : beforeId,
-        limit: Number.isNaN(limit) ? null : limit,
-      })
-    );
+    const snapshot = await chatSnapshot(user, null, null, {
+      deliverMentions,
+      beforeId: Number.isNaN(beforeId) ? null : beforeId,
+      afterId: Number.isNaN(afterId) || afterId <= 0 ? null : afterId,
+      limit: Number.isNaN(limit) ? null : limit,
+      ifNoneMatch,
+    });
+    if (snapshot.unchanged) {
+      return new Response(null, {
+        status: 304,
+        headers: etagHeaders(snapshot.revision),
+      });
+    }
+    return payload(snapshot);
   } catch (error) {
     await reportFailure('chat', error);
     return Response.json(empty, { status: 500, ...quiet });

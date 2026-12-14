@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- Maintenance endpoint `/api/cron/maintenance` (outbox retries, expired sessions / rate limits, join cleanup; `CRON_SECRET`). Hobby Vercel cron runs daily (`15 3 * * *`); GitHub Actions hits the same route every 5 minutes when `CRON_SECRET` is set
+- Chat poll delta via `?after=` plus `ETag` / `If-None-Match` (304 when unchanged)
+- Versioned `MEMBER_DATA_KEY` envelope (`m1.` / `iban:m1.`) with optional `MEMBER_DATA_KEY_PREVIOUS` (ADR 0004)
+- Upload size reject before buffering; OCR clip capped to 4 files / 4 MiB each
 - Incremental TypeScript (`allowJs`, `tsc --noEmit`) and a CI `typecheck` job (no `next build` in GitHub Actions)
 - Numbered SQL migration runner (`npm run migrate`, `scripts/migrations/`); `setup-db` still applies the full schema and then runs pending migrations
 - Board toast flash cookie instead of relying on `?hinweis=` for board mutations

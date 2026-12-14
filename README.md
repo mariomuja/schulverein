@@ -116,6 +116,7 @@ In `.env.local` werden erwartet, ohne die Datei einzuchecken:
 - `DATABASE_URL_OWNER` — Owner-URL gegen `neondb` für Tabellen, Indizes und Trigger (falls das App-Konto keine Schema-Rechte hat)
 - `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` und `MAIL_PASSWORD` für den Versand
 - `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` für die Prüfung am Beitrittsformular
+- `CRON_SECRET` (Produktion) für `/api/cron/maintenance`; denselben Wert in Vercel und als GitHub-Actions-Secret setzen
 
 Die Verbindungswerte kommen aus der Neon-Konsole (Connection details) oder aus den Vercel-Umgebungsvariablen. Sie gehören nicht ins Repository und nicht in Issues oder Chat.
 
@@ -160,3 +161,5 @@ Ein Merge auf `main` löst zwei Dinge aus:
 2. **GitHub Actions** (`Deploy & migrate database`) führt `npm run setup-db` gegen Neon aus. Dafür müssen in den Repository-Secrets `DIRECT_URL`, `DATABASE_URL` und `DATABASE_URL_OWNER` stehen. Der Workflow lässt sich unter Actions auch manuell starten (`workflow_dispatch`).
 
 Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon bzw. in den GitHub-Actions-Secrets.
+
+Wartung (`/api/cron/maintenance`): Vercel Cron einmal täglich (Hobby-Limit), plus GitHub Actions alle 5 Minuten, sobald `CRON_SECRET` gesetzt ist (optional `APP_URL`).
