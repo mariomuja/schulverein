@@ -299,6 +299,39 @@ describe("smtp", () => {
     expect(body).toMatch(/A{10,}=\r\nA+/)
   })
 
+  it("sendet Bestätigungsmails als multipart/alternative mit klickbarem HTML-Link", async () => {
+    const sent = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    const url = "https://schulverein.vercel.app/beitritt/bestaetigen/token-abc"
+    expect(await sendPlainMail({
+      to: "ada@example.de",
+      subject: "Mitgliedschaft bestätigen",
+      text: `Bitte öffnen:\n${url}`,
+      html: `<!DOCTYPE html><html><body><a href="${url}">${url}</a></body></html>`,
+      purpose: "beitritt",
+    })).toBe(true)
+    const body = sent.writes.find((line) => line.startsWith("From:"))
+    expect(body).toContain("multipart/alternative")
+    expect(body).toContain("text/html; charset=UTF-8")
+    expect(body).toContain("text/plain; charset=UTF-8")
+    expect(body).toContain('<a href=3D"https://schulverein.vercel.app/beitri')
+  })
+
+  it("packt HTML und Anhang in multipart/mixed", async () => {
+    const sent = script([...handshake, "250 from", "250 rcpt", "354 go", "250 queued", "221 bye"])
+    expect(await sendPlainMail({
+      to: "ada@example.de",
+      subject: "Hi",
+      text: "Text",
+      html: "<p>Text</p>",
+      attachment: { filename: "a.pdf", content: Buffer.from("pdf") },
+    })).toBe(true)
+    const body = sent.writes.find((line) => line.startsWith("From:"))
+    expect(body).toContain("multipart/mixed")
+    expect(body).toContain("multipart/alternative")
+    expect(body).toContain("text/html; charset=UTF-8")
+    expect(body).toContain('filename="a.pdf"')
+  })
+
   it("holt eine voruebergehend abgelehnte Mail nach", async () => {
     script(["220 ready"], 587, {
       rounds: [
