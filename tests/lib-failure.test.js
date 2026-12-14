@@ -86,7 +86,7 @@ describe("reportFailure", () => {
     ]
     const error = {
       code: "42501",
-      message: `postgres://u:p@host/db DE89370400440532013000 a@b.de ${"y".repeat(200)}\nzweite zeile`,
+      message: `postgres://u:p@host/db DE89 3704 0044 0532 0130 00 DE89370400440532013000 a@b.de ${"y".repeat(200)}\nzweite zeile`,
       stack: frames.join("\n"),
     }
     await reportFailure("datenbank", error)

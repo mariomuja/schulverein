@@ -820,6 +820,12 @@ describe("csv and seal", () => {
     expect(log[0].params[1]).toBe("System")
     await appendLog((text, params) => log.push({ text, params }), { user: { id: 1, name: "Ada" }, action: "x", applicationId: 4, detail: "d" })
     expect(log[1].params[0]).toBe(1)
+    await appendLog((text, params) => log.push({ text, params }), {
+      action: "zahlung",
+      detail: "Konto DE89 3704 0044 0532 0130 00 notiert.",
+    })
+    expect(log[2].params[4]).toBe("Konto notiert.")
+    expect(log[2].params[4]).not.toContain("DE89")
 
     async function sealWith(responder) {
       return sealApplication(responder, 7, { id: 1, name: "Ada", role_label: "Vorsitz" })

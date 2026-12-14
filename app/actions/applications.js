@@ -325,7 +325,6 @@ export async function saveApplicationPayment(formData) {
   const rawIban = String(formData.get('iban') ?? '');
   if (rawIban.trim() !== '' && ibanEntryState(rawIban) !== 'valid') return { error: 'iban' };
   const iban = rawIban.trim() === '' ? '' : cleanIban(rawIban);
-  const tail = iban.slice(-4);
 
   try {
     const updated = await withTransaction(async (q) => {
@@ -340,7 +339,7 @@ export async function saveApplicationPayment(formData) {
         user,
         action: 'zahlung',
         applicationId: id,
-        detail: `Zahlung auf angegebenes Konto${tail ? `, endet auf ${tail}` : ''}.`,
+        detail: 'Zahlung auf angegebenes Konto.',
       });
       return result;
     });

@@ -68,7 +68,6 @@ export function statementRedirect(user) {
 export async function storeClippedPayment(id, user, files, options = {}) {
   const found = await clipInvoiceFiles(files, undefined, options);
   if (!found?.iban) return null;
-  const tail = found.iban.slice(-4);
   const stored = await withTransaction(async (q) => {
     const result = await q(
       `UPDATE applications
@@ -84,7 +83,7 @@ export async function storeClippedPayment(id, user, files, options = {}) {
       user,
       action: 'zahlung',
       applicationId: id,
-      detail: `Bankverbindung aus dem Beleg gelesen, endet auf ${tail}.`,
+      detail: 'Bankverbindung aus dem Beleg gelesen.',
     });
     return found;
   });
