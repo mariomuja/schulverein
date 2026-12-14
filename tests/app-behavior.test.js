@@ -149,8 +149,7 @@ function answer(sql) {
   if (sql.includes('rate-limit')) return rows([], 1);
   if (sql.includes('chat anwesend')) return rows(state.chatOnline ?? []);
   if (sql.includes('chat nachrichten')) return rows(state.chatMessages ?? []);
-  if (sql.includes('chat loeschen'))
-    return rows([{ user_id: state.chatOwner ?? state.user?.id }]);
+  if (sql.includes('chat loeschen')) return rows([{ user_id: state.chatOwner ?? state.user?.id }]);
   if (sql.includes('chat namen')) return rows(state.mentionPeople ?? []);
   if (sql.includes('chat vornamen')) return rows(state.mentionNames ?? []);
   if (sql.includes('chat tippt')) return rows(state.typingPeople ?? []);
@@ -200,6 +199,7 @@ function answer(sql) {
   if (sql.includes('AS n')) return rows([{ n: state.fileCount }]);
   if (sql.includes('COUNT(*)') || sql.includes('count(*)'))
     return rows([{ count: state.nonceCount }]);
+  if (sql.includes('vorankuendigung')) return rows(state.debitNotice ? [{ id: 1 }] : []);
   if (sql.includes('FROM settings')) return rows([{ last_audit_date: state.settingsDate }]);
   if (sql.includes('FROM mail_templates')) return rows([]);
   if (sql.includes('FROM bank_codes')) return rows(state.bank ? [state.bank] : []);
@@ -273,7 +273,9 @@ function storedMember(extra = {}, row = {}) {
 }
 
 function pdf(name = 'beleg.pdf') {
-  return new File([Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d])], name, { type: 'application/pdf' });
+  return new File([Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d])], name, {
+    type: 'application/pdf',
+  });
 }
 
 function request(pathname, { cookie = '', method = 'GET' } = {}) {
@@ -391,6 +393,10 @@ describe('seiten und routen', () => {
     ).toBe('image/png');
 
     state.confirmedRows = [storedMember()];
+    const withoutNotice = await call(sepa.GET, 'http://localhost/mitglieder/sepa');
+    expect(withoutNotice.status).toBe(302);
+    expect(withoutNotice.headers.get('location')).toContain('hinweis=vorankuendigung');
+    state.debitNotice = true;
     expect(
       (await call(sepa.GET, 'http://localhost/mitglieder/sepa')).headers.get('content-type')
     ).toContain('windows-1252');

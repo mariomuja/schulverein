@@ -612,7 +612,20 @@ describe('applications', () => {
     for (const action of [addApplication, removeApplication, updateApplication]) {
       await expectGo(() => action(formData(validApplication)), '/?hinweis=recht');
     }
-    login({ ...writer, role_label: 'Beisitz', can_write: true, is_treasurer: false });
+    login({
+      ...writer,
+      role_label: 'Beisitz',
+      can_write: true,
+      is_treasurer: false,
+      applications_access: 'none',
+    });
+    await expectGo(() => addApplication(formData(validApplication)), '/?hinweis=recht');
+    login({
+      ...writer,
+      role_label: 'Vorsitzender',
+      can_write: false,
+      applications_access: 'read',
+    });
     await expectGo(() => addApplication(formData(validApplication)), '/?hinweis=recht');
   });
 

@@ -175,6 +175,7 @@ function route(sql) {
   }
   if (sql.includes("confirm_hash") && sql.includes("from members")) return ok(state.draft ? [state.draft] : [])
   if (sql.includes("from join_requests")) return ok(state.joinRequest ? [state.joinRequest] : [])
+  if (sql.includes("vorankuendigung")) return ok(state.debitNotice ? [{ id: 1 }] : [])
   if (sql.includes("count(*)")) return ok([{ count: 0 }])
   return null
 }
@@ -702,6 +703,7 @@ describe("member, statistics, and template pages", () => {
       ["link", /erneut verschickt/],
       ["bestaetigung", /nicht erneut verschickt/],
       ["rate", /schon mehrmals verschickt/],
+      ["vorankuendigung", /Vorankündigung in diesem Jahr/],
     ]
     for (const [hinweis, pattern] of notices) {
       await show(await MembersPage({ searchParams: params({ hinweis, bearbeiten: "0" }) }))
@@ -1315,6 +1317,10 @@ describe("route handlers", () => {
     expect(readerSepa.status).toBeGreaterThanOrEqual(300)
 
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
+    const waitingNotice = await sepaGet(requestFor("/mitglieder/sepa"))
+    expect(waitingNotice.status).toBeGreaterThanOrEqual(300)
+    expect(waitingNotice.headers.get("location")).toContain("hinweis=vorankuendigung")
+    state.debitNotice = true
     state.records = [
       memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),
       memberRow({ accountHolder: "Bea Offen", familyName: "Offen", givenName: "Bea", email: "bea@example.de" }, { id: 2, confirmed_at: null }),

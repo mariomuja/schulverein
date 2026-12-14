@@ -134,6 +134,11 @@ export default async function MembersPage({ searchParams }) {
           Der Bestätigungslink wurde schon mehrmals verschickt. Bitte später noch einmal versuchen.
         </div>
       ) : null}
+      {hinweis === 'vorankuendigung' ? (
+        <div className="alert alert-warning" role="status">
+          Die SEPA-Liste gibt es erst, nachdem die Vorankündigung in diesem Jahr gesendet wurde.
+        </div>
+      ) : null}
       {editor || reader || invitation ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
           {editor ? (

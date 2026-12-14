@@ -99,7 +99,7 @@ export async function addApplication(formData) {
 
 export async function removeApplication(formData) {
   const user = await boardActor();
-  if (!user?.can_write) await redirectWithFlash('/', 'recht');
+  if (!canManageApplications(user)) await redirectWithFlash('/', 'recht');
 
   const id = applicationId(formData);
   if (!id) await redirectWithFlash('/', 'antrag');
@@ -129,7 +129,7 @@ export async function removeApplication(formData) {
 
 export async function updateApplication(formData) {
   const user = await boardActor();
-  if (!user?.can_write) await redirectWithFlash(boardHref({}), 'recht');
+  if (!canManageApplications(user)) await redirectWithFlash(boardHref({}), 'recht');
 
   const id = applicationId(formData);
   const applicationDate = String(formData.get('applicationDate') ?? '').trim();
@@ -223,7 +223,7 @@ export async function updateApplication(formData) {
 
 export async function addReceipts(formData) {
   const user = await boardActor();
-  if (!user?.can_write) await redirectWithFlash('/', 'recht');
+  if (!canManageApplications(user)) await redirectWithFlash('/', 'recht');
 
   const id = applicationId(formData);
   const prepared = await acceptedUploads(formData);
@@ -280,7 +280,7 @@ export async function addReceipts(formData) {
 
 export async function removeReceipt(formData) {
   const user = await boardActor();
-  if (!user?.can_write) await redirectWithFlash('/', 'recht');
+  if (!canManageApplications(user)) await redirectWithFlash('/', 'recht');
 
   const id = Number(formData.get('fileId'));
   if (!Number.isInteger(id) || id <= 0) await redirectWithFlash('/', 'beleg');
