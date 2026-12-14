@@ -206,18 +206,8 @@ button.member-mail-link:focus-visible {
 }
 
 .member-unconfirmed-help {
-  position: absolute;
-  top: 0.85rem;
-  right: 0.65rem;
-  z-index: 2;
-}
-
-.member-card-body:has(.member-unconfirmed-help) .member-delete {
-  right: 2.45rem;
-}
-
-.member-card-body:has(.member-unconfirmed-help):has(.member-delete) {
-  padding-right: 4.85rem;
+  display: inline-flex;
+  vertical-align: middle;
 }
 
 .resend-link-compact {

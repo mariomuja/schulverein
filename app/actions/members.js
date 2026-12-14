@@ -22,6 +22,7 @@ import {
   markMemberDeleted,
   memberDuty,
   preserveBankData,
+  purgeUnconfirmedMember,
   replaceDraftConfirmation,
   restoreMember as restoreMemberRecord,
   splitEmails,
@@ -137,9 +138,55 @@ export async function updateMember(formData) {
 export async function deleteMember(formData) {
   const user = await boardActor();
   const letter = String(formData.get('letter') ?? '');
-  const id = Number(formData.get('memberId'));
-  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  if (!canEditMembers(user)) redirect('/mitglieder');
+
+  const raw = String(formData.get('memberId') ?? '');
+  const requestId = raw.startsWith('antrag-') ? Number(raw.slice('antrag-'.length)) : 0;
+  if (requestId > 0) {
+    const found = await query(`SELECT payload FROM join_requests WHERE id = $1`, [requestId]);
+    if (!found.rows[0]) await redirectWithFlash(memberRedirect(letter, null), '');
+    let detail = 'Unbestätigten Beitritt entfernt.';
+    try {
+      const data = decryptMember(found.rows[0].payload);
+      const name = memberName(data);
+      if (name) detail = `Unbestätigten Beitritt entfernt: ${name}.`;
+    } catch (error) {
+      await reportFailure('beitritt lesen', error);
+    }
+    await query(`DELETE FROM join_requests WHERE id = $1`, [requestId]);
+    await logMemberEvent(query, {
+      user,
+      id: null,
+      action: 'mitglied_entfernt',
+      detail,
+    });
+    revalidatePath('/mitglieder');
+    revalidatePath('/statistik');
+    await redirectWithFlash(memberRedirect(letter, null), '');
+  }
+
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) redirect('/mitglieder');
   const member = await getMember(id);
+  if (!member) redirect(memberRedirect(letter));
+
+  if (member.draft) {
+    const purged = await purgeUnconfirmedMember(id);
+    if (!purged) redirect(memberRedirect(letter));
+    const name = memberName(member);
+    await logMemberEvent(query, {
+      user,
+      id: null,
+      action: 'mitglied_entfernt',
+      detail: name
+        ? `Unbestätigtes Mitglied entfernt: ${name}.`
+        : 'Unbestätigtes Mitglied entfernt.',
+    });
+    revalidatePath('/mitglieder');
+    revalidatePath('/statistik');
+    await redirectWithFlash(memberRedirect(letter, null), '');
+  }
+
   const removed = await markMemberDeleted(id);
   if (!removed) redirect(memberRedirect(letter));
   await logMemberEvent(query, {
