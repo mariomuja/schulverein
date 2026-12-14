@@ -1,6 +1,10 @@
 name: Inspect Thomas Präsent application
 
 on:
+  pull_request:
+    paths:
+      - 'scripts/inspect-thomas-application.mjs'
+      - '.github/workflows/inspect-thomas-application.yml'
   workflow_dispatch:
 
 concurrency:
