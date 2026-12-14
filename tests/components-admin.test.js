@@ -23,7 +23,6 @@ const actions = vi.hoisted(() => ({
   removeUser: vi.fn(),
   renewUserToken: vi.fn(),
   updateUserAccess: vi.fn(),
-  setBoardLanguage: vi.fn(async () => ({ ok: true })),
 }))
 
 vi.mock("../app/actions", () => actions)

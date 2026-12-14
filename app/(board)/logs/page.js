@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 import { isChairRole } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import { boardCopy } from '../../../lib/board-i18n';
-import { getBoardLanguage } from '../../../lib/board-language';
 import { listErrorLogs, listMailLogs } from '../../../lib/board-logs';
 import { formatGermanDateTime } from '../../../lib/money';
 
@@ -22,8 +21,7 @@ export default async function BoardLogsPage() {
   if (!user) redirect('/');
   if (!isChairRole(user)) redirect('/');
 
-  const language = await getBoardLanguage();
-  const copy = boardCopy(language);
+  const copy = boardCopy('de');
   const [errors, mails] = await Promise.all([listErrorLogs(100), listMailLogs(100)]);
 
   return (

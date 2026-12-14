@@ -1,18 +1,8 @@
 /** @vitest-environment happy-dom */
 import { createElement as h } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { redirected, useTestState } from './helpers.js'
-
-const setBoardLanguage = vi.fn(async () => ({ ok: true }))
-
-vi.mock('../app/actions', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    setBoardLanguage: (...args) => setBoardLanguage(...args),
-  }
-})
 
 vi.mock('../components/SectionTabs', () => ({
   default: () => h('nav', null, 'tabs'),
@@ -28,7 +18,6 @@ vi.mock('../lib/auth', async (importOriginal) => {
 })
 
 import BoardToast from '../components/BoardToast.js'
-import BoardLanguageSwitcher from '../components/BoardLanguageSwitcher.js'
 import {
   boardCopy,
   boardFlashMessage,
@@ -41,11 +30,6 @@ import {
   setBoardFlash,
   takeBoardFlash,
 } from '../lib/board-flash'
-import {
-  BOARD_LANGUAGE_COOKIE,
-  getBoardLanguage,
-  setBoardLanguageCookie,
-} from '../lib/board-language'
 import { listErrorLogs, listMailLogs } from '../lib/board-logs'
 import BoardLogsPage from '../app/(board)/logs/page.js'
 import BoardLayout from '../app/(board)/layout.js'
@@ -58,7 +42,6 @@ afterEach(() => {
   vi.useRealTimers()
   getUser.mockResolvedValue(null)
   boardUser.mockResolvedValue(null)
-  setBoardLanguage.mockClear()
 })
 
 describe('board i18n helpers', () => {
@@ -91,18 +74,6 @@ describe('board flash cookie', () => {
   })
 })
 
-describe('board language cookie', () => {
-  it('reads and writes the language cookie', async () => {
-    expect(await getBoardLanguage()).toBe('de')
-    await setBoardLanguageCookie('en')
-    expect(globalThis.__next.cookies.get(BOARD_LANGUAGE_COOKIE)).toBe('en')
-    expect(await getBoardLanguage()).toBe('en')
-    const session = await import('../app/actions/session.js')
-    await session.setBoardLanguage('de')
-    expect(globalThis.__next.cookies.get(BOARD_LANGUAGE_COOKIE)).toBe('de')
-  })
-})
-
 describe('BoardToast', () => {
   it('shows a message and can be dismissed', () => {
     const view = render(h(BoardToast, { message: 'Gespeichert.' }))
@@ -111,19 +82,6 @@ describe('BoardToast', () => {
     expect(screen.queryByRole('status')).toBeNull()
     view.rerender(h(BoardToast, { message: 'Hinweis' }))
     expect(screen.getByRole('status').textContent).toContain('Hinweis')
-  })
-})
-
-describe('BoardLanguageSwitcher', () => {
-  beforeEach(() => {
-    setBoardLanguage.mockClear()
-  })
-
-  it('changes language through the server action', async () => {
-    render(h(BoardLanguageSwitcher, { language: 'de', label: 'Sprache' }))
-    fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } })
-    await waitFor(() => expect(setBoardLanguage).toHaveBeenCalledWith('en'))
-    expect(globalThis.__next.router.refresh).toHaveBeenCalled()
   })
 })
 
@@ -227,16 +185,15 @@ describe('board logs helpers and page', () => {
       role_label: 'Vorsitzender',
       join_link: false,
     })
-    globalThis.__next.cookies.set(BOARD_LANGUAGE_COOKIE, 'en')
     globalThis.__pg.query.mockResolvedValue({ rows: [], rowCount: 0 })
     const empty = await BoardLogsPage()
     const emptyView = render(empty)
-    expect(emptyView.container.textContent).toMatch(/No entries|Logs/)
+    expect(emptyView.container.textContent).toMatch(/Keine Einträge|Protokolle/)
   })
 })
 
 describe('board layout toast', () => {
-  it('renders language switcher and flash toast for signed-in users', async () => {
+  it('renders flash toast for signed-in users without a language switcher', async () => {
     getUser.mockResolvedValue({
       id: 1,
       name: 'Mario',
@@ -245,12 +202,12 @@ describe('board layout toast', () => {
       join_link: false,
     })
     globalThis.__next.cookies.set(BOARD_FLASH_COOKIE, 'gespeichert')
-    globalThis.__next.cookies.set(BOARD_LANGUAGE_COOKIE, 'de')
 
     const tree = await BoardLayout({ children: h('div', null, 'Inhalt') })
     const view = render(tree)
     expect(view.container.textContent).toContain('Inhalt')
     expect(screen.getByRole('status').textContent).toMatch(/Gespeichert/)
+    expect(screen.queryByLabelText(/Sprache|Language/i)).toBeNull()
   })
 
   it('skips chrome when signed out', async () => {
