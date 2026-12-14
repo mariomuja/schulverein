@@ -44,7 +44,48 @@ jobs:
 
           echo "Candidate PR #${pr_number} for ${SHA}"
 
+          try_merge() {
+            local out
+            set +e
+            out="$(gh pr merge "${pr_number}" --repo "${REPO}" --merge --delete-branch 2>&1)"
+            local code=$?
+            set -e
+            printf '%s\n' "${out}"
+            if [ "${code}" -eq 0 ]; then
+              return 0
+            fi
+            # Manual merge / parallel auto-merge race — PR is (being) merged.
+            if printf '%s' "${out}" | grep -qiE 'already merged|Merge already in progress|pull request is not open'; then
+              echo "Merge race or already done for #${pr_number}; treating as success."
+              return 0
+            fi
+            # Required "branch up to date" — update from main; next CI re-triggers auto-merge.
+            if printf '%s' "${out}" | grep -qiE 'not up to date with the base branch'; then
+              echo "Branch behind main; requesting update-branch for #${pr_number}."
+              set +e
+              gh api -X PUT "repos/${REPO}/pulls/${pr_number}/update-branch" \
+                -f expected_head_sha="${SHA}"
+              local update_code=$?
+              set -e
+              if [ "${update_code}" -eq 0 ]; then
+                echo "update-branch accepted; waiting for follow-up CI."
+                return 2
+              fi
+              echo "update-branch failed (code ${update_code}); will retry merge briefly."
+              return 1
+            fi
+            return "${code}"
+          }
+
           for attempt in $(seq 1 18); do
+            state="$(
+              gh api "repos/${REPO}/pulls/${pr_number}" --jq '.state // empty'
+            )"
+            if [ "${state}" != "open" ]; then
+              echo "PR #${pr_number} is ${state}; nothing to merge."
+              exit 0
+            fi
+
             combined="$(gh api "repos/${REPO}/commits/${SHA}/status" --jq '.state')"
             echo "Attempt ${attempt}: combined status=${combined}"
 
@@ -71,9 +112,18 @@ jobs:
             fi
 
             if [ "${combined}" = "success" ] && [ "${pending_checks}" = "0" ]; then
-              gh pr merge "${pr_number}" --repo "${REPO}" --merge --delete-branch
-              echo "Merged PR #${pr_number}."
-              exit 0
+              set +e
+              try_merge
+              merge_code=$?
+              set -e
+              if [ "${merge_code}" -eq 0 ]; then
+                echo "Merged PR #${pr_number}."
+                exit 0
+              fi
+              if [ "${merge_code}" -eq 2 ]; then
+                exit 0
+              fi
+              echo "Merge attempt failed (code ${merge_code}); retrying."
             fi
 
             sleep 10
