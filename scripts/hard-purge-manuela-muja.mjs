@@ -100,6 +100,7 @@ try {
 
   await client.query('BEGIN');
   let removedMembers = 0;
+  let removedJoins = 0;
   try {
     for (const id of ids) {
       const deleted = await client.query(
@@ -126,7 +127,6 @@ try {
       removedMembers += 1;
     }
 
-    let removedJoins = 0;
     if (decryptMember) {
       const pending = await client.query(`SELECT id, payload FROM join_requests`);
       for (const row of pending.rows) {
@@ -171,6 +171,22 @@ try {
   );
   console.log('after_holder_matches', JSON.stringify(after.rows, null, 2));
 
+  let payloadHits = 0;
+  if (decryptMember) {
+    const remaining = await client.query(`SELECT id, payload FROM members ORDER BY id`);
+    for (const row of remaining.rows) {
+      try {
+        if (matchesPerson(decryptMember(row.payload))) {
+          payloadHits += 1;
+          console.log(`payload_match_remaining id=${row.id}`);
+        }
+      } catch (error) {
+        console.error(`skip decrypt member ${row.id}: ${error.message}`);
+      }
+    }
+  }
+  console.log(`remaining_payload_matches=${payloadHits}`);
+
   // Austritt stats source: confirmed members with deleted_at
   const austritt = await client.query(
     `SELECT count(*)::int AS n
@@ -184,7 +200,19 @@ try {
   );
   console.log(`remaining_austritt_candidates=${austritt.rows[0].n}`);
 
-  if (after.rowCount > 0 || austritt.rows[0].n > 0) {
+  const ok = after.rowCount === 0 && austritt.rows[0].n === 0 && payloadHits === 0;
+  console.log(
+    JSON.stringify({
+      confirm: ok ? 'ZERO_ROWS_NO_AUSTRITT' : 'LEFTOVERS_REMAIN',
+      member_holder_rows: after.rowCount,
+      payload_matches: payloadHits,
+      austritt_candidates: austritt.rows[0].n,
+      purged_members: removedMembers,
+      purged_join_requests: removedJoins,
+    })
+  );
+
+  if (!ok) {
     process.exitCode = 3;
   } else if (removedMembers === 0) {
     // Already purged on an earlier run — success for re-runs / merge commits.
