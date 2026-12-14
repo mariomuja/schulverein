@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { afterAll, expect, it } from 'vitest';
+import { ephemeralDatabase } from './ephemeral-db.mjs';
 
 process.env.DATABASE_SSL = process.env.DATABASE_SSL || 'disable';
 process.env.PG_POOL_MAX = '2';
@@ -7,15 +8,6 @@ if (!process.env.MEMBER_DATA_KEY) {
   process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 7).toString('base64');
 }
 if (!process.env.JOIN_SEAL_SECRET) process.env.JOIN_SEAL_SECRET = 'confirm-race-seal';
-
-function localDatabase() {
-  try {
-    const host = new URL(process.env.DATABASE_URL ?? '').hostname;
-    return host === 'localhost' || host === '127.0.0.1';
-  } catch {
-    return false;
-  }
-}
 
 const people = [
   {
@@ -43,7 +35,9 @@ const people = [
 ];
 
 it('bestätigt zwei Beitritte parallel auf derselben Verbindung', async () => {
-  expect(localDatabase()).toBe(true);
+  if (!ephemeralDatabase()) {
+    throw new Error('Der Beitrittstest läuft nur gegen die lokale CI-Datenbank.');
+  }
   const { confirmJoinRequest, joinMandate, mandateHash } = await import('../lib/join.js');
   const { encryptMember } = await import('../lib/member-secret.js');
   const { query } = await import('../lib/db.js');

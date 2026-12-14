@@ -9,7 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['scripts/confirm-race.test.js'],
+    include: ['scripts/confirm-race.test.js', 'scripts/join-flow.test.js'],
     setupFiles: [],
     fileParallelism: false,
     testTimeout: 20000,

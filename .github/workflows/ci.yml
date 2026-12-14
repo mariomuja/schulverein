@@ -171,9 +171,10 @@ jobs:
       - name: Re-run migrations alone (idempotent)
         run: npm run migrate
 
-      - name: Two parallel join confirmations
+      - name: Join integration
         env:
           PG_POOL_MAX: '2'
+          SCHULVEREIN_INTEGRATION: '1'
           MEMBER_DATA_KEY: AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=
           JOIN_SEAL_SECRET: test-join-seal-secret
         run: npx vitest run --config vitest.race.mjs
