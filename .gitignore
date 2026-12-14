@@ -11,3 +11,4 @@ coverage-out
 coverage-final-run
 backups/
 tsconfig.tsbuildinfo
+scripts/_preview/
