@@ -425,7 +425,7 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "mail", reload: true })
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
     const pending = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("INSERT INTO join_requests")).at(-1)
     expect(decryptMember(pending[1][0]).iban).toBe(britishIban)
     installQuery(fresh({
@@ -443,7 +443,7 @@ describe("submit join", () => {
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
     joinDuplicateCheckEnabled.mockReturnValueOnce(false)
-    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
   })
 
   it("protokolliert Fehler und mailt sie einmal an die Vereinsadresse", async () => {
@@ -521,7 +521,7 @@ describe("submit join", () => {
     sendPlainMail.mockClear()
     installQuery(fresh({ counts: [0, 0, 0], replayOutbox: true }))
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(notices()).toHaveLength(0)
   })
@@ -533,10 +533,10 @@ describe("submit join", () => {
     sendTemplateMail.mockResolvedValueOnce(true)
     const missing = joinForm()
     expect(missing.get("feedbackEmail")).toBeNull()
-    expect(await submitJoinRequest(user, missing)).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, missing)).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await submitJoinRequest(user, joinForm({ feedbackEmail: "   " }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ feedbackEmail: "   " }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
     expect(sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)).toHaveLength(0)
   })
 })
