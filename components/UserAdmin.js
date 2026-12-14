@@ -353,10 +353,12 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           teilgenommen hat.
                         </li>
                         <li>
-                          <span className="fw-semibold">Rechte:</span> für Förderanträge, Dokumente
-                          und Vorlagen kein Zugang, Leserecht oder Schreibrecht. Für Mitglieder kein
-                          Zugang, Leserecht oder Schreibrecht. Änderungen, eMails, Statistik und
-                          Einnahmen & Ausgaben haben Leserecht oder keinen Zugang.
+                          <span className="fw-semibold">Rechte:</span>
+                          <ul className="mb-0 mt-1 ps-3">
+                            <li>kein Zugang - der Tab wird nicht angezeigt</li>
+                            <li>Lesen - der Tab ist sichtbar aber Änderungen nicht möglich</li>
+                            <li>Schreiben - darf Änderungen vornehmen</li>
+                          </ul>
                         </li>
                       </ul>
                     ) : (
