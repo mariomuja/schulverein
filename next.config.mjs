@@ -1,4 +1,5 @@
 import { contentSecurityPolicy } from './lib/csp.mjs';
+import { maxUploadBytes } from './lib/receipts.js';
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -28,7 +29,7 @@ const nextConfig = {
   serverExternalPackages: ['tesseract.js', '@napi-rs/canvas'],
   experimental: {
     serverActions: {
-      bodySizeLimit: '12mb',
+      bodySizeLimit: maxUploadBytes,
     },
   },
   async headers() {

@@ -4,7 +4,7 @@ import { canReadDocuments, canWriteProtocols, openBoardPath } from '../../../lib
 import { boardUser } from '../../../lib/auth';
 import { query } from '../../../lib/db';
 import { compareDocuments, documentColumn, documentSort } from '../../../lib/list-query';
-import { maxProtocols } from '../../../lib/receipts';
+import { maxProtocols, maxUploadFiles } from '../../../lib/receipts';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export const metadata = {
 
 const hints = {
   recht: 'Dafür fehlt die Berechtigung.',
-  datei: `Das Protokoll konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens ${maxProtocols} Dateien.`,
+  datei: `Das Protokoll konnte nicht gespeichert werden. Erlaubt sind Fotos und PDF bis 4 MB, höchstens ${maxUploadFiles} Dateien je Upload und ${maxProtocols} gespeicherte Dateien.`,
   datum: 'Das Datum konnte nicht gespeichert werden.',
 };
 

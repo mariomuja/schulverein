@@ -20,9 +20,12 @@
     "format:write": "prettier --write \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\""
   },
   "dependencies": {
+    "@fontsource/patrick-hand": "^5.2.8",
     "@napi-rs/canvas": "^1.2.1",
     "altcha": "^3.8.0",
     "altcha-lib": "^2.10.0",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
     "next": "^16.4.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",

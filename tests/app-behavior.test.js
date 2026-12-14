@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as invitation from '../lib/invitation.js';
 import * as joinLib from '../lib/join.js';
 import { encryptMember } from '../lib/member-secret.js';
-import { middleware } from '../middleware.js';
+import { proxy } from '../proxy.js';
 import '../lib/db.js';
 import { formData, redirected, resetAppState } from './helpers.js';
 
@@ -271,7 +271,7 @@ function storedMember(extra = {}, row = {}) {
 }
 
 function pdf(name = 'beleg.pdf') {
-  return new File([Uint8Array.from([1, 2, 3])], name, { type: 'application/pdf' });
+  return new File([Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d])], name, { type: 'application/pdf' });
 }
 
 function request(pathname, { cookie = '', method = 'GET' } = {}) {
@@ -394,7 +394,7 @@ describe('seiten und routen', () => {
     expect(german.headers.get('content-disposition')).toContain('werde-mitglied.pdf');
     const english = await poster.GET(new Request('http://localhost/beitritt/plakat?sprache=en'));
     expect(english.headers.get('content-disposition')).toContain('werde-mitglied-en.pdf');
-    expect(middleware(request('/export', { cookie: 'abc', method: 'HEAD' })).status).toBe(307);
+    expect(proxy(request('/export', { cookie: 'abc', method: 'HEAD' })).status).toBe(307);
 
     const chat = await import('../app/api/chat/route.js');
     const postChat = (body, json = true) =>

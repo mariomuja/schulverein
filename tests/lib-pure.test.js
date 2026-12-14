@@ -23,7 +23,7 @@ import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
 import { accountHolderIsBank, consistentName, familyNameFromHolder, filingName, givenName, hasGivenAndFamilyName, listedAccountHolder, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
 import { cleanBic, validBic, validEmail } from "../lib/patterns.mjs"
-import { acceptReceipt, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
+import { acceptReceipt, fileMatchesSignature, maxReceiptBytes, receiptDisposition, safeReceiptName } from "../lib/receipts.js"
 import { appendLog, canonicalInstant, proofMatches, sealApplication, sealProof } from "../lib/seal.js"
 import { hashSecret, sessionDays } from "../lib/secret.js"
 import { isVoteParticipant, voterColumns } from "../lib/voters.js"
@@ -537,13 +537,44 @@ describe("receipts and voters", () => {
     expect(safeReceiptName("a/b\n\"x.png")).toBe("bx.png")
     expect(safeReceiptName("***")).toBe("___")
     expect(safeReceiptName("")).toBe("beleg")
-    for (const extension of ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "pdf"]) {
-      expect(acceptReceipt({ name: `bild.${extension}`, size: 10 })?.type).toBeTruthy()
+    const signatures = {
+      jpg: [0xff, 0xd8, 0xff],
+      jpeg: [0xff, 0xd8, 0xff],
+      png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      gif: [...Buffer.from("GIF89a")],
+      webp: [...Buffer.from("RIFF"), 0, 0, 0, 0, ...Buffer.from("WEBP")],
+      heic: [0, 0, 0, 24, ...Buffer.from("ftypheic")],
+      heif: [0, 0, 0, 24, ...Buffer.from("ftypmif1")],
+      pdf: [...Buffer.from("%PDF-")],
     }
-    expect(acceptReceipt({ name: "note.txt", size: 10 })).toBeNull()
-    expect(acceptReceipt({ name: "bild.png", size: 0 })).toBeNull()
-    expect(acceptReceipt({ name: "bild.png", size: maxReceiptBytes + 1 })).toBeNull()
+    for (const [extension, bytes] of Object.entries(signatures)) {
+      const buffer = Buffer.from(bytes)
+      expect(acceptReceipt({ name: `bild.${extension}`, size: buffer.length }, buffer)?.type).toBeTruthy()
+    }
+    const gif87 = Buffer.from("GIF87a")
+    expect(acceptReceipt({ name: "alt.gif", size: gif87.length }, gif87)?.type).toBe("image/gif")
+    const png = Buffer.from(signatures.png)
+    expect(acceptReceipt({ name: "bild.png", size: png.length }, Uint8Array.from(png))?.type).toBe("image/png")
+    expect(acceptReceipt({ name: "bild.png", size: png.length }, Buffer.from("%PDF-"))).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: 4 }, png)).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: png.length }, "png")).toBeNull()
+    expect(fileMatchesSignature("image/gif", Buffer.from("GIF86a"))).toBe(false)
+    expect(fileMatchesSignature("image/jpeg", Buffer.from([0xff, 0xd8, 0x00]))).toBe(false)
+    expect(fileMatchesSignature("image/jpeg", Buffer.from([0xff]))).toBe(false)
+    expect(fileMatchesSignature("image/png", Buffer.from([0x89, 0x50]))).toBe(false)
+    expect(fileMatchesSignature("image/webp", Buffer.from("RIFFxxxxXXXX"))).toBe(false)
+    expect(fileMatchesSignature("image/webp", Buffer.from("XXXX"))).toBe(false)
+    expect(fileMatchesSignature("image/heic", Buffer.from("short"))).toBe(false)
+    expect(fileMatchesSignature("image/heic", Buffer.alloc(12, 1))).toBe(false)
+    expect(fileMatchesSignature("image/heif", Buffer.concat([Buffer.alloc(4), Buffer.from("ftypmp41")]))).toBe(false)
+    expect(fileMatchesSignature("application/pdf", Buffer.from("%PDF"))).toBe(false)
+    expect(fileMatchesSignature("text/plain", Buffer.from("%PDF-"))).toBe(false)
+    expect(fileMatchesSignature("application/pdf", null)).toBe(false)
+    expect(acceptReceipt({ name: "note.txt", size: 10 }, Buffer.from("hello"))).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: 0 }, png)).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: maxReceiptBytes + 1 }, png)).toBeNull()
     expect(acceptReceipt(null)).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: png.length })).toBeNull()
     expect(receiptDisposition("Ärger.pdf")).toContain("filename=\"_rger.pdf\"")
     expect(receiptDisposition("a\\b\".pdf")).toContain("filename=\"b.pdf\"")
   })

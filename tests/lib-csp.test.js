@@ -19,6 +19,7 @@ describe("content security policy", () => {
     expect(scriptSrcAllowsEval(scripts)).toBe(false)
     expect(policy).toContain("worker-src 'self' blob:")
     expect(policy).toContain("connect-src 'self'")
+    expect(policy).not.toContain("cdn.jsdelivr.net")
     expect(policy).toContain("form-action 'self'")
   })
 
@@ -28,6 +29,7 @@ describe("content security policy", () => {
     expect(scripts).toContain("'unsafe-inline'")
     expect(scripts).toContain("'wasm-unsafe-eval'")
     expect(contentSecurityPolicy({ production: false })).toContain(scripts)
+    expect(contentSecurityPolicy({ production: false })).not.toContain("cdn.jsdelivr.net")
     expect(contentSecurityPolicy()).toBe(contentSecurityPolicy({ production: true }))
     expect(scriptSrc()).toBe(scriptSrc({ production: true }))
     expect(scriptSrcAllowsEval("")).toBe(false)

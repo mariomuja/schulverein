@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { middleware } from "../middleware.js"
+import { proxy } from "../proxy.js"
 import "../lib/db.js"
 import { resetAppState } from "./helpers.js"
 
@@ -57,17 +57,17 @@ function request(pathname, { cookie = "", method = "GET", headers = {} } = {}) {
 
 describe("middleware and config", () => {
   it("laesst den Vorstand durch und haelt die Beitrittssitzung auf der Seite", () => {
-    expect(middleware(request("/mitglieder")).headers.get("x-middleware-request-x-join-page")).toBeNull()
-    const join = middleware(request("/beitritt/plakat", { headers: { "x-join-page": "0" } }))
+    expect(proxy(request("/mitglieder")).headers.get("x-middleware-request-x-join-page")).toBeNull()
+    const join = proxy(request("/beitritt/plakat", { headers: { "x-join-page": "0" } }))
     expect(join.headers.get("x-middleware-request-x-join-page")).toBe("1")
-    expect(middleware(request("/export", { cookie: "abc" })).headers.get("location")).toContain("/beitritt")
-    expect(middleware(request("/export", { cookie: "abc", method: "HEAD" })).headers.get("location")).toContain("/beitritt")
-    expect(middleware(request("/export", { cookie: "abc", method: "POST" })).status).toBe(403)
-    expect(middleware(request("/mitglieder/sepa", { cookie: "abc" })).status).toBe(307)
-    expect(middleware(request("/kurz", { cookie: "abc" })).status).toBe(307)
-    expect(middleware(request("/" + "a".repeat(20), { cookie: "abc" })).status).toBe(200)
-    expect(middleware(request("/api", { cookie: "abc" })).status).toBe(307)
-    expect(middleware(request("/beitritt", { cookie: "abc" })).status).toBe(200)
+    expect(proxy(request("/export", { cookie: "abc" })).headers.get("location")).toContain("/beitritt")
+    expect(proxy(request("/export", { cookie: "abc", method: "HEAD" })).headers.get("location")).toContain("/beitritt")
+    expect(proxy(request("/export", { cookie: "abc", method: "POST" })).status).toBe(403)
+    expect(proxy(request("/mitglieder/sepa", { cookie: "abc" })).status).toBe(307)
+    expect(proxy(request("/kurz", { cookie: "abc" })).status).toBe(307)
+    expect(proxy(request("/" + "a".repeat(20), { cookie: "abc" })).status).toBe(200)
+    expect(proxy(request("/api", { cookie: "abc" })).status).toBe(307)
+    expect(proxy(request("/beitritt", { cookie: "abc" })).status).toBe(200)
   })
 
   it("setzt die Sicherheitsheader in beiden Umgebungen", async () => {

@@ -106,7 +106,7 @@ export default defineConfig({
         'app/**/*.{js,mjs}',
         'components/**/*.js',
         'lib/**/*.{js,mjs}',
-        'middleware.js',
+        'proxy.js',
         'next.config.mjs',
       ],
       exclude: legacyCoverageGaps,

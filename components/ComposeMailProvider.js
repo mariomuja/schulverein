@@ -10,6 +10,7 @@ import {
   useState,
   useActionState,
 } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { sendBoardMail } from '../app/actions';
@@ -29,48 +30,32 @@ const composeTextMessage = 'Bitte Betreff und Text ausfüllen.';
 function ComposeConfirm({ address, onYes, onNo, titleId }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    function onKeyDown(event) {
-      if (event.key === 'Escape') onNo();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onNo]);
   if (!mounted) return null;
   return createPortal(
     <>
-      <div className="modal-backdrop fade show" onClick={onNo} />
-      <div className="modal fade show d-block" role="presentation" onClick={onNo}>
-        <div
-          className="modal-dialog modal-dialog-centered"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="modal-content">
-            <div className="modal-header">
-              <h2 className="modal-title h5" id={titleId}>
-                Mail schreiben
-              </h2>
-              <button className="btn-close" type="button" aria-label="Schließen" onClick={onNo} />
-            </div>
-            <div className="modal-body d-flex flex-column gap-3">
-              <p className="mb-0">
-                Möchtest Du eine Mail an <span className="text-break">{address}</span> schreiben?
-              </p>
-              <div className="d-flex flex-wrap gap-2">
-                <button className="btn btn-outline-secondary" type="button" onClick={onNo}>
-                  Nein
-                </button>
-                <button className="btn btn-primary" type="button" onClick={onYes}>
-                  Ja
-                </button>
-              </div>
+      <Dialog onClose={onNo} titleId={titleId} className="modal-dialog modal-dialog-centered">
+        <div className="modal-content">
+          <div className="modal-header">
+            <h2 className="modal-title h5" id={titleId}>
+              Mail schreiben
+            </h2>
+            <button className="btn-close" type="button" aria-label="Schließen" onClick={onNo} />
+          </div>
+          <div className="modal-body d-flex flex-column gap-3">
+            <p className="mb-0">
+              Möchtest Du eine Mail an <span className="text-break">{address}</span> schreiben?
+            </p>
+            <div className="d-flex flex-wrap gap-2">
+              <button className="btn btn-outline-secondary" type="button" onClick={onNo}>
+                Nein
+              </button>
+              <button className="btn btn-primary" type="button" onClick={onYes}>
+                Ja
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      </Dialog>
     </>,
     document.body
   );
@@ -87,18 +72,6 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
   const toRef = useRef(null);
 
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (!open) return undefined;
-    document.body.classList.add('modal-open');
-    function onKeyDown(event) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.classList.remove('modal-open');
-    };
-  }, [open, pending, onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -133,172 +106,158 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
 
   return createPortal(
     <>
-      <div
-        className="modal-backdrop fade show"
-        onClick={() => {
+      <Dialog
+        onClose={() => {
           if (!pending) onClose();
         }}
-      />
-      <div
-        className="modal fade show d-block"
-        role="presentation"
-        onClick={() => {
-          if (!pending) onClose();
-        }}
+        titleId={titleId}
+        className="modal-dialog modal-lg modal-dialog-scrollable compose-mail-dialog"
       >
-        <div
-          className="modal-dialog modal-lg modal-dialog-scrollable compose-mail-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          onClick={(event) => event.stopPropagation()}
+        <form
+          action={action}
+          className="modal-content"
+          encType="multipart/form-data"
+          onSubmit={(event) => rejectEmptyText(event, event.currentTarget)}
         >
-          <form
-            action={action}
-            className="modal-content"
-            encType="multipart/form-data"
-            onSubmit={(event) => rejectEmptyText(event, event.currentTarget)}
-          >
-            <div className="modal-header">
-              <h2 className="modal-title h5" id={titleId}>
-                Neue Mail
-              </h2>
-              <button
-                className="btn-close"
-                type="button"
-                aria-label="Schließen"
-                disabled={pending}
-                onClick={onClose}
+          <div className="modal-header">
+            <h2 className="modal-title h5" id={titleId}>
+              Neue Mail
+            </h2>
+            <button
+              className="btn-close"
+              type="button"
+              aria-label="Schließen"
+              disabled={pending}
+              onClick={onClose}
+            />
+          </div>
+          <div className="modal-body d-flex flex-column gap-3">
+            {state?.error === 'recht' ? (
+              <div className="alert alert-warning mb-0" role="status">
+                Dafür fehlt die Berechtigung.
+              </div>
+            ) : null}
+            {state?.error === 'angaben' ? (
+              <div className="alert alert-warning mb-0" role="status">
+                Bitte An, Betreff und Text prüfen.
+              </div>
+            ) : null}
+            {state?.error === 'anhang' ? (
+              <div className="alert alert-warning mb-0" role="status">
+                Der Anhang konnte nicht gelesen werden.
+              </div>
+            ) : null}
+            {state?.error === 'versand' ? (
+              <div className="alert alert-warning mb-0" role="status">
+                Die Mail konnte nicht gesendet werden.
+              </div>
+            ) : null}
+            {state?.message ? (
+              <div className="alert alert-success mb-0" role="status">
+                {state.message}
+              </div>
+            ) : null}
+            <div className="compose-mail-line">
+              <label className="compose-mail-line-label" htmlFor={toId}>
+                An
+              </label>
+              <input
+                id={toId}
+                ref={toRef}
+                className="form-control form-control-sm compose-mail-field"
+                name="to"
+                type="text"
+                autoComplete="email"
+                defaultValue={draft.to}
+                key={`to-${draft.to}`}
               />
             </div>
-            <div className="modal-body d-flex flex-column gap-3">
-              {state?.error === 'recht' ? (
-                <div className="alert alert-warning mb-0" role="status">
-                  Dafür fehlt die Berechtigung.
-                </div>
-              ) : null}
-              {state?.error === 'angaben' ? (
-                <div className="alert alert-warning mb-0" role="status">
-                  Bitte An, Betreff und Text prüfen.
-                </div>
-              ) : null}
-              {state?.error === 'anhang' ? (
-                <div className="alert alert-warning mb-0" role="status">
-                  Der Anhang konnte nicht gelesen werden.
-                </div>
-              ) : null}
-              {state?.error === 'versand' ? (
-                <div className="alert alert-warning mb-0" role="status">
-                  Die Mail konnte nicht gesendet werden.
-                </div>
-              ) : null}
-              {state?.message ? (
-                <div className="alert alert-success mb-0" role="status">
-                  {state.message}
-                </div>
-              ) : null}
-              <div className="compose-mail-line">
-                <label className="compose-mail-line-label" htmlFor={toId}>
-                  An
-                </label>
-                <input
-                  id={toId}
-                  ref={toRef}
-                  className="form-control form-control-sm compose-mail-field"
-                  name="to"
-                  type="text"
-                  autoComplete="email"
-                  defaultValue={draft.to}
-                  key={`to-${draft.to}`}
-                />
-              </div>
-              <div className="compose-mail-line">
-                <label className="compose-mail-line-label" htmlFor="compose-cc">
-                  CC
-                </label>
-                <input
-                  id="compose-cc"
-                  className="form-control form-control-sm compose-mail-field"
-                  name="cc"
-                  type="text"
-                  autoComplete="off"
-                  defaultValue={draft.cc}
-                />
-              </div>
-              <div className="compose-mail-line">
-                <label className="compose-mail-line-label" htmlFor="compose-bcc">
-                  BCC
-                </label>
-                <input
-                  id="compose-bcc"
-                  className="form-control form-control-sm compose-mail-field"
-                  name="bcc"
-                  type="text"
-                  autoComplete="off"
-                  defaultValue={draft.bcc}
-                />
-              </div>
-              <div className="compose-mail-line">
-                <label className="compose-mail-line-label" htmlFor={subjectId}>
-                  Betreff
-                </label>
-                <input
-                  id={subjectId}
-                  ref={subjectRef}
-                  className={`form-control form-control-sm compose-mail-field${textGap?.subject ? ' is-invalid' : ''}`}
-                  name="subject"
-                  type="text"
-                  maxLength={200}
-                  defaultValue={draft.subject}
-                  aria-invalid={textGap?.subject ? true : undefined}
-                  key={`subject-${draft.subject}-${draft.to}`}
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="compose-body">
-                  Text
-                </label>
-                <textarea
-                  id="compose-body"
-                  className={`form-control form-control-sm compose-mail-field${textGap?.body ? ' is-invalid' : ''}`}
-                  name="body"
-                  rows={10}
-                  maxLength={8000}
-                  defaultValue={draft.body}
-                  aria-invalid={textGap?.body ? true : undefined}
-                />
-              </div>
-              {showTextError ? (
-                <div className="alert alert-danger mb-0 text-break" role="alert">
-                  {composeTextMessage}
-                </div>
-              ) : null}
-              <div>
-                <label className="form-label" htmlFor="compose-attachments">
-                  Anhang
-                </label>
-                <input
-                  id="compose-attachments"
-                  className="form-control"
-                  name="attachments"
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp,image/gif,.pdf,application/pdf"
-                />
-                <div className="form-text">{attachHint}</div>
-              </div>
-              <button
-                className="btn btn-primary w-100"
-                type="submit"
-                disabled={pending}
-                onClick={(event) => rejectEmptyText(event, event.currentTarget.form)}
-              >
-                {pending ? 'Wird gesendet …' : 'Senden'}
-              </button>
+            <div className="compose-mail-line">
+              <label className="compose-mail-line-label" htmlFor="compose-cc">
+                CC
+              </label>
+              <input
+                id="compose-cc"
+                className="form-control form-control-sm compose-mail-field"
+                name="cc"
+                type="text"
+                autoComplete="off"
+                defaultValue={draft.cc}
+              />
             </div>
-          </form>
-        </div>
-      </div>
+            <div className="compose-mail-line">
+              <label className="compose-mail-line-label" htmlFor="compose-bcc">
+                BCC
+              </label>
+              <input
+                id="compose-bcc"
+                className="form-control form-control-sm compose-mail-field"
+                name="bcc"
+                type="text"
+                autoComplete="off"
+                defaultValue={draft.bcc}
+              />
+            </div>
+            <div className="compose-mail-line">
+              <label className="compose-mail-line-label" htmlFor={subjectId}>
+                Betreff
+              </label>
+              <input
+                id={subjectId}
+                ref={subjectRef}
+                className={`form-control form-control-sm compose-mail-field${textGap?.subject ? ' is-invalid' : ''}`}
+                name="subject"
+                type="text"
+                maxLength={200}
+                defaultValue={draft.subject}
+                aria-invalid={textGap?.subject ? true : undefined}
+                key={`subject-${draft.subject}-${draft.to}`}
+              />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="compose-body">
+                Text
+              </label>
+              <textarea
+                id="compose-body"
+                className={`form-control form-control-sm compose-mail-field${textGap?.body ? ' is-invalid' : ''}`}
+                name="body"
+                rows={10}
+                maxLength={8000}
+                defaultValue={draft.body}
+                aria-invalid={textGap?.body ? true : undefined}
+              />
+            </div>
+            {showTextError ? (
+              <div className="alert alert-danger mb-0 text-break" role="alert">
+                {composeTextMessage}
+              </div>
+            ) : null}
+            <div>
+              <label className="form-label" htmlFor="compose-attachments">
+                Anhang
+              </label>
+              <input
+                id="compose-attachments"
+                className="form-control"
+                name="attachments"
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/gif,.pdf,application/pdf"
+              />
+              <div className="form-text">{attachHint}</div>
+            </div>
+            <button
+              className="btn btn-primary w-100"
+              type="submit"
+              disabled={pending}
+              onClick={(event) => rejectEmptyText(event, event.currentTarget.form)}
+            >
+              {pending ? 'Wird gesendet …' : 'Senden'}
+            </button>
+          </div>
+        </form>
+      </Dialog>
     </>,
     document.body
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { middleware, config } from "../middleware.js"
+import { proxy, config } from "../proxy.js"
 
 function call({ pathname = "/", method = "GET", cookie, headers = {}, query = "" } = {}) {
   const request = {
@@ -14,7 +14,7 @@ function call({ pathname = "/", method = "GET", cookie, headers = {}, query = ""
       },
     },
   }
-  return middleware(request)
+  return proxy(request)
 }
 
 function joinHeader(response) {

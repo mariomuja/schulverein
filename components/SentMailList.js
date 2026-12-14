@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 
@@ -19,17 +20,6 @@ export default function SentMailList({
   const titleId = useId();
   const confirmTitleId = useId();
   const rows = Array.isArray(mails) ? mails : [];
-
-  useEffect(() => {
-    if (!selected && !pendingDelete) return undefined;
-    const onKey = (event) => {
-      if (event.key !== 'Escape') return;
-      if (pendingDelete) setPendingDelete(null);
-      else setSelected(null);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [selected, pendingDelete]);
 
   if (!rows.length) {
     return <p className="text-secondary small mb-0">{emptyText}</p>;
@@ -114,66 +104,56 @@ export default function SentMailList({
       {selected
         ? createPortal(
             <>
-              <div
-                className="modal-backdrop fade show member-delete-backdrop"
-                onClick={() => setSelected(null)}
-              />
-              <div
-                className="modal fade show d-block member-delete-modal"
-                role="presentation"
-                onClick={() => setSelected(null)}
+              <Dialog
+                onClose={() => setSelected(null)}
+                titleId={titleId}
+                className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
+                backdropClassName="member-delete-backdrop"
+                modalClassName="member-delete-modal"
               >
-                <div
-                  className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={titleId}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <div className="modal-content">
-                    <div className="modal-header">
-                      <h2 className="modal-title h5" id={titleId}>
-                        {selected.subject || '(ohne Betreff)'}
-                      </h2>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setSelected(null)}
-                      />
-                    </div>
-                    <div className="modal-body">
+                <div className="modal-content">
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={titleId}>
+                      {selected.subject || '(ohne Betreff)'}
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setSelected(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p className="mb-1">
+                      <span className="text-secondary">{whenLabel}: </span>
+                      {selected.sentAt || '—'}
+                    </p>
+                    <p className="mb-1">
+                      <span className="text-secondary">Von: </span>
+                      {selected.sender || '—'}
+                    </p>
+                    <p className="mb-1">
+                      <span className="text-secondary">An: </span>
+                      {selected.recipient || '—'}
+                    </p>
+                    {selected.copyTo ? (
                       <p className="mb-1">
-                        <span className="text-secondary">{whenLabel}: </span>
-                        {selected.sentAt || '—'}
+                        <span className="text-secondary">CC: </span>
+                        {selected.copyTo}
                       </p>
+                    ) : null}
+                    {attachments.length ? (
                       <p className="mb-1">
-                        <span className="text-secondary">Von: </span>
-                        {selected.sender || '—'}
+                        <span className="text-secondary">Anhänge: </span>
+                        {attachments.join(', ')}
                       </p>
-                      <p className="mb-1">
-                        <span className="text-secondary">An: </span>
-                        {selected.recipient || '—'}
-                      </p>
-                      {selected.copyTo ? (
-                        <p className="mb-1">
-                          <span className="text-secondary">CC: </span>
-                          {selected.copyTo}
-                        </p>
-                      ) : null}
-                      {attachments.length ? (
-                        <p className="mb-1">
-                          <span className="text-secondary">Anhänge: </span>
-                          {attachments.join(', ')}
-                        </p>
-                      ) : null}
-                      <pre className="sent-mail-body mb-0 mt-3">
-                        {selected.body || 'Diese Mail hat keinen Text.'}
-                      </pre>
-                    </div>
+                    ) : null}
+                    <pre className="sent-mail-body mb-0 mt-3">
+                      {selected.body || 'Diese Mail hat keinen Text.'}
+                    </pre>
                   </div>
                 </div>
-              </div>
+              </Dialog>
             </>,
             document.body
           )
@@ -181,65 +161,55 @@ export default function SentMailList({
       {pendingDelete
         ? createPortal(
             <>
-              <div
-                className="modal-backdrop fade show member-delete-backdrop"
-                onClick={() => setPendingDelete(null)}
-              />
-              <div
-                className="modal fade show d-block member-delete-modal"
-                role="presentation"
-                onClick={() => setPendingDelete(null)}
+              <Dialog
+                onClose={() => setPendingDelete(null)}
+                titleId={confirmTitleId}
+                className="modal-dialog modal-dialog-centered"
+                backdropClassName="member-delete-backdrop"
+                modalClassName="member-delete-modal"
               >
-                <div
-                  className="modal-dialog modal-dialog-centered"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={confirmTitleId}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <div className="modal-content">
-                    <div className="modal-header">
-                      <h2 className="modal-title h5" id={confirmTitleId}>
-                        Mail löschen
-                      </h2>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setPendingDelete(null)}
-                      />
-                    </div>
-                    <div className="modal-body">
-                      <p className="mb-0">
-                        <strong>{pendingDelete.subject || '(ohne Betreff)'}</strong> wirklich
-                        löschen? Die Mail wird aus dem Ordner entfernt.
-                      </p>
-                      {deleteError ? (
-                        <div className="alert alert-warning mt-3 mb-0" role="status">
-                          {deleteError}
-                        </div>
-                      ) : null}
-                    </div>
-                    <div className="modal-footer">
-                      <button
-                        className="btn btn-outline-secondary"
-                        type="button"
-                        onClick={() => setPendingDelete(null)}
-                      >
-                        Abbrechen
-                      </button>
-                      <button
-                        className="btn btn-danger"
-                        type="button"
-                        onClick={confirmDelete}
-                        disabled={deleting}
-                      >
-                        Löschen
-                      </button>
-                    </div>
+                <div className="modal-content">
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={confirmTitleId}>
+                      Mail löschen
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setPendingDelete(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p className="mb-0">
+                      <strong>{pendingDelete.subject || '(ohne Betreff)'}</strong> wirklich löschen?
+                      Die Mail wird aus dem Ordner entfernt.
+                    </p>
+                    {deleteError ? (
+                      <div className="alert alert-warning mt-3 mb-0" role="status">
+                        {deleteError}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="modal-footer">
+                    <button
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      onClick={() => setPendingDelete(null)}
+                    >
+                      Abbrechen
+                    </button>
+                    <button
+                      className="btn btn-danger"
+                      type="button"
+                      onClick={confirmDelete}
+                      disabled={deleting}
+                    >
+                      Löschen
+                    </button>
                   </div>
                 </div>
-              </div>
+              </Dialog>
             </>,
             document.body
           )

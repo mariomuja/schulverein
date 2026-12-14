@@ -370,8 +370,10 @@ async function withEnv(nodeEnv, run) {
   }
 }
 
-function receipt(name = 'beleg.pdf', bytes = [1, 2, 3]) {
-  const data = Uint8Array.from(bytes);
+function receipt(name = 'beleg.pdf', bytes) {
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const pdf = [0x25, 0x50, 0x44, 0x46, 0x2d];
+  const data = Uint8Array.from(bytes ?? (String(name).toLowerCase().endsWith('.png') ? png : pdf));
   return {
     name,
     size: data.byteLength,
@@ -757,7 +759,7 @@ describe('receipts and votes', () => {
   it('stores and removes a receipt', async () => {
     login();
     await addReceipts(
-      withFiles({ applicationId: '3' }, { files: [receipt(), receipt('zweite.png', [9])] })
+      withFiles({ applicationId: '3' }, { files: [receipt(), receipt('zweite.png')] })
     );
     expect(globalThis.__next.revalidated).toContain('/');
     expect(clipInvoiceFiles.mock.calls.at(-1)[2]).toEqual({});

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
@@ -203,7 +204,6 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
   const resizingRef = useRef(false);
   const confirmTitleId = useId();
   const sendExitId = useId();
-  const confirmRef = useRef(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -266,20 +266,6 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       window.removeEventListener('resize', placeLines);
     };
   }, [rows, canEdit, widthKey, widthCount]);
-
-  useEffect(() => {
-    if (!pendingDelete && !pendingRestore && !pendingResend) return undefined;
-    confirmRef.current?.focus();
-    function onKeyDown(event) {
-      if (event.key === 'Escape') {
-        setPendingDelete(null);
-        setPendingRestore(null);
-        setPendingResend(null);
-      }
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [pendingDelete, pendingRestore, pendingResend]);
 
   const chosenDeleted =
     deletedMembers.find((member) => String(member.id) === selectedDeleted) ?? null;
@@ -644,88 +630,76 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       {pendingDelete
         ? createPortal(
             <>
-              <div
-                className="modal-backdrop fade show member-delete-backdrop"
-                onClick={() => setPendingDelete(null)}
-              />
-              <div
-                className="modal fade show d-block member-delete-modal"
-                role="presentation"
-                onClick={() => setPendingDelete(null)}
+              <Dialog
+                onClose={() => setPendingDelete(null)}
+                titleId={confirmTitleId}
+                className="modal-dialog modal-dialog-centered"
+                backdropClassName="member-delete-backdrop"
+                modalClassName="member-delete-modal"
               >
-                <div
-                  ref={confirmRef}
-                  className="modal-dialog modal-dialog-centered"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={confirmTitleId}
-                  tabIndex={-1}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <form action={deleteMember} className="modal-content">
-                    <input type="hidden" name="memberId" value={pendingDelete.id} />
-                    <input type="hidden" name="letter" value={letter} />
-                    <div className="modal-header">
-                      <h2 className="modal-title h5" id={confirmTitleId}>
-                        Mitglied löschen
-                      </h2>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setPendingDelete(null)}
-                      />
-                    </div>
-                    <div className="modal-body">
-                      <p>
-                        {person(pendingDelete)} wirklich löschen? Das Mitglied verschwindet aus der
-                        Liste und aus den Exporten.
-                      </p>
-                      {needsFreshLink(pendingDelete) ? (
-                        <div className="form-text mb-0">
-                          Die E-Mail-Adresse wurde noch nicht bestätigt. Es wird keine
-                          Austrittsbestätigung gesendet.
+                <form action={deleteMember} className="modal-content">
+                  <input type="hidden" name="memberId" value={pendingDelete.id} />
+                  <input type="hidden" name="letter" value={letter} />
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={confirmTitleId}>
+                      Mitglied löschen
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setPendingDelete(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p>
+                      {person(pendingDelete)} wirklich löschen? Das Mitglied verschwindet aus der
+                      Liste und aus den Exporten.
+                    </p>
+                    {needsFreshLink(pendingDelete) ? (
+                      <div className="form-text mb-0">
+                        Die E-Mail-Adresse wurde noch nicht bestätigt. Es wird keine
+                        Austrittsbestätigung gesendet.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="form-check form-switch mb-0">
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            role="switch"
+                            id={sendExitId}
+                            name="sendExitMail"
+                            value="1"
+                            defaultChecked={Boolean(String(pendingDelete.email ?? '').trim())}
+                            disabled={!String(pendingDelete.email ?? '').trim()}
+                          />
+                          <label className="form-check-label" htmlFor={sendExitId}>
+                            Bestätigung an das Mitglied senden.
+                          </label>
                         </div>
-                      ) : (
-                        <>
-                          <div className="form-check form-switch mb-0">
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              role="switch"
-                              id={sendExitId}
-                              name="sendExitMail"
-                              value="1"
-                              defaultChecked={Boolean(String(pendingDelete.email ?? '').trim())}
-                              disabled={!String(pendingDelete.email ?? '').trim()}
-                            />
-                            <label className="form-check-label" htmlFor={sendExitId}>
-                              Bestätigung an das Mitglied senden.
-                            </label>
+                        {String(pendingDelete.email ?? '').trim() ? null : (
+                          <div className="form-text">
+                            Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.
                           </div>
-                          {String(pendingDelete.email ?? '').trim() ? null : (
-                            <div className="form-text">
-                              Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    <div className="modal-footer">
-                      <button
-                        className="btn btn-outline-secondary"
-                        type="button"
-                        onClick={() => setPendingDelete(null)}
-                      >
-                        Abbrechen
-                      </button>
-                      <button className="btn btn-danger" type="submit">
-                        Löschen
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="modal-footer">
+                    <button
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      onClick={() => setPendingDelete(null)}
+                    >
+                      Abbrechen
+                    </button>
+                    <button className="btn btn-danger" type="submit">
+                      Löschen
+                    </button>
+                  </div>
+                </form>
+              </Dialog>
             </>,
             document.body
           )
@@ -733,57 +707,45 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       {pendingResend
         ? createPortal(
             <>
-              <div
-                className="modal-backdrop fade show member-delete-backdrop"
-                onClick={() => setPendingResend(null)}
-              />
-              <div
-                className="modal fade show d-block member-delete-modal"
-                role="presentation"
-                onClick={() => setPendingResend(null)}
+              <Dialog
+                onClose={() => setPendingResend(null)}
+                titleId={resendTitleId}
+                className="modal-dialog modal-dialog-centered"
+                backdropClassName="member-delete-backdrop"
+                modalClassName="member-delete-modal"
               >
-                <div
-                  ref={confirmRef}
-                  className="modal-dialog modal-dialog-centered"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={resendTitleId}
-                  tabIndex={-1}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <form action={resendMandateLink} className="modal-content">
-                    <input type="hidden" name="memberId" value={pendingResend.id} />
-                    <input type="hidden" name="letter" value={letter || ''} />
-                    <div className="modal-header">
-                      <h2 className="modal-title h5" id={resendTitleId}>
-                        Bestätigungslink erneut versenden
-                      </h2>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setPendingResend(null)}
-                      />
-                    </div>
-                    <div className="modal-body">
-                      <p className="mb-0">
-                        Dem Interessenten wird eine neue Mail zur Bestätigung der Lastschrift
-                        gesendet mit einem frischen Link, der zwei Tage gültig ist.
-                      </p>
-                    </div>
-                    <div className="modal-footer">
-                      <button
-                        className="btn btn-outline-secondary"
-                        type="button"
-                        onClick={() => setPendingResend(null)}
-                      >
-                        Abbrechen
-                      </button>
-                      <ResendSubmit />
-                    </div>
-                  </form>
-                </div>
-              </div>
+                <form action={resendMandateLink} className="modal-content">
+                  <input type="hidden" name="memberId" value={pendingResend.id} />
+                  <input type="hidden" name="letter" value={letter || ''} />
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={resendTitleId}>
+                      Bestätigungslink erneut versenden
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setPendingResend(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p className="mb-0">
+                      Dem Interessenten wird eine neue Mail zur Bestätigung der Lastschrift gesendet
+                      mit einem frischen Link, der zwei Tage gültig ist.
+                    </p>
+                  </div>
+                  <div className="modal-footer">
+                    <button
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      onClick={() => setPendingResend(null)}
+                    >
+                      Abbrechen
+                    </button>
+                    <ResendSubmit />
+                  </div>
+                </form>
+              </Dialog>
             </>,
             document.body
           )
@@ -791,58 +753,46 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
       {pendingRestore
         ? createPortal(
             <>
-              <div
-                className="modal-backdrop fade show member-delete-backdrop"
-                onClick={() => setPendingRestore(null)}
-              />
-              <div
-                className="modal fade show d-block member-delete-modal"
-                role="presentation"
-                onClick={() => setPendingRestore(null)}
+              <Dialog
+                onClose={() => setPendingRestore(null)}
+                titleId={confirmTitleId}
+                className="modal-dialog modal-dialog-centered"
+                backdropClassName="member-delete-backdrop"
+                modalClassName="member-delete-modal"
               >
-                <div
-                  ref={confirmRef}
-                  className="modal-dialog modal-dialog-centered"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={confirmTitleId}
-                  tabIndex={-1}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <form action={restoreMember} className="modal-content">
-                    <input type="hidden" name="memberId" value={pendingRestore.id} />
-                    <input type="hidden" name="letter" value={letter} />
-                    <div className="modal-header">
-                      <h2 className="modal-title h5" id={confirmTitleId}>
-                        Löschen rückgängig
-                      </h2>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setPendingRestore(null)}
-                      />
-                    </div>
-                    <div className="modal-body">
-                      <p className="mb-0">
-                        {deletedLabel(pendingRestore)} wieder in die Liste aufnehmen?
-                      </p>
-                    </div>
-                    <div className="modal-footer">
-                      <button
-                        className="btn btn-outline-secondary"
-                        type="button"
-                        onClick={() => setPendingRestore(null)}
-                      >
-                        Abbrechen
-                      </button>
-                      <button className="btn btn-primary" type="submit">
-                        Löschen rückgängig
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+                <form action={restoreMember} className="modal-content">
+                  <input type="hidden" name="memberId" value={pendingRestore.id} />
+                  <input type="hidden" name="letter" value={letter} />
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={confirmTitleId}>
+                      Löschen rückgängig
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setPendingRestore(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p className="mb-0">
+                      {deletedLabel(pendingRestore)} wieder in die Liste aufnehmen?
+                    </p>
+                  </div>
+                  <div className="modal-footer">
+                    <button
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      onClick={() => setPendingRestore(null)}
+                    >
+                      Abbrechen
+                    </button>
+                    <button className="btn btn-primary" type="submit">
+                      Löschen rückgängig
+                    </button>
+                  </div>
+                </form>
+              </Dialog>
             </>,
             document.body
           )

@@ -6,6 +6,7 @@ import { boardUser } from '../../../lib/auth';
 import { withTransaction } from '../../../lib/db';
 import { isNavigationError } from '../../../lib/failure';
 import { saveParsedLedger } from '../../../lib/ledger-import.mjs';
+import { fileMatchesSignature } from '../../../lib/receipts';
 import { assignStatementAccount, readStatementPdf } from '../../../lib/statement.mjs';
 
 const maxBytes = 8 * 1024 * 1024;
@@ -18,12 +19,12 @@ export async function importStatement(formData) {
     return { error: 'Bitte eine PDF-Datei wählen.' };
   }
   const name = String(file.name ?? '');
-  const pdfName = name.toLowerCase().endsWith('.pdf');
-  if (file.type && file.type !== 'application/pdf' && !pdfName) {
+  if (file.size > maxBytes) return { error: 'Die Datei ist zu groß.' };
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.length !== file.size || !fileMatchesSignature('application/pdf', bytes)) {
     return { error: 'Bitte eine PDF-Datei wählen.' };
   }
-  if (file.size > maxBytes) return { error: 'Die Datei ist zu groß.' };
-  const read = await readStatementPdf(Buffer.from(await file.arrayBuffer()));
+  const read = await readStatementPdf(bytes);
   if (!read.ok)
     return { error: 'Die Datei entspricht nicht dem Format der bisherigen Kontoauszüge.' };
   const parsed = assignStatementAccount(read, name);

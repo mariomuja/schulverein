@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
@@ -62,7 +63,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const router = useRouter();
   const titleId = useId();
   const messageId = useId();
-  const dialogRef = useRef(null);
   const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup();
   const [ready, setReady] = useState(false);
   const [sending, setSending] = useState(false);
@@ -88,20 +88,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   useEffect(() => {
     setSeal(ticket);
   }, [ticket]);
-
-  useEffect(() => {
-    if (!noticeOpen) return undefined;
-    dialogRef.current?.focus();
-    document.body.classList.add('modal-open');
-    function onKeyDown(event) {
-      if (event.key === 'Escape') setNoticeOpen(false);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.classList.remove('modal-open');
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [noticeOpen]);
 
   const { belowMinimum, contributionOk } = joinContributionState(choice, amount);
   const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name);
@@ -259,43 +245,35 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     noticeOpen && typeof document !== 'undefined'
       ? createPortal(
           <>
-            <div className="modal-backdrop fade show join-submit-backdrop" onClick={closeNotice} />
-            <div
-              className="modal fade show d-block join-submit-modal"
-              role="presentation"
-              onClick={closeNotice}
+            <Dialog
+              onClose={closeNotice}
+              describedBy={messageId}
+              role="alertdialog"
+              className="modal-dialog modal-dialog-centered"
+              backdropClassName="join-submit-backdrop"
+              modalClassName="join-submit-modal"
             >
-              <div
-                ref={dialogRef}
-                className="modal-dialog modal-dialog-centered"
-                role="alertdialog"
-                aria-modal="true"
-                aria-describedby={messageId}
-                tabIndex={-1}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="modal-content">
-                  <div className="modal-header">
-                    <button
-                      className="btn-close"
-                      type="button"
-                      aria-label={copy.impressumClose}
-                      onClick={closeNotice}
-                    />
-                  </div>
-                  <div className="modal-body">
-                    <p className="mb-0" id={messageId} role="alert">
-                      {message}
-                    </p>
-                  </div>
-                  <div className="modal-footer">
-                    <button type="button" className="btn btn-primary" onClick={closeNotice}>
-                      {copy.impressumClose}
-                    </button>
-                  </div>
+              <div className="modal-content">
+                <div className="modal-header">
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label={copy.impressumClose}
+                    onClick={closeNotice}
+                  />
+                </div>
+                <div className="modal-body">
+                  <p className="mb-0" id={messageId} role="alert">
+                    {message}
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <button type="button" className="btn btn-primary" onClick={closeNotice}>
+                    {copy.impressumClose}
+                  </button>
                 </div>
               </div>
-            </div>
+            </Dialog>
           </>,
           document.body
         )

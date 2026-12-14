@@ -6,8 +6,9 @@ import { withTransaction } from '../../lib/db';
 import { documentsHref } from '../../lib/list-query';
 import { readAccountHolder } from '../../lib/names';
 import { appendLog } from '../../lib/seal';
-import { acceptReceipt } from '../../lib/receipts';
-import { boardAreas, chosenArea, isJoinAccount, openBoardPath } from '../../lib/access';
+import { acceptReceipt, maxUploadFiles } from '../../lib/receipts';
+import { applicationsChoice, formPositiveInt, postedAreas } from '../../lib/action-input';
+import { boardAreas, isJoinAccount, openBoardPath } from '../../lib/access';
 import { joinLanguage } from '../../lib/join-i18n.mjs';
 import { validEmail } from '../../lib/patterns.mjs';
 import { memberFromFields } from '../../lib/members';
@@ -33,24 +34,25 @@ export async function boardActor() {
 }
 
 export function applicationId(formData) {
-  const id = Number(formData.get('applicationId'));
-  if (!Number.isInteger(id) || id <= 0) return null;
-  return id;
+  return formPositiveInt(formData.get('applicationId'));
 }
 
 export async function acceptedUploads(formData) {
   const incoming = formData
     .getAll('files')
     .filter((file) => file && typeof file.arrayBuffer === 'function' && file.size > 0);
-  if (incoming.length === 0) return null;
+  if (incoming.length === 0 || incoming.length > maxUploadFiles) return null;
   const prepared = [];
   for (const file of incoming) {
-    const accepted = acceptReceipt(file);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const accepted = acceptReceipt(file, bytes);
     if (!accepted) return null;
-    prepared.push({ ...accepted, bytes: Buffer.from(await file.arrayBuffer()) });
+    prepared.push({ ...accepted, bytes });
   }
   return prepared;
 }
+
+export { applicationsChoice, postedAreas };
 
 export function documentPage(formData) {
   return documentsHref({
@@ -95,35 +97,6 @@ export function cleanName(value) {
     .replace(/\s+/g, ' ');
 }
 
-const readOrNone = new Set(['changesAccess', 'statsAccess', 'emailsAccess', 'ledgerAccess']);
-
-export function limitArea(name, value) {
-  if (readOrNone.has(name)) return value === 'none' ? 'none' : 'read';
-  if (value === 'none' || value === 'read' || value === 'write') return value;
-  return 'read';
-}
-
-export function postedAreas(formData, fallback = null) {
-  const values = {};
-  for (const [name] of boardAreas) {
-    if (!formData.has(name)) {
-      values[name] = limitArea(name, fallback ? fallback[name] : 'read');
-      continue;
-    }
-    const chosen = chosenArea(formData.get(name));
-    if (!chosen) return null;
-    values[name] = limitArea(name, chosen);
-  }
-  return values;
-}
-
-export function applicationsChoice(formData) {
-  const posted = String(formData.get('applicationsAccess') ?? '');
-  if (posted === 'none' || posted === 'read' || posted === 'write') return posted;
-  if (formData.get('canWrite') === 'on') return 'write';
-  return 'read';
-}
-
 export function applicationLabel(level) {
   if (level === 'none') return 'kein Zugang';
   if (level === 'write') return 'Schreibrecht';
@@ -137,9 +110,7 @@ export function areaSentence(values) {
 }
 
 export function userId(formData) {
-  const id = Number(formData.get('userId'));
-  if (!Number.isInteger(id) || id <= 0) return null;
-  return id;
+  return formPositiveInt(formData.get('userId'));
 }
 
 export function memberRedirect(letter, _notice, editId) {

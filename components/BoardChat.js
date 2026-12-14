@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { chatMentionParts, onlineRoster, typingLine } from '../lib/chat-text';
 
@@ -310,17 +311,6 @@ export default function BoardChat() {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!open && !pendingDelete) return undefined;
-    function onKeyDown(event) {
-      if (event.key !== 'Escape') return;
-      if (pendingDelete) setPendingDelete(null);
-      else setOpen(false);
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, pendingDelete]);
-
   function onGripPointerDown(event) {
     if (event.button !== 0) return;
     event.preventDefault();
@@ -488,173 +478,155 @@ export default function BoardChat() {
       {open && mounted
         ? createPortal(
             <>
-              <div className="modal-backdrop fade show" onClick={() => setOpen(false)} />
-              <div
-                className="modal fade show d-block board-chat-modal"
-                role="presentation"
-                onClick={() => setOpen(false)}
+              <Dialog
+                onClose={() => setOpen(false)}
+                titleId={titleId}
+                className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? ' is-android' : ''}${resizing ? ' is-resizing' : ''}`}
+                modalClassName="board-chat-modal"
               >
-                <div
-                  className={`modal-dialog modal-dialog-scrollable board-chat-dialog${androidChat() ? ' is-android' : ''}${resizing ? ' is-resizing' : ''}`}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby={titleId}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <div className="modal-content">
-                    <div className="modal-header align-items-start">
-                      <div>
-                        <h2 className="modal-title h5" id={titleId}>
-                          Chat
-                        </h2>
-                        <p className="board-chat-online small mb-0 mt-1">
-                          <span className="board-chat-dot" aria-hidden="true" />
-                          Gerade online: {onlineRoster(selfName, online) || '—'}
-                        </p>
-                      </div>
-                      <button
-                        className="btn-close"
-                        type="button"
-                        aria-label="Schließen"
-                        onClick={() => setOpen(false)}
-                      />
+                <div className="modal-content">
+                  <div className="modal-header align-items-start">
+                    <div>
+                      <h2 className="modal-title h5" id={titleId}>
+                        Chat
+                      </h2>
+                      <p className="board-chat-online small mb-0 mt-1">
+                        <span className="board-chat-dot" aria-hidden="true" />
+                        Gerade online: {onlineRoster(selfName, online) || '—'}
+                      </p>
                     </div>
-                    <div className="modal-body">
-                      {typingLine(typing) ? (
-                        <p className="board-chat-typing" role="status">
-                          {typingLine(typing)}
-                        </p>
-                      ) : null}
-                      <div className="board-chat-log">
-                        {messages.length === 0 ? (
-                          <p className="text-secondary mb-0">Noch keine Nachricht.</p>
-                        ) : null}
-                        {messages.map((message) => (
-                          <div className="board-chat-line mb-2" key={message.id}>
-                            <div className="board-chat-line-body">
-                              <strong>{message.name}</strong>
-                              {message.at ? (
-                                <span className="text-secondary"> {message.at}</span>
-                              ) : null}
-                              <br />
-                              <ChatMessageText text={message.text} names={names} />
-                            </div>
-                            <button
-                              className="member-delete board-chat-delete"
-                              type="button"
-                              aria-label={`Nachricht von ${message.name} löschen`}
-                              onClick={(event) => askDelete(event, message)}
-                            >
-                              <i className="bi bi-x-lg" aria-hidden="true" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <form
-                      ref={footerRef}
-                      className="modal-footer flex-column align-items-stretch board-chat-composer"
-                      onSubmit={send}
-                    >
-                      <button
-                        className="board-chat-grip"
-                        type="button"
-                        aria-label="Höhe anpassen"
-                        onPointerDown={onGripPointerDown}
-                      >
-                        <i className="bi bi-grip-horizontal" aria-hidden="true" />
-                      </button>
-                      <label className="form-label mb-0 board-chat-label" htmlFor={fieldId}>
-                        Neue Nachricht:
-                      </label>
-                      <textarea
-                        ref={fieldRef}
-                        id={fieldId}
-                        className="form-control board-chat-field"
-                        rows={5}
-                        style={fieldHeight == null ? undefined : { height: `${fieldHeight}px` }}
-                        maxLength={500}
-                        value={text}
-                        onChange={(event) => {
-                          setText(event.target.value);
-                          noteTyping(event.target.value);
-                        }}
-                        onKeyDown={onMessageKeyDown}
-                      />
-                      <div className="board-chat-smileys">
-                        {smileys.map((smiley) => (
-                          <button
-                            key={smiley}
-                            type="button"
-                            aria-label={smiley}
-                            onClick={() => insertSmiley(smiley)}
-                          >
-                            {smiley}
-                          </button>
-                        ))}
-                      </div>
-                    </form>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setOpen(false)}
+                    />
                   </div>
+                  <div className="modal-body">
+                    {typingLine(typing) ? (
+                      <p className="board-chat-typing" role="status">
+                        {typingLine(typing)}
+                      </p>
+                    ) : null}
+                    <div className="board-chat-log">
+                      {messages.length === 0 ? (
+                        <p className="text-secondary mb-0">Noch keine Nachricht.</p>
+                      ) : null}
+                      {messages.map((message) => (
+                        <div className="board-chat-line mb-2" key={message.id}>
+                          <div className="board-chat-line-body">
+                            <strong>{message.name}</strong>
+                            {message.at ? (
+                              <span className="text-secondary"> {message.at}</span>
+                            ) : null}
+                            <br />
+                            <ChatMessageText text={message.text} names={names} />
+                          </div>
+                          <button
+                            className="member-delete board-chat-delete"
+                            type="button"
+                            aria-label={`Nachricht von ${message.name} löschen`}
+                            onClick={(event) => askDelete(event, message)}
+                          >
+                            <i className="bi bi-x-lg" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <form
+                    ref={footerRef}
+                    className="modal-footer flex-column align-items-stretch board-chat-composer"
+                    onSubmit={send}
+                  >
+                    <button
+                      className="board-chat-grip"
+                      type="button"
+                      aria-label="Höhe anpassen"
+                      onPointerDown={onGripPointerDown}
+                    >
+                      <i className="bi bi-grip-horizontal" aria-hidden="true" />
+                    </button>
+                    <label className="form-label mb-0 board-chat-label" htmlFor={fieldId}>
+                      Neue Nachricht:
+                    </label>
+                    <textarea
+                      ref={fieldRef}
+                      id={fieldId}
+                      className="form-control board-chat-field"
+                      rows={5}
+                      style={fieldHeight == null ? undefined : { height: `${fieldHeight}px` }}
+                      maxLength={500}
+                      value={text}
+                      onChange={(event) => {
+                        setText(event.target.value);
+                        noteTyping(event.target.value);
+                      }}
+                      onKeyDown={onMessageKeyDown}
+                    />
+                    <div className="board-chat-smileys">
+                      {smileys.map((smiley) => (
+                        <button
+                          key={smiley}
+                          type="button"
+                          aria-label={smiley}
+                          onClick={() => insertSmiley(smiley)}
+                        >
+                          {smiley}
+                        </button>
+                      ))}
+                    </div>
+                  </form>
                 </div>
-              </div>
+              </Dialog>
               {pendingDelete ? (
                 <>
-                  <div
-                    className="modal-backdrop fade show member-delete-backdrop"
-                    onClick={() => setPendingDelete(null)}
-                  />
-                  <div
-                    className="modal fade show d-block member-delete-modal"
-                    role="presentation"
-                    onClick={() => setPendingDelete(null)}
+                  <Dialog
+                    onClose={() => setPendingDelete(null)}
+                    titleId={confirmTitleId}
+                    className="modal-dialog modal-dialog-centered board-chat-confirm"
+                    backdropClassName="member-delete-backdrop"
+                    modalClassName="member-delete-modal"
                   >
-                    <div
-                      className="modal-dialog modal-dialog-centered board-chat-confirm"
-                      role="dialog"
-                      aria-modal="true"
-                      aria-labelledby={confirmTitleId}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <div className="modal-content">
-                        <div className="modal-header">
-                          <h2 className="modal-title h5" id={confirmTitleId}>
-                            Nachricht löschen
-                          </h2>
-                          <button
-                            className="btn-close"
-                            type="button"
-                            aria-label="Schließen"
-                            onClick={() => setPendingDelete(null)}
-                          />
-                        </div>
-                        <div className="modal-body">
-                          <p className="mb-0">Die Nachricht wirklich löschen?</p>
-                          {deleteError ? (
-                            <div className="alert alert-warning mt-3 mb-0" role="status">
-                              {deleteError}
-                            </div>
-                          ) : null}
-                        </div>
-                        <div className="modal-footer">
-                          <button
-                            className="btn btn-outline-secondary"
-                            type="button"
-                            onClick={() => setPendingDelete(null)}
-                          >
-                            Abbrechen
-                          </button>
-                          <button
-                            className="btn btn-danger"
-                            type="button"
-                            onClick={confirmDelete}
-                            disabled={deleting}
-                          >
-                            Löschen
-                          </button>
-                        </div>
+                    <div className="modal-content">
+                      <div className="modal-header">
+                        <h2 className="modal-title h5" id={confirmTitleId}>
+                          Nachricht löschen
+                        </h2>
+                        <button
+                          className="btn-close"
+                          type="button"
+                          aria-label="Schließen"
+                          onClick={() => setPendingDelete(null)}
+                        />
+                      </div>
+                      <div className="modal-body">
+                        <p className="mb-0">Die Nachricht wirklich löschen?</p>
+                        {deleteError ? (
+                          <div className="alert alert-warning mt-3 mb-0" role="status">
+                            {deleteError}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="modal-footer">
+                        <button
+                          className="btn btn-outline-secondary"
+                          type="button"
+                          onClick={() => setPendingDelete(null)}
+                        >
+                          Abbrechen
+                        </button>
+                        <button
+                          className="btn btn-danger"
+                          type="button"
+                          onClick={confirmDelete}
+                          disabled={deleting}
+                        >
+                          Löschen
+                        </button>
                       </div>
                     </div>
-                  </div>
+                  </Dialog>
                 </>
               ) : null}
             </>,

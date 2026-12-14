@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import DocumentSort from './DocumentSort';
 import { isNavigationError } from '../lib/failure';
@@ -33,7 +34,6 @@ function moveLoupe(event, url, lens) {
 
 export function FilePreview({ file, href, loupeHint, onClose }) {
   const titleId = useId();
-  const dialogRef = useRef(null);
   const lensRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const [url, setUrl] = useState(null);
@@ -45,21 +45,6 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
   }, [onClose]);
 
   const pdf = isPdf(file.name);
-
-  useEffect(() => {
-    dialogRef.current?.focus();
-    document.body.classList.add('modal-open');
-
-    function onKeyDown(event) {
-      if (event.key === 'Escape') onCloseRef.current();
-    }
-
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.classList.remove('modal-open');
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,66 +83,55 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
 
   return createPortal(
     <>
-      <div className="modal-backdrop fade show" onClick={() => onCloseRef.current()} />
-      <div
-        className="modal fade show d-block"
-        role="presentation"
-        onClick={() => onCloseRef.current()}
+      <Dialog
+        onClose={() => onCloseRef.current()}
+        titleId={titleId}
+        className="modal-dialog modal-xl modal-dialog-scrollable"
       >
-        <div
-          ref={dialogRef}
-          className="modal-dialog modal-xl modal-dialog-scrollable"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          tabIndex={-1}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="modal-content">
-            <div className="modal-header">
-              <h2 className="modal-title h5 text-break" id={titleId}>
-                {file.name}
-              </h2>
-              <button
-                className="btn-close"
-                type="button"
-                aria-label="Schließen"
-                onClick={() => onCloseRef.current()}
-              />
-            </div>
-            <div className="modal-body">
-              {failed ? <p className="mb-0">Die Vorschau konnte nicht geladen werden.</p> : null}
-              {!failed && !url && !pdfBytes ? <p className="mb-0">Vorschau wird geladen.</p> : null}
-              {pdfBytes ? <ReceiptPdf data={pdfBytes} /> : null}
-              {url && !pdf && !failed ? (
-                <div className="receipt-preview-stage">
-                  <img
-                    className="receipt-preview-image"
-                    src={url}
-                    alt={file.name}
-                    onError={() => setFailed(true)}
-                    onPointerMove={(event) => {
-                      if (event.pointerType === 'touch') return;
-                      moveLoupe(event, url, lensRef.current);
-                    }}
-                    onPointerLeave={() => {
-                      if (lensRef.current) lensRef.current.hidden = true;
-                    }}
-                  />
-                  <p className="receipt-loupe-hint text-secondary small text-center mt-2 mb-0">
-                    {loupeHint}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-            <div className="modal-footer">
-              <a className="btn btn-primary" href={href}>
-                Herunterladen
-              </a>
-            </div>
+        <div className="modal-content">
+          <div className="modal-header">
+            <h2 className="modal-title h5 text-break" id={titleId}>
+              {file.name}
+            </h2>
+            <button
+              className="btn-close"
+              type="button"
+              aria-label="Schließen"
+              onClick={() => onCloseRef.current()}
+            />
+          </div>
+          <div className="modal-body">
+            {failed ? <p className="mb-0">Die Vorschau konnte nicht geladen werden.</p> : null}
+            {!failed && !url && !pdfBytes ? <p className="mb-0">Vorschau wird geladen.</p> : null}
+            {pdfBytes ? <ReceiptPdf data={pdfBytes} /> : null}
+            {url && !pdf && !failed ? (
+              <div className="receipt-preview-stage">
+                <img
+                  className="receipt-preview-image"
+                  src={url}
+                  alt={file.name}
+                  onError={() => setFailed(true)}
+                  onPointerMove={(event) => {
+                    if (event.pointerType === 'touch') return;
+                    moveLoupe(event, url, lensRef.current);
+                  }}
+                  onPointerLeave={() => {
+                    if (lensRef.current) lensRef.current.hidden = true;
+                  }}
+                />
+                <p className="receipt-loupe-hint text-secondary small text-center mt-2 mb-0">
+                  {loupeHint}
+                </p>
+              </div>
+            ) : null}
+          </div>
+          <div className="modal-footer">
+            <a className="btn btn-primary" href={href}>
+              Herunterladen
+            </a>
           </div>
         </div>
-      </div>
+      </Dialog>
       {url && !pdf && !failed ? <div ref={lensRef} className="receipt-loupe" hidden /> : null}
     </>,
     document.body

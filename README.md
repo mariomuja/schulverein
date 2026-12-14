@@ -14,7 +14,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 
 - Anträge mit Datum, Antragsteller, Zweck und Höchstbetrag anlegen, ändern und entfernen, solange die Abstimmung offen ist.
 - Mit Ja oder Nein abstimmen. Genehmigt ist ein Antrag, wenn mehr als die Hälfte der Stimmberechtigten mit Ja stimmt.
-- Belege an offenen Anträgen hinterlegen (JPEG, PNG, WebP, GIF, HEIC, HEIF, PDF; höchstens 12 Dateien, je 4 MB) und in der Vorschau mit Lupe ansehen.
+- Belege an offenen Anträgen hinterlegen (JPEG, PNG, WebP, GIF, HEIC, HEIF, PDF; höchstens 12 Dateien je Antrag und je Upload, jede bis 4 MB). Die Datei muss zur Endung passen, nicht nur den Namen tragen. In der Vorschau gibt es eine Lupe.
 - Die Abstimmung abschließen, sobald ein Beleg hinterlegt ist. Das kann nur der Schatzmeister. Danach sind Antrag, Stimmen und Belege festgeschrieben. Der Höchstbetrag darf über dem Betrag auf dem Beleg liegen.
 - Alle Anträge als CSV und als PDF exportieren. Kontodaten stehen dort nicht.
 - Auf dem Notebook (ab 1200 px Breite) stehen die Anträge in einer Tabelle. Darunter erscheinen sie als Karten.
@@ -69,7 +69,7 @@ Mitgliedsdaten, Konten und Beitritte sind vertraulich. Die Anwendung hält sie m
 - **Speicherung.** Name, E-Mail, IBAN, BIC und das Lastschriftmandat eines Mitglieds liegen mit AES-256-GCM in der Datenbank. Jeder Datensatz erhält einen eigenen Zufallswert, der Schlüssel ist 256 Bit lang. Zugangslinks, Sitzungen und Bestätigungslinks speichert die Datenbank nur als SHA-256-Hash. Das Protokoll nennt keine IBAN und keine E-Mail-Adresse.
 - **Schlüssel.** Datenbankkennwort und Verschlüsselungsschlüssel liegen in den Umgebungsvariablen von Vercel und Neon. Das Repository enthält den Quelltext und keine Zugangsdaten.
 - **Zugriff.** Ohne den persönlichen Link sind die Vorstandsseiten leer. Die Beitrittsseite ist öffentlich und nimmt eine Mitgliedschaft entgegen. Die Sitzung steht in einem `httpOnly`-Cookie, gilt 30 Tage und wird in Produktion nur über HTTPS gesendet. `sv_join` öffnet keine Mitgliederliste, keine Abstimmung und keine Exporte. Lesen und Ändern der Mitglieder richtet sich nach dem gespeicherten Recht. Nach der ersten Erfassung zeigt der Änderungsdialog die Kontodaten nicht mehr. Zwei Personen, die gleichzeitig beitreten, sehen nur die eigenen Angaben.
-- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte kommen nur von der eigenen Adresse und vom Bootstrap-CDN. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
+- **Browser.** Produktion erzwingt HTTPS. Die Seiten lassen sich nicht in fremde Rahmen setzen, der Referrer bleibt leer, und Skripte, Schriften und die Gestaltung kommen von dieser Website. Suchmaschinen sind ausgeschlossen. Anmeldung und Beitritt werden nicht zwischengespeichert.
 - **Revision.** Abgeschlossene Abstimmungen schreiben Trigger in PostgreSQL fest. Diese Trigger legt ein eigenes Datenbankkonto an. Das Konto der laufenden Anwendung kann sie nicht ändern.
 - **Beitritt.** Das Formular verlangt eine gültige E-Mail-Adresse, eine IBAN aus dem SEPA-Raum der Hausbank und eine bestandene Prüfung, ob ein Mensch sendet. Solange die Prüfung in der Mitgliederverwaltung eingeschaltet ist, sperrt ein bereits gespeicherter Kontoinhaber, eine bereits gespeicherte Adresse oder eine bereits gespeicherte IBAN den Beitritt. Automatische Massenanfragen und Feedback sind begrenzt.
 
@@ -80,13 +80,13 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 ## Technik
 
 - Next.js 16.4 (App Router) und React 19.3, Node.js 22+
-- Bootstrap 5.3.9 und Bootstrap Icons 1.13
+- Bootstrap 5.3.9, Bootstrap Icons 1.13 und Patrick Hand liegen im Build der Website
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
 - Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied, die Austrittsbestätigung, die Einladung zur Mitgliederversammlung und das Feedback zum Beitrittsformular.
 - ALTCHA am Beitrittsformular, geprüft in der Anwendung selbst
 - Vitest 5 für die Unit-Tests (100 % Abdeckung für Dateien außerhalb der Legacy-Liste in `vitest.config.mjs`)
-- ESLint und Prettier
+- ESLint, Prettier und TypeScript. `lib/access.js` und `lib/action-input.js` sind mit `// @ts-check` geprüft. ESLint, Prettier und `tsc` laufen in der GitHub-Action.
 - GitHub Actions für Tests, Lint und Schema-Prüfung; Betrieb auf Vercel
 
 ## Lokal starten
