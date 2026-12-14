@@ -1,0 +1,83 @@
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    name: Merge when checks are green
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    steps:
+      - name: Merge open PR for this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          pr_number="$(
+            gh api "repos/${REPO}/commits/${SHA}/pulls" \
+              -H "Accept: application/vnd.github.groot-preview+json" \
+              --jq '[.[] | select(.base.ref == "main" and .state == "open" and .draft == false)] | .[0].number // empty'
+          )"
+          if [ -z "${pr_number}" ]; then
+            echo "No open non-draft PR against main for ${SHA}."
+            exit 0
+          fi
+
+          echo "Candidate PR #${pr_number} for ${SHA}"
+
+          for attempt in $(seq 1 18); do
+            combined="$(gh api "repos/${REPO}/commits/${SHA}/status" --jq '.state')"
+            echo "Attempt ${attempt}: combined status=${combined}"
+
+            failed_checks="$(
+              gh api "repos/${REPO}/commits/${SHA}/check-runs" --paginate \
+                --jq '[.check_runs[] | select(
+                  (.name | test("^(Auto-merge|Deploy)") | not) and
+                  .status == "completed" and
+                  (.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")
+                )] | length'
+            )"
+            pending_checks="$(
+              gh api "repos/${REPO}/commits/${SHA}/check-runs" --paginate \
+                --jq '[.check_runs[] | select(
+                  (.name | test("^(Auto-merge|Deploy)") | not) and
+                  .status != "completed"
+                )] | length'
+            )"
+            echo "failed_checks=${failed_checks} pending_checks=${pending_checks}"
+
+            if [ "${failed_checks}" != "0" ] || [ "${combined}" = "failure" ] || [ "${combined}" = "error" ]; then
+              echo "Checks failed; not merging."
+              exit 0
+            fi
+
+            if [ "${combined}" = "success" ] && [ "${pending_checks}" = "0" ]; then
+              gh pr merge "${pr_number}" --repo "${REPO}" --merge --delete-branch
+              echo "Merged PR #${pr_number}."
+              exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "Timed out waiting for all checks to succeed; not merging."
+          exit 0
