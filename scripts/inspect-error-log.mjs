@@ -15,6 +15,31 @@ const ssl = process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorize
 const client = new pg.Client({ connectionString: url, ssl });
 await client.connect();
 
+const tables = await client.query(`
+  SELECT c.relname AS name,
+         has_table_privilege(current_user, c.oid, 'SELECT') AS can_select,
+         has_table_privilege(current_user, c.oid, 'INSERT') AS can_insert,
+         has_table_privilege(current_user, c.oid, 'DELETE') AS can_delete,
+         has_table_privilege(current_user, c.oid, 'UPDATE') AS can_update
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND c.relname IN ('rate_limits', 'mail_templates', 'error_log', 'mail_log')
+  ORDER BY c.relname
+`);
+console.log(`connected as: ${(await client.query('SELECT current_user')).rows[0].current_user}`);
+console.log('schema check:');
+if (tables.rows.length === 0) console.log('- none of the checked tables visible');
+for (const row of tables.rows) {
+  console.log(
+    `- ${row.name}  select=${row.can_select} insert=${row.can_insert} update=${row.can_update} delete=${row.can_delete}`
+  );
+}
+for (const name of ['rate_limits', 'mail_templates', 'error_log', 'mail_log']) {
+  if (!tables.rows.some((row) => row.name === name)) console.log(`- ${name}  MISSING`);
+}
+
 const total = await client.query(`SELECT count(*)::int AS n FROM error_log`);
 const byScope = await client.query(`
   SELECT scope, code, count(*)::int AS n,
