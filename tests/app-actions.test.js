@@ -788,6 +788,9 @@ describe('receipts and votes', () => {
     login({ ...writer, ledger_access: 'none' });
     await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt('auszug.pdf')] })), '/');
     expect(state.seen.some((sql) => sql.includes('insert into statement_files'))).toBe(false);
+    login({ ...writer, is_treasurer: false, role_label: 'Kassenprüfung' });
+    await expectGo(() => addStatementFiles(withFiles({}, { files: [receipt('auszug.pdf')] })), '/');
+    expect(state.seen.some((sql) => sql.includes('insert into statement_files'))).toBe(false);
     login();
     await addStatementFiles(withFiles({}, { files: [receipt('auszug.pdf')] }));
     expect(state.seen.some((sql) => sql.includes('insert into statement_files'))).toBe(true);

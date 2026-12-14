@@ -4,7 +4,12 @@ import { useId, useState } from 'react';
 import Dialog from './Dialog';
 import { sendDebitNotice } from '../app/actions';
 
-export default function SepaDownload({ subject = '', body = '' }) {
+export default function SepaDownload({
+  subject = '',
+  body = '',
+  canExport = true,
+  canSend = true,
+}) {
   const titleId = useId();
   const confirmTitleId = useId();
   const [open, setOpen] = useState(false);
@@ -85,22 +90,28 @@ export default function SepaDownload({ subject = '', body = '' }) {
                     </div>
                   </div>
                 ) : null}
-                <p className="mb-0">
-                  Möchtest du jetzt eine Vorankündigung an alle Mitglieder senden?
-                </p>
+                {canSend ? (
+                  <p className="mb-0">
+                    Möchtest du jetzt eine Vorankündigung an alle Mitglieder senden?
+                  </p>
+                ) : null}
               </div>
               <div className="modal-footer d-flex flex-wrap gap-2">
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  disabled={pending}
-                >
-                  Vorankündigung senden
-                </button>
-                <a className="btn btn-outline-primary" href="/mitglieder/sepa">
-                  SEPA-Liste herunterladen
-                </a>
+                {canSend ? (
+                  <button
+                    className="btn btn-primary"
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    disabled={pending}
+                  >
+                    Vorankündigung senden
+                  </button>
+                ) : null}
+                {canExport ? (
+                  <a className="btn btn-outline-primary" href="/mitglieder/sepa">
+                    SEPA-Liste herunterladen
+                  </a>
+                ) : null}
               </div>
             </div>
           </Dialog>

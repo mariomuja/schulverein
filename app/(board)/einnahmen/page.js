@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import LedgerPanel from '../../../components/LedgerPanel';
-import { canReadLedger, openBoardPath } from '../../../lib/access';
+import { canReadLedger, canWriteLedger, openBoardPath } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import {
   listLedgerEntries,
@@ -32,6 +32,7 @@ export default async function LedgerPage({ searchParams }) {
       summaries={summaries}
       initialNotice={notice}
       selectedAccount={requestedAccount ?? ''}
+      canWrite={canWriteLedger(user)}
     />
   );
 }

@@ -103,7 +103,7 @@ export default function ApplicationPayment({ application, canEdit }) {
             )}
           </button>
         ) : null}
-        {application.has_payment_snippet ? (
+        {canEdit && application.has_payment_snippet ? (
           <button
             className="btn btn-link payment-snippet p-0 text-start"
             type="button"
@@ -168,24 +168,26 @@ export default function ApplicationPayment({ application, canEdit }) {
                 if (state === 'valid' || state === 'empty') save(payload('account', holder, next));
               }}
             />
-            <button
-              className="btn btn-outline-secondary payment-copy"
-              type="button"
-              aria-label="IBAN kopieren"
-              disabled={!cleanIban(iban)}
-              onClick={async () => {
-                const full = cleanIban(iban);
-                if (!full) return;
-                try {
-                  await navigator.clipboard.writeText(full);
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              <i className="bi bi-clipboard" aria-hidden="true" />
-            </button>
+            {canEdit ? (
+              <button
+                className="btn btn-outline-secondary payment-copy"
+                type="button"
+                aria-label="IBAN kopieren"
+                disabled={!cleanIban(iban)}
+                onClick={async () => {
+                  const full = cleanIban(iban);
+                  if (!full) return;
+                  try {
+                    await navigator.clipboard.writeText(full);
+                    setCopied(true);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                <i className="bi bi-clipboard" aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
           {ibanInvalid ? (
             <div className="invalid-feedback d-block" role="alert">

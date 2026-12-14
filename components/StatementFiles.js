@@ -3,11 +3,11 @@
 import { addStatementFiles, removeStatementFile } from '../app/actions';
 import StoredFiles from './StoredFiles';
 
-export default function StatementFiles({ files }) {
+export default function StatementFiles({ files, canChange = false }) {
   return (
     <StoredFiles
       files={files}
-      canChange
+      canChange={canChange}
       addAction={addStatementFiles}
       removeAction={removeStatementFile}
       fields={[]}

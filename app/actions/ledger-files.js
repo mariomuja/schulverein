@@ -5,14 +5,14 @@ import { redirect } from 'next/navigation';
 import { withTransaction } from '../../lib/db';
 import { appendLog } from '../../lib/seal';
 import { maxStatementFiles } from '../../lib/receipts';
-import { canReadLedger } from '../../lib/access';
+import { canWriteLedger } from '../../lib/access';
 import { saveParsedLedger } from '../../lib/ledger-import.mjs';
 import { assignStatementAccount, readStatementPdf } from '../../lib/statement.mjs';
 import { boardActor, acceptedUploads, statementRedirect } from './_shared';
 
 export async function addStatementFiles(formData) {
   const user = await boardActor();
-  if (!canReadLedger(user)) redirect(statementRedirect(user));
+  if (!canWriteLedger(user)) redirect(statementRedirect(user));
   const prepared = await acceptedUploads(formData);
   if (!prepared) redirect('/einnahmen');
 
@@ -51,7 +51,7 @@ export async function addStatementFiles(formData) {
 
 export async function removeStatementFile(formData) {
   const user = await boardActor();
-  if (!canReadLedger(user)) redirect(statementRedirect(user));
+  if (!canWriteLedger(user)) redirect(statementRedirect(user));
   const id = Number(formData.get('fileId'));
   if (!Number.isInteger(id) || id <= 0) redirect('/einnahmen');
   const removed = await withTransaction(async (q) => {

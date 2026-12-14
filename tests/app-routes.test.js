@@ -1270,6 +1270,10 @@ describe("route handlers", () => {
     const deniedSepa = await sepaGet(requestFor("/mitglieder/sepa"))
     expect(deniedSepa.status).toBeGreaterThanOrEqual(300)
 
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false, is_treasurer: false })
+    const readerSepa = await sepaGet(requestFor("/mitglieder/sepa"))
+    expect(readerSepa.status).toBeGreaterThanOrEqual(300)
+
     login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false })
     state.records = [
       memberRow({ accountHolder: "Ada Aktiv", familyName: "Aktiv", givenName: "Ada" }),

@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation';
 import { reportFailure } from '../../lib/failure';
 import {
   canInviteAssembly,
-  canReadMembers,
   canReadSentMails,
+  canSendMemberMail,
   canWriteMails,
 } from '../../lib/access';
 import {
@@ -42,7 +42,7 @@ export async function saveMailTemplate(formData) {
 
 export async function sendDebitNotice() {
   const user = await boardActor();
-  if (!canReadMembers(user)) return { error: 'Dafür fehlt die Berechtigung.' };
+  if (!canSendMemberMail(user)) return { error: 'Dafür fehlt die Berechtigung.' };
   try {
     return await deliverDebitNotice({ user });
   } catch (error) {

@@ -124,6 +124,7 @@ export default function LedgerPanel({
   summaries = ledgerSummaries,
   initialNotice = '',
   selectedAccount = '',
+  canWrite = false,
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -194,19 +195,21 @@ export default function LedgerPanel({
   return (
     <>
       <div className="d-flex flex-row align-items-stretch gap-2 mb-3">
-        <label
-          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
-          style={{ fontSize: '0.875rem', minHeight: '44px' }}
-        >
-          Kontoauszug importieren
-          <input
-            className="visually-hidden"
-            type="file"
-            accept="application/pdf,.pdf"
-            disabled={pending}
-            onChange={onFile}
-          />
-        </label>
+        {canWrite ? (
+          <label
+            className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
+            style={{ fontSize: '0.875rem', minHeight: '44px' }}
+          >
+            Kontoauszug importieren
+            <input
+              className="visually-hidden"
+              type="file"
+              accept="application/pdf,.pdf"
+              disabled={pending}
+              onChange={onFile}
+            />
+          </label>
+        ) : null}
         <a
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: '0.875rem', minHeight: '44px' }}
@@ -290,7 +293,7 @@ export default function LedgerPanel({
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
       />
       <ApplicationFold title="Kontoauszüge">
-        <StatementFiles files={statementsForAccount(files, account)} />
+        <StatementFiles files={statementsForAccount(files, account)} canChange={canWrite} />
       </ApplicationFold>
     </>
   );

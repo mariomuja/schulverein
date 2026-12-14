@@ -52,7 +52,7 @@ function section(title) {
 
 describe("Einnahmen und Ausgaben", () => {
   it("sucht, sortiert und zeigt den Betrag", () => {
-    render(h(LedgerPanel, { entries }))
+    render(h(LedgerPanel, { entries, canWrite: true }))
     expect(screen.getByText("Kontostand:")).toBeTruthy()
     expect(screen.getByText("Termingeld 6 Monate:")).toBeTruthy()
     expect(screen.getByText("Termingeld 3 Monate:")).toBeTruthy()
@@ -138,6 +138,7 @@ describe("Einnahmen und Ausgaben", () => {
     }))
     render(h(ApplicationFold, { title: "Kontoauszüge" }, h(StatementFiles, {
       files: [{ id: 4, name: "Auszug.pdf" }],
+      canChange: true,
     })))
     fireEvent.click(screen.getByText("Kontoauszüge"))
     expect(screen.getByLabelText("Kontoauszug hinzufügen")).toBeTruthy()

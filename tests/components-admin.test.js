@@ -574,9 +574,10 @@ describe('BoardChat', () => {
       return {
         ok: true,
         json: async () => ({
+          selfId: 7,
           messages: [
-            { id: 1, name: 'Max', at: '', text: 'Hallo' },
-            { id: 2, name: 'Ida', at: '10:00', text: '😀' },
+            { id: 1, userId: 7, name: 'Max', at: '', text: 'Hallo' },
+            { id: 2, userId: 8, name: 'Ida', at: '10:00', text: '😀' },
           ],
         }),
       };

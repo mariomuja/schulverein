@@ -197,6 +197,8 @@ function applyChat(data) {
     notice: typeof data?.notice === 'string' ? data.notice : '',
     messages: Array.isArray(data?.messages) ? data.messages : [],
     self: typeof data?.self === 'string' ? data.self : '',
+    selfId: Number(data?.selfId) > 0 ? Number(data.selfId) : 0,
+    canModerate: data?.canModerate === true,
     online: Array.isArray(data?.online) ? data.online : [],
     typing: Array.isArray(data?.typing)
       ? data.typing.filter((name) => typeof name === 'string')
@@ -222,6 +224,8 @@ export default function BoardChat() {
   const [mounted, setMounted] = useState(false);
   const [notice, setNotice] = useState('');
   const [selfName, setSelfName] = useState('');
+  const [selfId, setSelfId] = useState(0);
+  const [canModerate, setCanModerate] = useState(false);
   const [online, setOnline] = useState([]);
   const [messages, setMessages] = useState([]);
   const [names, setNames] = useState([]);
@@ -294,6 +298,8 @@ export default function BoardChat() {
         const next = applyChat(data);
         setNotice(next.notice);
         setSelfName(next.self);
+        setSelfId(next.selfId);
+        setCanModerate(next.canModerate);
         setOnline(next.online);
         setMessages(next.messages);
         setNames(next.names);
@@ -517,14 +523,16 @@ export default function BoardChat() {
                             <br />
                             <ChatMessageText text={message.text} names={names} />
                           </div>
-                          <button
-                            className="member-delete board-chat-delete"
-                            type="button"
-                            aria-label={`Nachricht von ${message.name} löschen`}
-                            onClick={(event) => askDelete(event, message)}
-                          >
-                            <i className="bi bi-x-lg" aria-hidden="true" />
-                          </button>
+                          {canModerate || (selfId > 0 && message.userId === selfId) ? (
+                            <button
+                              className="member-delete board-chat-delete"
+                              type="button"
+                              aria-label={`Nachricht von ${message.name} löschen`}
+                              onClick={(event) => askDelete(event, message)}
+                            >
+                              <i className="bi bi-x-lg" aria-hidden="true" />
+                            </button>
+                          ) : null}
                         </div>
                       ))}
                     </div>

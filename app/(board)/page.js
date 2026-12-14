@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import Board from '../../components/Board';
-import { canReadApplications, openBoardPath } from '../../lib/access';
+import { canCloseVoting, canReadApplications, openBoardPath } from '../../lib/access';
 import { boardUser } from '../../lib/auth';
 import { loadBoard } from '../../lib/board';
 import { cleanFilter, closedLimit } from '../../lib/list-query';
@@ -34,7 +34,7 @@ export async function HomeScreen({ searchParams }) {
     return <p className="text-secondary">Für dieses Konto ist kein Bereich freigeschaltet.</p>;
   }
 
-  const data = await loadBoard(sort, { closedCount });
+  const data = await loadBoard(sort, { closedCount, revealPayment: canCloseVoting(user) });
   return (
     <Board
       user={user}

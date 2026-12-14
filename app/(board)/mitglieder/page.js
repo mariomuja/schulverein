@@ -3,7 +3,13 @@ import InvitationDialog from '../../../components/InvitationDialog';
 import MemberForm from '../../../components/MemberForm';
 import MembersList from '../../../components/MembersList';
 import SepaDownload from '../../../components/SepaDownload';
-import { canEditMembers, canInviteAssembly, canReadMembers } from '../../../lib/access';
+import {
+  canEditMembers,
+  canExportSepa,
+  canInviteAssembly,
+  canReadMembers,
+  canSendMemberMail,
+} from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import {
   compareMembers,
@@ -48,6 +54,8 @@ export default async function MembersPage({ searchParams }) {
   if (!user) redirect('/');
   const editor = canEditMembers(user);
   const reader = canReadMembers(user);
+  const exportSepa = canExportSepa(user);
+  const sendMemberMail = canSendMemberMail(user);
   if (!reader) redirect('/statistik');
   const params = await searchParams;
   const hinweis = Array.isArray(params.hinweis) ? params.hinweis[0] : params.hinweis;
@@ -140,10 +148,12 @@ export default async function MembersPage({ searchParams }) {
               recipientCount={invitation.recipientCount}
             />
           ) : null}
-          {reader ? (
+          {exportSepa || sendMemberMail ? (
             <SepaDownload
               subject={renderMail(debitNotice.subject, debitValues)}
               body={renderMail(debitNotice.body, debitValues)}
+              canExport={exportSepa}
+              canSend={sendMemberMail}
             />
           ) : null}
         </div>

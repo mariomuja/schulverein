@@ -1,4 +1,4 @@
-import { canReadMembers } from '../../../../lib/access';
+import { canExportSepa } from '../../../../lib/access';
 import { boardUser } from '../../../../lib/auth';
 import { findBicsByIbans } from '../../../../lib/banks.mjs';
 import { encodeWindows1252, membersToSepaCsv } from '../../../../lib/csv';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   const user = await boardUser();
-  if (!canReadMembers(user)) return Response.redirect(new URL('/statistik', request.url));
+  if (!canExportSepa(user)) return Response.redirect(new URL('/statistik', request.url));
   const year = currentYear();
   const members = await listMemberRecords();
   const bicByIban = await findBicsByIbans(members.map((member) => member.iban));

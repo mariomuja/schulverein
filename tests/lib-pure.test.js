@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canInviteAssembly, canManageApplications, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canWriteChanges, canWriteDocuments, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
+import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canExportSepa, canInviteAssembly, canManageApplications, canModerateChat, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canSendMemberMail, canWriteChanges, canWriteDocuments, canWriteLedger, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -238,6 +238,23 @@ describe("decision and access", () => {
     expect(canReadLedger({ ledger_access: "none" })).toBe(false)
     expect(canReadLedger({ ledger_access: "read" })).toBe(true)
     expect(canReadLedger({ ledger_access: "write" })).toBe(true)
+    expect(canWriteLedger(null)).toBe(false)
+    expect(canWriteLedger({ join_link: true, is_treasurer: true, ledger_access: "read" })).toBe(false)
+    expect(canWriteLedger({ is_treasurer: true, ledger_access: "none" })).toBe(false)
+    expect(canWriteLedger({ role_label: "Kassenprüfung", ledger_access: "read" })).toBe(false)
+    expect(canWriteLedger({ role_label: "Schatzmeisterin" })).toBe(true)
+    expect(canWriteLedger({ is_treasurer: true, role_label: "Kasse" })).toBe(true)
+    expect(canSendMemberMail({ members_access: "read", role_label: "Beisitz" })).toBe(false)
+    expect(canSendMemberMail({ members_access: "write", role_label: "Mitgliederverwaltung" })).toBe(true)
+    expect(canSendMemberMail({ members_access: "read", is_treasurer: true })).toBe(true)
+    expect(canSendMemberMail({ members_access: "none", is_treasurer: true })).toBe(false)
+    expect(canExportSepa({ members_access: "read", role_label: "Beisitz" })).toBe(false)
+    expect(canExportSepa({ members_access: "write" })).toBe(true)
+    expect(canExportSepa({ members_access: "read", role_label: "Schatzmeister" })).toBe(true)
+    expect(canModerateChat(null)).toBe(false)
+    expect(canModerateChat({ join_link: true, role_label: "Vorsitz" })).toBe(false)
+    expect(canModerateChat({ role_label: "Vorsitzende" })).toBe(true)
+    expect(canModerateChat({ role_label: "Beisitzer", can_write: true })).toBe(false)
     expect(areaLevel({ ledger_access: "write" }, "ledger_access")).toBe("read")
     expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
     expect(canWriteChanges({ changes_access: "read" })).toBe(false)

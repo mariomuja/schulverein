@@ -149,6 +149,8 @@ function answer(sql) {
   if (sql.includes('rate-limit')) return rows([], 1);
   if (sql.includes('chat anwesend')) return rows(state.chatOnline ?? []);
   if (sql.includes('chat nachrichten')) return rows(state.chatMessages ?? []);
+  if (sql.includes('chat loeschen'))
+    return rows([{ user_id: state.chatOwner ?? state.user?.id }]);
   if (sql.includes('chat namen')) return rows(state.mentionPeople ?? []);
   if (sql.includes('chat vornamen')) return rows(state.mentionNames ?? []);
   if (sql.includes('chat tippt')) return rows(state.typingPeople ?? []);
@@ -350,6 +352,7 @@ describe('seiten und routen', () => {
 
     signIn(guest);
     expect((await call(sepa.GET, 'http://localhost/mitglieder/sepa')).status).toBe(302);
+    expect((await call(snippet.GET, 'http://localhost/beleg/zahlung/2', '2')).status).toBe(302);
 
     signIn();
     expect(await (await ids.GET()).json()).toEqual({ ids: [], members: [] });
@@ -563,6 +566,19 @@ describe('seiten und routen', () => {
         (call) => String(call[0]).includes('DELETE FROM chat_messages') && call[1]?.[0] === 2
       )
     ).toBe(true);
+    const deleted = globalThis.__pg.query.mock.calls.filter((call) =>
+      String(call[0]).includes('DELETE FROM chat_messages')
+    ).length;
+    signIn(reader);
+    state.chatOwner = 99;
+    await dropChat(JSON.stringify({ id: 2 }));
+    expect(
+      globalThis.__pg.query.mock.calls.filter((call) =>
+        String(call[0]).includes('DELETE FROM chat_messages')
+      ).length
+    ).toBe(deleted);
+    signIn();
+    state.chatOwner = null;
     state.failSql = 'chat anwesend';
     expect((await chat.GET()).status).toBe(500);
     expect((await postChat(JSON.stringify({ text: 'Hallo' }))).status).toBe(500);
@@ -1244,6 +1260,8 @@ describe('aktionen', () => {
     const actions = await import('../app/actions.js');
     expect((await actions.sendDebitNotice()).error).toContain('Berechtigung');
     signIn(guest);
+    expect((await actions.sendDebitNotice()).error).toContain('Berechtigung');
+    signIn(reader);
     expect((await actions.sendDebitNotice()).error).toContain('Berechtigung');
     signIn();
     state.confirmedRows = [];

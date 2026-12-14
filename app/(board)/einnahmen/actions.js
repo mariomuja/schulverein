@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { canReadLedger } from '../../../lib/access';
+import { canWriteLedger } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import { withTransaction } from '../../../lib/db';
 import { isNavigationError } from '../../../lib/failure';
@@ -13,7 +13,7 @@ const maxBytes = 8 * 1024 * 1024;
 
 export async function importStatement(formData) {
   const user = await boardUser();
-  if (!user || !canReadLedger(user)) return { error: 'Dafür fehlt die Berechtigung.' };
+  if (!user || !canWriteLedger(user)) return { error: 'Dafür fehlt die Berechtigung.' };
   const file = formData?.get?.('statement');
   if (!file || typeof file.arrayBuffer !== 'function' || !file.size) {
     return { error: 'Bitte eine PDF-Datei wählen.' };

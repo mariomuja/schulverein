@@ -668,7 +668,9 @@ describe("members and board", () => {
     expect(board.applications.map((item) => item.id)).toEqual([3, 4, 5])
     expect(board.applications.find((item) => item.id === 4).proofOk).toBe(true)
     expect(board.applications.find((item) => item.id === 4).sealedAt).toBeTruthy()
-    expect(board.applications.find((item) => item.id === 5).payment_iban).toBe("DE41500105170123456789")
+    expect(board.applications.find((item) => item.id === 5).payment_iban).toBe("DE41 •••• 6789")
+    const revealed = await loadBoard("asc", { revealPayment: true })
+    expect(revealed.applications.find((item) => item.id === 5).payment_iban).toBe("DE41500105170123456789")
     const desc = await loadBoard("desc")
     expect(desc.applications[0].id).not.toBe(3)
     globalThis.__pg.query.mockImplementation(async (text) => {
