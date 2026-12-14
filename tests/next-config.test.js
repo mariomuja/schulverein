@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { maxReceiptBytes, maxUploadBytes, maxUploadFiles, uploadBodyReserveBytes } from "../lib/receipts.js"
 
 const originalNodeEnv = process.env.NODE_ENV
 
@@ -32,7 +33,11 @@ describe("next.config", () => {
     )
     expect(headers["Content-Security-Policy"].split(/\s+/).includes("'unsafe-eval'")).toBe(false)
     expect(headers["Content-Security-Policy"]).not.toContain("cdn.jsdelivr.net")
-    expect(loaded.default.experimental.serverActions.bodySizeLimit).toBe(12 * 4 * 1024 * 1024)
+    expect(maxUploadFiles).toBe(12)
+    expect(maxReceiptBytes).toBe(4 * 1024 * 1024)
+    expect(uploadBodyReserveBytes).toBe(256 * 1024)
+    expect(maxUploadBytes).toBe(maxUploadFiles * maxReceiptBytes + uploadBodyReserveBytes)
+    expect(loaded.default.experimental.serverActions.bodySizeLimit).toBe(maxUploadBytes)
     expect(headers["X-Content-Type-Options"]).toBe("nosniff")
     expect(headers["X-Frame-Options"]).toBe("DENY")
     expect(headers["Referrer-Policy"]).toBe("no-referrer")
