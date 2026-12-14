@@ -14,11 +14,7 @@ import {
   memberName,
 } from '../../lib/changes';
 import { canEditMembers } from '../../lib/access';
-import {
-  resendJoinConfirmationById,
-  sendConfirmationMail,
-  submitBoardMember,
-} from '../../lib/join';
+import { resendJoinConfirmationById, sendConfirmationMail } from '../../lib/join';
 import { validEmail } from '../../lib/patterns.mjs';
 import {
   ensureMemberNumber,
@@ -36,22 +32,6 @@ import { hashSecret } from '../../lib/secret';
 import { sendTemplateMail } from '../../lib/outgoing-mail';
 import { redirectWithFlash } from '../../lib/board-flash';
 import { boardActor, memberRedirect, memberFields } from './_shared';
-
-export async function saveMember(formData) {
-  const user = await boardActor();
-  const letter = String(formData.get('letter') ?? '');
-  if (!canEditMembers(user)) redirect('/mitglieder');
-  const result = await submitBoardMember(user, formData);
-  if (!result?.ok) {
-    await redirectWithFlash(
-      memberRedirect(letter, null),
-      result?.error === 'schluessel' ? 'schluessel' : 'mitglied'
-    );
-  }
-  revalidatePath('/mitglieder');
-  revalidatePath('/statistik');
-  await redirectWithFlash(memberRedirect(letter, null), result.notice || '');
-}
 
 export async function resendMandateLink(formData) {
   const user = await boardActor();
