@@ -28,6 +28,7 @@ beforeEach(() => {
 
 describe("change text", () => {
   it("entfernt iban aus text und laesst andere angaben stehen", () => {
+    expect(hideIbans(null)).toBe("")
     expect(hideIbans(`Zweck ${iban} Werkstatt`)).toBe("Zweck Werkstatt")
     expect(hideIbans(`Konto ${spaced}.`)).toBe("Konto.")
     expect(hideIbans("Gläubiger DE64ZZZ00000104062")).toContain("DE64ZZZ00000104062")

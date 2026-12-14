@@ -253,6 +253,7 @@ function route(sql, params) {
   ) {
     return ok(state.memberRecords ?? []);
   }
+  if (sql.includes('insert into member_numbers')) return ok([{ number: 1 }]);
   if (sql.includes('insert into members')) {
     if (state.memberInsert === 'boom') throw new Error('key');
     return ok([{ id: 5 }]);

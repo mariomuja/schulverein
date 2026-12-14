@@ -199,7 +199,7 @@ describe("Board", () => {
         editId: null,
       }),
     )
-    expect(screen.queryByRole("button", { name: "Neuer Förderantrag" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Neuer Förderantrag" })).toBeTruthy()
     view.rerender(
       h(Board, {
         user: boardUser({ role_label: "Stellvertretender Vorsitzender", can_write: false, is_treasurer: false }),
@@ -210,7 +210,7 @@ describe("Board", () => {
         editId: null,
       }),
     )
-    expect(screen.getByRole("button", { name: "Neuer Förderantrag" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Neuer Förderantrag" })).toBeNull()
   })
 
   it("keeps every open application and the ten newest closed ones", () => {

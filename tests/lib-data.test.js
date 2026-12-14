@@ -371,9 +371,11 @@ describe("members and board", () => {
     })
     expect((await ensureMemberNumber({})).memberNumber).toBe("3")
     globalThis.__pg.query.mockImplementation(async (text) => {
-      if (String(text).includes("join_requests")) {
+      const sql = String(text)
+      if (sql.includes("join_requests")) {
         return { rows: [{ id: 9, payload: ada }, { id: 10, payload: payload({ memberNumber: "5" }) }] }
       }
+      if (sql.includes("INSERT INTO member_numbers")) return { rows: [{ number: 1 }], rowCount: 1 }
       return { rows: [] }
     })
     expect((await ensureMemberNumber({ memberNumber: "2" }, globalThis.__pg.query, null, 9)).memberNumber).toBe("2")
