@@ -105,6 +105,9 @@ function mutation(sql) {
     return state.updateError ? { error: state.updateError, rows: [], rowCount: 0 } : rows([], state.updateRowCount)
   }
   if (sql.includes("deleted_at = NOW()")) return rows([], state.deleteRowCount)
+  if (sql.includes("DELETE FROM members") && sql.includes("confirmed_at IS NULL")) {
+    return rows([], state.purgeDraftCount ?? 1)
+  }
   if (sql.includes("deleted_at = NULL")) return rows([], state.updateRowCount)
   if (sql.includes("SET payload = $2 WHERE id")) return rows([], state.updateRowCount)
   if (sql.includes("INSERT INTO members")) return rows([{ id: 4 }])
@@ -952,6 +955,8 @@ describe("aktionen", () => {
     expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
     state.deleteRowCount = 1
     state.oneMember = []
+    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toBe("/mitglieder")
+    state.oneMember = [storedMember({ email: "" })]
     await expectFlash(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "keine-mail")
     state.oneMember = [storedMember()]
     sendPlainMail.mockResolvedValueOnce(false)

@@ -21,6 +21,7 @@ import {
   memberDirectory,
   listMembershipEvents,
   markMemberDeleted,
+  purgeUnconfirmedMember,
   memberEmailExists,
   memberFromFields,
   memberHolderExists,
@@ -449,6 +450,9 @@ describe("members and board", () => {
     expect(await updateMember(8, created)).toBe(false)
     expect(await markMemberDeleted(8)).toBe(false)
     expect(await restoreMember(8)).toBe(false)
+    expect(await purgeUnconfirmedMember(8)).toBe(false)
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [], rowCount: 1 })
+    expect(await purgeUnconfirmedMember(3)).toBe(true)
 
     asJoin()
     await expect(listMembers()).rejects.toThrow("forbidden")

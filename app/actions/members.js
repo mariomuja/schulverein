@@ -22,6 +22,7 @@ import {
   markMemberDeleted,
   memberDuty,
   preserveBankData,
+  purgeUnconfirmedMember,
   replaceDraftConfirmation,
   restoreMember as restoreMemberRecord,
   splitEmails,
@@ -167,6 +168,25 @@ export async function deleteMember(formData) {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) redirect('/mitglieder');
   const member = await getMember(id);
+  if (!member) redirect(memberRedirect(letter));
+
+  if (member.draft) {
+    const purged = await purgeUnconfirmedMember(id);
+    if (!purged) redirect(memberRedirect(letter));
+    const name = memberName(member);
+    await logMemberEvent(query, {
+      user,
+      id: null,
+      action: 'mitglied_entfernt',
+      detail: name
+        ? `Unbestätigtes Mitglied entfernt: ${name}.`
+        : 'Unbestätigtes Mitglied entfernt.',
+    });
+    revalidatePath('/mitglieder');
+    revalidatePath('/statistik');
+    await redirectWithFlash(memberRedirect(letter, null), '');
+  }
+
   const removed = await markMemberDeleted(id);
   if (!removed) redirect(memberRedirect(letter));
   await logMemberEvent(query, {
@@ -176,8 +196,7 @@ export async function deleteMember(formData) {
     detail: memberDeletedText(member),
   });
   let notice = '';
-  const unconfirmed = Boolean(member?.draft);
-  if (!unconfirmed && formData.get('sendExitMail') === '1') {
+  if (formData.get('sendExitMail') === '1') {
     const addresses = splitEmails(member?.email);
     if (addresses.length === 0) {
       notice = 'keine-mail';

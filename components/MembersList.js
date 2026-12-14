@@ -415,7 +415,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                     >
                       <div className="card-body member-card-body">
                         {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
-                        <h2 className={`h6 ${note ? 'mb-1' : 'mb-3'} d-flex align-items-center gap-2 flex-wrap`}>
+                        <h2
+                          className={`h6 ${note ? 'mb-1' : 'mb-3'} d-flex align-items-center gap-2 flex-wrap`}
+                        >
                           <span>{person(member)}</span>
                           {needsFreshLink(member) ? (
                             <span

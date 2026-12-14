@@ -218,6 +218,9 @@ function route(sql, params) {
   }
   if (sql.includes("set payload = $2, confirm_hash")) return ok([], state.draftUpdateCount ?? 1)
   if (sql.includes("set deleted_at = now()")) return ok([], state.deleteMemberCount ?? 1)
+  if (sql.includes("delete from members") && sql.includes("confirmed_at is null")) {
+    return ok([], state.purgeDraftCount ?? 1)
+  }
   if (sql.includes("set deleted_at = null")) return ok([], 1)
   if (sql.includes("set payload = $2, joined_on = $3")) {
     if (state.memberUpdate === "boom") throw new Error("key")
@@ -1140,7 +1143,7 @@ describe("members", () => {
     await expectGo(() => deleteMember(formData({ memberId: "4", letter: "L" })), "/mitglieder?buchstabe=L")
     state.deleteMemberCount = 1
     state.memberRow = null
-    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=keine-mail")
+    await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder")
     state.memberRow = storedMember({ email: "" }, { confirmed_at: "2024-01-01" })
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })), "/mitglieder?buchstabe=L&hinweis=keine-mail")
     state.memberRow = storedMember({}, { confirmed_at: "2024-01-01" })
@@ -1159,6 +1162,12 @@ describe("members", () => {
       () => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })),
       "/mitglieder?buchstabe=L",
     )
+    state.memberRow = storedMember({ accountHolder: "" }, { confirmed_at: null })
+    await expectGo(() => deleteMember(formData({ memberId: "4" })), "/mitglieder")
+    state.purgeDraftCount = 0
+    state.memberRow = storedMember({}, { confirmed_at: null })
+    await expectGo(() => deleteMember(formData({ memberId: "4", letter: "L" })), "/mitglieder?buchstabe=L")
+    state.purgeDraftCount = 1
     state.joinPayloadRows = [{ payload: memberPayload({ accountHolder: "Clara Quante" }) }]
     await expectGo(() => deleteMember(formData({ memberId: "antrag-3", letter: "Q" })), "/mitglieder?buchstabe=Q")
     state.joinPayloadRows = [{ payload: "kaputt" }]
