@@ -9,6 +9,8 @@ import { listMemberRecords } from '../lib/members.js';
 import { listMailTemplates } from '../lib/outgoing-mail.js';
 import {
   computePosterQrSize,
+  drawCentered,
+  drawCenteredTitleEmphasis,
   joinPosterPdf,
   resetJoinPosterFonts,
   setPosterFontsDirsForTests,
@@ -116,6 +118,27 @@ describe('verbleibende Zweige', () => {
     expect(wrapCanvas(ctx, 'Z'.repeat(40), 0.5).length).toBeGreaterThan(1);
     expect(computePosterQrSize(100)).toBeGreaterThan(48);
     expect(computePosterQrSize(800)).toBeLessThanOrEqual(48);
+    {
+      const titleCanvas = createCanvas(400, 120);
+      const titleCtx = titleCanvas.getContext('2d');
+      titleCtx.fillStyle = '#ffffff';
+      titleCtx.fillRect(0, 0, 400, 120);
+      const nextY = drawCenteredTitleEmphasis(
+        titleCtx,
+        'Ohne Marker und mit Schulverein im Text',
+        100,
+        10,
+        180,
+        16,
+        20,
+        'Noto Sans',
+        false
+      );
+      expect(nextY).toBeGreaterThan(10);
+      expect(
+        drawCentered(titleCtx, 'rtl Zeile', 100, nextY, 180, 12, 16, 'Noto Sans', true, 'bold')
+      ).toBeGreaterThan(nextY);
+    }
     const arabic = Buffer.from(await joinPosterPdf('ar'));
     expect(arabic.subarray(0, 4).toString()).toBe('%PDF');
     const again = Buffer.from(await joinPosterPdf('de'));
