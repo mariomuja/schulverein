@@ -521,13 +521,14 @@ for (const [name, roleLabel, canWrite, isTreasurer, sortOrder] of users) {
   if (inserted.rowCount > 0) freshLinks.push({ name, roleLabel, canWrite, raw });
 }
 
+// Dedupe on date+purpose only. Matching applicant too re-seeded a second open
+// copy after the real Antrag's applicant was changed to an e-mail address.
 const inserted = await db.query(
   `INSERT INTO applications (application_date, applicant, purpose, amount_cents, voting_closed)
    SELECT DATE '2026-11-10', 'Mario Muja', $1, 5479, FALSE
    WHERE NOT EXISTS (
      SELECT 1 FROM applications
      WHERE application_date = DATE '2026-11-10'
-       AND applicant = 'Mario Muja'
        AND purpose = $1
    )
    RETURNING id`,
