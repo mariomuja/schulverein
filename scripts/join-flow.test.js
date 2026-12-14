@@ -86,10 +86,6 @@ it('führt einen Beitritt bis zum Mitglied und entfernt danach jede eigene Zeile
         started,
       ]);
     }
-    await query(
-      `DELETE FROM audit_log WHERE occurred_at >= $1 AND (detail LIKE $2 OR detail LIKE $3)`,
-      [started, `%${email}%`, `%${holder}%`]
-    );
     await query(`DELETE FROM mail_log WHERE occurred_at >= $1 AND outcome = 'konfiguration'`, [
       started,
     ]);
