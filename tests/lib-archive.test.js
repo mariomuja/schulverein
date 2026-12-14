@@ -50,6 +50,18 @@ describe("pdf", () => {
   it("zeichnet Poster und Kassenbericht", async () => {
     const poster = Buffer.from(await joinPosterPdf())
     expect(poster.subarray(0, 4).toString()).toBe("%PDF")
+    const { inflateSync } = await import("zlib")
+    const streams = [...poster.toString("binary").matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+      .map((match) => {
+        try {
+          return inflateSync(Buffer.from(match[1], "binary")).toString("latin1")
+        } catch {
+          return ""
+        }
+      })
+      .join("\n")
+      .toLowerCase()
+    expect(streams).toContain(Buffer.from("https://schulverein.vercel.app/beitritt").toString("hex"))
     const fs = await import("fs")
     fs.existsSync.mockReturnValueOnce(false)
     const empty = Buffer.from(await buildTreasurerPdf({ writers, applications: [] }))
