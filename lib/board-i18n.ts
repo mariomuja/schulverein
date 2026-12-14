@@ -78,17 +78,9 @@ export function boardFlashMessage(lang: BoardLanguage, key: string): string {
 
 export const boardUi = {
   de: {
-    logs: 'Protokolle',
-    errors: 'Fehler',
-    mails: 'Mails',
-    empty: 'Keine Einträge.',
     language: 'Sprache',
   },
   en: {
-    logs: 'Logs',
-    errors: 'Errors',
-    mails: 'Mail',
-    empty: 'No entries.',
     language: 'Language',
   },
 } as const;
