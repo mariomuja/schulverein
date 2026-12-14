@@ -1,13 +1,15 @@
-import { canCloseVoting } from '../../../../lib/access';
 import { boardUser } from '../../../../lib/auth';
 import { query } from '../../../../lib/db';
 import { receiptDisposition } from '../../../../lib/receipts';
+import { mayReadStoredFile } from '../../../../lib/stored-file';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request, context) {
   const user = await boardUser();
-  if (!user || !canCloseVoting(user)) return Response.redirect(new URL('/', request.url));
+  if (!mayReadStoredFile(user, 'payment_snippet')) {
+    return Response.redirect(new URL('/', request.url));
+  }
 
   const { id: idValue } = await context.params;
   const id = Number(idValue);

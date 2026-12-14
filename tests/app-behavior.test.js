@@ -353,6 +353,8 @@ describe('seiten und routen', () => {
     signIn(guest);
     expect((await call(sepa.GET, 'http://localhost/mitglieder/sepa')).status).toBe(302);
     expect((await call(snippet.GET, 'http://localhost/beleg/zahlung/2', '2')).status).toBe(302);
+    signIn({ ...writer, applications_access: 'none' });
+    expect((await call(snippet.GET, 'http://localhost/beleg/zahlung/2', '2')).status).toBe(302);
 
     signIn();
     expect(await (await ids.GET()).json()).toEqual({ ids: [], members: [] });

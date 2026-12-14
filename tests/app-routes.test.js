@@ -31,7 +31,9 @@ import { deleteImapMessage, listSentMails, readSentMailbox, sentMailLimit, syncS
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
+import { GET as protocolGet } from "../app/protokoll/[id]/route.js"
 import { GET as statementGet } from "../app/kontoauszug/[id]/route.js"
+import { serveStoredFile } from "../lib/stored-file.js"
 import { GET as exportGet } from "../app/export/route.js"
 import { GET as exportPdfGet } from "../app/export/pdf/route.js"
 import { GET as sepaGet } from "../app/(board)/mitglieder/sepa/route.js"
@@ -1203,6 +1205,13 @@ describe("route handlers", () => {
     expect(guest.status).toBeGreaterThanOrEqual(300)
     expect(guest.headers.get("location")).toBe("https://example.test/")
 
+    login({ ...writer, applications_access: "none" })
+    state.file = { file_name: "geheim.png", content_type: "image/png", content: Uint8Array.from([9]) }
+    const hiddenReceipt = await receiptGet(requestFor("/beleg/2"), { params: params({ id: "2" }) })
+    expect(hiddenReceipt.status).toBeGreaterThanOrEqual(300)
+    expect(hiddenReceipt.headers.get("location")).toBe("https://example.test/")
+    state.file = null
+
     login()
     const missingId = await receiptGet(requestFor("/beleg/0"), { params: params({ id: "0" }) })
     expect(missingId.status).toBe(404)
@@ -1238,6 +1247,28 @@ describe("route handlers", () => {
     expect(file.headers.get("Content-Type")).toBe("application/pdf")
     expect(file.headers.get("Content-Disposition")).toContain("auszug.pdf")
     expect((await file.arrayBuffer()).byteLength).toBe(3)
+  })
+
+  it("serves a protocol only to someone who may read documents", async () => {
+    const guest = await protocolGet(requestFor("/protokoll/4"), { params: params({ id: "4" }) })
+    expect(guest.status).toBeGreaterThanOrEqual(300)
+    expect(guest.headers.get("location")).toBe("https://example.test/")
+
+    login({ ...writer, documents_access: "none" })
+    state.file = { file_name: "sitzung.pdf", content_type: "application/pdf", content: Uint8Array.from([1, 2, 3]) }
+    const denied = await protocolGet(requestFor("/protokoll/4"), { params: params({ id: "4" }) })
+    expect(denied.status).toBeGreaterThanOrEqual(300)
+    expect(denied.headers.get("location")).toBe("https://example.test/")
+
+    login()
+    const file = await protocolGet(requestFor("/protokoll/4"), { params: params({ id: "4" }) })
+    expect(file.headers.get("Content-Type")).toBe("application/pdf")
+    expect(file.headers.get("Content-Disposition")).toContain("sitzung.pdf")
+    expect((await file.arrayBuffer()).byteLength).toBe(3)
+
+    const unknown = await serveStoredFile(requestFor("/datei/2"), "2", "other")
+    expect(unknown.status).toBeGreaterThanOrEqual(300)
+    expect(unknown.headers.get("location")).toBe("https://example.test/")
   })
 
   it("exports the current board", async () => {
