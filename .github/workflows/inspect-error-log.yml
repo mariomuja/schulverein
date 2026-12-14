@@ -35,5 +35,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Inspect Thomas Präsent application
+        run: node scripts/inspect-thomas-application.mjs
+
       - name: Summarize error_log and mail failures
         run: node scripts/inspect-error-log.mjs
