@@ -8,6 +8,7 @@ import {
   joinAccountState,
   joinContributionState,
   joinFormReady,
+  joinIbanReady,
   joinIbanState,
   joinMailState,
 } from "../lib/join-form.mjs"
@@ -273,6 +274,10 @@ describe("join form helpers", () => {
     expect(joinAccountState("").holderMissing).toBe(true)
     expect(joinAccountState("Ada Zed").holder).toBe("Ada Zed")
     expect(joinAccountState("Ada Zed").nameInvalid).toBe(false)
+    expect(joinAccountState("X").nameInvalid).toBe(true)
+    expect(joinAccountState("X").holderMissing).toBe(true)
+    expect(joinAccountState("Abcd").nameInvalid).toBe(true)
+    expect(joinAccountState("Abcde").nameInvalid).toBe(false)
     expect(joinAccountState("A".repeat(171)).nameInvalid).toBe(true)
     expect(joinAccountState("comdirect bank Quickborn", "Commerzbank").holder).toBe("")
     expect(joinAccountState("comdirect bank Quickborn", "Commerzbank").nameInvalid).toBe(true)
@@ -284,6 +289,8 @@ describe("join form helpers", () => {
     expect(joinIbanState(german, "", null, false).bankOk).toBe(false)
     expect(joinIbanState(swiss, "NOPE", null, false).bicBad).toBe(true)
     expect(joinIbanState(swiss, "DEUTCHZZ", null, false).needsBic).toBe(true)
+    expect(joinIbanReady(swiss, null, false).accountOk).toBe(true)
+    expect(joinIbanReady(swiss, null, false).ibanInfo.eea).toBe(false)
     expect(joinFormReady({
       holder: "Ada",
       emailOk: true,

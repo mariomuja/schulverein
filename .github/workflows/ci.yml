@@ -60,6 +60,25 @@ jobs:
       - name: Run Prettier check
         run: npm run format:check
 
+  typecheck:
+    name: TypeScript (tsc --noEmit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript check
+        run: npm run typecheck
+
   schema:
     name: Database schema check
     runs-on: ubuntu-latest
@@ -95,11 +114,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check setup-db syntax
-        run: node --check scripts/setup-db.mjs
+      - name: Check setup-db and migrate syntax
+        run: |
+          node --check scripts/setup-db.mjs
+          node --check scripts/migrate.mjs
 
       - name: Apply schema against ephemeral Postgres
         run: npm run setup-db
 
       - name: Re-apply schema to prove idempotence
         run: npm run setup-db
+
+      - name: Re-run migrations alone (idempotent)
+        run: npm run migrate

@@ -6,14 +6,14 @@ import { useRouter } from 'next/navigation';
 import { reportJoinFailure, submitJoin } from '../app/actions';
 import { joinMailText } from '../lib/join-i18n.mjs';
 import { ibanEntryState, sepaIbanParts } from '../lib/iban.mjs';
-import { validBic, validEmail } from '../lib/patterns.mjs';
+import { validEmail } from '../lib/patterns.mjs';
 import { readAccountHolder } from '../lib/names';
 import { isDisposableEmail } from '../lib/disposable-mail.mjs';
 import {
   joinAccountState,
   joinContributionState,
   joinFormReady,
-  joinIbanState,
+  joinIbanReady,
   joinMailState,
 } from '../lib/join-form.mjs';
 import AltchaCheck from './AltchaCheck';
@@ -56,7 +56,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     email: copy.emailInvalid,
     iban: copy.ibanInvalid,
     bank: copy.bankMissing,
-    bic: copy.bicInvalid,
     mail: copy.mailFail,
     rate: copy.rate,
     wegwerf: copy.disposable,
@@ -78,8 +77,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const [email, setEmail] = useState('');
   const [amount, setAmount] = useState('');
   const [iban, setIban] = useState('');
-  const [bic, setBic] = useState('');
-  const [bicInvalid, setBicInvalid] = useState(false);
   const [choice, setChoice] = useState('25');
   const [seal, setSeal] = useState(ticket);
   const [altchaPayload, setAltchaPayload] = useState('');
@@ -98,13 +95,13 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name);
   const { disposable, emailOk } = joinMailState(email);
   const humanReady = !challenge || altchaPayload !== '';
-  const { ibanInfo, needsBic, bankOk } = joinIbanState(iban, bic, bank, looking);
+  const { ibanInfo, accountOk } = joinIbanReady(iban, bank, looking);
   const complete = joinFormReady({
     holder,
     emailOk,
     contributionOk,
     ibanInfo,
-    bankOk,
+    bankOk: accountOk,
     looking,
     disposable,
     nameInvalid,
@@ -146,14 +143,11 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     const info = sepaIbanParts(formData.get('iban'));
     const ibanBad = !info;
     const bankBad = info?.country === 'DE' && !bank?.name;
-    const bicBad = Boolean(info && !info.eea && !validBic(formData.get('bic')));
     setEmailInvalid(emailBad);
     setIbanInvalid(ibanBad);
     setBankMissing(bankBad);
-    setBicInvalid(bicBad);
     if (emailBad) return 'email';
     if (ibanBad) return 'iban';
-    if (bicBad) return 'bic';
     if (bankBad) return 'bank';
     return '';
   }
@@ -228,7 +222,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     if (result?.reload) router.refresh();
     if (result?.error === 'email') setEmailInvalid(true);
     if (result?.error === 'iban') setIbanInvalid(true);
-    if (result?.error === 'bic') setBicInvalid(true);
     if (result?.error === 'bank') setBankMissing(true);
     if (result?.error === 'mensch') {
       setAltchaPayload('');
@@ -281,6 +274,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
               className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
               name="accountHolder"
               required
+              minLength={5}
               maxLength={170}
               autoComplete="name"
               value={accountHolder}
@@ -464,37 +458,6 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
               </div>
             ) : null}
           </div>
-          {needsBic ? (
-            <div className="col-12">
-              <label className="form-label" htmlFor={`${titleId}-bic`}>
-                {copy.bicLabel}
-              </label>
-              <input
-                id={`${titleId}-bic`}
-                className={`form-control${bicInvalid ? ' is-invalid' : ''}`}
-                name="bic"
-                required
-                maxLength={11}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                aria-invalid={bicInvalid || undefined}
-                aria-describedby={`${titleId}-bic-hint`}
-                value={bic}
-                onChange={(event) => {
-                  setBic(event.target.value);
-                  setBicInvalid(false);
-                }}
-                onBlur={(event) => {
-                  setBicInvalid(event.target.value.trim() !== '' && !validBic(event.target.value));
-                }}
-              />
-              <div className="form-text" id={`${titleId}-bic-hint`}>
-                {copy.bicHint}
-              </div>
-              {bicInvalid ? <div className="invalid-feedback d-block">{messages.bic}</div> : null}
-            </div>
-          ) : null}
         </div>
         <div className="mt-3">
           <AltchaCheck

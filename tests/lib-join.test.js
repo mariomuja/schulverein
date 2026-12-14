@@ -243,6 +243,7 @@ describe("join mail", () => {
 describe("shared join fields", () => {
   it("liest Board- und Beitrittsfelder gleich", () => {
     expect(readJoinFields(formData({ accountHolder: "" })).error).toBe("nameform")
+    expect(readJoinFields(formData({ accountHolder: "Ab" })).error).toBe("nameform")
     expect(readJoinFields(formData({ accountHolder: "" }), { board: true }).error).toBe("angaben")
     expect(readJoinFields(formData({
       accountHolder: "Ada Zed",
@@ -358,7 +359,6 @@ describe("submit join", () => {
     installQuery(fresh())
     expect((await submitJoinRequest(user, joinForm({ email: "nein" }))).error).toBe("email")
     expect((await submitJoinRequest(user, joinForm({ iban: "DE00" }))).error).toBe("iban")
-    expect((await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "NEIN" }))).error).toBe("bic")
     expect((await submitJoinRequest(user, joinForm({ contribution: "10" }))).error).toBe("angaben")
     installQuery(fresh({ bank: [{ bic: "NEIN", name: "Ohne" }] }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("bank")
@@ -376,25 +376,25 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "mail", reload: true })
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true })
     const pending = globalThis.__pg.query.mock.calls.filter((call) => String(call[0]).includes("INSERT INTO join_requests")).at(-1)
     expect(decryptMember(pending[1][0]).iban).toBe(britishIban)
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
-    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).error).toBe("abgelehnt")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).error).toBe("abgelehnt")
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "anders@example.de", iban: germanIban }) }],
     }))
-    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neu", email: "neu@example.de" }))).error).toBe("abgelehnt")
+    expect((await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada", email: "neu@example.de" }))).error).toBe("abgelehnt")
     installQuery(fresh({
       counts: [0, 0, 0],
       members: [{ payload: encryptMember({ accountHolder: "Jemand", email: "ada@example.de", iban: "" }) }],
     }))
     joinDuplicateCheckEnabled.mockReturnValueOnce(false)
-    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neu" }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).toEqual({ ok: true })
   })
 
   it("protokolliert Fehler und mailt sie einmal an die Vereinsadresse", async () => {
@@ -468,7 +468,7 @@ describe("submit join", () => {
     sendPlainMail.mockClear()
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await submitJoinRequest(user, joinForm({ iban: britishIban, bic: "WESTGB2L" }))).toEqual({ ok: true })
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true })
     expect(notices()).toHaveLength(0)
   })
 

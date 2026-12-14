@@ -10,3 +10,4 @@ coverage
 coverage-out
 coverage-final-run
 backups/
+tsconfig.tsbuildinfo

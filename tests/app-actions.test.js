@@ -273,14 +273,33 @@ function joinLogin() {
   }
 }
 
+function boardRedirectExpectation(url) {
+  const raw = String(url || "/")
+  if (raw.startsWith("/beitritt")) return { path: raw, flash: "" }
+  const q = raw.indexOf("?")
+  if (q < 0) return { path: raw, flash: "" }
+  const base = raw.slice(0, q) || "/"
+  const params = new URLSearchParams(raw.slice(q + 1))
+  const flash = params.get("hinweis") || ""
+  params.delete("hinweis")
+  const query = params.toString()
+  return { path: query ? `${base}?${query}` : base, flash }
+}
+
 async function expectGo(run, url) {
   const outcome = await redirected(run)
-  expect(outcome.url).toBe(url)
+  const expected = boardRedirectExpectation(url)
+  expect(outcome.url).toBe(expected.path)
+  if (expected.flash) expect(globalThis.__next.cookies.get("sv_flash")).toBe(expected.flash)
 }
 
 async function expectHiddenGo(run, url) {
   const outcome = await redirected(run)
-  if (outcome.url !== url) throw new Error("unexpected redirect")
+  const expected = boardRedirectExpectation(url)
+  if (outcome.url !== expected.path) throw new Error("unexpected redirect")
+  if (expected.flash && globalThis.__next.cookies.get("sv_flash") !== expected.flash) {
+    throw new Error("unexpected flash")
+  }
 }
 
 function assertHttps(value) {

@@ -9,6 +9,15 @@ import { middleware } from "../middleware.js"
 import "../lib/db.js"
 import { formData, redirected, resetAppState } from "./helpers.js"
 
+async function expectFlash(run, key) {
+  const outcome = await redirected(run)
+  const flash = globalThis.__next.cookies.get("sv_flash")
+  expect(flash === key || String(outcome.url || "").includes(key)).toBe(true)
+  return outcome
+}
+
+
+
 vi.mock("../lib/mail.mjs", () => ({
   sendPlainMail: vi.fn(async () => true),
   sendPlainMails: vi.fn(async (list) => list.map(() => true)),
@@ -679,74 +688,73 @@ describe("seiten und routen", () => {
 describe("aktionen", () => {
   it("prueft antraege, belege und stimmen", async () => {
     const actions = await import("../app/actions.js")
-    const denied = await redirected(() => actions.saveAuditDate(formData({})))
-    expect(denied.url).toContain("recht")
+    await expectFlash(() => actions.saveAuditDate(formData({})), "recht")
     signIn(reader)
-    expect((await redirected(() => actions.addApplication(formData({})))).url).toContain("recht")
+    await expectFlash(() => actions.addApplication(formData({})), "recht")
     signIn()
-    expect((await redirected(() => actions.saveAuditDate(formData({ lastAuditDate: "gestern" })))).url).toContain("datum")
+    await expectFlash(() => actions.saveAuditDate(formData({ lastAuditDate: "gestern" })), "datum")
     await actions.saveAuditDate(formData({ lastAuditDate: "" }))
     state.settingsDate = "2020-01-01"
-    expect((await redirected(() => actions.saveAuditDate(formData({ lastAuditDate: "2019-01-01" })))).url).toContain("zeitraum")
+    await expectFlash(() => actions.saveAuditDate(formData({ lastAuditDate: "2019-01-01" })), "zeitraum")
     await actions.saveAuditDate(formData({ lastAuditDate: "2020-01-01" }))
     await actions.saveAuditDate(formData({ lastAuditDate: "2021-01-01" }))
 
-    expect((await redirected(() => actions.addApplication(formData({ applicant: "Ada Lovelace", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("adresse")
-    expect((await redirected(() => actions.addApplication(formData({ applicant: "", sort: "asc", filter: "offen" })))).url).toContain("antrag")
+    await expectFlash(() => actions.addApplication(formData({ applicant: "Ada Lovelace", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })), "adresse")
+    await expectFlash(() => actions.addApplication(formData({ applicant: "", sort: "asc", filter: "offen" })), "antrag")
     await actions.addApplication(formData({ applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10,50" }))
     state.failSql = "INSERT INTO applications"
     state.failError = { digest: "NEXT_REDIRECT", url: "/?hinweis=antrag" }
     await expect(actions.addApplication(formData({ applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT" })
     state.failSql = ""
 
-    expect((await redirected(() => actions.removeApplication(formData({})))).url).toContain("antrag")
+    await expectFlash(() => actions.removeApplication(formData({})), "antrag")
     state.deleteRowCount = 0
-    expect((await redirected(() => actions.removeApplication(formData({ applicationId: "4" })))).url).toContain("stimmen")
+    await expectFlash(() => actions.removeApplication(formData({ applicationId: "4" })), "stimmen")
     state.deleteRowCount = 1
     await actions.removeApplication(formData({ applicationId: "4" }))
 
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Lovelace" })))).url).toContain("adresse")
-    expect((await redirected(() => actions.updateApplication(formData({})))).url).toContain("antrag")
+    await expectFlash(() => actions.updateApplication(formData({ applicationId: "4", applicant: "Ada Lovelace" })), "adresse")
+    await expectFlash(() => actions.updateApplication(formData({})), "antrag")
     state.updateError = "geaendert"
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })))).url).toContain("geaendert")
+    await expectFlash(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" })), "geaendert")
     state.updateError = null
     state.updateRowCount = 0
-    expect((await redirected(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10", sort: "asc", filter: "offen" })))).url).toContain("geaendert")
+    await expectFlash(() => actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10", sort: "asc", filter: "offen" })), "geaendert")
     state.updateRowCount = 1
     await actions.updateApplication(formData({ applicationId: "4", applicant: "ada@example.de", applicationDate: "2024-01-02", purpose: "Werkstatt", amount: "10" }))
 
-    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4" })))).url).toContain("beleg")
+    await expectFlash(() => actions.addReceipts(formData({ applicationId: "4" })), "beleg")
     const data = new FormData()
     data.set("applicationId", "4")
     data.append("files", new File([], "leer.pdf"))
     data.append("files", new File([Uint8Array.from([1])], "hinweis.txt"))
-    expect((await redirected(() => actions.addReceipts(data))).url).toContain("beleg")
+    await expectFlash(() => actions.addReceipts(data), "beleg")
     state.fileCount = 12
-    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf()] })))).url).toContain("beleg")
+    await expectFlash(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf()] })), "beleg")
     state.fileCount = 0
     state.openApplication = false
-    expect((await redirected(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf(), pdf("zweiter.pdf")] })))).url).toContain("geaendert")
+    await expectFlash(() => actions.addReceipts(formData({ applicationId: "4", files: [pdf(), pdf("zweiter.pdf")] })), "geaendert")
     state.openApplication = true
     await actions.addReceipts(formData({ applicationId: "4", files: [pdf()] }))
 
-    expect((await redirected(() => actions.removeReceipt(formData({ fileId: "0" })))).url).toContain("beleg")
+    await expectFlash(() => actions.removeReceipt(formData({ fileId: "0" })), "beleg")
     state.deleteRowCount = 0
-    expect((await redirected(() => actions.removeReceipt(formData({ fileId: "3" })))).url).toContain("geaendert")
+    await expectFlash(() => actions.removeReceipt(formData({ fileId: "3" })), "geaendert")
     state.deleteRowCount = 1
     await actions.removeReceipt(formData({ fileId: "3" }))
 
-    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "later" })))).url).toContain("antrag")
+    await expectFlash(() => actions.castVote(formData({ applicationId: "4", decision: "later" })), "antrag")
     state.openApplication = false
-    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })))).url).toContain("antrag")
+    await expectFlash(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })), "antrag")
     state.openApplication = true
     state.voteClosed = true
-    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "no" })))).url).toContain("geschlossen")
+    await expectFlash(() => actions.castVote(formData({ applicationId: "4", decision: "no" })), "geschlossen")
     state.voteClosed = false
     state.sealed = true
-    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })))).url).toContain("geschlossen")
+    await expectFlash(() => actions.castVote(formData({ applicationId: "4", decision: "yes" })), "geschlossen")
     state.sealed = false
     state.voteTally = { vote_yes_count: 2, vote_eligible_count: 3 }
-    expect((await redirected(() => actions.castVote(formData({ applicationId: "4", decision: "no" })))).url).toContain("beschlossen")
+    await expectFlash(() => actions.castVote(formData({ applicationId: "4", decision: "no" })), "beschlossen")
     state.voteTally = { vote_yes_count: 0, vote_eligible_count: 3 }
     state.previousDecision = "yes"
     await actions.castVote(formData({ applicationId: "4", decision: "no" }))
@@ -756,17 +764,17 @@ describe("aktionen", () => {
     await actions.castVote(formData({ applicationId: "4", decision: "yes" }))
 
     signIn(reader)
-    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("schatzmeister")
+    await expectFlash(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })), "schatzmeister")
     signIn({ ...writer, role_label: "Vorsitzende", is_treasurer: false })
-    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("schatzmeister")
+    await expectFlash(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })), "schatzmeister")
     signIn()
-    expect((await redirected(() => actions.setVotingClosed(formData({})))).url).toContain("antrag")
-    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "false" })))).url).toContain("versiegelt")
+    await expectFlash(() => actions.setVotingClosed(formData({})), "antrag")
+    await expectFlash(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "false" })), "versiegelt")
     state.sealApplication = false
-    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("antrag")
+    await expectFlash(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })), "antrag")
     state.sealApplication = true
     state.receiptFile = false
-    expect((await redirected(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })))).url).toContain("ohnebeleg")
+    await expectFlash(() => actions.setVotingClosed(formData({ applicationId: "4", closed: "true" })), "ohnebeleg")
     state.receiptFile = true
     await actions.setVotingClosed(formData({ applicationId: "4", closed: "true" }))
   })
@@ -788,32 +796,32 @@ describe("aktionen", () => {
   it("verwaltet benutzer und sitzungen", async () => {
     const actions = await import("../app/actions.js")
     const { sendPlainMail } = await import("../lib/mail.mjs")
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg" })))).url).toContain("recht")
+    await expectFlash(() => actions.addUser(formData({ name: "Bea Berg" })), "recht")
     signIn()
-    expect((await redirected(() => actions.addUser(formData({ name: "", roles: ["beisitz"] })))).url).toContain("benutzer")
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg" })))).url).toContain("benutzer")
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["unbekannt"] })))).url).toContain("benutzer")
+    await expectFlash(() => actions.addUser(formData({ name: "", roles: ["beisitz"] })), "benutzer")
+    await expectFlash(() => actions.addUser(formData({ name: "Bea Berg" })), "benutzer")
+    await expectFlash(() => actions.addUser(formData({ name: "Bea Berg", roles: ["unbekannt"] })), "benutzer")
     state.failSql = "INSERT INTO users"
     state.failError = { code: "23505" }
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["beisitz"], applicationsAccess: "write", membersAccess: "read" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.addUser(formData({ name: "Bea Berg", roles: ["beisitz"], applicationsAccess: "write", membersAccess: "read" })), "benutzer")
     state.failError = { code: "other" }
-    expect((await redirected(() => actions.addUser(formData({ name: "Bea Berg", roles: ["schatzmeister"] })))).url).toContain("benutzer")
+    await expectFlash(() => actions.addUser(formData({ name: "Bea Berg", roles: ["schatzmeister"] })), "benutzer")
     state.failSql = ""
     const created = await actions.addUser(formData({ name: "Bea Berg", canWrite: "on", membersAccess: "write", roles: ["vorsitz"] }))
     expect(created.name).toBe("Bea")
     expect(created.loginUrl.startsWith("https://schulverein.vercel.app/")).toBe(true)
     await actions.addUser(formData({ name: "Bea Berg", membersAccess: "anders", roles: ["mitglieder"] }))
 
-    expect((await redirected(() => actions.deactivateUserToken(formData({})))).url).toContain("benutzer")
+    await expectFlash(() => actions.deactivateUserToken(formData({})), "benutzer")
     state.userLookup.found = false
-    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.deactivateUserToken(formData({ userId: "2" })), "benutzer")
     state.userLookup = { found: true, join_link: true, has_voted: false }
-    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    await expectFlash(() => actions.deactivateUserToken(formData({ userId: "2" })), "recht")
     state.userLookup.join_link = false
     state.updateRowCount = 0
-    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    await expectFlash(() => actions.deactivateUserToken(formData({ userId: "2" })), "recht")
     state.userLookup.found = false
-    expect((await redirected(() => actions.deactivateUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.deactivateUserToken(formData({ userId: "2" })), "benutzer")
     state.userLookup.found = true
     state.updateRowCount = 1
     await actions.deactivateUserToken(formData({ userId: "2" }))
@@ -821,17 +829,17 @@ describe("aktionen", () => {
     globalThis.__next.cookies.clear()
     expect((await redirected(() => actions.renewUserToken(formData({ userId: "1" })))).url).toBe("/")
     signIn(reader)
-    expect((await redirected(() => actions.renewUserToken(formData({})))).url).toContain("benutzer")
-    expect((await redirected(() => actions.renewUserToken(formData({ userId: "9" })))).url).toContain("recht")
+    await expectFlash(() => actions.renewUserToken(formData({})), "benutzer")
+    await expectFlash(() => actions.renewUserToken(formData({ userId: "9" })), "recht")
     state.userLookup.found = false
-    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.renewUserToken(formData({ userId: "2" })), "benutzer")
     state.userLookup = { found: true, join_link: true, has_voted: false }
-    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    await expectFlash(() => actions.renewUserToken(formData({ userId: "2" })), "recht")
     state.userLookup.join_link = false
     state.updateRowCount = 0
-    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("recht")
+    await expectFlash(() => actions.renewUserToken(formData({ userId: "2" })), "recht")
     state.userLookup.found = false
-    expect((await redirected(() => actions.renewUserToken(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.renewUserToken(formData({ userId: "2" })), "benutzer")
     state.userLookup.found = true
     state.updateRowCount = 1
     const renewed = await actions.renewUserToken(formData({ userId: "2" }))
@@ -839,29 +847,29 @@ describe("aktionen", () => {
     signIn()
     expect((await actions.renewUserToken(formData({ userId: "1" }))).id).toBe(1)
 
-    expect((await redirected(() => actions.removeUser(formData({ userId: "0" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.removeUser(formData({ userId: "0" })), "benutzer")
     state.userLookup.found = false
-    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.removeUser(formData({ userId: "2" })), "benutzer")
     state.userLookup = { found: true, join_link: true, has_voted: false }
-    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("recht")
+    await expectFlash(() => actions.removeUser(formData({ userId: "2" })), "recht")
     state.userLookup = { found: true, join_link: false, has_voted: true }
-    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("stimme")
+    await expectFlash(() => actions.removeUser(formData({ userId: "2" })), "stimme")
     state.userLookup.has_voted = false
     state.deleteRowCount = 0
-    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("stimme")
+    await expectFlash(() => actions.removeUser(formData({ userId: "2" })), "stimme")
     state.failSql = "DELETE FROM sessions"
     state.failError = { message: "andere" }
-    expect((await redirected(() => actions.removeUser(formData({ userId: "2" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.removeUser(formData({ userId: "2" })), "benutzer")
     state.failSql = ""
     state.deleteRowCount = 1
     await actions.removeUser(formData({ userId: "2" }))
 
-    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "alles" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "alles" })), "benutzer")
     state.userLookup.join_link = true
-    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "read" })))).url).toContain("recht")
+    await expectFlash(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "read" })), "recht")
     state.userLookup.join_link = false
     state.updateRowCount = 0
-    expect((await redirected(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "none" })))).url).toContain("benutzer")
+    await expectFlash(() => actions.updateUserAccess(formData({ userId: "2", membersAccess: "none" })), "benutzer")
     state.updateRowCount = 1
     await actions.updateUserAccess(formData({ userId: "2", applicationsAccess: "write", membersAccess: "write" }))
 
@@ -914,37 +922,37 @@ describe("aktionen", () => {
     state.bank = { bic: "COBADEFFXXX", name: "Commerzbank" }
     expect((await redirected(() => actions.saveMember(formData(fields)))).url).toBe("/mitglieder")
     signIn()
-    expect((await redirected(() => actions.saveMember(formData({ letter: "A" })))).url).toContain("mitglied")
-    expect((await redirected(() => actions.saveMember(formData({ ...fields, email: "" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.saveMember(formData({ letter: "A" })), "mitglied")
+    await expectFlash(() => actions.saveMember(formData({ ...fields, email: "" })), "mitglied")
     sendPlainMail.mockResolvedValueOnce(false)
-    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toContain("zustellung")
+    await expectFlash(() => actions.saveMember(formData(fields)), "zustellung")
     state.failSql = "INSERT INTO members"
-    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toContain("schluessel")
+    await expectFlash(() => actions.saveMember(formData(fields)), "schluessel")
     state.failSql = ""
 
     expect((await redirected(() => actions.resendMemberConfirmation(formData({})))).url).toBe("/mitglieder")
     state.oneMember = []
-    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })), "mitglied")
     state.oneMember = [storedMember({}, { confirmed_at: null })]
-    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ungueltig", letter: "A" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ungueltig", letter: "A" })), "mitglied")
     sendPlainMail.mockResolvedValueOnce(false)
-    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de", letter: "A" })))).url).toContain("zustellung")
+    await expectFlash(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de", letter: "A" })), "zustellung")
     state.updateRowCount = 0
-    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })), "mitglied")
     state.updateRowCount = 1
     state.oneMember = [storedMember({ accountHolder: "" }, { confirmed_at: null })]
-    expect((await redirected(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })))).url).toContain("bearbeiten=4")
+    await expectFlash(() => actions.resendMemberConfirmation(formData({ memberId: "4", email: "ada@example.de" })), "bearbeiten=4")
 
     expect((await redirected(() => actions.updateMember(formData({ memberId: "0" })))).url).toBe("/mitglieder")
-    expect((await redirected(() => actions.updateMember(formData({ memberId: "4", letter: "A" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.updateMember(formData({ memberId: "4", letter: "A" })), "mitglied")
     state.oneMember = []
-    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })), "mitglied")
     state.oneMember = [storedMember()]
     state.updateRowCount = 0
-    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toContain("mitglied")
+    await expectFlash(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })), "mitglied")
     state.updateRowCount = 1
     state.failSql = "SET payload"
-    expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01", letter: "A" })))).url).toContain("schluessel")
+    await expectFlash(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01", letter: "A" })), "schluessel")
     state.failSql = ""
     expect((await redirected(() => actions.updateMember(formData({ ...fields, memberId: "4", contribution: "0,01" })))).url).toBe("/mitglieder?buchstabe=A")
 
@@ -952,27 +960,27 @@ describe("aktionen", () => {
     expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
     state.deleteRowCount = 1
     state.oneMember = []
-    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toContain("keine-mail")
+    await expectFlash(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "keine-mail")
     state.oneMember = [storedMember()]
     sendPlainMail.mockResolvedValueOnce(false)
-    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "A" })))).url).toContain("austritt-mail")
+    await expectFlash(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "A" })), "austritt-mail")
     sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
-    expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toContain("austritt-mail")
+    await expectFlash(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "austritt-mail")
     expect((await redirected(() => actions.deleteMember(formData({ memberId: "4", sendExitMail: "1" })))).url).toBe("/mitglieder")
     expect((await redirected(() => actions.restoreMember(formData({ memberId: "0" })))).url).toBe("/mitglieder")
     expect((await redirected(() => actions.restoreMember(formData({ memberId: "4", letter: "A" })))).url).toBe("/mitglieder?buchstabe=A")
 
     signIn(guest)
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toContain("/vorlagen?vorlage=beitritt")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })), "/vorlagen?vorlage=beitritt")
     signIn(reader)
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })))).url).toContain("/vorlagen?vorlage=beitritt")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "beitritt" })), "/vorlagen?vorlage=beitritt")
     signIn()
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "", body: "Text" })))).url).toContain("vorlage")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "", body: "Text" })), "vorlage")
     state.updateRowCount = 0
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff", body: "Text" })))).url).toContain("vorlage")
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "unbekannt", subject: "Betreff", body: "Text" })))).url).toContain("vorlage")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff", body: "Text" })), "vorlage")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "unbekannt", subject: "Betreff", body: "Text" })), "vorlage")
     state.updateRowCount = 1
-    expect((await redirected(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff\nZeile", body: "Text\r\nmehr" })))).url).toContain("gespeichert")
+    await expectFlash(() => actions.saveMailTemplate(formData({ templateId: "beitritt", subject: "Betreff\nZeile", body: "Text\r\nmehr" })), "gespeichert")
 
     signIn(reader)
     expect((await redirected(() => actions.sendAssemblyInvitation(null, formData({})))).url).toBe("/mitglieder")
@@ -1023,11 +1031,11 @@ describe("aktionen", () => {
     sendPlainMails.mockResolvedValueOnce([])
     expect((await redirected(() => actions.confirmJoin(formData({ token: "b".repeat(24), mandateHash: "hash" })))).url).toBe("/beitritt/bestaetigt")
     confirm.mockResolvedValue({ error: "neu" })
-    expect((await redirected(() => actions.confirmJoin(formData({ token: "c".repeat(24) })))).url).toContain("hinweis=neu")
+    await expectFlash(() => actions.confirmJoin(formData({ token: "c".repeat(24) })), "hinweis=neu")
     confirm.mockResolvedValue({ error: "belegt" })
-    expect((await redirected(() => actions.confirmJoin(formData({ token: "d".repeat(24) })))).url).toContain("hinweis=belegt")
+    await expectFlash(() => actions.confirmJoin(formData({ token: "d".repeat(24) })), "hinweis=belegt")
     confirm.mockResolvedValue({ error: "anders" })
-    expect((await redirected(() => actions.confirmJoin(formData({ token: "e".repeat(24) })))).url).toContain("hinweis=ungueltig")
+    await expectFlash(() => actions.confirmJoin(formData({ token: "e".repeat(24) })), "hinweis=ungueltig")
     confirm.mockRestore()
   })
 })
