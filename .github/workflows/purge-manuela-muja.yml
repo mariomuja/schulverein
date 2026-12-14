@@ -1,0 +1,47 @@
+name: Purge Manuela Muja test member
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/purge-manuela-muja.mjs'
+      - '.github/workflows/purge-manuela-muja.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: purge-manuela-muja
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    name: Hard-delete unconfirmed Manuela Muja
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL_OWNER: ${{ secrets.DATABASE_URL_OWNER || secrets.DIRECT_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      MEMBER_DATA_KEY: ${{ secrets.MEMBER_DATA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Require database secret
+        run: |
+          if [ -z "$DATABASE_URL_OWNER" ] && [ -z "$DIRECT_URL" ] && [ -z "$DATABASE_URL" ]; then
+            echo "Missing database secrets."
+            exit 1
+          fi
+          if [ -z "$MEMBER_DATA_KEY" ]; then
+            echo "MEMBER_DATA_KEY missing: drafts matched via account_holder; join_requests skipped."
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Purge unconfirmed Manuela Muja
+        run: node scripts/purge-manuela-muja.mjs
