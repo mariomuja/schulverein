@@ -2,7 +2,7 @@ name: Maintenance cron
 
 on:
   schedule:
-    # Hobby Vercel only allows daily crons; keep outbox/session work frequent here.
+    # No Vercel Cron on Hobby (deploy failures); this workflow owns the cadence.
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
