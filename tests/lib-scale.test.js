@@ -9,6 +9,7 @@ import {
   markMailSent,
   pendingMails,
 } from '../lib/mail-outbox.js';
+import { decryptMember, encryptMember } from '../lib/member-secret.js';
 import { claimMemberNumber, ensureMemberNumber } from '../lib/members.js';
 import { schedulePoll } from '../lib/schedule-poll.js';
 
@@ -219,33 +220,44 @@ describe('chat poll', () => {
 describe('mail outbox', () => {
   it('stores a confirmation job and reads pending rows', async () => {
     const job = confirmationJob({
-      token: 'abc',
-      addresses: ['ada@example.de'],
+      token: 'fake-token',
+      addresses: ['ada@example.test'],
       confirmHash: 'hash',
     });
     expect(job.payload.accountHolder).toBe('');
     job.payload.accountHolder = 'Ada';
     expect(job.idempotencyKey).toBe('beitritt:hash');
+    const insert = vi.fn(async () => ({ rows: [] }));
+    await enqueueMail(insert, job);
+    const stored = insert.mock.calls[0][1][2];
+    expect(stored).not.toContain('fake-token');
+    expect(stored).not.toContain('ada@example.test');
+    expect(decryptMember(stored)).toEqual(job.payload);
     const query = vi.fn(async () => ({
       rows: [
         { id: 1, idempotency_key: job.idempotencyKey, purpose: 'beitritt', payload: job.payload },
-        { id: 2, idempotency_key: 'x', purpose: 'beitritt', payload: '{"token":"a"}' },
-        { id: 3, idempotency_key: 'y', purpose: 'beitritt', payload: 'null' },
-        { id: 4, idempotency_key: 'z', purpose: 'beitritt', payload: '{' },
-        { id: 5, idempotency_key: 'n', purpose: 'beitritt', payload: null },
-        { id: 6, idempotency_key: 'q', purpose: 'beitritt', payload: '1' },
+        { id: 2, idempotency_key: 'sealed', purpose: 'beitritt', payload: stored },
+        { id: 3, idempotency_key: 'x', purpose: 'beitritt', payload: '{"token":"a"}' },
+        { id: 4, idempotency_key: 'y', purpose: 'beitritt', payload: 'null' },
+        { id: 5, idempotency_key: 'z', purpose: 'beitritt', payload: '{' },
+        { id: 6, idempotency_key: 'n', purpose: 'beitritt', payload: null },
+        { id: 7, idempotency_key: 'q', purpose: 'beitritt', payload: '1' },
+        { id: 8, idempotency_key: 'empty', purpose: 'beitritt', payload: encryptMember(null) },
+        { id: 9, idempotency_key: 'number', purpose: 'beitritt', payload: encryptMember(1) },
       ],
     }));
-    await enqueueMail(query, job);
     await markMailSent(query, job.idempotencyKey);
     await markMailAttempt(query, job.idempotencyKey);
     const pending = await pendingMails(query, 0);
     expect(pending[0].payload).toEqual(job.payload);
-    expect(pending[1].payload).toEqual({ token: 'a' });
-    expect(pending[2].payload).toEqual({});
+    expect(pending[1].payload).toEqual(job.payload);
+    expect(pending[2].payload).toEqual({ token: 'a' });
     expect(pending[3].payload).toEqual({});
     expect(pending[4].payload).toEqual({});
     expect(pending[5].payload).toEqual({});
+    expect(pending[6].payload).toEqual({});
+    expect(pending[7].payload).toEqual({});
+    expect(pending[8].payload).toEqual({});
     expect(String(query.mock.calls.at(-1)[0])).toContain('LIMIT');
     globalThis.__pg.query.mockResolvedValueOnce({ rows: [] });
     expect(await pendingMails()).toEqual([]);

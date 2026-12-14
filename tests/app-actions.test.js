@@ -237,8 +237,11 @@ function route(sql, params) {
     if (state.lockError) throw new Error('lock');
     return ok();
   }
-  if (sql.includes('from members') && sql.includes('for update') && sql.includes('confirm_hash')) {
+  if (sql.includes('from members') && sql.includes('for update') && sql.includes('confirm_hash = $1')) {
     return ok(state.pendingMember ? [state.pendingMember] : []);
+  }
+  if (sql.includes('from mail_outbox') && sql.includes('idempotency_key = $1')) {
+    return ok([{ sent_at: null, attempts: 0 }]);
   }
   if (sql.includes('ip_hash') && sql.includes('from join_requests'))
     return ok(state.ipJoinRows ?? []);

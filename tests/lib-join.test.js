@@ -63,10 +63,30 @@ function installQuery(state) {
       state.outboxKey = params?.[0]
       return { rows: [], rowCount: 1 }
     }
+    if (sql.includes("SET attempts = 5")) {
+      state.retired = params?.[0]
+      return { rowCount: 1, rows: [] }
+    }
+    if (sql.includes("FROM mail_outbox") && sql.includes("idempotency_key = $1")) {
+      if (state.mailMissing) return { rows: [], rowCount: 0 }
+      return { rows: [state.mailClaim ?? { sent_at: null, attempts: 0 }], rowCount: 1 }
+    }
     if (sql.includes("FROM mail_outbox") && sql.includes("sent_at IS NULL")) {
-      if (!state.replayOutbox || !state.outboxKey) return { rows: [] }
-      return {
-        rows: [{
+      const rows = []
+      if (state.staleOutbox) {
+        rows.push({
+          id: 2,
+          idempotency_key: "beitritt:alt",
+          purpose: "beitritt",
+          payload: JSON.stringify({
+            token: "b".repeat(32),
+            addresses: ["alt@example.de"],
+            accountHolder: "Alt Beispiel",
+          }),
+        })
+      }
+      if (state.replayOutbox && state.outboxKey) {
+        rows.push({
           id: 1,
           idempotency_key: state.outboxKey,
           purpose: "beitritt",
@@ -75,8 +95,9 @@ function installQuery(state) {
             addresses: ["ada@example.de"],
             accountHolder: "Ada Zed",
           }),
-        }],
+        })
       }
+      return { rows }
     }
     if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.welcomeRows ?? [] }
@@ -524,6 +545,14 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(notices()).toHaveLength(0)
+
+    sendTemplateMail.mockClear()
+    sendTemplateMail.mockResolvedValue(true)
+    installQuery(fresh({ counts: [0, 0, 0], replayOutbox: true, staleOutbox: true }))
+    expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
+    expect(sendTemplateMail).toHaveBeenCalledTimes(2)
+    expect(sendTemplateMail.mock.calls.filter((call) => call[0]?.addresses?.[0] === "ada@example.de")).toHaveLength(1)
+    expect(sendTemplateMail.mock.calls.some((call) => call[0]?.addresses?.[0] === "alt@example.de")).toBe(true)
   })
 
   it("nimmt den Beitritt ohne Feedback-Adresse an", async () => {
@@ -704,6 +733,7 @@ describe("resend join confirmation", () => {
     installQuery(byId)
     expect(await resendJoinConfirmationById(9)).toEqual({ ok: true })
     expect(byId.resent).toBe(1)
+    expect(byId.resendHashes[0]).toBe(rateHash("join-mail:ada@example.com"))
 
     expect(await resendJoinConfirmation("kein")).toEqual({ error: "email" })
     expect(await resendJoinConfirmation("")).toEqual({ error: "email" })
@@ -737,6 +767,7 @@ describe("resend join confirmation", () => {
       hashSecret("join-mail:ada@example.com"),
     ])
     expect(sent.resent).toBe(1)
+    expect(sent.retired).toBe("beitritt:alt")
     expect(sendTemplateMail).toHaveBeenCalledWith(expect.objectContaining({
       templateId: "beitritt",
       addresses: ["Ada@Example.com"],
@@ -770,5 +801,30 @@ describe("resend join confirmation", () => {
     installQuery(again)
     expect(await resendJoinByHandle(handle)).toEqual({ ok: true })
     expect(again.resent).toBe(1)
+    expect(again.retired).toBe("beitritt:alt")
+
+    sendTemplateMail.mockClear()
+    const already = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+      mailClaim: { sent_at: "2024-01-01", attempts: 1 },
+    })
+    installQuery(already)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ ok: true })
+    expect(sendTemplateMail).not.toHaveBeenCalled()
+
+    const exhausted = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+      mailClaim: { sent_at: null, attempts: 5 },
+    })
+    installQuery(exhausted)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
+    expect(sendTemplateMail).not.toHaveBeenCalled()
+
+    const missingMail = fresh({
+      resendRows: [{ id: 9, payload: holder, confirm_hash: "alt", resend_count: 0 }],
+      mailMissing: true,
+    })
+    installQuery(missingMail)
+    expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
   })
 })

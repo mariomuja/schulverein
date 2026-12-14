@@ -187,6 +187,9 @@ function answer(sql) {
   if (sql.includes('SELECT payload, deleted_at FROM members')) return rows(state.eventRows);
   if (sql.includes('confirmed_at IS NOT NULL')) return rows(state.confirmedRows);
   if (sql.includes('deleted_at IS NOT NULL')) return rows(state.deletedRows);
+  if (sql.includes('confirm_hash FROM members') && sql.includes('FOR UPDATE')) {
+    return rows(state.oneMember);
+  }
   if (sql.includes('WHERE id = $1 AND deleted_at IS NULL')) return rows(state.oneMember);
   if (sql.includes('FROM members')) return rows(state.memberRows);
   if (sql.includes('vr.approved') || sql.includes('sealed_approved')) return rows(state.recent);
@@ -201,6 +204,9 @@ function answer(sql) {
     return rows([{ count: state.nonceCount }]);
   if (sql.includes('vorankuendigung')) return rows(state.debitNotice ? [{ id: 1 }] : []);
   if (sql.includes('FROM settings')) return rows([{ last_audit_date: state.settingsDate }]);
+  if (sql.includes('FROM mail_outbox') && sql.includes('idempotency_key = $1')) {
+    return rows([{ sent_at: null, attempts: 0 }]);
+  }
   if (sql.includes('FROM mail_templates')) return rows([]);
   if (sql.includes('FROM bank_codes')) return rows(state.bank ? [state.bank] : []);
   if (sql.includes('application_applicant')) {

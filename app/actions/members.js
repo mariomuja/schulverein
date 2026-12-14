@@ -14,8 +14,8 @@ import {
   memberName,
 } from '../../lib/changes';
 import { canEditMembers } from '../../lib/access';
-import { resendJoinConfirmationById, sendConfirmationMail } from '../../lib/join';
-import { confirmationJob, enqueueMail, markMailAttempt, markMailSent } from '../../lib/mail-outbox';
+import { deliverConfirmation, resendJoinConfirmationById } from '../../lib/join';
+import { confirmationJob, enqueueMail } from '../../lib/mail-outbox';
 import { validEmail } from '../../lib/patterns.mjs';
 import {
   ensureMemberNumber,
@@ -40,16 +40,35 @@ async function storeThenSendConfirmation({ id, data, addresses, accountHolder })
   const confirmHash = hashSecret(token);
   const job = confirmationJob({ token, addresses, accountHolder, confirmHash });
   const saved = await withTransaction(async (q) => {
+    const locked = await q(
+      `SELECT confirm_hash FROM members
+       WHERE id = $1 AND confirmed_at IS NULL AND deleted_at IS NULL
+       FOR UPDATE`,
+      [id]
+    );
+    if (!locked.rows[0]) return false;
+    const previous = String(locked.rows[0].confirm_hash ?? '');
+    if (previous) {
+      await q(
+        `UPDATE mail_outbox SET attempts = 5
+         WHERE idempotency_key = $1 AND sent_at IS NULL`,
+        [`beitritt:${previous}`]
+      );
+    }
     const ok = await replaceDraftConfirmation(id, data, confirmHash, null, q);
     if (!ok) return false;
     await enqueueMail(q, job);
     return true;
   });
   if (!saved) return { saved: false, mailing: { note: '' } };
-  const mailing = await sendConfirmationMail(job.payload);
-  if (mailing.note) await markMailAttempt(query, job.idempotencyKey);
-  else await markMailSent(query, job.idempotencyKey);
-  if (mailing.note) await replaceDraftConfirmation(id, data, confirmHash, mailing.note);
+  const mailing = await deliverConfirmation(job);
+  if (mailing.note) {
+    await query(
+      `UPDATE members SET confirmation_note = $2
+       WHERE id = $1 AND confirmed_at IS NULL AND deleted_at IS NULL`,
+      [id, mailing.note]
+    );
+  }
   return { saved: true, mailing };
 }
 
