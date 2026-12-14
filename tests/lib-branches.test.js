@@ -11,6 +11,7 @@ import {
   computePosterQrSize,
   joinPosterPdf,
   resetJoinPosterFonts,
+  setPosterFontsDirsForTests,
   shape,
   wrap,
   wrapCanvas,
@@ -124,5 +125,9 @@ describe('verbleibende Zweige', () => {
     resetJoinPosterFonts();
     const chinese = Buffer.from(await joinPosterPdf('zh'));
     expect(chinese.subarray(0, 4).toString()).toBe('%PDF');
+    resetJoinPosterFonts();
+    setPosterFontsDirsForTests(['/tmp/schulverein-missing-poster-fonts']);
+    await expect(joinPosterPdf('de')).rejects.toThrow(/Poster fonts missing/);
+    setPosterFontsDirsForTests(null);
   });
 });

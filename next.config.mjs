@@ -27,6 +27,10 @@ const nextConfig = {
     NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || '',
   },
   serverExternalPackages: ['tesseract.js', '@napi-rs/canvas'],
+  // Keep poster fonts available if a route regenerates PDFs with @napi-rs/canvas.
+  outputFileTracingIncludes: {
+    '/beitritt/plakat': ['./assets/fonts/**/*'],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: maxUploadBytes,

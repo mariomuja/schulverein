@@ -31,6 +31,7 @@
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
+- Beitritt poster download serves committed `public/join/poster-*.pdf` again (Vercel serverless had dropped canvas fonts → blank text, QR+URL only)
 - Split `app/actions.js` into domain modules under `app/actions/` with a thin re-export barrel
 - Removed dead `ensureAccess()` helper and remaining call sites
 - CSP `script-src` keeps `'unsafe-inline'` for Next.js hydration on every client page (join, eMails, board) and `'wasm-unsafe-eval'` for ALTCHA and pdf.js
