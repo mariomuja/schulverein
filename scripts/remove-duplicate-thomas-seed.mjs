@@ -77,7 +77,10 @@ try {
         `Offenes Seed-Duplikat zum abgeschlossenen Präsent-für-Thomas-Antrag entfernt (Stimmen ${votes.rowCount}). Original bleibt id ${sealed.map((row) => row.id).join(',')}.`,
       ]
     );
-    console.log('removed', JSON.stringify({ ...apps.rows[0], votesDeleted: votes.rowCount }, null, 2));
+    console.log(
+      'removed',
+      JSON.stringify({ ...apps.rows[0], votesDeleted: votes.rowCount }, null, 2)
+    );
   }
   await client.query('COMMIT');
 } catch (error) {
