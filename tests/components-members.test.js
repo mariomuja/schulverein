@@ -149,18 +149,28 @@ describe("MembersList", () => {
     })
     expect(screen.getAllByText("noch nicht bestätigt").length).toBeGreaterThan(0)
     expect(document.querySelector(".member-fields dt").className).not.toContain("col-")
-    const help = screen.getByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
-    expect(help.closest("article")).toBeTruthy()
-    expect(help.closest("tbody")).toBeNull()
-    expect(help.closest(".join-help-end")).toBeTruthy()
-    fireEvent.click(help)
-    fireEvent.keyDown(help, { key: " " })
-    expect(screen.getByRole("tooltip").textContent).toBe(
+    const helpButtons = screen.getAllByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
+    expect(helpButtons.length).toBeGreaterThan(1)
+    expect(helpButtons[0].closest(".join-help-end")).toBeNull()
+    fireEvent.click(helpButtons[0])
+    fireEvent.keyDown(helpButtons[0], { key: " " })
+    expect(screen.getAllByRole("tooltip")[0].textContent).toBe(
       "Unbestätigte Mitglieder haben das Beitrittsformular ausgefüllt und abgesendet aber ihre eMail-Adresse und das Lastschriftmandat noch nicht bestätigt. Hierzu wurde eine Mail mit einem 2 Tage gültigen Link an den Interessenten gesendet.",
     )
+    const tableHelp = helpButtons.find((node) => node.closest("tbody"))
+    fireEvent.click(tableHelp.closest(".member-unconfirmed-help"))
+    fireEvent.keyDown(tableHelp.closest(".member-unconfirmed-help"), { key: "Enter" })
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: "Quante, Clara ändern" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Quante, Clara löschen" })).toBeNull()
+    expect(screen.getAllByRole("button", { name: "Quante, Clara löschen" }).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getAllByRole("button", { name: "Quante, Clara löschen" })[0])
+    expect(screen.getByRole("dialog").textContent).toContain("keine Austrittsbestätigung")
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getAllByRole("button", { name: "Quante, Clara löschen" })[1])
+    expect(screen.getByRole("dialog").textContent).toContain("keine Austrittsbestätigung")
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+
     const resend = screen.getAllByRole("button", { name: "Bestätigungslink erneut versenden" })
     expect(resend).toHaveLength(2)
     expect(resend[0].querySelector("br")).toBeNull()
@@ -215,7 +225,7 @@ describe("MembersList", () => {
       }],
       letter: "O",
     })
-    const help = screen.getByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })
+    const help = screen.getAllByRole("button", { name: "Hinweis zu unbestätigten Mitgliedern" })[0]
     fireEvent.click(help)
     fireEvent.keyDown(help, { key: "Enter" })
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()

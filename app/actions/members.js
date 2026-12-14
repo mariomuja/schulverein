@@ -137,8 +137,35 @@ export async function updateMember(formData) {
 export async function deleteMember(formData) {
   const user = await boardActor();
   const letter = String(formData.get('letter') ?? '');
-  const id = Number(formData.get('memberId'));
-  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  if (!canEditMembers(user)) redirect('/mitglieder');
+
+  const raw = String(formData.get('memberId') ?? '');
+  const requestId = raw.startsWith('antrag-') ? Number(raw.slice('antrag-'.length)) : 0;
+  if (requestId > 0) {
+    const found = await query(`SELECT payload FROM join_requests WHERE id = $1`, [requestId]);
+    if (!found.rows[0]) await redirectWithFlash(memberRedirect(letter, null), '');
+    let detail = 'Unbestätigten Beitritt entfernt.';
+    try {
+      const data = decryptMember(found.rows[0].payload);
+      const name = memberName(data);
+      if (name) detail = `Unbestätigten Beitritt entfernt: ${name}.`;
+    } catch (error) {
+      await reportFailure('beitritt lesen', error);
+    }
+    await query(`DELETE FROM join_requests WHERE id = $1`, [requestId]);
+    await logMemberEvent(query, {
+      user,
+      id: null,
+      action: 'mitglied_entfernt',
+      detail,
+    });
+    revalidatePath('/mitglieder');
+    revalidatePath('/statistik');
+    await redirectWithFlash(memberRedirect(letter, null), '');
+  }
+
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) redirect('/mitglieder');
   const member = await getMember(id);
   const removed = await markMemberDeleted(id);
   if (!removed) redirect(memberRedirect(letter));
@@ -149,7 +176,8 @@ export async function deleteMember(formData) {
     detail: memberDeletedText(member),
   });
   let notice = '';
-  if (formData.get('sendExitMail') === '1') {
+  const unconfirmed = Boolean(member?.draft);
+  if (!unconfirmed && formData.get('sendExitMail') === '1') {
     const addresses = splitEmails(member?.email);
     if (addresses.length === 0) {
       notice = 'keine-mail';

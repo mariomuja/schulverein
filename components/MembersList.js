@@ -414,23 +414,22 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       }}
                     >
                       <div className="card-body member-card-body">
-                        {needsFreshLink(member) ? (
-                          <div
-                            className="member-unconfirmed-help"
-                            onClick={(event) => event.stopPropagation()}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            <FieldHelp
-                              label="Hinweis zu unbestätigten Mitgliedern"
-                              text={unconfirmedHelp}
-                              align="end"
-                            />
-                          </div>
-                        ) : null}
-                        {canEdit && !member.pending ? (
-                          <DeleteButton member={member} onAsk={setPendingDelete} />
-                        ) : null}
-                        <h2 className={`h6 ${note ? 'mb-1' : 'mb-3'}`}>{person(member)}</h2>
+                        {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
+                        <h2 className={`h6 ${note ? 'mb-1' : 'mb-3'} d-flex align-items-center gap-2 flex-wrap`}>
+                          <span>{person(member)}</span>
+                          {needsFreshLink(member) ? (
+                            <span
+                              className="member-unconfirmed-help"
+                              onClick={(event) => event.stopPropagation()}
+                              onKeyDown={(event) => event.stopPropagation()}
+                            >
+                              <FieldHelp
+                                label="Hinweis zu unbestätigten Mitgliedern"
+                                text={unconfirmedHelp}
+                              />
+                            </span>
+                          ) : null}
+                        </h2>
                         {note ? <p className="small text-warning mb-3">{note}</p> : null}
                         <dl className="member-fields mb-0 small">
                           <dt>Nr.</dt>
@@ -536,7 +535,21 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                       >
                         <td>{member.memberNumber || '—'}</td>
                         <td className="fw-semibold">
-                          {person(member)}
+                          <span className="d-inline-flex align-items-center gap-2 flex-wrap">
+                            <span>{person(member)}</span>
+                            {needsFreshLink(member) ? (
+                              <span
+                                className="member-unconfirmed-help"
+                                onClick={(event) => event.stopPropagation()}
+                                onKeyDown={(event) => event.stopPropagation()}
+                              >
+                                <FieldHelp
+                                  label="Hinweis zu unbestätigten Mitgliedern"
+                                  text={unconfirmedHelp}
+                                />
+                              </span>
+                            ) : null}
+                          </span>
                           {note ? <div className="small fw-normal text-warning">{note}</div> : null}
                           {canEdit && needsFreshLink(member) ? (
                             <ResendLinkTrigger member={member} onAsk={setPendingResend} />
@@ -560,9 +573,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         </td>
                         {canEdit ? (
                           <td className="member-delete-col">
-                            {member.pending ? null : (
-                              <DeleteButton member={member} onAsk={setPendingDelete} />
-                            )}
+                            <DeleteButton member={member} onAsk={setPendingDelete} />
                           </td>
                         ) : null}
                       </tr>
@@ -668,25 +679,34 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         {person(pendingDelete)} wirklich löschen? Das Mitglied verschwindet aus der
                         Liste und aus den Exporten.
                       </p>
-                      <div className="form-check form-switch mb-0">
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          role="switch"
-                          id={sendExitId}
-                          name="sendExitMail"
-                          value="1"
-                          defaultChecked={Boolean(String(pendingDelete.email ?? '').trim())}
-                          disabled={!String(pendingDelete.email ?? '').trim()}
-                        />
-                        <label className="form-check-label" htmlFor={sendExitId}>
-                          Bestätigung an das Mitglied senden.
-                        </label>
-                      </div>
-                      {String(pendingDelete.email ?? '').trim() ? null : (
-                        <div className="form-text">
-                          Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.
+                      {needsFreshLink(pendingDelete) ? (
+                        <div className="form-text mb-0">
+                          Die E-Mail-Adresse wurde noch nicht bestätigt. Es wird keine
+                          Austrittsbestätigung gesendet.
                         </div>
+                      ) : (
+                        <>
+                          <div className="form-check form-switch mb-0">
+                            <input
+                              className="form-check-input"
+                              type="checkbox"
+                              role="switch"
+                              id={sendExitId}
+                              name="sendExitMail"
+                              value="1"
+                              defaultChecked={Boolean(String(pendingDelete.email ?? '').trim())}
+                              disabled={!String(pendingDelete.email ?? '').trim()}
+                            />
+                            <label className="form-check-label" htmlFor={sendExitId}>
+                              Bestätigung an das Mitglied senden.
+                            </label>
+                          </div>
+                          {String(pendingDelete.email ?? '').trim() ? null : (
+                            <div className="form-text">
+                              Für dieses Mitglied ist keine E-Mail-Adresse gespeichert.
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                     <div className="modal-footer">

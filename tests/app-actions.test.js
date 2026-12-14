@@ -228,6 +228,9 @@ function route(sql, params) {
   if (sql.includes("select payload from members")) return ok(state.memberPayloads ?? [])
   if (sql.includes("update join_nonces")) return ok([{ nonce_hash: "x" }], state.nonceRowCount ?? 1)
   if (sql.includes("insert into join_requests")) return ok()
+  if (sql.includes("select payload from join_requests") && sql.includes("where id")) {
+    return ok(state.joinPayloadRows ?? (state.joinRequest ? [state.joinRequest] : []))
+  }
   if (sql.includes("delete from join_requests") || sql.includes("delete from join_nonces") || sql.includes("insert into join_nonces")) {
     return ok()
   }
@@ -1138,18 +1141,33 @@ describe("members", () => {
     state.deleteMemberCount = 1
     state.memberRow = null
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=keine-mail")
-    state.memberRow = storedMember({ email: "" })
+    state.memberRow = storedMember({ email: "" }, { confirmed_at: "2024-01-01" })
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })), "/mitglieder?buchstabe=L&hinweis=keine-mail")
-    state.memberRow = storedMember()
+    state.memberRow = storedMember({}, { confirmed_at: "2024-01-01" })
     sendPlainMail.mockResolvedValue(false)
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=austritt-mail")
     sendPlainMail.mockRejectedValueOnce(new Error("smtp"))
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder?hinweis=austritt-mail")
     sendPlainMail.mockResolvedValue(true)
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })), "/mitglieder?buchstabe=L")
-    state.memberRow = storedMember({ accountHolder: "" })
+    state.memberRow = storedMember({ accountHolder: "" }, { confirmed_at: "2024-01-01" })
     await expectGo(() => deleteMember(formData({ memberId: "4", sendExitMail: "1" })), "/mitglieder")
     await expectGo(() => deleteMember(formData({ memberId: "4" })), "/mitglieder")
+
+    state.memberRow = storedMember({}, { confirmed_at: null })
+    await expectGo(
+      () => deleteMember(formData({ memberId: "4", sendExitMail: "1", letter: "L" })),
+      "/mitglieder?buchstabe=L",
+    )
+    state.joinPayloadRows = [{ payload: memberPayload({ accountHolder: "Clara Quante" }) }]
+    await expectGo(() => deleteMember(formData({ memberId: "antrag-3", letter: "Q" })), "/mitglieder?buchstabe=Q")
+    state.joinPayloadRows = [{ payload: "kaputt" }]
+    await expectGo(() => deleteMember(formData({ memberId: "antrag-8" })), "/mitglieder")
+    state.joinPayloadRows = []
+    await expectGo(() => deleteMember(formData({ memberId: "antrag-9", letter: "Q" })), "/mitglieder?buchstabe=Q")
+    login({ ...writer, members_access: "read" })
+    await expectGo(() => deleteMember(formData({ memberId: "antrag-3" })), "/mitglieder")
+    login()
 
     await expectGo(() => restoreMember(formData({ memberId: "0" })), "/mitglieder")
     await expectGo(() => restoreMember(formData({ memberId: "4", letter: "L" })), "/mitglieder?buchstabe=L")
