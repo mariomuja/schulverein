@@ -40,6 +40,9 @@
 - `ensureMemberNumber` decrypts payloads again (SQL regex cannot read AES-GCM ciphertext)
 - CI uses Node 22 so Vitest 5 can report failures (`Map.groupBy`)
 - Coverage stays at 100% for files not on the legacy-gap list in `vitest.config.mjs`
+- Join failure mails are rate-limited in `recordJoinFailure` and skip pure validation codes
+- `package.json` declares `"type": "module"`; `.gitattributes` enforces LF; `next-env.d.ts` is stabilized via `ensure-next-env`
+- ESLint noise reduced (`next/link`, `next/image`, `loadFont`, shared client-mount helper)
 
 ## Remaining (larger follow-ups)
 

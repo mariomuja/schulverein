@@ -461,7 +461,7 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm({ accountHolder: "Neue Ada" }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
   })
 
-  it("protokolliert Fehler und mailt sie einmal an die Vereinsadresse", async () => {
+  it("protokolliert Fehler und mailt nur nicht-reine Validierungsfehler", async () => {
     const notice = "noreply.schulverein.heidberg@gmail.com"
     const notices = () => sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)
     installQuery(fresh())
@@ -474,37 +474,24 @@ describe("submit join", () => {
       bic: "WESTGB2L",
     })
     expect((await submitJoinRequest(user, entered)).error).toBe("email")
-    expect(notices()).toHaveLength(1)
-    expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
-    expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
-    expect(notices()[0][0].text).not.toContain("Ein Beitrittsformular konnte nicht abgeschlossen werden.")
-    expect(notices()[0][0].text).not.toContain("Prüfung:")
-    expect(notices()[0][0].text).toContain(joinCopy("de").emailInvalid)
-    expect(notices()[0][0].text).toContain("nein")
-    expect(notices()[0][0].text).not.toContain("feedback@example.com")
-    expect(notices()[0][0].text).not.toContain("Hilfe")
-    expect(notices()[0][0].text).not.toContain("WESTGB2L")
-    expect(notices()[0][0].text).not.toContain("\nBIC:")
-    expect(notices()[0][0].text).not.toContain("\nIBAN:")
-    expect(notices()[0][0].text).not.toContain(germanIban)
-    expect(notices()[0][0].text).not.toContain(String(entered.get("seal")))
-    expect(notices()[0][0].text).not.toContain(String(entered.get("nonce")))
+    expect(notices()).toHaveLength(0)
     const stored = globalThis.__pg.query.mock.calls.find((call) => String(call[0]).includes("beitritt_fehler"))
     expect(stored[1][2]).toContain("feedback@example.com")
     expect(stored[1][2]).toContain("Hilfe")
     expect(stored[1][2]).toContain("WESTGB2L")
     expect(stored[1][2]).toContain("nein")
     expect(stored[1][2]).toContain("Prüfung: email")
+    expect(stored[1][2]).toContain(joinCopy("de").emailInvalid)
     expect(stored[1][2]).not.toContain("\nIBAN:")
     expect(stored[1][2]).not.toContain(germanIban)
-    expect(stored[1][2]).not.toBe(notices()[0][0].text)
+    expect(stored[1][2]).not.toContain(String(entered.get("seal")))
+    expect(stored[1][2]).not.toContain(String(entered.get("nonce")))
 
     sendPlainMail.mockClear()
-    sendPlainMail.mockResolvedValueOnce(false)
     installQuery(fresh())
     expect((await submitJoinRequest(user, joinForm({ email: "nein" }))).error).toBe("email")
     expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("beitritt_fehler"))).toBe(true)
-    expect(notices()).toHaveLength(1)
+    expect(notices()).toHaveLength(0)
 
     sendPlainMail.mockClear()
     sendPlainMail.mockResolvedValue(true)
@@ -516,11 +503,24 @@ describe("submit join", () => {
     })
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
     expect(notices()).toHaveLength(1)
+    expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
     expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
+    expect(notices()[0][0].text).not.toContain("Ein Beitrittsformular konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).toContain(joinCopy("de").angaben)
     expect(notices()[0][0].text).not.toContain("Prüfung:")
 
     sendPlainMail.mockClear()
+    sendPlainMail.mockResolvedValueOnce(false)
+    installQuery(fresh())
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      if (String(text).includes("bank_codes")) throw new Error("db")
+      return previous(text, params)
+    })
+    expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
+    expect(notices()).toHaveLength(1)
+
+    sendPlainMail.mockClear()
+    sendPlainMail.mockResolvedValue(true)
     installQuery(fresh({
       members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],
     }))

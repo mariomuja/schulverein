@@ -1,6 +1,7 @@
 {
   "name": "schulverein",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=22"
   },
@@ -14,7 +15,7 @@
     "backup-db": "node scripts/backup-db.mjs",
     "restore-db": "node scripts/restore-db.mjs",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node scripts/ensure-next-env.mjs && tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\"",
     "format:write": "prettier --write \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\""

@@ -75,7 +75,7 @@ function blank(widthPt, heightPt) {
   return { canvas, ctx };
 }
 
-function useFont(ctx, family, sizePt) {
+function loadFont(ctx, family, sizePt) {
   ctx.font = `${Math.round(sizePt * scale)}px "${family}"`;
 }
 
@@ -92,12 +92,12 @@ function drawLines(ctx, lines, x, y, width, leadingPt, rtl) {
 }
 
 function drawParagraph(ctx, text, x, y, width, sizePt, leadingPt, family, rtl) {
-  useFont(ctx, family, sizePt);
+  loadFont(ctx, family, sizePt);
   return drawLines(ctx, wrap(ctx, shape(text, rtl), width * scale), x, y, width, leadingPt, rtl);
 }
 
 function drawCentered(ctx, text, centerX, y, width, sizePt, leadingPt, family, rtl) {
-  useFont(ctx, family, sizePt);
+  loadFont(ctx, family, sizePt);
   const lines = wrap(ctx, shape(text, rtl), width * scale);
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.textAlign = 'center';

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
+import { useClientMounted } from './useClientMounted';
 
 export default function PdfExportButton({
   className,
@@ -13,11 +14,9 @@ export default function PdfExportButton({
   sort = '',
 }) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const titleId = useId();
   const dateId = useId();
-
-  useEffect(() => setMounted(true), []);
 
   return (
     <>

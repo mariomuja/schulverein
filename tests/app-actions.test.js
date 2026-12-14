@@ -253,7 +253,17 @@ function route(sql, params) {
   ) {
     return ok(state.memberRecords ?? []);
   }
-  if (sql.includes('insert into member_numbers')) return ok([{ number: 1 }]);
+  if (sql.includes('insert into member_numbers')) {
+    if (state.numberTaken) {
+      const error = new Error('mitgliedsnummer belegt');
+      error.code = 'nummer';
+      throw error;
+    }
+    return ok([{ number: 1 }]);
+  }
+  if (sql.includes('from member_numbers') && sql.includes('where number')) {
+    return ok(state.numberOwner ? [state.numberOwner] : []);
+  }
   if (sql.includes('insert into members')) {
     if (state.memberInsert === 'boom') throw new Error('key');
     return ok([{ id: 5 }]);
@@ -1862,9 +1872,13 @@ describe('session, bank, and join actions', () => {
     expect(await reportJoinFailure(formData({ failureCode: 'email', email: 'nein' }))).toEqual({
       ok: true,
     });
-    expect(sendPlainMail).toHaveBeenCalled();
+    expect(sendPlainMail).not.toHaveBeenCalled();
+    expect(
+      globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes('beitritt_fehler'))
+    ).toBe(true);
     sendPlainMail.mockClear();
     joinLogin();
+    globalThis.__pg.query.mockClear();
     expect(
       await reportJoinFailure(
         formData({
@@ -1878,6 +1892,26 @@ describe('session, bank, and join actions', () => {
         })
       )
     ).toEqual({ ok: true });
+    expect(sendPlainMail).not.toHaveBeenCalled();
+    const audit = globalThis.__pg.query.mock.calls.find((call) =>
+      String(call[0]).includes('beitritt_fehler')
+    );
+    expect(audit[1][2]).toContain('ada@example.com');
+    expect(audit[1][2]).toContain('Hilfe');
+    expect(audit[1][2]).toContain('WESTGB2L');
+    expect(audit[1][2]).not.toContain('DE89370400440532013000');
+    expect(audit[1][2]).not.toContain('DATABASE_URL');
+
+    sendPlainMail.mockClear();
+    expect(
+      await reportJoinFailure(
+        formData({
+          failureCode: 'abgelehnt',
+          accountHolder: 'Ada Zed',
+          email: 'ada@example.com',
+        })
+      )
+    ).toEqual({ ok: true });
     const note = sendPlainMail.mock.calls.filter(
       (call) => call[0]?.to === 'noreply.schulverein.heidberg@gmail.com'
     );
@@ -1885,12 +1919,6 @@ describe('session, bank, and join actions', () => {
     expect(note[0][0].text).toContain('Ein Beitritt konnte nicht abgeschlossen werden.');
     expect(note[0][0].text).not.toContain('Prüfung:');
     expect(note[0][0].text).toContain('ada@example.com');
-    expect(note[0][0].text).not.toContain('feedback@example.com');
-    expect(note[0][0].text).not.toContain('Hilfe');
-    expect(note[0][0].text).not.toContain('WESTGB2L');
-    expect(note[0][0].text).not.toContain('IBAN:');
-    expect(note[0][0].text).not.toContain('DE89370400440532013000');
-    expect(note[0][0].text).not.toContain('DATABASE_URL');
     expect(
       globalThis.__pg.query.mock.calls.some((call) =>
         String(call[1]?.[0] ?? '').startsWith('join-failure-report:')
@@ -1899,7 +1927,9 @@ describe('session, bank, and join actions', () => {
     state.rateCount = 15;
     sendPlainMail.mockClear();
     expect(
-      await reportJoinFailure(formData({ failureCode: 'email', email: 'ada@example.com' }))
+      await reportJoinFailure(
+        formData({ failureCode: 'abgelehnt', email: 'ada@example.com' })
+      )
     ).toEqual({ ok: true });
     expect(sendPlainMail).not.toHaveBeenCalled();
   });

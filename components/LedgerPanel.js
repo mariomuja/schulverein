@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { importStatement } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from './ApplicationFold';
@@ -210,14 +211,14 @@ export default function LedgerPanel({
             />
           </label>
         ) : null}
-        <a
+        <Link
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: '0.875rem', minHeight: '44px' }}
           href="/einnahmen/bericht"
         >
           <i className="bi bi-download" aria-hidden="true" />
           Bericht herunterladen
-        </a>
+        </Link>
       </div>
       <div className="mb-3">
         {summaries.map((line) => {

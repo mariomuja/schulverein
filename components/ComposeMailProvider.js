@@ -17,6 +17,7 @@ import { sendBoardMail } from '../app/actions';
 import { storeComposeRequest, takeComposeRequest } from '../lib/compose-mail-storage';
 import { composeTextGap, maxComposeAttachments } from '../lib/mail-compose.mjs';
 import { maxReceiptBytes } from '../lib/receipts';
+import { useClientMounted } from './useClientMounted';
 
 const ComposeMailContext = createContext(null);
 
@@ -28,8 +29,7 @@ const emptyDraft = { to: '', cc: '', bcc: '', subject: '', body: '' };
 const composeTextMessage = 'Bitte Betreff und Text ausfüllen.';
 
 function ComposeConfirm({ address, onYes, onNo, titleId }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useClientMounted();
   if (!mounted) return null;
   return createPortal(
     <>
@@ -62,7 +62,7 @@ function ComposeConfirm({ address, onYes, onNo, titleId }) {
 }
 
 function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [textGap, setTextGap] = useState(null);
   const [state, action, pending] = useActionState(sendBoardMail, null);
   const titleId = useId();
@@ -70,8 +70,6 @@ function ComposeDialog({ open, draft, focusSubject, onClose, onSent }) {
   const toId = useId();
   const subjectRef = useRef(null);
   const toRef = useRef(null);
-
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return undefined;

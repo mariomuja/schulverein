@@ -5,6 +5,7 @@ import { watchChat } from '../lib/chat-poll';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { chatMentionParts, onlineRoster, typingLine } from '../lib/chat-text';
+import { useClientMounted } from './useClientMounted';
 
 const chatPollClosedMs = 30000;
 const chatPollOpenMs = 10000;
@@ -221,7 +222,7 @@ function ChatMessageText({ text, names }) {
 
 export default function BoardChat() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [notice, setNotice] = useState('');
   const [selfName, setSelfName] = useState('');
   const [selfId, setSelfId] = useState(0);
@@ -244,8 +245,6 @@ export default function BoardChat() {
   const [typing, setTyping] = useState([]);
   const typingTimer = useRef(0);
   const lastTypingPing = useRef(0);
-
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     function openFromGreeting(event) {

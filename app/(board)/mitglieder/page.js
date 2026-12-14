@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import InvitationDialog from '../../../components/InvitationDialog';
 import MemberForm from '../../../components/MemberForm';
@@ -142,9 +143,9 @@ export default async function MembersPage({ searchParams }) {
       {editor || reader || invitation ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
           {editor ? (
-            <a className="btn btn-sm btn-primary" href="/beitritt">
+            <Link className="btn btn-sm btn-primary" href="/beitritt">
               Neues Mitglied
-            </a>
+            </Link>
           ) : null}
           {invitation ? (
             <InvitationDialog
@@ -164,23 +165,23 @@ export default async function MembersPage({ searchParams }) {
         </div>
       ) : null}
       <nav className="d-flex flex-wrap gap-1 mb-3" aria-label="Mitglieder filtern">
-        <a
+        <Link
           className={`btn btn-sm ${letter ? 'btn-outline-secondary' : 'btn-secondary'}`}
           href="/mitglieder"
           aria-current={letter ? undefined : 'page'}
         >
           Alle
-        </a>
+        </Link>
         {alphabet.map((entry) =>
           present.has(entry) ? (
-            <a
+            <Link
               key={entry}
               className={`btn btn-sm ${letter === entry ? 'btn-secondary' : 'btn-outline-secondary'}`}
               href={`/mitglieder?buchstabe=${entry}`}
               aria-current={letter === entry ? 'page' : undefined}
             >
               {entry}
-            </a>
+            </Link>
           ) : (
             <button key={entry} className="btn btn-sm btn-outline-secondary" type="button" disabled>
               {entry}

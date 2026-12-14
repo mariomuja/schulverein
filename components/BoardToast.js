@@ -8,6 +8,7 @@ export default function BoardToast({ message }) {
 
   useEffect(() => {
     if (!text) return undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- show on new flash
     setVisible(true);
     const timer = window.setTimeout(() => setVisible(false), 5000);
     return () => window.clearTimeout(timer);

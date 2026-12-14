@@ -50,9 +50,11 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
     const controller = new AbortController();
     let objectUrl = '';
 
+    /* eslint-disable react-hooks/set-state-in-effect -- preview reset on href change */
     setFailed(false);
     setUrl(null);
     setPdfBytes(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     async function load() {
       try {
@@ -106,6 +108,8 @@ export function FilePreview({ file, href, loupeHint, onClose }) {
             {pdfBytes ? <ReceiptPdf data={pdfBytes} /> : null}
             {url && !pdf && !failed ? (
               <div className="receipt-preview-stage">
+                {/* Blob object URLs are not compatible with next/image. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className="receipt-preview-image"
                   src={url}

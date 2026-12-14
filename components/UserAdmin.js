@@ -14,6 +14,7 @@ import {
 import { boardAreas, boardAreasForRole, boardRoles, roleLabelFromIds } from '../lib/access';
 import { givenName } from '../lib/names';
 import CopyTokenButton from './CopyTokenButton';
+import { useClientMounted } from './useClientMounted';
 
 const hints = {
   benutzer: 'Der Benutzer konnte nicht gespeichert werden. Bitte Name und Rolle prüfen.',
@@ -172,7 +173,7 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   const addFormRef = useRef(null);
   const [open, setOpen] = useState(Boolean(message));
   const [adding, setAdding] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [issued, setIssued] = useState(null);
   const [pending, setPending] = useState(null);
   const [expandedRights, setExpandedRights] = useState(() => new Set());
@@ -223,11 +224,9 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
   }
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (message) setOpen(true);
+    if (!message) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- open from query hint
+    setOpen(true);
   }, [message]);
 
   function askToken(kind, account) {
