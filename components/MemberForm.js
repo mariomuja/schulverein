@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
@@ -9,6 +9,7 @@ import { ibanEntryState } from '../lib/iban.mjs';
 import { formatEuro } from '../lib/money';
 import { joinAccountState, joinContributionState, joinIbanState } from '../lib/join-form.mjs';
 import useJoinBankLookup from './useJoinBankLookup';
+import { useClientMounted } from './useClientMounted';
 
 function Field({
   id,
@@ -68,7 +69,7 @@ export default function MemberForm({ member, letter = '' }) {
   const router = useRouter();
   const { bank, looking, bankMissing, resolveBank } = useJoinBankLookup();
   const [open, setOpen] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [fields, setFields] = useState(() => fromMember(member));
   const [mailAsk, setMailAsk] = useState('');
   const capturingBank = !member?.ibanStored;
@@ -86,10 +87,6 @@ export default function MemberForm({ member, letter = '' }) {
   );
   const ibanOk = !capturingBank || (Boolean(ibanInfo) && accountOk);
   const joinReady = !holderMissing && !nameInvalid && contributionOk && ibanOk;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   function close() {
     setOpen(false);

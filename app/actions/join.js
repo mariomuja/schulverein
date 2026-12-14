@@ -7,7 +7,6 @@ import { joinRecorder } from '../../lib/auth';
 import { reportFailure } from '../../lib/failure';
 import {
   confirmJoinRequest,
-  joinFailureReportAllowed,
   readWelcomeMember,
   recordJoinFailure,
   resendJoinByHandle,
@@ -36,7 +35,6 @@ export async function submitJoinFeedback(formData) {
 }
 
 export async function reportJoinFailure(formData) {
-  if (!(await joinFailureReportAllowed())) return { ok: true };
   const user = await joinRecorder();
   await recordJoinFailure(user, formData, formData.get('failureCode'));
   return { ok: true };

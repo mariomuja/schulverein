@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Image from 'next/image';
 import { cookies, headers } from 'next/headers';
 import { logout } from '../app/actions';
 import { canAdministerUsers, isJoinAccount } from '../lib/access';
@@ -15,7 +16,14 @@ export default async function SiteHeader() {
     return (
       <header className="bg-white border-bottom">
         <div className="container-fluid px-3 py-2 py-md-3">
-          <img className="logo" src="/logo.png" alt="Schulverein des Gymnasiums Heidberg" />
+          <Image
+            className="logo"
+            src="/logo.png"
+            alt="Schulverein des Gymnasiums Heidberg"
+            width={220}
+            height={64}
+            priority
+          />
         </div>
       </header>
     );
@@ -32,7 +40,14 @@ export default async function SiteHeader() {
   return (
     <header className="bg-white border-bottom">
       <div className="container-fluid px-3 py-2 py-md-3 d-flex align-items-center justify-content-between gap-3">
-        <img className="logo" src="/logo.png" alt="Schulverein des Gymnasiums Heidberg" />
+        <Image
+          className="logo"
+          src="/logo.png"
+          alt="Schulverein des Gymnasiums Heidberg"
+          width={220}
+          height={64}
+          priority
+        />
         {user ? (
           <div className="d-flex align-items-center gap-2">
             <BoardChat />

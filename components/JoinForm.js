@@ -20,6 +20,7 @@ import {
 import AltchaCheck from './AltchaCheck';
 import FieldHelp from './FieldHelp';
 import useJoinBankLookup from './useJoinBankLookup';
+import { useClientMounted } from './useClientMounted';
 
 export function JoinResendButton({ label, busy }) {
   const { pending } = useFormStatus();
@@ -64,7 +65,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const titleId = useId();
   const messageId = useId();
   const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup();
-  const [ready, setReady] = useState(false);
+  const ready = useClientMounted();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState('');
@@ -82,10 +83,8 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   const attempt = useRef({ claimed: false, reported: false });
 
   useEffect(() => {
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
+    // Keep seal in sync when the server issues a new ticket.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ticket refresh
     setSeal(ticket);
   }, [ticket]);
 

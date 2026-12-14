@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Image from 'next/image';
 import { cookies } from 'next/headers';
 import JoinFeedback from '../../components/JoinFeedback';
 import JoinForm, { JoinResendButton } from '../../components/JoinForm';
@@ -154,7 +155,7 @@ export async function JoinScreen({ searchParams }) {
           ) : null}
           <a className="flyer-download" href={flyerHref} translate="no" download={flyerName}>
             {lang === 'de' ? (
-              <img src="/flyer-2026.png?v=3" alt="" width="560" height="396" />
+              <Image src="/flyer-2026.png" alt="" width={560} height={396} priority />
             ) : (
               <span className="flyer-card" dir={copy.dir}>
                 {copy.flyerWelcomeTitle}

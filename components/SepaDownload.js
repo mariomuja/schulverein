@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import Link from 'next/link';
 import Dialog from './Dialog';
 import { sendDebitNotice } from '../app/actions';
 
@@ -108,9 +109,9 @@ export default function SepaDownload({
                   </button>
                 ) : null}
                 {canExport ? (
-                  <a className="btn btn-outline-primary" href="/mitglieder/sepa">
+                  <Link className="btn btn-outline-primary" href="/mitglieder/sepa">
                     SEPA-Liste herunterladen
-                  </a>
+                  </Link>
                 ) : null}
               </div>
             </div>

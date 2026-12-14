@@ -445,7 +445,16 @@ describe("members and board", () => {
     expect(created.bic).toBe("WESTGB2L")
     expect(created.iban).toBe(britishIban)
 
-    globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 8 }], rowCount: 1 })
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("INSERT INTO members")) return { rows: [{ id: 8 }], rowCount: 1 }
+      if (sql.includes("INSERT INTO member_numbers")) return { rows: [{ number: 1 }], rowCount: 1 }
+      if (sql.includes("FROM member_numbers")) return { rows: [], rowCount: 0 }
+      if (sql.includes("UPDATE members") && sql.includes("confirm_hash")) {
+        return { rows: [], rowCount: 1 }
+      }
+      return { rows: [], rowCount: 0 }
+    })
     expect(await insertMember(1, created, { draft: true, confirmHash: "h", note: "" })).toBe(8)
     expect(await insertMember(1, created, { note: "Hinweis" })).toBe(8)
     expect(await insertMember(1, created)).toBe(8)

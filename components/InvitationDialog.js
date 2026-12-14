@@ -1,14 +1,15 @@
 'use client';
 
-import { useActionState, useEffect, useId, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { sendAssemblyInvitation } from '../app/actions';
 import { validEmail } from '../lib/patterns.mjs';
+import { useClientMounted } from './useClientMounted';
 
 export default function InvitationDialog({ subject, body, recipientCount }) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [confirmAll, setConfirmAll] = useState(false);
   const [draftSubject, setDraftSubject] = useState(subject);
   const [draftBody, setDraftBody] = useState(body);
@@ -17,8 +18,6 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
   const titleId = useId();
   const fileId = useId();
   const testAddressId = useId();
-
-  useEffect(() => setMounted(true), []);
 
   function close() {
     if (!pending) setOpen(false);
