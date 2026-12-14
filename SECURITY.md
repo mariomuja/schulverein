@@ -36,6 +36,8 @@ rather than opening a public issue.
 - **Rate limiting:** The join form is protected by ALTCHA (human verification).
   Join loads, pending joins, feedback, chat posts and `/api/fehler` use
   `rate_limits`. Mutating chat and error API calls also require same origin.
+- **Cron:** `/api/cron/maintenance` requires `Authorization: Bearer $CRON_SECRET`
+  in production. Set the same value in Vercel env and GitHub Actions secrets.
 
 ## Dependencies
 

@@ -1,0 +1,34 @@
+name: Maintenance cron
+
+on:
+  schedule:
+    # Hobby Vercel only allows daily crons; keep outbox/session work frequent here.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: maintenance-cron
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: Call /api/cron/maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger maintenance endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "CRON_SECRET is not set; skipping (add Actions secret + matching Vercel env)."
+            exit 0
+          fi
+          base="${APP_URL:-https://schulverein.vercel.app}"
+          base="${base%/}"
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Cache-Control: no-store" \
+            "${base}/api/cron/maintenance"

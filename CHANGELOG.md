@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- Vercel Cron `/api/cron/maintenance` (every 5 minutes): retry join confirmation outbox, purge expired sessions / old rate limits, join cleanup (`CRON_SECRET`)
+- Maintenance endpoint `/api/cron/maintenance` (outbox retries, expired sessions / rate limits, join cleanup; `CRON_SECRET`). Hobby Vercel cron runs daily (`15 3 * * *`); GitHub Actions hits the same route every 5 minutes when `CRON_SECRET` is set
 - Chat poll delta via `?after=` plus `ETag` / `If-None-Match` (304 when unchanged)
 - Versioned `MEMBER_DATA_KEY` envelope (`m1.` / `iban:m1.`) with optional `MEMBER_DATA_KEY_PREVIOUS` (ADR 0004)
 - Upload size reject before buffering; OCR clip capped to 4 files / 4 MiB each
