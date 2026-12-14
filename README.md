@@ -124,12 +124,13 @@ Die Verbindungswerte kommen aus der Neon-Konsole (Connection details) oder aus d
 
 ## Qualitätssicherung auf GitHub
 
-Jeder Push und Pull Request auf `main` startet drei unabhängige Jobs:
+Jeder Push und Pull Request auf `main` startet unabhängige Jobs (kein `npm run build` in Actions; Vercel baut die Produktion):
 
 | Job | Inhalt |
 | --- | --- |
 | Vitest (100 % coverage) | `npm test` auf Node 22 |
 | ESLint and Prettier | `npm run lint` und `npm run format:check` |
+| TypeScript | `npm run typecheck` (`ensure-next-env` + `tsc --noEmit`) |
 | Database schema check | `npm run setup-db` zweimal gegen Postgres 16 (Syntax und Idempotenz) |
 
 Die Produktions-Migration läuft getrennt davon. Details für Mitwirkende stehen in [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -31,10 +31,13 @@ export default function ApplicationPayment({ application, canEdit }) {
   const storedKey = `${application.id}|${application.payment_target ?? ''}|${application.payment_holder ?? ''}|${application.payment_iban ?? ''}`;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset fields when stored payment changes
     setHolder(application.payment_holder ?? '');
     setIban(application.payment_iban ?? '');
     setIbanInvalid(false);
     if (application.payment_iban) resolveBank(application.payment_iban);
+    // resolveBank is stable enough; payment fields are keyed via storedKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional storedKey sync
   }, [storedKey]);
 
   async function save(next) {

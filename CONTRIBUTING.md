@@ -36,7 +36,10 @@ separate jobs so a lint failure does not hide a test failure:
 | --- | --- | --- |
 | Vitest (100% coverage) | `npm test` | Broken logic, missing tests, coverage below 100% on files not listed as legacy gaps |
 | ESLint and Prettier | `npm run lint` then `npm run format:check` | Inconsistent or buggy style |
+| TypeScript (`tsc --noEmit`) | `npm run typecheck` | Type errors (`allowJs`); runs `scripts/ensure-next-env.mjs` first |
 | Database schema check | `npm run setup-db` against ephemeral Postgres | Invalid or non-idempotent schema changes |
+
+GitHub Actions does **not** run `npm run build` (Vercel builds production).
 
 Mark the three checks required for `main` under **Settings → Branches → Branch
 protection** so a red pipeline cannot be merged. Vercel deploys from `main`;
@@ -46,12 +49,17 @@ required checks are what keep a failed `npm test` from reaching production.
 
 - Prettier formatting (2 spaces, single quotes, semicolons)
 - ESLint with the Next.js flat-config preset
-- Plain JavaScript. Use `.mjs` for ESM scripts and modules that run outside Next
-  (for example `lib/mail.mjs`, `scripts/*.mjs`). Use `.js` for App Router files
-  and React components.
-- TypeScript is not enabled yet; convert `lib/` first when that work starts.
-- Server actions currently live in `app/actions.js`. Prefer extracting a domain
-  module in `lib/` rather than growing that file.
+- Plain JavaScript with `"type": "module"` in `package.json`. Use `.mjs` for ESM
+  scripts and modules that run outside Next (for example `lib/mail.mjs`,
+  `scripts/*.mjs`). Use `.js` for App Router files and React components.
+- Line endings: `.gitattributes` sets `* text=auto eol=lf` so Prettier matches
+  Linux CI on Windows checkouts.
+- Incremental TypeScript: `tsconfig` uses `allowJs`; `npm run typecheck` runs
+  `tsc --noEmit`. Keep `next-env.d.ts` **committed**; do not edit it by hand.
+  `scripts/ensure-next-env.mjs` (called from `typecheck`) rewrites it to the
+  canonical short form so local `next` / `tsc` runs do not dirty the tree.
+- Server actions live under `app/actions/` with a thin barrel. Prefer extracting a
+  domain module in `lib/` rather than growing action files.
 - Put pure business logic in `lib/` and UI components in `components/`
 - Architecture decisions: `docs/adr/`
 

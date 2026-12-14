@@ -24,7 +24,9 @@ export default function NewApplication({ sort, filter, openOnError = false, clas
   const [open, setOpen] = useState(openOnError);
 
   useEffect(() => {
-    if (openOnError) setOpen(true);
+    if (!openOnError) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reopen after failed server action
+    setOpen(true);
   }, [openOnError]);
 
   return (

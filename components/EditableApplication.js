@@ -19,6 +19,7 @@ export default function EditableApplication({
   useEffect(() => {
     if (!enabled || !editOnLoad) return undefined;
     const wide = window.matchMedia('(min-width: 1200px)').matches;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- open editor when deep-linked on this layout
     if (wide === wideLayout) setOpen(true);
     return undefined;
   }, [enabled, editOnLoad, wideLayout]);

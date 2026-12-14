@@ -57,6 +57,7 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     alive.current = true;
     const remembered = storedMailbox();
     if (remembered) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate mailbox from sessionStorage
       setSnapshot(remembered);
       return undefined;
     }

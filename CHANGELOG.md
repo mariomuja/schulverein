@@ -46,7 +46,8 @@
 - Coverage stays at 100% for files not on the legacy-gap list in `vitest.config.mjs`
 - Join failure mails are rate-limited in `recordJoinFailure` and skip pure validation codes
 - `package.json` declares `"type": "module"`; `.gitattributes` enforces LF; `next-env.d.ts` is stabilized via `ensure-next-env`
-- ESLint noise reduced (`next/link`, `next/image`, `loadFont`, shared client-mount helper)
+- ESLint noise reduced (`next/link`, `next/image`, `loadFont`, shared client-mount helper); remaining intentional `setState`-in-effect sites documented with disables
+- GitHub Actions no longer runs `npm run build` (Vercel owns production builds)
 
 ## Remaining (larger follow-ups)
 

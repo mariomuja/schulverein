@@ -286,6 +286,7 @@ export default function ComposeMailProvider({ enabled = false, children }) {
 
   useEffect(() => {
     if (!enabled) return undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- open draft queued for /emails
     if (pathname === '/emails') beginFromRequest();
     return undefined;
   }, [enabled, pathname, beginFromRequest]);
