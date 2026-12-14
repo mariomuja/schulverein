@@ -18,4 +18,5 @@ nonce. The 256-bit key lives in `MEMBER_DATA_KEY` (environment only).
 ## Consequences
 
 Queries cannot filter on plaintext IBAN or e-mail. Lookups use hashes or
-application-side decrypt. Key rotation requires a dedicated migration.
+application-side decrypt. Key rotation is prepared via a versioned envelope
+(`m1.` prefix) and optional `MEMBER_DATA_KEY_PREVIOUS`; see ADR 0004.

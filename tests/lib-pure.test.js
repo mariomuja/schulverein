@@ -18,7 +18,14 @@ import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, 
 import { arrivedNames, chatMentionParts, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
 import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
-import { decryptIban, decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
+import {
+  decryptIban,
+  decryptMember,
+  encryptIban,
+  encryptMember,
+  isVersionedIbanSecret,
+  isVersionedMemberSecret,
+} from "../lib/member-secret.js"
 import { currentYear, membershipStats } from "../lib/membership-stats.js"
 import { formatEuro, formatGermanDate, formatGermanDateTime, parseEuroToCents } from "../lib/money.js"
 import { accountHolderIsBank, consistentName, familyNameFromHolder, filingName, givenName, hasGivenAndFamilyName, listedAccountHolder, listedName, readAccountHolder, splitListedName } from "../lib/names.js"
@@ -663,7 +670,13 @@ describe("secrets and join seal", () => {
     expect(rateHash("join-ip:1")).toHaveLength(64)
     expect(rateHash("join-ip:1")).not.toBe(hashSecret("join-ip:1"))
     const hidden = encryptMember({ name: "Ada" })
+    expect(hidden.startsWith("m1.")).toBe(true)
+    expect(isVersionedMemberSecret(hidden)).toBe(true)
+    expect(isVersionedMemberSecret(null)).toBe(false)
+    expect(isVersionedMemberSecret(hidden.slice(3))).toBe(false)
+    expect(isVersionedIbanSecret(undefined)).toBe(false)
     expect(decryptMember(hidden)).toEqual({ name: "Ada" })
+    expect(decryptMember(hidden.slice(3))).toEqual({ name: "Ada" })
     expect(() => decryptMember("kurz")).toThrow()
     const saved = process.env.MEMBER_DATA_KEY
     delete process.env.MEMBER_DATA_KEY
@@ -675,15 +688,32 @@ describe("secrets and join seal", () => {
     expect(() => encryptMember({ name: "Ada" })).toThrow(/MEMBER_DATA_KEY/)
     process.env.MEMBER_DATA_KEY = saved
     const hiddenIban = encryptIban("DE41500105170123456789")
-    expect(hiddenIban.startsWith("iban:")).toBe(true)
+    expect(hiddenIban.startsWith("iban:m1.")).toBe(true)
+    expect(isVersionedIbanSecret(hiddenIban)).toBe(true)
     expect(hiddenIban).not.toContain("DE41500105170123456789")
     expect(decryptIban(hiddenIban)).toBe("DE41500105170123456789")
+    expect(decryptIban(`iban:${hiddenIban.slice("iban:m1.".length)}`)).toBe(
+      "DE41500105170123456789"
+    )
     expect(encryptIban("")).toBe("")
     expect(decryptIban(null)).toBe("")
     expect(decryptIban("DE00")).toBe("DE00")
     expect(() => decryptIban("iban:kurz")).toThrow(/iban/)
     delete process.env.MEMBER_DATA_KEY
     expect(() => encryptIban("DE41500105170123456789")).toThrow(/MEMBER_DATA_KEY/)
+    process.env.MEMBER_DATA_KEY = saved
+    const rotated = encryptMember({ name: "Rot" })
+    const previous = process.env.MEMBER_DATA_KEY
+    process.env.MEMBER_DATA_KEY_PREVIOUS = previous
+    process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 9).toString("base64")
+    expect(decryptMember(rotated)).toEqual({ name: "Rot" })
+    const rotatedIban = encryptIban("DE41500105170123456789")
+    process.env.MEMBER_DATA_KEY_PREVIOUS = process.env.MEMBER_DATA_KEY
+    process.env.MEMBER_DATA_KEY = previous
+    expect(decryptIban(rotatedIban)).toBe("DE41500105170123456789")
+    process.env.MEMBER_DATA_KEY_PREVIOUS = "zu-kurz"
+    expect(() => decryptMember(rotated)).toThrow(/PREVIOUS/)
+    delete process.env.MEMBER_DATA_KEY_PREVIOUS
     process.env.MEMBER_DATA_KEY = saved
   })
 

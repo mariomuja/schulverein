@@ -6,7 +6,7 @@ import { withTransaction } from '../../lib/db';
 import { documentsHref } from '../../lib/list-query';
 import { readAccountHolder } from '../../lib/names';
 import { appendLog } from '../../lib/seal';
-import { acceptReceipt, maxUploadFiles } from '../../lib/receipts';
+import { acceptReceipt, maxReceiptBytes, maxUploadFiles } from '../../lib/receipts';
 import { applicationsChoice, formPositiveInt, postedAreas } from '../../lib/action-input';
 import { boardAreas, isJoinAccount, openBoardPath } from '../../lib/access';
 import { joinLanguage } from '../../lib/join-i18n.mjs';
@@ -41,6 +41,8 @@ export async function acceptedUploads(formData) {
     .getAll('files')
     .filter((file) => file && typeof file.arrayBuffer === 'function' && file.size > 0);
   if (incoming.length === 0 || incoming.length > maxUploadFiles) return null;
+  // Reject oversized files before buffering into memory.
+  if (incoming.some((file) => Number(file.size) > maxReceiptBytes)) return null;
   const prepared = [];
   for (const file of incoming) {
     const bytes = Buffer.from(await file.arrayBuffer());
