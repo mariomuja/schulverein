@@ -296,6 +296,8 @@ describe("origin and mail templates", () => {
       addresses: ["a@b.de"],
       values: { Link: "https://example.test" },
     })).toBe(true)
+    const mailed = sendPlainMail.mock.calls.at(-1)[0]
+    expect(mailed.html).toContain('<a href="https://example.test">https://example.test</a>')
     expect(await sendTemplateMail({ templateId: "beitritt", addresses: "a@b.de", values: {} })).toBe(false)
     globalThis.__pg.query.mockImplementation(async () => ({
       rows: [{ id: "beitritt", subject: " ", body: " " }],
