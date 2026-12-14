@@ -34,7 +34,6 @@ const legacyCoverageGaps = [
   "components/ApplicationSearch.js",
   "components/BoardChat.js",
   "components/BoardToast.js",
-  "components/BoardLanguageSwitcher.js",
   "components/ComposeMailProvider.js",
   "components/InvitationDialog.js",
   "components/JoinFeedback.js",

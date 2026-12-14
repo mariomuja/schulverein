@@ -7,14 +7,7 @@ import { query } from '../../lib/db';
 import { isJoinAccount } from '../../lib/access';
 import { createLoginSession } from '../../lib/login';
 import { hashSecret, sessionDays } from '../../lib/secret';
-import { normalizeBoardLanguage } from '../../lib/board-i18n';
-import { setBoardLanguageCookie } from '../../lib/board-language';
 import { cookieOptions } from './_shared';
-
-export async function setBoardLanguage(lang) {
-  await setBoardLanguageCookie(normalizeBoardLanguage(lang));
-  return { ok: true };
-}
 
 export async function logout() {
   const jar = await cookies();

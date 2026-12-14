@@ -43,7 +43,7 @@ export {
   sendAssemblyInvitation,
 } from './actions/mail';
 
-export { logout, establishSession, lockJoinSession, setBoardLanguage } from './actions/session';
+export { logout, establishSession, lockJoinSession } from './actions/session';
 
 export {
   lookupBank,
