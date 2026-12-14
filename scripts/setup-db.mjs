@@ -321,6 +321,12 @@ await db.query(`
 `);
 await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
 await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS joined_on DATE`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_hash TEXT`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirm_expires_at TIMESTAMPTZ`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS confirmation_note TEXT`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS account_holder TEXT`);
+await db.query(`ALTER TABLE members ADD COLUMN IF NOT EXISTS iban TEXT`);
 
 await db.query(`CREATE INDEX IF NOT EXISTS members_deleted_at_id ON members (deleted_at, id)`);
 await db.query(
