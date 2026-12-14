@@ -105,11 +105,12 @@ await db.query(`
     confirm_hash TEXT NOT NULL UNIQUE,
     email_hash TEXT NOT NULL,
     ip_hash TEXT NOT NULL,
-    user_id INTEGER NOT NULL REFERENCES users(id),
+    user_id INTEGER REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMPTZ NOT NULL
   )
 `);
+await db.query(`ALTER TABLE join_requests ALTER COLUMN user_id DROP NOT NULL`);
 await db.query(
   `CREATE INDEX IF NOT EXISTS join_requests_ip_created ON join_requests (ip_hash, created_at)`
 );
