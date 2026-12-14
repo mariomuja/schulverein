@@ -1,30 +1,38 @@
-// Local generator. Needs @napi-rs/canvas and the Windows fonts named below.
-// It is not part of the running app.
-import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
-import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+// Local generator using vendored fonts in assets/fonts. Not part of the running app.
+import { mkdirSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { joinCopy, joinFont, joinLanguages } from '../lib/join-i18n.mjs';
+import { renderJoinPoster } from '../lib/join-poster.js';
+import { joinFormUrl } from '../lib/join-form-url.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'public', 'join');
 const previewDir = join(root, 'scripts', '_preview');
-const joinFormUrlSource = readFileSync(join(root, 'lib', 'join-form-url.js'), 'utf8');
-const joinFormUrl = joinFormUrlSource.match(/joinFormUrl\s*=\s*'([^']+)'/)[1];
-const joinFormPublicUrl = joinFormUrlSource.match(/joinFormPublicUrl\s*=\s*'([^']+)'/)[1];
 const clubEmail = 'schulverein@gymnasium-heidberg.de';
 const scale = 2;
+const fontsDir = join(root, 'assets', 'fonts');
 
-GlobalFonts.registerFromPath('C:/Windows/Fonts/segoeui.ttf', 'Segoe UI');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/segoeuib.ttf', 'Segoe UI Bold');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/Nirmala.ttf', 'Nirmala UI');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/NirmalaB.ttf', 'Nirmala UI Bold');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/msyh.ttc', 'Microsoft YaHei');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/msyhbd.ttc', 'Microsoft YaHei Bold');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/LeelawUI.ttf', 'Leelawadee UI');
-GlobalFonts.registerFromPath('C:/Windows/Fonts/LeelaUIb.ttf', 'Leelawadee UI Bold');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSans-Regular.ttf'), 'Noto Sans');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSans-Bold.ttf'), 'Noto Sans Bold');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansArabic-Regular.ttf'), 'Noto Sans Arabic');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansArabic-Bold.ttf'), 'Noto Sans Arabic Bold');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansBengali-Regular.ttf'), 'Noto Sans Bengali');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansBengali-Bold.ttf'), 'Noto Sans Bengali Bold');
+GlobalFonts.registerFromPath(
+  join(fontsDir, 'NotoSansDevanagari-Regular.ttf'),
+  'Noto Sans Devanagari'
+);
+GlobalFonts.registerFromPath(
+  join(fontsDir, 'NotoSansDevanagari-Bold.ttf'),
+  'Noto Sans Devanagari Bold'
+);
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansThai-Regular.ttf'), 'Noto Sans Thai');
+GlobalFonts.registerFromPath(join(fontsDir, 'NotoSansThai-Bold.ttf'), 'Noto Sans Thai Bold');
+GlobalFonts.registerFromPath(join(fontsDir, 'wqy-microhei.ttc'), 'WenQuanYi Micro Hei');
 
 function shape(text, rtl) {
   if (!rtl) return text;
@@ -96,19 +104,6 @@ function drawParagraph(ctx, text, x, y, width, sizePt, leadingPt, family, rtl) {
   return drawLines(ctx, wrap(ctx, shape(text, rtl), width * scale), x, y, width, leadingPt, rtl);
 }
 
-function drawCentered(ctx, text, centerX, y, width, sizePt, leadingPt, family, rtl) {
-  loadFont(ctx, family, sizePt);
-  const lines = wrap(ctx, shape(text, rtl), width * scale);
-  ctx.direction = rtl ? 'rtl' : 'ltr';
-  ctx.textAlign = 'center';
-  let cursor = y;
-  for (const line of lines) {
-    ctx.fillText(line, centerX * scale, cursor * scale);
-    cursor += leadingPt;
-  }
-  return cursor;
-}
-
 async function pdfFromCanvases(canvases, size) {
   const pdf = await PDFDocument.create();
   for (const canvas of canvases) {
@@ -117,130 +112,6 @@ async function pdfFromCanvases(canvases, size) {
     page.drawImage(image, { x: 0, y: 0, width: size[0], height: size[1] });
   }
   return Buffer.from(await pdf.save());
-}
-
-async function poster(lang, qr) {
-  const copy = joinCopy(lang);
-  const font = joinFont(lang);
-  const rtl = copy.dir === 'rtl';
-  const pageWidth = 595.28;
-  const pageHeight = 841.89;
-  const { canvas, ctx } = blank(pageWidth, pageHeight);
-  const margin = 48;
-  const maxWidth = pageWidth - margin * 2;
-  let y = drawCentered(
-    ctx,
-    copy.posterTitle,
-    pageWidth / 2,
-    margin,
-    maxWidth,
-    28,
-    34,
-    font.bold,
-    rtl
-  );
-  y += 10;
-  const gutter = 24;
-  const columnWidth = (maxWidth - gutter) / 2;
-  const leftX = margin;
-  const rightX = margin + columnWidth + gutter;
-  const headingBottom = drawParagraph(
-    ctx,
-    copy.posterHeading,
-    leftX,
-    y,
-    columnWidth,
-    13,
-    17,
-    font.bold,
-    rtl
-  );
-  const paragraphTop = headingBottom + 4;
-  const leftBottom = drawParagraph(
-    ctx,
-    copy.posterBody,
-    leftX,
-    paragraphTop,
-    columnWidth,
-    12,
-    16,
-    font.text,
-    rtl
-  );
-  let rightBottom = drawParagraph(
-    ctx,
-    copy.posterNotice,
-    rightX,
-    paragraphTop,
-    columnWidth,
-    12,
-    16,
-    font.text,
-    rtl
-  );
-  rightBottom += 16;
-  rightBottom = drawParagraph(
-    ctx,
-    copy.posterBye,
-    rightX,
-    rightBottom,
-    columnWidth,
-    12,
-    16,
-    font.text,
-    rtl
-  );
-  rightBottom = drawParagraph(
-    ctx,
-    copy.posterSign,
-    rightX,
-    rightBottom,
-    columnWidth,
-    12,
-    16,
-    font.text,
-    rtl
-  );
-  const blockBottom = Math.max(leftBottom, rightBottom);
-  const urlSize = 12;
-  const gapUrlToQr = 8;
-  const qrSize = Math.min(250, pageHeight - 78 - (blockBottom + 20 + urlSize + gapUrlToQr));
-  const urlTop = blockBottom + 20;
-  const qrTop = urlTop + urlSize + gapUrlToQr;
-  if (qrSize > 48) {
-    ctx.fillStyle = '#0d6efd';
-    ctx.font = `${urlSize * scale}px ${font.bold}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText(joinFormPublicUrl, (pageWidth / 2) * scale, urlTop * scale);
-    ctx.drawImage(
-      qr,
-      ((pageWidth - qrSize) / 2) * scale,
-      qrTop * scale,
-      qrSize * scale,
-      qrSize * scale
-    );
-  }
-  ctx.strokeStyle = '#dee2e6';
-  ctx.lineWidth = scale;
-  ctx.beginPath();
-  ctx.moveTo(margin * scale, (pageHeight - 56) * scale);
-  ctx.lineTo((pageWidth - margin) * scale, (pageHeight - 56) * scale);
-  ctx.stroke();
-  ctx.fillStyle = '#6c757d';
-  drawCentered(
-    ctx,
-    'Schulverein des Gymnasiums Heidberg e.V. | Fritz-Schumacher-Allee 200 | 22417 Hamburg',
-    pageWidth / 2,
-    pageHeight - 48,
-    maxWidth,
-    9,
-    13,
-    font.text,
-    false
-  );
-  drawCentered(ctx, clubEmail, pageWidth / 2, pageHeight - 34, maxWidth, 9, 13, font.text, false);
-  return { pdf: await pdfFromCanvases([canvas], [pageWidth, pageHeight]), canvas };
 }
 
 function columnFrame(pageWidth) {
@@ -364,18 +235,15 @@ const qrBuffer = await QRCode.toBuffer(joinFormUrl, {
 });
 const qr = await loadImage(qrBuffer);
 const logo = await loadImage(join(root, 'public', 'logo.png'));
-const preview = new Set(['ar', 'hi', 'zh']);
+const preview = new Set(['ar', 'hi', 'zh', 'de']);
 
 for (const language of joinLanguages) {
-  const madePoster = await poster(language.id, qr);
+  const madePoster = await renderJoinPoster(language.id);
   writeFileSync(join(outDir, `poster-${language.id}.pdf`), madePoster.pdf);
   const madeFlyer = await flyerPages(language.id, qr, logo);
   if (language.id !== 'de') writeFileSync(join(outDir, `flyer-${language.id}.pdf`), madeFlyer.pdf);
   if (preview.has(language.id)) {
-    writeFileSync(
-      join(previewDir, `poster-${language.id}.png`),
-      madePoster.canvas.toBuffer('image/png')
-    );
+    writeFileSync(join(previewDir, `poster-${language.id}.png`), madePoster.png);
     writeFileSync(
       join(previewDir, `flyer-${language.id}-1.png`),
       madeFlyer.pages[0].toBuffer('image/png')
