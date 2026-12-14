@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { watchChat } from '../lib/chat-poll';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { chatMentionParts, onlineRoster, typingLine } from '../lib/chat-text';
@@ -285,29 +286,23 @@ export default function BoardChat() {
 
   useEffect(() => {
     let stopped = false;
-
-    async function load() {
-      try {
-        const response = await fetch('/api/chat', { cache: 'no-store' });
-        if (!response.ok) return;
-        const next = applyChat(await response.json());
+    const unwatch = watchChat({
+      ms: open ? chatPollOpenMs : chatPollClosedMs,
+      hint: false,
+      onData(data) {
         if (stopped) return;
+        const next = applyChat(data);
         setNotice(next.notice);
         setSelfName(next.self);
         setOnline(next.online);
         setMessages(next.messages);
         setNames(next.names);
         setTyping(next.typing);
-      } catch {
-        // Der nächste Abruf versucht es erneut.
-      }
-    }
-
-    load();
-    const timer = window.setInterval(load, open ? chatPollOpenMs : chatPollClosedMs);
+      },
+    });
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      unwatch();
     };
   }, [open]);
 

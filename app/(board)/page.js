@@ -34,7 +34,7 @@ export async function HomeScreen({ searchParams }) {
     return <p className="text-secondary">Für dieses Konto ist kein Bereich freigeschaltet.</p>;
   }
 
-  const data = await loadBoard(sort);
+  const data = await loadBoard(sort, { closedCount });
   return (
     <Board
       user={user}
@@ -44,6 +44,7 @@ export async function HomeScreen({ searchParams }) {
       filter={filter}
       editId={editId}
       closedCount={closedCount}
+      closedTotal={data.closedTotal}
     />
   );
 }

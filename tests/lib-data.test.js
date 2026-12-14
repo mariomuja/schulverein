@@ -700,5 +700,33 @@ describe("members and board", () => {
     expect((await listRecentApprovedApplications(99)).map((row) => row.id)).toEqual([4, 5])
     expect(await listRecentApprovedApplications(0)).toHaveLength(2)
     expect((await listRecentApprovedApplications(1))).toHaveLength(1)
+    expect(String(globalThis.__pg.query.mock.calls.at(-1)[0])).toContain("LIMIT")
+
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("closed_count")) return { rows: [{ closed_count: 4 }] }
+      if (sql.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: "Vorsitz" }] }
+      if (sql.includes("voting_closed = FALSE")) {
+        return { rows: [{ id: 1, application_date: "2026-02-01", applicant: "offen", purpose: "neu", amount_cents: 1, voting_closed: false }] }
+      }
+      if (sql.includes("LIMIT")) {
+        return { rows: [{ id: 2, application_date: "2026-01-01", applicant: "zu", purpose: "alt", amount_cents: 2, voting_closed: true }] }
+      }
+      if (sql.includes("ANY")) return { rows: [] }
+      return { rows: [] }
+    })
+    const page = await loadBoard("desc", { closedCount: 10 })
+    expect(page.closedTotal).toBe(4)
+    expect(page.applications.map((item) => item.id)).toEqual([1, 2])
+
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("closed_count")) return { rows: [] }
+      if (sql.includes("FROM users")) return { rows: [] }
+      return { rows: [] }
+    })
+    const empty = await loadBoard("desc", { closedCount: "nein" })
+    expect(empty.closedTotal).toBe(0)
+    expect(empty.applications).toEqual([])
   })
 })

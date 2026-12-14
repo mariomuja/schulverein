@@ -344,6 +344,10 @@ describe("list query, mandate, mail text", () => {
     const all = limitClosed(listed, 20)
     expect(all.applications).toHaveLength(13)
     expect(all.moreHref).toBe("")
+    const counted = limitClosed(listed, 10, { sort: "asc", closedTotal: 30 })
+    expect(counted.moreHref).toBe("/?sort=asc&anzahl=20")
+    expect(limitClosed([openApplication], 10, { closedTotal: 30 }).moreHref).toBe("/?anzahl=20")
+    expect(limitClosed([openApplication], 10, { filter: "offen", closedTotal: 30 }).moreHref).toBe("")
     const capped = limitClosed(
       Array.from({ length: 1001 }, (_, index) => ({ id: index + 1, application_date: "2024-03-01", voting_closed: true })),
       1000,
@@ -556,6 +560,7 @@ describe("receipts and voters", () => {
     const png = Buffer.from(signatures.png)
     expect(acceptReceipt({ name: "bild.png", size: png.length }, Uint8Array.from(png))?.type).toBe("image/png")
     expect(acceptReceipt({ name: "bild.png", size: png.length }, Buffer.from("%PDF-"))).toBeNull()
+    expect(acceptReceipt({ name: "bild.png", size: png.length }, Buffer.alloc(png.length))).toBeNull()
     expect(acceptReceipt({ name: "bild.png", size: 4 }, png)).toBeNull()
     expect(acceptReceipt({ name: "bild.png", size: png.length }, "png")).toBeNull()
     expect(fileMatchesSignature("image/gif", Buffer.from("GIF86a"))).toBe(false)

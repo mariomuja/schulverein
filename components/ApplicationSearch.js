@@ -86,6 +86,7 @@ export default function ApplicationSearch({
   filter,
   editId = null,
   closedCount = 10,
+  closedTotal,
   children,
 }) {
   const [query, setQuery] = useState('');
@@ -93,8 +94,8 @@ export default function ApplicationSearch({
   const visible = useMemo(() => {
     const matched = applications.filter((application) => matchesQuery(application, query));
     if (searching) return { applications: matched, moreHref: '' };
-    return limitClosed(matched, closedCount, { sort, filter });
-  }, [applications, query, searching, closedCount, sort, filter]);
+    return limitClosed(matched, closedCount, { sort, filter, closedTotal });
+  }, [applications, query, searching, closedCount, sort, filter, closedTotal]);
 
   return (
     <SearchContext.Provider value={{ query, setQuery }}>

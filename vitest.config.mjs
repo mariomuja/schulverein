@@ -1,4 +1,4 @@
-import { transformWithEsbuild } from 'vite';
+import { transformWithOxc } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Files that already shipped below 100%. Do not add new files here — CI
@@ -90,11 +90,17 @@ export default defineConfig({
       async transform(code, id) {
         if (id.endsWith('.css')) return { code: 'export default {}' };
         if (!/[/\\](app|components)[/\\].*\.js$/.test(id)) return null;
-        return transformWithEsbuild(code, id, { loader: 'jsx', jsx: 'automatic' });
+        return transformWithOxc(code, id, {
+          lang: 'jsx',
+          jsx: { runtime: 'automatic', importSource: 'react' },
+        });
       },
     },
   ],
   test: {
+    env: {
+      TZ: 'Europe/Berlin',
+    },
     environment: 'node',
     testTimeout: 20000,
     setupFiles: ['./tests/setup.js'],

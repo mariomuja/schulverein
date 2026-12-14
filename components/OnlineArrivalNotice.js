@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { watchChat } from '../lib/chat-poll';
 import { arrivedNames, chatNoticeLine, freshChatNotices } from '../lib/chat-text';
 
 export default function OnlineArrivalNotice() {
@@ -15,48 +16,40 @@ export default function OnlineArrivalNotice() {
   useEffect(() => {
     let stopped = false;
 
-    async function look() {
-      try {
-        const response = await fetch('/api/chat?hinweis=1', { cache: 'no-store' });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (stopped) return;
-        const result = arrivedNames(known.current, data?.online);
-        known.current = result.known;
-        if (result.names.length > 0) {
-          setLines(result.names);
-          window.clearTimeout(hideTimer.current);
-          hideTimer.current = window.setTimeout(() => setLines([]), 5000);
-        }
-        const fresh = freshChatNotices(knownMessages.current, data?.messages, data?.selfId);
-        knownMessages.current = fresh.known;
-        const pending = [];
-        const seen = new Set();
-        for (const line of fresh.lines) {
-          if (!line || seen.has(line)) continue;
-          seen.add(line);
-          pending.push(line);
-        }
-        for (const name of Array.isArray(data?.mentions) ? data.mentions : []) {
-          const line = chatNoticeLine(name);
-          if (!line || seen.has(line)) continue;
-          seen.add(line);
-          pending.push(line);
-        }
-        if (pending.length === 0) return;
-        setMessageLines(pending);
-        window.clearTimeout(messageTimer.current);
-        messageTimer.current = window.setTimeout(() => setMessageLines([]), 5000);
-      } catch {
-        // Der nächste Abruf versucht es erneut.
+    function apply(data) {
+      if (stopped) return;
+      const result = arrivedNames(known.current, data?.online);
+      known.current = result.known;
+      if (result.names.length > 0) {
+        setLines(result.names);
+        window.clearTimeout(hideTimer.current);
+        hideTimer.current = window.setTimeout(() => setLines([]), 5000);
       }
+      const fresh = freshChatNotices(knownMessages.current, data?.messages, data?.selfId);
+      knownMessages.current = fresh.known;
+      const pending = [];
+      const seen = new Set();
+      for (const line of fresh.lines) {
+        if (!line || seen.has(line)) continue;
+        seen.add(line);
+        pending.push(line);
+      }
+      for (const name of Array.isArray(data?.mentions) ? data.mentions : []) {
+        const line = chatNoticeLine(name);
+        if (!line || seen.has(line)) continue;
+        seen.add(line);
+        pending.push(line);
+      }
+      if (pending.length === 0) return;
+      setMessageLines(pending);
+      window.clearTimeout(messageTimer.current);
+      messageTimer.current = window.setTimeout(() => setMessageLines([]), 5000);
     }
 
-    look();
-    const timer = window.setInterval(look, 5000);
+    const unwatch = watchChat({ ms: 5000, hint: true, onData: apply });
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      unwatch();
       window.clearTimeout(hideTimer.current);
       window.clearTimeout(messageTimer.current);
     };

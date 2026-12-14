@@ -1,5 +1,7 @@
 import { vi } from "vitest"
 
+process.env.TZ = "Europe/Berlin"
+
 delete process.env.ALTCHA_HMAC_KEY
 process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 3).toString("base64")
 process.env.JOIN_SEAL_SECRET = "test-join-seal-secret"

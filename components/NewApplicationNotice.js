@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { boardHref } from '../lib/list-query';
+import { schedulePoll } from '../lib/schedule-poll';
 
 const hiddenByFilter = new Set(['abgeschlossen', 'genehmigt']);
 
@@ -83,11 +84,10 @@ export default function NewApplicationNotice() {
       router.refresh();
     }
 
-    look();
-    const timer = window.setInterval(look, 2000);
+    const stop = schedulePoll(look, 2000);
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      stop();
       window.clearTimeout(hideTimer.current);
     };
   }, [onJoinPage, router]);

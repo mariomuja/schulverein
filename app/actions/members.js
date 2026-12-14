@@ -3,7 +3,7 @@
 import { randomBytes } from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { query } from '../../lib/db';
+import { query, withTransaction } from '../../lib/db';
 import { reportFailure } from '../../lib/failure';
 import { consistentName } from '../../lib/names';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../../lib/changes';
 import { canEditMembers } from '../../lib/access';
 import { resendJoinConfirmationById, sendConfirmationMail } from '../../lib/join';
+import { confirmationJob, enqueueMail, markMailAttempt, markMailSent } from '../../lib/mail-outbox';
 import { validEmail } from '../../lib/patterns.mjs';
 import {
   ensureMemberNumber,
@@ -33,6 +34,24 @@ import { hashSecret } from '../../lib/secret';
 import { sendTemplateMail } from '../../lib/outgoing-mail';
 import { redirectWithFlash } from '../../lib/board-flash';
 import { boardActor, memberRedirect, memberFields } from './_shared';
+
+async function storeThenSendConfirmation({ id, data, addresses, accountHolder }) {
+  const token = randomBytes(32).toString('base64url');
+  const confirmHash = hashSecret(token);
+  const job = confirmationJob({ token, addresses, accountHolder, confirmHash });
+  const saved = await withTransaction(async (q) => {
+    const ok = await replaceDraftConfirmation(id, data, confirmHash, null, q);
+    if (!ok) return false;
+    await enqueueMail(q, job);
+    return true;
+  });
+  if (!saved) return { saved: false, mailing: { note: '' } };
+  const mailing = await sendConfirmationMail(job.payload);
+  if (mailing.note) await markMailAttempt(query, job.idempotencyKey);
+  else await markMailSent(query, job.idempotencyKey);
+  if (mailing.note) await replaceDraftConfirmation(id, data, confirmHash, mailing.note);
+  return { saved: true, mailing };
+}
 
 export async function resendMandateLink(formData) {
   const user = await boardActor();
@@ -59,17 +78,16 @@ export async function resendMandateLink(formData) {
   delete data.id;
   delete data.draft;
   delete data.confirmationNote;
-  const token = randomBytes(32).toString('base64url');
-  const mailing = await sendConfirmationMail({
-    token,
+  const sent = await storeThenSendConfirmation({
+    id,
+    data,
     addresses,
     accountHolder:
       data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(' '),
   });
-  const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note);
-  if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
+  if (!sent.saved) await redirectWithFlash(memberRedirect(letter, null), 'bestaetigung');
   revalidatePath('/mitglieder');
-  await redirectWithFlash(memberRedirect(letter, null), mailing.note ? 'zustellung' : 'link');
+  await redirectWithFlash(memberRedirect(letter, null), sent.mailing.note ? 'zustellung' : 'link');
 }
 
 export async function resendMemberConfirmation(formData) {
@@ -92,18 +110,17 @@ export async function resendMemberConfirmation(formData) {
   delete data.draft;
   delete data.confirmationNote;
   const lines = memberFieldChanges(existing, data);
-  const token = randomBytes(32).toString('base64url');
-  const mailing = await sendConfirmationMail({
-    token,
+  const sent = await storeThenSendConfirmation({
+    id,
+    data,
     addresses,
     accountHolder:
       data.accountHolder || [data.givenName, data.familyName].filter(Boolean).join(' '),
   });
-  const saved = await replaceDraftConfirmation(id, data, hashSecret(token), mailing.note);
-  if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
+  if (!sent.saved) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
   await logMemberFields(user, id, lines);
   revalidatePath('/mitglieder');
-  if (mailing.note) await redirectWithFlash(memberRedirect(letter, null, id), 'zustellung');
+  if (sent.mailing.note) await redirectWithFlash(memberRedirect(letter, null, id), 'zustellung');
   redirect(memberRedirect(letter, null, id));
 }
 
@@ -153,6 +170,7 @@ export async function deleteMember(formData) {
     } catch (error) {
       await reportFailure('beitritt lesen', error);
     }
+    await query(`DELETE FROM member_numbers WHERE request_id = $1`, [requestId]);
     await query(`DELETE FROM join_requests WHERE id = $1`, [requestId]);
     await logMemberEvent(query, {
       user,

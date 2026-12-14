@@ -232,35 +232,45 @@ export async function updateUserAccess(formData) {
     await redirectWithFlash('/', 'benutzer');
   const target = await query(`SELECT join_link FROM users WHERE id = $1`, [id]);
   if (!target.rows[0] || target.rows[0].join_link) await redirectWithFlash('/', 'recht');
-  const updated = await query(
-    `UPDATE users
-     SET can_write = $2, members_access = $3,
-         documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
-         emails_access = $8, applications_access = $9, ledger_access = $10
-     WHERE id = $1
-     RETURNING name`,
-    [
-      id,
-      applicationsWrite,
-      membersAccess,
-      areas.documentsAccess,
-      areas.changesAccess,
-      areas.mailsAccess,
-      areas.statsAccess,
-      areas.emailsAccess,
-      applicationsAccess,
-      areas.ledgerAccess,
-    ]
-  );
-  if (!updated.rows[0]) await redirectWithFlash('/', 'benutzer');
-  await query(
-    `INSERT INTO audit_log (actor_user_id, actor_name, action, detail)
-     VALUES ($1, $2, 'rechte', $3)`,
-    [
-      user.id,
-      user.name,
-      `${updated.rows[0].name}: Förderanträge ${applicationLabel(applicationsAccess)}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
-    ]
-  );
+  let saved = false;
+  try {
+    saved = await withTransaction(async (q) => {
+      const updated = await q(
+        `UPDATE users
+         SET can_write = $2, members_access = $3,
+             documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
+             emails_access = $8, applications_access = $9, ledger_access = $10
+         WHERE id = $1
+         RETURNING name`,
+        [
+          id,
+          applicationsWrite,
+          membersAccess,
+          areas.documentsAccess,
+          areas.changesAccess,
+          areas.mailsAccess,
+          areas.statsAccess,
+          areas.emailsAccess,
+          applicationsAccess,
+          areas.ledgerAccess,
+        ]
+      );
+      if (!updated.rows[0]) return false;
+      await q(
+        `INSERT INTO audit_log (actor_user_id, actor_name, action, detail)
+         VALUES ($1, $2, 'rechte', $3)`,
+        [
+          user.id,
+          user.name,
+          `${updated.rows[0].name}: Förderanträge ${applicationLabel(applicationsAccess)}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
+        ]
+      );
+      return true;
+    });
+  } catch (error) {
+    await reportFailure('rechte', error);
+    await redirectWithFlash('/', 'benutzer');
+  }
+  if (!saved) await redirectWithFlash('/', 'benutzer');
   revalidatePath('/', 'layout');
 }

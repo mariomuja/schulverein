@@ -52,6 +52,14 @@ function installQuery(state) {
     if (sql.includes("join_duplicate_check")) {
       return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
     }
+    if (sql.includes("member_lookup") && sql.includes("confirmed_at IS NOT NULL")) {
+      return { rows: state.confirmedMembers ?? [] }
+    }
+    if (sql.includes("member_lookup")) return { rows: state.members ?? [] }
+    if (sql.includes("INSERT INTO mail_outbox")) {
+      state.outbox = true
+      return { rows: [], rowCount: 1 }
+    }
     if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.welcomeRows ?? [] }
     }
@@ -692,7 +700,8 @@ describe("resend join confirmation", () => {
     })
     installQuery(failed)
     expect(await resendJoinConfirmation("ada@example.com")).toEqual({ error: "mail" })
-    expect(failed.restored).toBe(true)
+    expect(failed.outbox).toBe(true)
+    expect(failed.restored).toBeUndefined()
 
     sendTemplateMail.mockResolvedValueOnce(false)
     const blank = fresh({

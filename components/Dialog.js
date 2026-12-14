@@ -74,7 +74,7 @@ export default function Dialog({
     document.body.classList.add('modal-open');
     const previous = document.activeElement;
     const preferred = focusRefProp.current ? focusRefProp.current.current : null;
-    (preferred || panel).focus();
+    (preferred || panel)?.focus();
 
     function onKeyDown(event) {
       if (openDialogs[openDialogs.length - 1] !== entry) return;
