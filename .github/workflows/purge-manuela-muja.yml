@@ -30,15 +30,14 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Require secrets
+      - name: Require database secret
         run: |
           if [ -z "$DATABASE_URL_OWNER" ] && [ -z "$DIRECT_URL" ] && [ -z "$DATABASE_URL" ]; then
             echo "Missing database secrets."
             exit 1
           fi
           if [ -z "$MEMBER_DATA_KEY" ]; then
-            echo "Missing MEMBER_DATA_KEY."
-            exit 1
+            echo "MEMBER_DATA_KEY missing: drafts matched via account_holder; join_requests skipped."
           fi
 
       - name: Install dependencies
