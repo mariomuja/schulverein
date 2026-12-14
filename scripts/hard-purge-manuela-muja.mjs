@@ -187,7 +187,8 @@ try {
   if (after.rowCount > 0 || austritt.rows[0].n > 0) {
     process.exitCode = 3;
   } else if (removedMembers === 0) {
-    process.exitCode = 2;
+    // Already purged on an earlier run — success for re-runs / merge commits.
+    console.log('already_absent: no Manuela Muja member rows left to delete');
   }
 } catch (error) {
   console.error(error.message ?? error);
