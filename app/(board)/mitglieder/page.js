@@ -43,23 +43,6 @@ function listedMember(member) {
   };
 }
 
-function filled(value) {
-  return String(value ?? '').trim() !== '';
-}
-
-function usedMemberFields(members) {
-  return {
-    memberNumber: members.some((member) => filled(member.memberNumber)),
-    joinedOn: members.some((member) => filled(member.joinedOn)),
-    email: members.some((member) => filled(member.email)),
-    contribution: members.some((member) => member.contributionCents),
-    bic: members.some((member) => member.bicStored),
-    bankName: members.some((member) => filled(member.bankName)),
-    iban: members.some((member) => member.ibanStored),
-    accountHolder: members.some((member) => filled(member.accountHolder)),
-  };
-}
-
 export default async function MembersPage({ searchParams }) {
   const user = await boardUser();
   if (!user) redirect('/');
@@ -146,11 +129,9 @@ export default async function MembersPage({ searchParams }) {
       {editor || reader || invitation ? (
         <div className="d-flex flex-wrap gap-2 mb-3">
           {editor ? (
-            <MemberForm
-              letter={letter}
-              usedFields={usedMemberFields(members)}
-              nextNumber={directory.nextNumber}
-            />
+            <a className="btn btn-sm btn-primary" href="/beitritt">
+              Neues Mitglied
+            </a>
           ) : null}
           {invitation ? (
             <InvitationDialog

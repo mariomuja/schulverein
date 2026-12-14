@@ -27,7 +27,6 @@ import MembersList from "../components/MembersList.js"
 const actions = vi.hoisted(() => ({
   deleteMember: vi.fn(),
   restoreMember: vi.fn(),
-  saveMember: vi.fn(),
   updateMember: vi.fn(),
   resendMemberConfirmation: vi.fn(),
   resendMandateLink: vi.fn(),
@@ -113,7 +112,6 @@ beforeEach(() => {
   for (const fn of Object.values(actions)) fn.mockReset()
   actions.deleteMember.mockResolvedValue(undefined)
   actions.restoreMember.mockResolvedValue(undefined)
-  actions.saveMember.mockResolvedValue(undefined)
   actions.updateMember.mockResolvedValue(undefined)
   actions.resendMemberConfirmation.mockResolvedValue(undefined)
   actions.lookupBank.mockResolvedValue({ bic: "INGDDEFFXXX", name: "ING-DiBa" })
@@ -495,66 +493,6 @@ async function submitMember() {
 }
 
 describe("MemberForm", () => {
-  it("creates a member and asks before sending mail", async () => {
-    const view = render(h(MemberForm, { letter: "L", nextNumber: " 12 ", startOpen: false }))
-    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
-    expect(screen.queryByRole("button", { name: "Abbrechen" })).toBeNull()
-    fireEvent.keyDown(document, { key: "a" })
-    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
-    expect(screen.getByLabelText("Nr.").value).toBe("12")
-    expect(screen.getByLabelText("Eintritt").value).toBe("")
-    fireEvent.change(screen.getByLabelText("Nr."), { target: { value: "9" } })
-    fireEvent.change(screen.getByLabelText("Eintritt"), { target: { value: "2024-02-02" } })
-    fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "Ada Lovelace" } })
-    fireEvent.change(screen.getByLabelText("E-Mail-Adresse"), { target: { value: "ada@example.com" } })
-    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: DE_IBAN } })
-      await Promise.resolve()
-    })
-    expect(actions.lookupBank).toHaveBeenCalled()
-    expect(screen.getByText("ING-DiBa")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
-    expect(screen.getByText(/Bestätigungsmail an ada@example.com/)).toBeTruthy()
-    fireEvent.click(screen.getAllByRole("button", { name: "Abbrechen" })[0])
-    expect(screen.queryByText(/Bestätigungsmail an ada@example.com/)).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Mitglied speichern" }))
-    await submitMember()
-    expect(actions.saveMember).toHaveBeenCalled()
-
-    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "10" } })
-    expect(screen.getByRole("alert").textContent).toContain("25 EUR")
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "30" } })
-    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
-    fireEvent.click(screen.getByLabelText("25 €"))
-    fireEvent.click(screen.getByLabelText("Anderer Betrag"))
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "2000" } })
-    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText("Betrag in Euro"), { target: { value: "40" } })
-    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: "DE00" } })
-    expect(screen.getByText(/ungültig/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: CH_IBAN } })
-    fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "NOPE" } })
-    expect(screen.getByRole("button", { name: "Mitglied speichern" }).disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "DEUTDEFF" } })
-    fireEvent.change(screen.getByLabelText("Kontoinhaber"), { target: { value: "" } })
-    await submitMember()
-    expect(screen.getByRole("dialog")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
-    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
-    fireEvent.keyDown(document, { key: "a" })
-    fireEvent.keyDown(document, { key: "Escape" })
-    fireEvent.click(screen.getByRole("button", { name: "Neues Mitglied" }))
-    fireEvent.click(screen.getByRole("dialog"))
-    fireEvent.click(document.querySelector(".modal-backdrop"))
-    view.unmount()
-    render(h(MemberForm, { letter: "", nextNumber: "", startOpen: true, usedFields: { email: false, iban: 0, bankName: 1 } }))
-    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
-    expect(screen.queryByLabelText("Name der Bank")).toBeNull()
-    expect(screen.getByLabelText("IBAN")).toBeTruthy()
-  })
-
   it("updates a member, resends mail, and cleans the address", async () => {
     window.location.search = "?buchstabe=A&bearbeiten=4"
     const view = render(h(MemberForm, { member: member({ ibanStored: true, accountHolder: "Ada Lovelace" }), letter: "A" }))
@@ -595,9 +533,6 @@ describe("MemberForm", () => {
   })
 
   it("fills empty member fields", () => {
-    render(h(MemberForm, { nextNumber: null, startOpen: true, letter: "" }))
-    expect(screen.getByLabelText("Nr.").value).toBe("")
-    cleanup()
     render(h(MemberForm, {
       member: member({
         memberNumber: null,
@@ -611,6 +546,20 @@ describe("MemberForm", () => {
       letter: "",
     }))
     expect(screen.getByLabelText("Kontoinhaber").value).toBe("")
+  })
+
+  it("captures IBAN and BIC when bank data is missing", async () => {
+    render(h(MemberForm, { member: member({ ibanStored: false, accountHolder: "Ada Lovelace" }), letter: "A" }))
+    expect(screen.getByLabelText("IBAN")).toBeTruthy()
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: DE_IBAN } })
+      await Promise.resolve()
+    })
+    expect(actions.lookupBank).toHaveBeenCalled()
+    expect(screen.getByText("ING-DiBa")).toBeTruthy()
+    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: CH_IBAN } })
+    fireEvent.change(screen.getByLabelText("BIC"), { target: { value: "DEUTDEFF" } })
+    fireEvent.keyDown(document, { key: "Escape" })
   })
 
   it("uses the given name when the holder is empty", () => {

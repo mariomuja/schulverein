@@ -29,7 +29,6 @@ export {
 } from './actions/users';
 
 export {
-  saveMember,
   resendMandateLink,
   resendMemberConfirmation,
   updateMember,

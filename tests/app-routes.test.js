@@ -674,10 +674,10 @@ describe("member, statistics, and template pages", () => {
       searchParams: params({ buchstabe: "A", bearbeiten: ["4"], hinweis: "zustellung" }),
     }))
     expect(screen.getByText(/Bestätigungsmail konnte nicht zugestellt werden/)).toBeTruthy()
-    expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Neues Mitglied" }).getAttribute("href")).toBe("/beitritt")
     const mailAll = screen.getByRole("button", { name: "Mail an alle" })
     expect(mailAll.className).toContain("btn-primary")
-    expect(screen.getByRole("button", { name: "Neues Mitglied" }).parentElement).toBe(mailAll.parentElement)
+    expect(screen.getByRole("link", { name: "Neues Mitglied" }).parentElement).toBe(mailAll.parentElement)
     expect(screen.getByText("Mitglied ändern")).toBeTruthy()
     expect(screen.getByRole("link", { name: "B" }).className).toContain("btn-outline-secondary")
     expect(screen.getByRole("link", { name: "A" }).getAttribute("aria-current")).toBe("page")
@@ -756,7 +756,7 @@ describe("member, statistics, and template pages", () => {
 
     canEditMembers.mockReturnValue(true)
     await show(await MembersPage({ searchParams: params({}) }))
-    expect(screen.getByText("Neues Mitglied")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Neues Mitglied" }).getAttribute("href")).toBe("/beitritt")
     expect(screen.queryByRole("link", { name: "eMails" })).toBeNull()
   })
 

@@ -920,15 +920,7 @@ describe("aktionen", () => {
       letter: "A",
     }
     state.bank = { bic: "COBADEFFXXX", name: "Commerzbank" }
-    expect((await redirected(() => actions.saveMember(formData(fields)))).url).toBe("/mitglieder")
     signIn()
-    await expectFlash(() => actions.saveMember(formData({ letter: "A" })), "mitglied")
-    await expectFlash(() => actions.saveMember(formData({ ...fields, email: "" })), "mitglied")
-    sendPlainMail.mockResolvedValueOnce(false)
-    await expectFlash(() => actions.saveMember(formData(fields)), "zustellung")
-    state.failSql = "INSERT INTO members"
-    await expectFlash(() => actions.saveMember(formData(fields)), "schluessel")
-    state.failSql = ""
 
     expect((await redirected(() => actions.resendMemberConfirmation(formData({})))).url).toBe("/mitglieder")
     state.oneMember = []
