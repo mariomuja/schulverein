@@ -22,6 +22,7 @@ import {
 import { sendPlainMail } from "../lib/mail.mjs"
 import { joinDuplicateCheck, joinDuplicateCheckEnabled } from "../lib/join-check.js"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
+import { hashSecret, rateHash } from "../lib/secret.js"
 import { joinCopy } from "../lib/join-i18n.mjs"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
@@ -48,7 +49,7 @@ const britishIban = "GB82WEST12345698765432"
 const user = { id: 4, name: "Neu" }
 
 function installQuery(state) {
-  globalThis.__pg.query.mockImplementation(async (text) => {
+  globalThis.__pg.query.mockImplementation(async (text, params) => {
     const sql = String(text)
     if (sql.includes("join_duplicate_check")) {
       return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
@@ -59,7 +60,23 @@ function installQuery(state) {
     if (sql.includes("member_lookup")) return { rows: state.members ?? [] }
     if (sql.includes("INSERT INTO mail_outbox")) {
       state.outbox = true
+      state.outboxKey = params?.[0]
       return { rows: [], rowCount: 1 }
+    }
+    if (sql.includes("FROM mail_outbox") && sql.includes("sent_at IS NULL")) {
+      if (!state.replayOutbox || !state.outboxKey) return { rows: [] }
+      return {
+        rows: [{
+          id: 1,
+          idempotency_key: state.outboxKey,
+          purpose: "beitritt",
+          payload: JSON.stringify({
+            token: "c".repeat(32),
+            addresses: ["ada@example.de"],
+            accountHolder: "Ada Zed",
+          }),
+        }],
+      }
     }
     if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.welcomeRows ?? [] }
@@ -68,6 +85,7 @@ function installQuery(state) {
       return { rows: state.confirmedMembers ?? [] }
     }
     if (sql.includes("FOR UPDATE") && sql.includes("resend_count")) {
+      state.resendHashes = params
       return { rows: state.resendRows ?? [] }
     }
     if (sql.includes("resend_count = resend_count + 1")) {
@@ -98,6 +116,11 @@ function installQuery(state) {
       if (state.insertError) throw new Error("db")
       return { rowCount: 1, rows: [] }
     }
+    if (sql.includes("INSERT INTO member_numbers")) {
+      if (state.numberConflict) return { rows: [], rowCount: 0 }
+      return { rows: [{ number: 1 }], rowCount: 1 }
+    }
+    if (sql.includes("FROM member_numbers WHERE number")) return { rows: state.numberOwner ?? [] }
     if (sql.includes("INSERT INTO members")) {
       if (state.memberInsertError) throw new Error("key")
       return { rows: state.memberInsertRows ?? [{ id: 9 }], rowCount: 1 }
@@ -328,6 +351,15 @@ describe("submit board member", () => {
       joinedOn: "2024-01-02",
       memberNumber: "3",
     }))).error).toBe("schluessel")
+    installQuery(fresh({ numberConflict: true, numberOwner: [{ member_id: 4, request_id: null }] }))
+    expect((await submitBoardMember(user, formData({
+      accountHolder: "Ada Zed",
+      email: "ada@example.de",
+      iban: germanIban,
+      contribution: "25",
+      joinedOn: "2024-01-02",
+      memberNumber: "3",
+    }))).error).toBe("angaben")
     installQuery(fresh())
     sendTemplateMail.mockResolvedValueOnce(false)
     expect(await submitBoardMember(user, formData({
@@ -483,9 +515,10 @@ describe("submit join", () => {
     expect(notices()[0][0].text).not.toContain("feedback@example.com")
 
     sendPlainMail.mockClear()
-    installQuery(fresh({ counts: [0, 0, 0] }))
+    installQuery(fresh({ counts: [0, 0, 0], replayOutbox: true }))
     sendTemplateMail.mockResolvedValueOnce(true)
     expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true })
+    expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(notices()).toHaveLength(0)
   })
 
@@ -695,6 +728,10 @@ describe("resend join confirmation", () => {
     })
     installQuery(sent)
     expect(await resendJoinConfirmation("Ada@Example.com")).toEqual({ ok: true })
+    expect(sent.resendHashes).toEqual([
+      rateHash("join-mail:ada@example.com"),
+      hashSecret("join-mail:ada@example.com"),
+    ])
     expect(sent.resent).toBe(1)
     expect(sendTemplateMail).toHaveBeenCalledWith(expect.objectContaining({
       templateId: "beitritt",
