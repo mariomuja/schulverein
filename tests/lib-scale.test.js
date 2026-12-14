@@ -74,6 +74,9 @@ describe('member numbers', () => {
           ],
         };
       }
+      if (String(sql).includes('INSERT INTO member_numbers')) {
+        return { rows: [{ number: 1 }], rowCount: 1 };
+      }
       return { rows: [], rowCount: 1, params };
     });
     expect((await ensureMemberNumber({ memberNumber: '2' }, query, 4)).memberNumber).toBe('2');
@@ -86,6 +89,32 @@ describe('member numbers', () => {
     await claimMemberNumber(query, '0');
     await claimMemberNumber(query, '4', { requestId: 3 });
     expect(calls.some((sql) => sql.includes('request_id'))).toBe(true);
+  });
+
+  it('lehnt eine Nummer ab, die jemand anderem gehoert', async () => {
+    const query = vi.fn(async (sql) => {
+      const text = String(sql);
+      if (text.includes('INSERT INTO member_numbers')) return { rows: [], rowCount: 0 };
+      if (text.includes('WHERE number')) return { rows: [{ member_id: 4, request_id: null }] };
+      return { rows: [] };
+    });
+    await expect(claimMemberNumber(query, '2', { memberId: 8 })).rejects.toMatchObject({
+      code: 'nummer',
+    });
+    query.mockImplementation(async (sql) => {
+      const text = String(sql);
+      if (text.includes('INSERT INTO member_numbers')) return { rows: [], rowCount: 0 };
+      if (text.includes('WHERE number')) return { rows: [{ member_id: 8, request_id: null }] };
+      return { rows: [] };
+    });
+    await expect(claimMemberNumber(query, '2', { memberId: 8 })).resolves.toBe(true);
+    query.mockImplementation(async (sql) => {
+      const text = String(sql);
+      if (text.includes('INSERT INTO member_numbers')) return { rows: [], rowCount: 0 };
+      if (text.includes('WHERE number')) return { rows: [{ member_id: null, request_id: 3 }] };
+      return { rows: [] };
+    });
+    await expect(claimMemberNumber(query, '2', { requestId: 3 })).resolves.toBe(true);
   });
 });
 
@@ -117,7 +146,12 @@ describe('schedulePoll', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(run).toHaveBeenCalledTimes(3);
     let release = () => {};
-    const overlapping = vi.fn(() => new Promise((resolve) => { release = resolve; }));
+    const overlapping = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
     const stopOverlap = schedulePoll(overlapping, 1000, () => false);
     document.dispatchEvent(new Event('visibilitychange'));
     stopOverlap();
@@ -164,7 +198,13 @@ describe('chat poll', () => {
         seen.push(data);
       },
     });
-    const stopPlain = watchChat({ ms: 30000, hint: false, onData(data) { seen.push(data); } });
+    const stopPlain = watchChat({
+      ms: 30000,
+      hint: false,
+      onData(data) {
+        seen.push(data);
+      },
+    });
     await vi.advanceTimersByTimeAsync(0);
     expect(globalThis.fetch.mock.calls[0][0]).toBe('/api/chat?hinweis=1');
     await vi.advanceTimersByTimeAsync(5000);

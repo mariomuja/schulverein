@@ -138,8 +138,9 @@ export async function updateMember(formData) {
   kept.givenName = consistentName(existing.givenName);
   kept.accountHolder = parsed.accountHolder;
   if (!memberDuty(kept)) await redirectWithFlash(memberRedirect(letter, null, id), 'mitglied');
-  const data = await ensureMemberNumber(kept, undefined, id);
+  let data = kept;
   try {
+    data = await ensureMemberNumber(kept, undefined, id);
     const saved = await replaceMember(id, data);
     if (!saved) await redirectWithFlash(memberRedirect(letter, null), 'mitglied');
   } catch (error) {
