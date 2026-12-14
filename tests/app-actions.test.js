@@ -1849,18 +1849,11 @@ describe('session, bank, and join actions', () => {
       await submitJoinFeedback(formData({ feedback: 'Danke', email: 'feedback@example.com' }))
     ).toEqual({ error: 'rate' });
     state.count = 0;
-    sendPlainMail.mockResolvedValueOnce(false);
-    expect(
-      await submitJoinFeedback(formData({ feedback: 'Danke', email: 'feedback@example.com' }))
-    ).toEqual({ error: 'mail' });
-    sendPlainMail.mockRejectedValueOnce(new Error('smtp'));
-    expect(
-      await submitJoinFeedback(formData({ feedback: 'Danke', email: 'feedback@example.com' }))
-    ).toEqual({ error: 'mail' });
+    sendPlainMail.mockClear();
     expect(
       await submitJoinFeedback(formData({ feedback: 'Danke', email: 'feedback@example.com' }))
     ).toEqual({ ok: true });
-    expect(sendPlainMail.mock.calls.at(-1)[0].text).toContain('Antwort an: feedback@example.com');
+    expect(sendPlainMail).not.toHaveBeenCalled();
   });
 
   it('protokolliert eine clientseitige Beitrittssperre', async () => {

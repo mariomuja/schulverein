@@ -1656,23 +1656,13 @@ describe('aktionen', () => {
       )
     ).toEqual({ error: 'rate' });
     state.nonceCount = 0;
-    sendPlainMail.mockResolvedValueOnce(false);
-    expect(
-      await actions.submitJoinFeedback(
-        formData({ feedback: 'Danke', email: 'feedback@example.com' })
-      )
-    ).toEqual({ error: 'mail' });
+    sendPlainMail.mockClear();
     expect(
       await actions.submitJoinFeedback(
         formData({ feedback: 'Danke', email: 'feedback@example.com' })
       )
     ).toEqual({ ok: true });
-    sendPlainMail.mockRejectedValueOnce(new Error('smtp'));
-    expect(
-      await actions.submitJoinFeedback(
-        formData({ feedback: 'Danke', email: 'feedback@example.com' })
-      )
-    ).toEqual({ error: 'mail' });
+    expect(sendPlainMail).not.toHaveBeenCalled();
 
     const submit = vi.spyOn(joinLib, 'submitJoinRequest');
     submit.mockResolvedValue({ ok: true });
