@@ -162,4 +162,4 @@ Ein Merge auf `main` löst zwei Dinge aus:
 
 Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon bzw. in den GitHub-Actions-Secrets.
 
-Wartung (`/api/cron/maintenance`): Vercel Cron einmal täglich (Hobby-Limit), plus GitHub Actions alle 5 Minuten, sobald `CRON_SECRET` gesetzt ist (optional `APP_URL`).
+Wartung (`/api/cron/maintenance`): kein Vercel Cron (Hobby blockiert häufigere Jobs und hat den Deploy gestört). GitHub Actions ruft die Route alle 5 Minuten auf, sobald `CRON_SECRET` gesetzt ist (optional `APP_URL`).
