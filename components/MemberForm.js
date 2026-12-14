@@ -350,17 +350,15 @@ export default function MemberForm({ member, letter = '' }) {
                     </div>
                     {ibanBad ? (
                       <div className="alert alert-warning mt-2 mb-0" role="alert">
-                        Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank in
-                        der Lastschrift verarbeitet.
+                        Diese IBAN ist ungültig oder gehört nicht zu einem SEPA-Land, das die Bank
+                        in der Lastschrift verarbeitet.
                       </div>
                     ) : null}
                     {capturingBank &&
                     ibanInfo?.country === 'DE' &&
                     (looking || bank?.name || bankMissing) ? (
                       <div className="mt-2" aria-live="polite">
-                        {looking ? (
-                          <div className="form-text mb-0">Bank wird geprüft …</div>
-                        ) : null}
+                        {looking ? <div className="form-text mb-0">Bank wird geprüft …</div> : null}
                         {bank?.name ? (
                           <p className="mb-0">
                             <span className="d-block small text-secondary">Bank</span>
