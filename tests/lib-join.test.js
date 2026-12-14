@@ -470,6 +470,8 @@ describe("submit join", () => {
     expect(notices()[0][0].text).not.toContain("Hilfe")
     expect(notices()[0][0].text).not.toContain("WESTGB2L")
     expect(notices()[0][0].text).not.toContain("\nBIC:")
+    expect(notices()[0][0].text).not.toContain("\nIBAN:")
+    expect(notices()[0][0].text).not.toContain(germanIban)
     expect(notices()[0][0].text).not.toContain(String(entered.get("seal")))
     expect(notices()[0][0].text).not.toContain(String(entered.get("nonce")))
     const stored = globalThis.__pg.query.mock.calls.find((call) => String(call[0]).includes("beitritt_fehler"))
@@ -478,6 +480,8 @@ describe("submit join", () => {
     expect(stored[1][2]).toContain("WESTGB2L")
     expect(stored[1][2]).toContain("nein")
     expect(stored[1][2]).toContain("Prüfung: email")
+    expect(stored[1][2]).not.toContain("\nIBAN:")
+    expect(stored[1][2]).not.toContain(germanIban)
     expect(stored[1][2]).not.toBe(notices()[0][0].text)
 
     sendPlainMail.mockClear()

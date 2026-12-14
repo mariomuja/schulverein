@@ -281,7 +281,8 @@ function route(sql, params) {
   ) {
     return ok();
   }
-  if (sql.includes('rate-limit') && sql.includes('count')) return ok([{ cnt: 0 }]);
+  if (sql.includes('rate-limit') && sql.includes('count'))
+    return ok([{ cnt: state.rateCount ?? 0 }]);
   if (sql.includes('rate-limit')) return ok();
   if (sql.includes('count(*)')) return ok([{ count: state.count ?? 0 }]);
   if (sql.includes('insert into audit_log')) return ok();
@@ -1877,7 +1878,20 @@ describe('session, bank, and join actions', () => {
     expect(note[0][0].text).not.toContain('feedback@example.com');
     expect(note[0][0].text).not.toContain('Hilfe');
     expect(note[0][0].text).not.toContain('WESTGB2L');
+    expect(note[0][0].text).not.toContain('IBAN:');
+    expect(note[0][0].text).not.toContain('DE89370400440532013000');
     expect(note[0][0].text).not.toContain('DATABASE_URL');
+    expect(
+      globalThis.__pg.query.mock.calls.some((call) =>
+        String(call[1]?.[0] ?? '').startsWith('join-failure-report:')
+      )
+    ).toBe(true);
+    state.rateCount = 15;
+    sendPlainMail.mockClear();
+    expect(
+      await reportJoinFailure(formData({ failureCode: 'email', email: 'ada@example.com' }))
+    ).toEqual({ ok: true });
+    expect(sendPlainMail).not.toHaveBeenCalled();
   });
 
   it('submits a join request', async () => {
