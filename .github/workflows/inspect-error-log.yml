@@ -2,10 +2,6 @@ name: Inspect error log
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'scripts/inspect-error-log.mjs'
-      - '.github/workflows/inspect-error-log.yml'
 
 concurrency:
   group: inspect-error-log
