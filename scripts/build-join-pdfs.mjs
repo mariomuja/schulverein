@@ -11,9 +11,9 @@ import { joinCopy, joinFont, joinLanguages } from '../lib/join-i18n.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'public', 'join');
 const previewDir = join(root, 'scripts', '_preview');
-const joinFormUrl = readFileSync(join(root, 'lib', 'join-form-url.js'), 'utf8').match(
-  /"([^"]+)"/
-)[1];
+const joinFormUrlSource = readFileSync(join(root, 'lib', 'join-form-url.js'), 'utf8');
+const joinFormUrl = joinFormUrlSource.match(/joinFormUrl\s*=\s*'([^']+)'/)[1];
+const joinFormPublicUrl = joinFormUrlSource.match(/joinFormPublicUrl\s*=\s*'([^']+)'/)[1];
 const clubEmail = 'schulverein@gymnasium-heidberg.de';
 const scale = 2;
 
@@ -202,9 +202,17 @@ async function poster(lang, qr) {
     rtl
   );
   const blockBottom = Math.max(leftBottom, rightBottom);
-  const qrSize = Math.min(300, pageHeight - 78 - (blockBottom + 20));
-  const qrTop = blockBottom + 20;
+  const urlSize = 12;
+  const gapUrlToQr = 8;
+  const qrSize = Math.min(250, pageHeight - 78 - (blockBottom + 20 + urlSize + gapUrlToQr));
+  const urlTop = blockBottom + 20;
+  const qrTop = urlTop + urlSize + gapUrlToQr;
   if (qrSize > 48) {
+    ctx.fillStyle = '#0d6efd';
+    ctx.font = `${urlSize * scale}px ${font.bold}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(joinFormPublicUrl, (pageWidth / 2) * scale, urlTop * scale);
     ctx.drawImage(
       qr,
       ((pageWidth - qrSize) / 2) * scale,
