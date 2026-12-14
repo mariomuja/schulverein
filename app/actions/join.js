@@ -25,8 +25,8 @@ export async function lookupBank(blz) {
 }
 
 export async function submitJoinFeedback(formData) {
+  // Public Beitritt must not depend on Benutzerverwaltung / join_link rights.
   const user = await joinRecorder();
-  if (!user) return { error: 'recht' };
   try {
     return await sendJoinFeedback(user, formData.get('feedback'), formData.get('email'));
   } catch (error) {
@@ -37,17 +37,13 @@ export async function submitJoinFeedback(formData) {
 
 export async function reportJoinFailure(formData) {
   const user = await joinRecorder();
-  if (!user) return { error: 'angaben' };
   await recordJoinFailure(user, formData, formData.get('failureCode'));
   return { ok: true };
 }
 
 export async function submitJoin(formData) {
+  // Optional audit actor only — never block public submit on user-admin setup.
   const user = await joinRecorder();
-  if (!user) {
-    await recordJoinFailure(null, formData, 'angaben');
-    return { error: 'angaben' };
-  }
   const result = await submitJoinRequest(user, formData);
   if (result?.ok) {
     const email = String(formData.get('email') ?? '').trim();

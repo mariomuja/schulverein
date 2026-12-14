@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { reportJoinFailure, submitJoin } from '../app/actions';
@@ -12,7 +13,6 @@ import { isDisposableEmail } from '../lib/disposable-mail.mjs';
 import {
   joinAccountState,
   joinContributionState,
-  joinFormReady,
   joinIbanReady,
   joinMailState,
 } from '../lib/join-form.mjs';
@@ -34,16 +34,11 @@ export function JoinResendButton({ label, busy }) {
   );
 }
 
-function SubmitButton({ ready, busy, idle, waitingLabel }) {
+function SubmitButton({ busy, idle, waitingLabel }) {
   const { pending } = useFormStatus();
   const waiting = busy || pending;
   return (
-    <button
-      className="btn btn-primary"
-      type="submit"
-      disabled={!ready || waiting}
-      aria-busy={waiting}
-    >
+    <button className="btn btn-primary" type="submit" aria-busy={waiting || undefined}>
       {waiting ? waitingLabel : idle}
     </button>
   );
@@ -66,11 +61,14 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   };
   const router = useRouter();
   const titleId = useId();
+  const messageId = useId();
+  const dialogRef = useRef(null);
   const { bank, looking, bankMissing, setBankMissing, resolveBank } = useJoinBankLookup();
   const [ready, setReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState('');
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [ibanInvalid, setIbanInvalid] = useState(false);
   const [accountHolder, setAccountHolder] = useState('');
@@ -91,22 +89,25 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     setSeal(ticket);
   }, [ticket]);
 
+  useEffect(() => {
+    if (!noticeOpen) return undefined;
+    dialogRef.current?.focus();
+    document.body.classList.add('modal-open');
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setNoticeOpen(false);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.classList.remove('modal-open');
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [noticeOpen]);
+
   const { belowMinimum, contributionOk } = joinContributionState(choice, amount);
   const { holder, nameInvalid } = joinAccountState(accountHolder, bank?.name);
   const { disposable, emailOk } = joinMailState(email);
   const humanReady = !challenge || altchaPayload !== '';
   const { ibanInfo, accountOk } = joinIbanReady(iban, bank, looking);
-  const complete = joinFormReady({
-    holder,
-    emailOk,
-    contributionOk,
-    ibanInfo,
-    bankOk: accountOk,
-    looking,
-    disposable,
-    nameInvalid,
-    humanReady,
-  });
 
   function openAttempt() {
     if (attempt.current.claimed) return;
@@ -138,6 +139,17 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     void Promise.resolve(reportJoinFailure(formData)).catch(() => {});
   }
 
+  function showNotice(text) {
+    const next = text ?? '';
+    setMessage(next);
+    setNoticeOpen(Boolean(next));
+  }
+
+  function closeNotice() {
+    setNoticeOpen(false);
+    setMessage('');
+  }
+
   function fieldCode(formData) {
     const emailBad = !validEmail(formData.get('email'));
     const info = sepaIbanParts(formData.get('iban'));
@@ -153,10 +165,13 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
   }
 
   function shownCode(formData) {
-    if (nameInvalid) return 'nameform';
+    if (!holder || nameInvalid) return 'nameform';
     if (disposable) return 'wegwerf';
+    if (!emailOk) return 'email';
+    if (!contributionOk) return belowMinimum ? 'mindest' : 'angaben';
     if (!humanReady) return 'mensch';
     if (looking) return 'pruefung';
+    if (!accountOk && ibanInfo?.country === 'DE' && !bank?.name) return 'bank';
     return fieldCode(formData);
   }
 
@@ -170,20 +185,22 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     const code = shownCode(data);
     if (code) {
       event.preventDefault();
-      setMessage(messages[code] ?? '');
+      showNotice(messages[code] ?? '');
       reportOnce(data, code);
       return;
     }
     setSending(true);
+    closeNotice();
     setMessage('');
   }
 
   function stopSending(text) {
     setSending(false);
-    if (text) setMessage(text);
+    showNotice(text ?? '');
   }
 
   async function send(formData) {
+    closeNotice();
     setMessage('');
     decorate(formData);
     const blocked = !readAccountHolder(String(formData.get('accountHolder') ?? ''))
@@ -227,7 +244,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
       setAltchaPayload('');
       setHumanKey((value) => value + 1);
     }
-    setMessage(messages[result?.error] ?? messages.angaben);
+    showNotice(messages[result?.error] ?? messages.angaben);
   }
 
   if (sent) {
@@ -238,246 +255,288 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     );
   }
 
-  return (
-    <form
-      action={send}
-      className="card shadow-sm position-relative h-100 d-flex flex-column"
-      autoComplete="on"
-      onSubmit={guard}
-    >
-      <div className="card-body flex-grow-1">
-        <noscript>
-          <div className="alert alert-warning" role="alert">
-            {copy.javascript}
-          </div>
-        </noscript>
-        <div className="join-honeypot" aria-hidden="true">
-          <label htmlFor={`${titleId}-fax`}>Fax</label>
-          <input id={`${titleId}-fax`} name="fax" type="text" tabIndex={-1} autoComplete="off" />
-        </div>
-        <input type="hidden" name="issued" value={seal.issued} />
-        <input type="hidden" name="nonce" value={seal.nonce} />
-        <input type="hidden" name="seal" value={seal.seal} />
-        {ready ? <input type="hidden" name="client" value="1" /> : null}
-        {message ? (
-          <div className="alert alert-warning" role="alert">
-            {message}
-          </div>
-        ) : null}
-        <div className="row g-3">
-          <div className="col-12">
-            <label className="form-label" htmlFor={`${titleId}-name`}>
-              {copy.accountHolder}
-            </label>
-            <input
-              id={`${titleId}-name`}
-              className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
-              name="accountHolder"
-              required
-              minLength={5}
-              maxLength={170}
-              autoComplete="name"
-              value={accountHolder}
-              aria-invalid={nameInvalid || undefined}
-              aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
-              onChange={(event) => setAccountHolder(event.target.value)}
-            />
-            <div className="form-text">{copy.accountHolderHint}</div>
-            {nameInvalid ? (
+  const notice =
+    noticeOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <>
+            <div className="modal-backdrop fade show join-submit-backdrop" onClick={closeNotice} />
+            <div
+              className="modal fade show d-block join-submit-modal"
+              role="presentation"
+              onClick={closeNotice}
+            >
               <div
-                className="alert alert-warning mt-2 mb-0"
-                id={`${titleId}-name-form`}
-                role="alert"
+                ref={dialogRef}
+                className="modal-dialog modal-dialog-centered"
+                role="alertdialog"
+                aria-modal="true"
+                aria-describedby={messageId}
+                tabIndex={-1}
+                onClick={(event) => event.stopPropagation()}
               >
-                {messages.nameform}
+                <div className="modal-content">
+                  <div className="modal-header">
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label={copy.impressumClose}
+                      onClick={closeNotice}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p className="mb-0" id={messageId} role="alert">
+                      {message}
+                    </p>
+                  </div>
+                  <div className="modal-footer">
+                    <button type="button" className="btn btn-primary" onClick={closeNotice}>
+                      {copy.impressumClose}
+                    </button>
+                  </div>
+                </div>
               </div>
-            ) : null}
-          </div>
-          <div className="col-12">
-            <label className="form-label" htmlFor={`${titleId}-email`}>
-              {copy.email}
-            </label>
-            <input
-              id={`${titleId}-email`}
-              className={`form-control${emailInvalid || disposable ? ' is-invalid' : ''}`}
-              name="email"
-              type="email"
-              required
-              maxLength={240}
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              inputMode="email"
-              aria-invalid={emailInvalid || disposable}
-              aria-describedby={disposable ? `${titleId}-email-temp` : `${titleId}-email-hint`}
-              value={email}
-              onChange={(event) => {
-                const value = event.target.value;
-                setEmail(value);
-                setEmailInvalid(false);
-                const reply = document.querySelector(
-                  "form[id^='join-feedback-'] input[name='email']"
-                );
-                if (reply && reply.dataset.touched !== '1') reply.value = value;
-              }}
-              onBlur={(event) => {
-                setEmailInvalid(
-                  event.target.value.trim() !== '' && !validEmail(event.target.value)
-                );
-              }}
-            />
-            <div className="form-text" id={`${titleId}-email-hint`}>
-              {copy.emailHint}
             </div>
-            {emailInvalid ? <div className="invalid-feedback d-block">{messages.email}</div> : null}
-            {disposable ? (
-              <div
-                className="alert alert-warning mt-2 mb-0"
-                id={`${titleId}-email-temp`}
-                role="alert"
-              >
-                {messages.wegwerf}
-              </div>
-            ) : null}
+          </>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <form
+        action={send}
+        className="card shadow-sm position-relative h-100 d-flex flex-column"
+        autoComplete="on"
+        noValidate
+        onSubmit={guard}
+      >
+        <div className="card-body flex-grow-1">
+          <noscript>
+            <div className="alert alert-warning" role="alert">
+              {copy.javascript}
+            </div>
+          </noscript>
+          <div className="join-honeypot" aria-hidden="true">
+            <label htmlFor={`${titleId}-fax`}>Fax</label>
+            <input id={`${titleId}-fax`} name="fax" type="text" tabIndex={-1} autoComplete="off" />
           </div>
-          <div className="col-12">
-            <span className="form-label d-block">{copy.contribution}</span>
-            <div className="d-flex flex-wrap align-items-center gap-3">
-              <div className="form-check mb-0">
-                <input
-                  className="form-check-input"
-                  type="radio"
-                  name="contributionChoice"
-                  id={`${titleId}-choice-25`}
-                  checked={choice === '25'}
-                  onChange={() => setChoice('25')}
-                  required
-                />
-                <label className="form-check-label" htmlFor={`${titleId}-choice-25`}>
-                  25 €
-                </label>
+          <input type="hidden" name="issued" value={seal.issued} />
+          <input type="hidden" name="nonce" value={seal.nonce} />
+          <input type="hidden" name="seal" value={seal.seal} />
+          {ready ? <input type="hidden" name="client" value="1" /> : null}
+          <div className="row g-3">
+            <div className="col-12">
+              <label className="form-label" htmlFor={`${titleId}-name`}>
+                {copy.accountHolder}
+              </label>
+              <input
+                id={`${titleId}-name`}
+                className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
+                name="accountHolder"
+                required
+                minLength={5}
+                maxLength={170}
+                autoComplete="name"
+                value={accountHolder}
+                aria-invalid={nameInvalid || undefined}
+                aria-describedby={nameInvalid ? `${titleId}-name-form` : undefined}
+                onChange={(event) => setAccountHolder(event.target.value)}
+              />
+              <div className="form-text">{copy.accountHolderHint}</div>
+              {nameInvalid ? (
+                <div
+                  className="alert alert-warning mt-2 mb-0"
+                  id={`${titleId}-name-form`}
+                  role="alert"
+                >
+                  {messages.nameform}
+                </div>
+              ) : null}
+            </div>
+            <div className="col-12">
+              <label className="form-label" htmlFor={`${titleId}-email`}>
+                {copy.email}
+              </label>
+              <input
+                id={`${titleId}-email`}
+                className={`form-control${emailInvalid || disposable ? ' is-invalid' : ''}`}
+                name="email"
+                type="email"
+                required
+                maxLength={240}
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="email"
+                aria-invalid={emailInvalid || disposable}
+                aria-describedby={disposable ? `${titleId}-email-temp` : `${titleId}-email-hint`}
+                value={email}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setEmail(value);
+                  setEmailInvalid(false);
+                  const reply = document.querySelector(
+                    "form[id^='join-feedback-'] input[name='email']"
+                  );
+                  if (reply && reply.dataset.touched !== '1') reply.value = value;
+                }}
+                onBlur={(event) => {
+                  setEmailInvalid(
+                    event.target.value.trim() !== '' && !validEmail(event.target.value)
+                  );
+                }}
+              />
+              <div className="form-text" id={`${titleId}-email-hint`}>
+                {copy.emailHint}
               </div>
-              <div className="d-flex align-items-center gap-2">
+              {emailInvalid ? (
+                <div className="invalid-feedback d-block">{messages.email}</div>
+              ) : null}
+              {disposable ? (
+                <div
+                  className="alert alert-warning mt-2 mb-0"
+                  id={`${titleId}-email-temp`}
+                  role="alert"
+                >
+                  {messages.wegwerf}
+                </div>
+              ) : null}
+            </div>
+            <div className="col-12">
+              <span className="form-label d-block">{copy.contribution}</span>
+              <div className="d-flex flex-wrap align-items-center gap-3">
                 <div className="form-check mb-0">
                   <input
                     className="form-check-input"
                     type="radio"
                     name="contributionChoice"
-                    id={`${titleId}-choice-custom`}
-                    checked={choice === 'custom'}
-                    onChange={() => setChoice('custom')}
+                    id={`${titleId}-choice-25`}
+                    checked={choice === '25'}
+                    onChange={() => setChoice('25')}
                     required
                   />
-                  <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
-                    {copy.otherAmount}
+                  <label className="form-check-label" htmlFor={`${titleId}-choice-25`}>
+                    25 €
                   </label>
                 </div>
-                {choice === 'custom' ? (
-                  <input
-                    id={`${titleId}-amount`}
-                    className={`form-control${belowMinimum ? ' is-invalid' : ''}`}
-                    style={{ width: '8rem' }}
-                    aria-invalid={belowMinimum || undefined}
-                    aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
-                    name="contribution"
-                    aria-label={copy.amountLabel}
-                    inputMode="decimal"
-                    required
-                    maxLength={12}
-                    autoComplete="off"
-                    value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
-                  />
-                ) : (
-                  <input type="hidden" name="contribution" value="25" />
-                )}
+                <div className="d-flex align-items-center gap-2">
+                  <div className="form-check mb-0">
+                    <input
+                      className="form-check-input"
+                      type="radio"
+                      name="contributionChoice"
+                      id={`${titleId}-choice-custom`}
+                      checked={choice === 'custom'}
+                      onChange={() => setChoice('custom')}
+                      required
+                    />
+                    <label className="form-check-label" htmlFor={`${titleId}-choice-custom`}>
+                      {copy.otherAmount}
+                    </label>
+                  </div>
+                  {choice === 'custom' ? (
+                    <input
+                      id={`${titleId}-amount`}
+                      className={`form-control${belowMinimum ? ' is-invalid' : ''}`}
+                      style={{ width: '8rem' }}
+                      aria-invalid={belowMinimum || undefined}
+                      aria-describedby={belowMinimum ? `${titleId}-minimum` : undefined}
+                      name="contribution"
+                      aria-label={copy.amountLabel}
+                      inputMode="decimal"
+                      required
+                      maxLength={12}
+                      autoComplete="off"
+                      value={amount}
+                      onChange={(event) => setAmount(event.target.value)}
+                    />
+                  ) : (
+                    <input type="hidden" name="contribution" value="25" />
+                  )}
+                </div>
               </div>
+              {belowMinimum ? (
+                <div className="invalid-feedback d-block" id={`${titleId}-minimum`} role="alert">
+                  {messages.mindest}
+                </div>
+              ) : null}
             </div>
-            {belowMinimum ? (
-              <div className="invalid-feedback d-block" id={`${titleId}-minimum`} role="alert">
-                {messages.mindest}
+            <div className="col-12">
+              <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
+                <label className="form-label mb-0" htmlFor={`${titleId}-iban`}>
+                  IBAN
+                </label>
+                <FieldHelp label={copy.ibanHelpLabel} text={copy.ibanHelp} />
               </div>
-            ) : null}
+              <input
+                id={`${titleId}-iban`}
+                className={`form-control${ibanInvalid ? ' is-invalid' : ''}`}
+                name="iban"
+                required
+                maxLength={42}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-invalid={ibanInvalid || undefined}
+                aria-describedby={[
+                  `${titleId}-iban-hint`,
+                  ibanInvalid ? `${titleId}-iban-error` : '',
+                  bank?.name ? `${titleId}-bank` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                value={iban}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setIban(next);
+                  setIbanInvalid(ibanEntryState(next) === 'invalid');
+                  resolveBank(next);
+                }}
+                onBlur={(event) => {
+                  const state = ibanEntryState(event.target.value);
+                  setIbanInvalid(state === 'invalid' || state === 'partial');
+                }}
+              />
+              <div className="form-text" id={`${titleId}-iban-hint`}>
+                {copy.ibanHint}
+              </div>
+              {ibanInvalid ? (
+                <div className="invalid-feedback d-block" id={`${titleId}-iban-error`} role="alert">
+                  {messages.iban}
+                </div>
+              ) : null}
+              {ibanInfo?.country === 'DE' && (looking || bank?.name || bankMissing) ? (
+                <div className="mt-2" aria-live="polite">
+                  {looking ? <div className="form-text mb-0">{copy.bankLooking}</div> : null}
+                  {bank?.name ? (
+                    <p className="mb-0" id={`${titleId}-bank`}>
+                      <span className="d-block small text-secondary">{copy.bank}</span>
+                      <span>{bank.name}</span>
+                    </p>
+                  ) : null}
+                  {bankMissing ? (
+                    <div className="invalid-feedback d-block">{messages.bank}</div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
-          <div className="col-12">
-            <div className="d-flex align-items-center gap-2 mb-1 join-field-label">
-              <label className="form-label mb-0" htmlFor={`${titleId}-iban`}>
-                IBAN
-              </label>
-              <FieldHelp label={copy.ibanHelpLabel} text={copy.ibanHelp} />
-            </div>
-            <input
-              id={`${titleId}-iban`}
-              className={`form-control${ibanInvalid ? ' is-invalid' : ''}`}
-              name="iban"
-              required
-              maxLength={42}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              aria-invalid={ibanInvalid || undefined}
-              aria-describedby={[
-                `${titleId}-iban-hint`,
-                ibanInvalid ? `${titleId}-iban-error` : '',
-                bank?.name ? `${titleId}-bank` : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              value={iban}
-              onChange={(event) => {
-                const next = event.target.value;
-                setIban(next);
-                setIbanInvalid(ibanEntryState(next) === 'invalid');
-                resolveBank(next);
-              }}
-              onBlur={(event) => {
-                const state = ibanEntryState(event.target.value);
-                setIbanInvalid(state === 'invalid' || state === 'partial');
-              }}
+          <div className="mt-3">
+            <AltchaCheck
+              challenge={challenge}
+              resetKey={humanKey}
+              lang={lang}
+              failedText={copy.human}
+              onPayload={setAltchaPayload}
             />
-            <div className="form-text" id={`${titleId}-iban-hint`}>
-              {copy.ibanHint}
-            </div>
-            {ibanInvalid ? (
-              <div className="invalid-feedback d-block" id={`${titleId}-iban-error`} role="alert">
-                {messages.iban}
-              </div>
-            ) : null}
-            {ibanInfo?.country === 'DE' && (looking || bank?.name || bankMissing) ? (
-              <div className="mt-2" aria-live="polite">
-                {looking ? <div className="form-text mb-0">{copy.bankLooking}</div> : null}
-                {bank?.name ? (
-                  <p className="mb-0" id={`${titleId}-bank`}>
-                    <span className="d-block small text-secondary">{copy.bank}</span>
-                    <span>{bank.name}</span>
-                  </p>
-                ) : null}
-                {bankMissing ? (
-                  <div className="invalid-feedback d-block">{messages.bank}</div>
-                ) : null}
-              </div>
-            ) : null}
+            <input type="hidden" name="altcha" value={altchaPayload} />
           </div>
         </div>
-        <div className="mt-3">
-          <AltchaCheck
-            challenge={challenge}
-            resetKey={humanKey}
-            lang={lang}
-            failedText={copy.human}
-            onPayload={setAltchaPayload}
-          />
-          <input type="hidden" name="altcha" value={altchaPayload} />
+        <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">
+          <SubmitButton busy={sending} idle={copy.submit} waitingLabel={copy.submitting} />
         </div>
-      </div>
-      <div className="card-footer bg-white join-form-actions d-flex align-items-start justify-content-end">
-        <SubmitButton
-          ready={ready && complete}
-          busy={sending}
-          idle={copy.submit}
-          waitingLabel={copy.submitting}
-        />
-      </div>
-    </form>
+      </form>
+      {notice}
+    </>
   );
 }
