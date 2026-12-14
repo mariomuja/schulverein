@@ -122,7 +122,38 @@ try {
     );
   }
 
-  const detail = await client.query(
+  // Confirmed test member: soft-delete (board delete path), never hard-delete confirmed rows.
+  let softDeleted = 0;
+  const confirmedHits = await client.query(
+    `SELECT id, account_holder
+     FROM members
+     WHERE deleted_at IS NULL
+       AND confirmed_at IS NOT NULL
+       AND (
+         account_holder ILIKE '%manuela%muja%'
+         OR account_holder ILIKE '%muja%manuela%'
+       )`
+  );
+  for (const row of confirmedHits.rows) {
+    if (!matchesHolder(row.account_holder)) continue;
+    const updated = await client.query(
+      `UPDATE members
+       SET deleted_at = NOW()
+       WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL
+       RETURNING id, account_holder`,
+      [row.id]
+    );
+    if (updated.rowCount === 0) continue;
+    await client.query(
+      `INSERT INTO audit_log (actor_user_id, actor_name, action, detail)
+       VALUES (NULL, 'System', 'mitglied_entfernt', $1)`,
+      [`«m:${row.id}»Testmitglied ${row.account_holder} soft-deleted (confirmed).`]
+    );
+    console.log(`soft-deleted confirmed test member id=${row.id} holder=${row.account_holder}`);
+    softDeleted += 1;
+  }
+
+  const remaining = await client.query(
     `SELECT id, account_holder, confirmed_at IS NOT NULL AS confirmed
      FROM members
      WHERE deleted_at IS NULL
@@ -131,22 +162,15 @@ try {
          OR account_holder ILIKE '%muja%manuela%'
        )`
   );
-  const stillUnconfirmed = detail.rows.filter((row) => !row.confirmed);
-  const confirmedHits = detail.rows.filter((row) => row.confirmed);
 
   console.log(
-    `done: purged_members=${removedMembers} purged_join_requests=${removedJoins} remaining_unconfirmed=${stillUnconfirmed.length} confirmed_hits=${confirmedHits.length}`
+    `done: purged_members=${removedMembers} purged_join_requests=${removedJoins} soft_deleted_confirmed=${softDeleted} remaining_active=${remaining.rowCount}`
   );
-  for (const row of confirmedHits) {
-    console.log(`NOTE: confirmed member still present id=${row.id} holder=${row.account_holder}`);
+  for (const row of remaining.rows) {
+    console.log(`REMAINING id=${row.id} holder=${row.account_holder} confirmed=${row.confirmed}`);
   }
-  if (confirmedHits.length > 0) {
-    console.log('Refusing to delete confirmed members.');
-  }
-  if (stillUnconfirmed.length > 0) process.exitCode = 3;
-  else if (removedMembers + removedJoins === 0 && confirmedHits.length === 0) {
-    process.exitCode = 2;
-  }
+  if (remaining.rowCount > 0) process.exitCode = 3;
+  else if (removedMembers + removedJoins + softDeleted === 0) process.exitCode = 2;
 } finally {
   await client.end();
 }
