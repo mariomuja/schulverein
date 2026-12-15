@@ -1,4 +1,5 @@
 import { vi } from "vitest"
+import React from "react"
 
 process.env.TZ = "Europe/Berlin"
 
@@ -86,7 +87,6 @@ vi.mock("next/cache", () => ({
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }) => {
-    const React = require("react")
     return React.createElement("a", { href: typeof href === "string" ? href : "", ...props }, children)
   },
 }))

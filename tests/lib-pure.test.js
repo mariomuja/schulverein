@@ -52,6 +52,11 @@ describe("money", () => {
     expect(parseEuroToCents("0")).toBeNull()
     expect(parseEuroToCents("-1")).toBeNull()
     expect(parseEuroToCents("abc")).toBeNull()
+    expect(parseEuroToCents("1e3")).toBeNull()
+    expect(parseEuroToCents("12,5.6")).toBeNull()
+    expect(parseEuroToCents("1.234")).toBeNull()
+    expect(parseEuroToCents("1.234,56")).toBe(123456)
+    expect(parseEuroToCents("1,234.56")).toBe(123456)
     expect(formatEuro(1250)).toBe("12,50")
     expect(formatGermanDate("")).toBe("")
     expect(formatGermanDate("2026-03-09T10:00:00")).toBe("09.03.26")
@@ -816,6 +821,28 @@ describe("csv and seal", () => {
     expect(sepa).not.toContain("Draft Person")
     expect(sepa).not.toContain("Deleted Person")
     expect(encodeWindows1252("A€").equals(Buffer.from([65, 63]))).toBe(true)
+  })
+
+  it("maskiert Spreadsheet-Formeln in CSV-Zellen", () => {
+    const csv = applicationsToCsv({
+      writers: [],
+      applications: [
+        {
+          application_date: "2026-01-01",
+          applicant: "=1+1",
+          purpose: "@cmd",
+          amount_cents: 1,
+          files: [{ name: "-x.pdf" }],
+          votes: {},
+          voters: [],
+          approved: false,
+          voting_closed: false,
+        },
+      ],
+    })
+    expect(csv).toContain("\"'=1+1\"")
+    expect(csv).toContain("\"'@cmd\"")
+    expect(csv).toContain("\"'-x.pdf\"")
   })
 
   it("versiegelt eine Abstimmung", async () => {

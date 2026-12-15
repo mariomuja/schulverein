@@ -213,9 +213,12 @@ describe("origin and mail templates", () => {
     globalThis.__next.headers.set("host", "localhost:3000")
     expect(await requestOrigin()).toBe("http://localhost:3000")
     globalThis.__next.headers.set("host", "verein.example")
-    expect(await requestOrigin()).toBe("https://verein.example")
+    expect(await requestOrigin()).toBe("https://schulverein.vercel.app")
     globalThis.__next.headers.clear()
-    expect(await requestOrigin()).toBe("https://null")
+    expect(await requestOrigin()).toBe("https://schulverein.vercel.app")
+    process.env.APP_URL = "https://verein.example"
+    expect(await requestOrigin()).toBe("https://verein.example")
+    delete process.env.APP_URL
 
     globalThis.__pg.query.mockImplementation(async (text) => {
       if (String(text).includes("FROM users")) {

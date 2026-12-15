@@ -1,14 +1,23 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { runMaintenance } from '../../../../lib/maintenance';
 import { reportFailure } from '../../../../lib/failure';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+function secretMatches(presented, secret) {
+  const left = createHash('sha256').update(presented).digest();
+  const right = createHash('sha256').update(secret).digest();
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
 function cronAuthorized(request) {
   const secret = String(process.env.CRON_SECRET ?? '').trim();
   if (!secret) return process.env.NODE_ENV !== 'production';
-  const auth = String(request.headers.get('authorization') ?? '');
-  return auth === `Bearer ${secret}`;
+  const presented = String(request.headers.get('authorization') ?? '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  return secretMatches(presented, secret);
 }
 
 async function handle(request) {
