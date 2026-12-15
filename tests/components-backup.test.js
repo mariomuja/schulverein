@@ -7,14 +7,22 @@ import { installBrowser } from './components-support.js'
 import BackupRestorePanel from '../components/BackupRestorePanel.js'
 
 vi.mock('../app/actions/backup.js', () => ({
-  createBoardSnapshot: vi.fn(),
-  restoreBoardSnapshot: vi.fn(),
+  createBoardSnapshot: vi.fn(async () => ({ ok: true, flash: 'backup-ok' })),
+  restoreBoardSnapshot: vi.fn(async () => ({ ok: true, flash: 'backup-restored' })),
 }))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}))
+
+import { createBoardSnapshot, restoreBoardSnapshot } from '../app/actions/backup.js'
 
 let restoreBrowser = () => {}
 
 beforeEach(() => {
   restoreBrowser = installBrowser()
+  createBoardSnapshot.mockClear()
+  restoreBoardSnapshot.mockClear()
 })
 
 afterEach(() => {
@@ -94,5 +102,31 @@ describe('BackupRestorePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Wiederherstellen' }))
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
+
+    let resolveCreate
+    createBoardSnapshot.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve
+        })
+    )
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }))
+    expect(await screen.findByText(/Snapshot wird erstellt … Das kann einige Minuten/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Snapshot wird erstellt …' }).disabled).toBe(true)
+    resolveCreate({ ok: true, flash: 'backup-ok' })
+    expect(await screen.findByText(/Snapshot wurde gespeichert/)).toBeTruthy()
+
+    let resolveRestore
+    restoreBoardSnapshot.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRestore = resolve
+        })
+    )
+    await user.click(screen.getByRole('button', { name: 'Wiederherstellen' }))
+    await user.click(screen.getAllByRole('button', { name: 'Wiederherstellen' }).at(-1))
+    expect(await screen.findByText(/Wiederherstellung läuft … Das kann einige Minuten/)).toBeTruthy()
+    resolveRestore({ ok: true, flash: 'backup-restored' })
+    expect(await screen.findByText(/wiederhergestellt/i)).toBeTruthy()
   })
 })

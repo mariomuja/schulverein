@@ -4,37 +4,38 @@ import { revalidatePath } from 'next/cache';
 import { canManageBackup } from '../../lib/access';
 import { blobConfigured } from '../../lib/backup-blob.mjs';
 import { createBackupSnapshot, restoreBackupSnapshot } from '../../lib/backup-restore.mjs';
-import { redirectWithFlash } from '../../lib/board-flash';
 import { reportFailure } from '../../lib/failure';
 import { boardActor } from './_shared';
 
+/** @returns {Promise<{ ok: boolean, flash: string }>} */
 export async function createBoardSnapshot() {
   const user = await boardActor();
-  if (!canManageBackup(user)) await redirectWithFlash('/backup', 'recht');
-  if (!blobConfigured()) await redirectWithFlash('/backup', 'backup-blob');
+  if (!canManageBackup(user)) return { ok: false, flash: 'recht' };
+  if (!blobConfigured()) return { ok: false, flash: 'backup-blob' };
   try {
     await createBackupSnapshot({ user });
   } catch (error) {
     await reportFailure('backup snapshot', error);
-    await redirectWithFlash('/backup', 'backup-fail');
+    return { ok: false, flash: 'backup-fail' };
   }
   revalidatePath('/backup');
-  await redirectWithFlash('/backup', 'backup-ok');
+  return { ok: true, flash: 'backup-ok' };
 }
 
+/** @returns {Promise<{ ok: boolean, flash: string }>} */
 export async function restoreBoardSnapshot(formData) {
   const user = await boardActor();
-  if (!canManageBackup(user)) await redirectWithFlash('/backup', 'recht');
-  if (!blobConfigured()) await redirectWithFlash('/backup', 'backup-blob');
-  const pathname = String(formData.get('pathname') ?? '').trim();
+  if (!canManageBackup(user)) return { ok: false, flash: 'recht' };
+  if (!blobConfigured()) return { ok: false, flash: 'backup-blob' };
+  const pathname = String(formData?.get?.('pathname') ?? formData?.pathname ?? '').trim();
   let result;
   try {
     result = await restoreBackupSnapshot({ pathname, user });
   } catch (error) {
     await reportFailure('backup restore', error);
-    await redirectWithFlash('/backup', 'backup-fail');
+    return { ok: false, flash: 'backup-fail' };
   }
-  if (!result.ok) await redirectWithFlash('/backup', 'backup-fail');
+  if (!result?.ok) return { ok: false, flash: 'backup-fail' };
   revalidatePath('/backup');
-  await redirectWithFlash('/backup', 'backup-restored');
+  return { ok: true, flash: 'backup-restored' };
 }
