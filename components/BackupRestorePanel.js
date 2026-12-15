@@ -146,9 +146,10 @@ export default function BackupRestorePanel({
             {canWrite ? (
               <>
                 <button
-                  className="btn btn-outline-danger"
+                  className="btn btn-primary"
                   type="button"
                   disabled={!selected || working}
+                  aria-busy={busy === 'restore' || undefined}
                   onClick={() => setOpen(true)}
                 >
                   {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}
@@ -204,7 +205,7 @@ export default function BackupRestorePanel({
                 Abbrechen
               </button>
               <button
-                className="btn btn-danger"
+                className="btn btn-primary"
                 type="button"
                 disabled={working}
                 onClick={async () => {
