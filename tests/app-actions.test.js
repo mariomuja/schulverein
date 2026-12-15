@@ -988,14 +988,14 @@ describe('receipts and votes', () => {
     expect(sendPlainMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'ada@example.de',
-        subject: 'Ihr Förderantrag wurde genehmigt',
+        subject: 'Ihr Förderantrag wurde genehmigt: Bücher',
         purpose: 'antrag-genehmigt',
       })
     );
     expect(sendPlainMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'schulverein@gymnasium-heidberg.de',
-        subject: 'Ihr Förderantrag wurde genehmigt',
+        subject: 'Ihr Förderantrag wurde genehmigt: Bücher',
         purpose: 'antrag-genehmigt',
       })
     );
