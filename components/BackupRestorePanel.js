@@ -89,8 +89,9 @@ export default function BackupRestorePanel({
       <section className="mb-4" aria-busy={busy === 'create' || undefined}>
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">
-          Es wird ein verschlüsseltes ZIP aller Tabellen gespeichert. Die letzten 10 Snapshots
-          bleiben erhalten.
+          Erstelle nach größeren Änderungen ein Snapshot, um die Daten im Notfall wiederherstellen
+          zu können. Es wird ein verschlüsseltes ZIP aller Tabellen gespeichert. Die letzten 10
+          Snapshots bleiben erhalten.
         </p>
         {canWrite ? (
           <button
