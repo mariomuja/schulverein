@@ -13,6 +13,8 @@ export default function EstablishSession({ token }) {
     const key = 'sv-open-attempt';
     if (sessionStorage.getItem(key) === '1') {
       sessionStorage.removeItem(key);
+      // Externer Flag-State (sessionStorage) wird beim Mount übernommen.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFailed(true);
       return;
     }

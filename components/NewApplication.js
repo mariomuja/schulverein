@@ -24,6 +24,8 @@ export default function NewApplication({ sort, filter, openOnError = false, clas
   const [open, setOpen] = useState(openOnError);
 
   useEffect(() => {
+    // Fehlerzustand wird nur beim Wechsel des openOnError-Flags gesetzt.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (openOnError) setOpen(true);
   }, [openOnError]);
 

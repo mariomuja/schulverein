@@ -10,8 +10,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  await-vercel-deployment:
+    name: Wait for Vercel deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait until the latest production build is served
+        env:
+          APP_URL: ${{ secrets.APP_URL || 'https://schulverein.vercel.app' }}
+        run: |
+          version=""
+          for attempt in $(seq 1 30); do
+            version="$(curl -fsS "${APP_URL}/api/version" | jq -r '.version')"
+            if [ "${version}" = "${GITHUB_SHA}" ]; then
+              echo "Vercel serves ${GITHUB_SHA}"
+              exit 0
+            fi
+            echo "Vercel serves ${version}; waiting for ${GITHUB_SHA} (attempt ${attempt})"
+            sleep 10
+          done
+          echo "Vercel did not serve ${GITHUB_SHA} in time (last: ${version})."
+          exit 1
+
   migrate-database:
     name: Apply production schema
+    needs: await-vercel-deployment
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

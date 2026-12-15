@@ -286,6 +286,8 @@ export default function ComposeMailProvider({ enabled = false, children }) {
 
   useEffect(() => {
     if (!enabled) return undefined;
+    // Externer Seitenzustand (sessionStorage) wird nach dem Mount übernommen.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (pathname === '/emails') beginFromRequest();
     return undefined;
   }, [enabled, pathname, beginFromRequest]);

@@ -31,10 +31,14 @@ export default function ApplicationPayment({ application, canEdit }) {
   const storedKey = `${application.id}|${application.payment_target ?? ''}|${application.payment_holder ?? ''}|${application.payment_iban ?? ''}`;
 
   useEffect(() => {
+    // Sync external prop state after mount; the effect intentionally avoids resetting on every render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHolder(application.payment_holder ?? '');
     setIban(application.payment_iban ?? '');
     setIbanInvalid(false);
     if (application.payment_iban) resolveBank(application.payment_iban);
+    // Externe Bank-/Kontodaten werden nur bei identitätsgebendem Schlüssel synchronisiert.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storedKey]);
 
   async function save(next) {
