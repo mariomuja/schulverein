@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { noteAppUse } from "../lib/app-use.js"
+import { JOIN_FAILURE_MAIL_SUBJECT } from "../lib/join-failure-notice.mjs"
 
 beforeEach(() => {
   globalThis.__pg.query.mockReset()
@@ -27,7 +28,8 @@ describe("noteAppUse", () => {
       .mockResolvedValueOnce({ rows: [{ count: 2 }] })
       .mockResolvedValueOnce({ rows: [], rowCount: 1 })
     expect(await noteAppUse(4)).toBe(2)
-    expect(globalThis.__pg.query.mock.calls[1][1]).toEqual([seen])
+    expect(globalThis.__pg.query.mock.calls[1][1]).toEqual([seen, JOIN_FAILURE_MAIL_SUBJECT])
+    expect(String(globalThis.__pg.query.mock.calls[1][0])).toContain("LIKE $2 || ';%'")
 
     globalThis.__pg.query.mockReset()
     globalThis.__pg.query
