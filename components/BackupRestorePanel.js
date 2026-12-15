@@ -155,9 +155,9 @@ export default function BackupRestorePanel({
                   {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}
                 </button>
                 <div className="alert alert-warning mt-3 mb-0" role="note">
-                  Beim Wiederherstellen werden keine Daten gelöscht. Es werden lediglich verlorene
-                  Daten aus dem ausgewählten Snapshot wiederhergestellt. Existierende Daten in der
-                  Datenbank werden nicht angetastet.
+                  Beim Wiederherstellen werden keine Daten gelöscht oder geändert. Es werden
+                  lediglich verlorene Daten aus dem ausgewählten Snapshot wiederhergestellt.
+                  Existierende Daten in der Datenbank werden nicht angetastet.
                 </div>
               </>
             ) : (

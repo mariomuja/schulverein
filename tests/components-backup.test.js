@@ -89,7 +89,9 @@ describe('BackupRestorePanel', () => {
     ];
     render(h(BackupRestorePanel, { snapshots, blobReady: true }));
     expect(screen.getByLabelText('Snapshot')).toBeTruthy();
-    expect(screen.getByText(/Beim Wiederherstellen werden keine Daten gelöscht/)).toBeTruthy();
+    expect(
+      screen.getByText(/Beim Wiederherstellen werden keine Daten gelöscht oder geändert/)
+    ).toBeTruthy();
     await user.selectOptions(screen.getByLabelText('Snapshot'), 'schulverein-backups/b.zip');
     await user.click(screen.getByRole('button', { name: 'Wiederherstellen' }));
     expect(screen.getByRole('dialog')).toBeTruthy();
