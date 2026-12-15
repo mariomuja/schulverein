@@ -4,6 +4,7 @@ import { getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
 import { findBankByBlz, findBankByIban, findBicsByIbans } from "../lib/banks.mjs"
 import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/board.js"
 import { query, withTransaction } from "../lib/db.js"
+import { resetBackupAccessColumnCache } from "../lib/user-columns.mjs"
 import { joinFormQrSvg } from "../lib/form-qr.js"
 import { createLoginSession, isJoinLoginToken, tokenMatchesSession } from "../lib/login.js"
 import { encryptIban, encryptMember } from "../lib/member-secret.js"
@@ -106,13 +107,17 @@ describe("database transactions", () => {
 })
 
 describe("sessions", () => {
-  function sessions(map) {
+  function sessions(map, { backupColumn = false } = {}) {
     globalThis.__pg.query.mockImplementation(async (text, params) => {
-      if (String(text).includes("FROM sessions")) {
+      const sql = String(text)
+      if (sql.includes("column_name = 'backup_access'")) {
+        return backupColumn ? { rows: [{ "?column?": 1 }], rowCount: 1 } : { rows: [], rowCount: 0 }
+      }
+      if (sql.includes("FROM sessions")) {
         const user = map[params[0]]
         return { rows: user ? [user] : [] }
       }
-      if (String(text).includes("join_link = TRUE")) {
+      if (sql.includes("join_link = TRUE")) {
         return { rows: [{ id: 10, join_link: true, name: "Neu" }] }
       }
       return { rows: [] }
@@ -146,6 +151,14 @@ describe("sessions", () => {
 
     sessions({ [hashSecret("legacy")]: { id: 10, join_link: true } })
     expect(await getUser()).toBeNull()
+
+    globalThis.__next.cookies.set("sv_session", "with-backup")
+    resetBackupAccessColumnCache()
+    sessions(
+      { [hashSecret("with-backup")]: { id: 4, join_link: false, name: "Bo", backup_access: "write" } },
+      { backupColumn: true }
+    )
+    expect(await getUser()).toMatchObject({ id: 4, backup_access: "write" })
 
     globalThis.__pg.query.mockResolvedValue({ rows: [] })
     expect(await joinRecorder()).toBeNull()
