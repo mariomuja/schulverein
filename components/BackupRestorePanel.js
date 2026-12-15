@@ -5,7 +5,12 @@ import Dialog from './Dialog';
 import { RESTORE_CONFIRM_WORD } from '../lib/backup-constants.mjs';
 import { createBoardSnapshot, restoreBoardSnapshot } from '../app/actions/backup';
 
-export default function BackupRestorePanel({ snapshots = [], blobReady = true, canWrite = true }) {
+export default function BackupRestorePanel({
+  snapshots = [],
+  blobReady = true,
+  blobStatus = null,
+  canWrite = true,
+}) {
   const [pathname, setPathname] = useState(snapshots[0]?.pathname || '');
   const [confirm, setConfirm] = useState('');
   const [open, setOpen] = useState(false);
@@ -18,8 +23,19 @@ export default function BackupRestorePanel({ snapshots = [], blobReady = true, c
   if (!blobReady) {
     return (
       <div className="alert alert-warning" role="status">
-        Vercel Blob ist nicht konfiguriert. Bitte <code>BLOB_READ_WRITE_TOKEN</code> in den
-        Umgebungsvariablen setzen (privater Blob-Store).
+        <p className="mb-2">
+          Vercel Blob ist nicht konfiguriert. Im Blob-Store unter <strong>Projects</strong> →{' '}
+          <strong>Update Project Connection</strong> den Haken{' '}
+          <em>Add a read-write token env var to this connection</em> setzen (legt{' '}
+          <code>BLOB_READ_WRITE_TOKEN</code> an) <strong>oder</strong> sicherstellen, dass{' '}
+          <code>BLOB_STORE_ID</code> in Production gesetzt ist. Danach Production neu deployen.
+        </p>
+        {blobStatus ? (
+          <p className="mb-0 small">
+            Status: Token {blobStatus.hasToken ? 'ja' : 'nein'}, Store-ID{' '}
+            {blobStatus.hasStoreId ? 'ja' : 'nein'}, Vercel {blobStatus.onVercel ? 'ja' : 'nein'}.
+          </p>
+        ) : null}
       </div>
     );
   }

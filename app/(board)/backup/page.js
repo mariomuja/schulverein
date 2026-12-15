@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import BackupRestorePanel from '../../../components/BackupRestorePanel';
 import { canManageBackup, canReadBackup } from '../../../lib/access';
-import { blobConfigured } from '../../../lib/backup-blob.mjs';
+import { blobConfigured, blobConfigStatus } from '../../../lib/backup-blob.mjs';
 import { listBackupSnapshots } from '../../../lib/backup-restore.mjs';
 import { boardUser } from '../../../lib/auth';
 import { reportFailure } from '../../../lib/failure';
@@ -19,6 +19,7 @@ export default async function BackupPage() {
 
   let snapshots = [];
   const ready = blobConfigured();
+  const blobStatus = blobConfigStatus();
   if (ready) {
     try {
       snapshots = await listBackupSnapshots();
@@ -34,6 +35,7 @@ export default async function BackupPage() {
       <BackupRestorePanel
         snapshots={snapshots}
         blobReady={ready}
+        blobStatus={blobStatus}
         canWrite={canManageBackup(user)}
       />
     </>

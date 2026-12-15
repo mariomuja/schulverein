@@ -16,6 +16,7 @@ vi.mock('../lib/backup-blob.mjs', async () => {
   return {
     ...actual,
     blobConfigured: vi.fn(() => true),
+    blobConfigStatus: vi.fn(() => ({ hasToken: true, hasStoreId: true, onVercel: true })),
   }
 })
 
