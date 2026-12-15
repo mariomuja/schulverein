@@ -202,9 +202,7 @@ export default function BackupRestorePanel({
                 disabled={working}
                 onClick={async () => {
                   setOpen(false);
-                  await runAction('restore', () =>
-                    restoreBoardSnapshot({ get: () => pathname })
-                  );
+                  await runAction('restore', () => restoreBoardSnapshot({ get: () => pathname }));
                 }}
               >
                 Wiederherstellen
