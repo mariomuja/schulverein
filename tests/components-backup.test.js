@@ -65,8 +65,16 @@ describe('BackupRestorePanel', () => {
     expect(screen.getByText(/Vercel ja/)).toBeTruthy();
     missingNo.unmount();
 
+    const noPassword = render(
+      h(BackupRestorePanel, { snapshots: [], blobReady: true, zipPasswordReady: false })
+    );
+    expect(screen.getByText(/Umgebungsvariable/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Snapshot erstellen' }).disabled).toBe(true);
+    noPassword.unmount();
+
     const empty = render(h(BackupRestorePanel, { snapshots: [], blobReady: true }));
     expect(screen.getByText(/Noch keine Snapshots/)).toBeTruthy();
+    expect(screen.getByText(/passwortgeschütztes ZIP/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Snapshot erstellen' })).toBeTruthy();
     empty.unmount();
 

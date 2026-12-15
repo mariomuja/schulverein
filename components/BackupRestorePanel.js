@@ -10,6 +10,7 @@ export default function BackupRestorePanel({
   snapshots = [],
   blobReady = true,
   blobStatus = null,
+  zipPasswordReady = true,
   canWrite = true,
 }) {
   const router = useRouter();
@@ -86,17 +87,25 @@ export default function BackupRestorePanel({
         </div>
       ) : null}
 
+      {!zipPasswordReady ? (
+        <div className="alert alert-warning" role="status">
+          Snapshots werden passwortgeschützt gespeichert. Bitte in Vercel die Umgebungsvariable{' '}
+          <code>BACKUP_ZIP_PASSWORD</code> setzen und Production neu deployen.
+        </div>
+      ) : null}
+
       <section className="mb-4" aria-busy={busy === 'create' || undefined}>
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">
-          Es wird ein ZIP aller Tabellen in privatem Vercel Blob gespeichert. Die letzten 10
-          Snapshots bleiben erhalten.
+          Es wird ein passwortgeschütztes ZIP aller Tabellen in privatem Vercel Blob gespeichert
+          (AES-256, Passwort aus <code>BACKUP_ZIP_PASSWORD</code>). Die letzten 10 Snapshots bleiben
+          erhalten.
         </p>
         {canWrite ? (
           <button
             className="btn btn-primary"
             type="button"
-            disabled={working}
+            disabled={working || !zipPasswordReady}
             aria-busy={busy === 'create' || undefined}
             onClick={() => runAction('create', () => createBoardSnapshot())}
           >
@@ -141,7 +150,7 @@ export default function BackupRestorePanel({
                 <button
                   className="btn btn-outline-danger"
                   type="button"
-                  disabled={!selected || working}
+                  disabled={!selected || working || !zipPasswordReady}
                   onClick={() => setOpen(true)}
                 >
                   {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}

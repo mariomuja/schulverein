@@ -43,6 +43,8 @@ const flashDe: Record<string, string> = {
     'Verlorene Daten aus dem Snapshot wurden ergänzt. Bestehende Daten blieben unverändert.',
   'backup-fail': 'Backup oder Wiederherstellung ist fehlgeschlagen.',
   'backup-blob': 'Vercel Blob ist nicht konfiguriert.',
+  'backup-zip-password':
+    'BACKUP_ZIP_PASSWORD fehlt. Ohne Passwort können keine Snapshots erstellt oder entschlüsselt werden.',
 };
 
 const flashEn: Record<string, string> = {
@@ -79,6 +81,8 @@ const flashEn: Record<string, string> = {
     'Missing rows from the snapshot were restored. Existing data was left unchanged.',
   'backup-fail': 'Backup or restore failed.',
   'backup-blob': 'Vercel Blob is not configured.',
+  'backup-zip-password':
+    'BACKUP_ZIP_PASSWORD is missing. Snapshots cannot be created or decrypted without a password.',
 };
 
 export function boardFlashMessage(lang: BoardLanguage, key: string): string {
