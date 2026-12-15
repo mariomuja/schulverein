@@ -67,6 +67,7 @@ describe('BackupRestorePanel', () => {
 
     const empty = render(h(BackupRestorePanel, { snapshots: [], blobReady: true }));
     expect(screen.getByText(/Noch keine Snapshots/)).toBeTruthy();
+    expect(screen.getByText(/Erstelle nach größeren Änderungen ein Snapshot/)).toBeTruthy();
     expect(screen.getByText(/verschlüsseltes ZIP/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Snapshot erstellen' })).toBeTruthy();
     empty.unmount();
@@ -140,9 +141,7 @@ describe('BackupRestorePanel', () => {
 
     createBoardSnapshot.mockRejectedValueOnce(new Error('network'));
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
-    expect(
-      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
-    ).toBeTruthy();
+    expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
 
     createBoardSnapshot.mockResolvedValueOnce({ ok: false });
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));

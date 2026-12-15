@@ -22,6 +22,7 @@ import {
   listPrimaryKeyColumns,
   listPublicTables,
   listSerialColumns,
+  loadExistingPrimaryKeySet,
   readSnapshotManifest,
   restoreBackupSnapshot,
   snapshotLabel,
@@ -503,8 +504,22 @@ describe('snapshot create and restore', () => {
     mockSchema();
     const client = {
       query: vi.fn(async (text, params) => {
-        if (String(text).includes('session_replication_role')) throw new Error('no replica');
-        if (String(text).includes('INSERT INTO "votes"')) throw new Error('insert failed');
+        const sql = String(text);
+        if (sql.includes('session_replication_role')) throw new Error('no replica');
+        // PK prefilter must see an empty live table so INSERT is attempted (and fails).
+        if (
+          sql.startsWith('SELECT ') &&
+          sql.includes(' FROM ') &&
+          !sql.includes('*') &&
+          !sql.includes('relkind') &&
+          !sql.includes('pg_constraint') &&
+          !sql.includes('indisprimary') &&
+          !sql.includes('column_default') &&
+          !sql.includes('pg_get_serial_sequence')
+        ) {
+          return { rows: [], rowCount: 0 };
+        }
+        if (sql.includes('INSERT INTO "votes"')) throw new Error('insert failed');
         return globalThis.__pg.query(text, params);
       }),
     };
@@ -670,6 +685,7 @@ describe('snapshot create and restore', () => {
     await mem.put('schulverein-backups/merge.zip', await zip.generateAsync({ type: 'nodebuffer' }));
 
     const seen = [];
+    const insertParams = [];
     const client = {
       query: vi.fn(async (text, params) => {
         const sql = String(text);
@@ -683,7 +699,12 @@ describe('snapshot create and restore', () => {
             ? { rows: [{ column: 'id' }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
         }
+        // Existing PK prefilter: id 1 is already present → must not be INSERTed again.
+        if (sql.includes('SELECT') && sql.includes('FROM "users"') && !sql.includes('INSERT')) {
+          return { rows: [{ id: 1 }], rowCount: 1 };
+        }
         if (sql.includes('ON CONFLICT DO NOTHING')) {
+          insertParams.push(...(params || []));
           const batchRows = (sql.match(/\),\s*\(/g) || []).length + 1;
           const conflicts = (params || []).filter((value) => value === 3).length;
           return { rows: [], rowCount: Math.max(0, batchRows - conflicts) };
@@ -721,6 +742,8 @@ describe('snapshot create and restore', () => {
     expect(result.ok).toBe(true);
     expect(result.inserted).toBeGreaterThanOrEqual(2);
     expect(result.skipped).toBeGreaterThanOrEqual(2);
+    expect(insertParams).not.toContain(1);
+    expect(seen.filter((sql) => sql === 'BEGIN').length).toBeGreaterThanOrEqual(2);
     expect(seen.some((sql) => sql.includes('TRUNCATE'))).toBe(false);
     expect(seen.some((sql) => sql.includes('ROLLBACK TO SAVEPOINT'))).toBe(true);
 
@@ -762,6 +785,80 @@ describe('snapshot create and restore', () => {
         connect: async (run) => run(seqBoom),
       })
     ).rejects.toThrow('sequence missing');
+  });
+
+  it('prefilters primary keys and inserts heavy bytea rows one-by-one', async () => {
+    expect(await loadExistingPrimaryKeySet({ query: async () => ({ rows: [] }) }, 't', [])).toBe(
+      null
+    );
+    const keys = await loadExistingPrimaryKeySet(
+      {
+        query: async () => ({
+          rows: [{ id: 1 }, { id: null }, null, { id: 2 }],
+        }),
+      },
+      'files',
+      ['id']
+    );
+    expect([...keys].sort()).toEqual(['1', '2']);
+
+    const mem = createMemoryBlobStore();
+    const zip = new JSZip();
+    zip.file('manifest.json', JSON.stringify({ format: 1, tables: ['files'], foreignKeys: [] }));
+    const big = Buffer.alloc(65 * 1024, 7);
+    zip.file(
+      'tables/files.json',
+      JSON.stringify([
+        null,
+        { id: 1, blob: { __sv_bytea: big.toString('base64') } },
+        { id: 2, blob: { __sv_bytea: big.toString('base64') } },
+      ])
+    );
+    await mem.put('schulverein-backups/heavy.zip', await zip.generateAsync({ type: 'nodebuffer' }));
+
+    const insertSql = [];
+    const client = {
+      query: vi.fn(async (text, params) => {
+        const sql = String(text);
+        if (sql.includes("relkind = 'r'")) return { rows: [{ name: 'files' }], rowCount: 1 };
+        if (sql.includes('pg_constraint')) return { rows: [], rowCount: 0 };
+        if (sql.includes('indisprimary')) return { rows: [{ column: 'id' }], rowCount: 1 };
+        if (sql.includes('SELECT') && sql.includes('FROM "files"') && !sql.includes('INSERT')) {
+          return { rows: [{ id: 1 }], rowCount: 1 };
+        }
+        if (sql.includes('ON CONFLICT DO NOTHING')) {
+          insertSql.push(sql);
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes('column_default')) return { rows: [], rowCount: 0 };
+        if (
+          sql === 'BEGIN' ||
+          sql === 'COMMIT' ||
+          sql === 'ROLLBACK' ||
+          sql.includes('SAVEPOINT') ||
+          sql.includes('RELEASE SAVEPOINT') ||
+          sql.includes('ROLLBACK TO SAVEPOINT')
+        ) {
+          return { rows: [], rowCount: 0 };
+        }
+        if (sql.includes('session_replication_role') || sql.includes('audit_log')) {
+          return { rows: [], rowCount: 0 };
+        }
+        return { rows: [], rowCount: 0 };
+      }),
+    };
+
+    const result = await restoreBackupSnapshot({
+      pathname: 'schulverein-backups/heavy.zip',
+      user: { id: 1, name: 'Mario' },
+      store: mem,
+      connect: async (run) => run(client),
+    });
+    expect(result.ok).toBe(true);
+    expect(result.inserted).toBe(1);
+    expect(result.skipped).toBeGreaterThanOrEqual(1);
+    expect(insertSql).toHaveLength(1);
+    expect(insertSql[0]).not.toMatch(/\),\s*\(/);
   });
 
   it('reports audit failures when creating snapshots', async () => {
