@@ -280,6 +280,13 @@ describe("origin and mail templates", () => {
     expect((await listMailTemplates()).find((item) => item.id === "austritt").subject).toBe(
       "Bestätigung deines Austritts: {Kontoinhaber}"
     )
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [{ id: "antrag-genehmigt", subject: "Ihr Förderantrag wurde genehmigt", body: "Ok" }],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    expect((await listMailTemplates()).find((item) => item.id === "antrag-genehmigt").subject).toBe(
+      "Ihr Förderantrag wurde genehmigt: {Zweck}"
+    )
     expect(await getMailTemplate("fehlt")).toBeNull()
     expect(await updateMailTemplate("fehlt", "A", "B")).toBe(false)
     globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 0 })

@@ -448,7 +448,10 @@ describe("list query, mandate, mail text", () => {
     expect(applicationMail.body).toContain("automatisch erstellt")
     expect(applicationMail.body).toContain("nicht verarbeitet")
     const approvedMail = templateDefaults.find((item) => item.id === "antrag-genehmigt")
-    expect(approvedMail.subject).toBe("Ihr Förderantrag wurde genehmigt")
+    expect(approvedMail.subject).toBe("Ihr Förderantrag wurde genehmigt: {Zweck}")
+    expect(renderMail(approvedMail.subject, { Zweck: "Bücher" })).toBe(
+      "Ihr Förderantrag wurde genehmigt: Bücher"
+    )
     expect(approvedMail.body).toContain("{Zweck}")
     expect(approvedMail.body).toContain("{Betrag}")
     expect(approvedMail.body).toContain("schulverein@gymnasium-heidberg.de")
