@@ -506,7 +506,7 @@ describe("submit join", () => {
     expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
     expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain("Ein Beitrittsformular konnte nicht abgeschlossen werden.")
-    expect(notices()[0][0].text).toContain(joinCopy("de").angaben)
+    expect(notices()[0][0].text).not.toContain(joinCopy("de").angaben)
     expect(notices()[0][0].text).not.toContain("Prüfung:")
 
     sendPlainMail.mockClear()
@@ -529,7 +529,7 @@ describe("submit join", () => {
     expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain("Prüfung:")
     expect(notices()[0][0].text).not.toContain("abgelehnt")
-    expect(notices()[0][0].text).toContain(joinCopy("de").rejected)
+    expect(notices()[0][0].text).not.toContain(joinCopy("de").rejected)
     expect(notices()[0][0].text).toContain("ada@example.de")
     expect(notices()[0][0].text).not.toContain("feedback@example.com")
 
