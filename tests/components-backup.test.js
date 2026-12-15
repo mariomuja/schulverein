@@ -83,8 +83,6 @@ describe('BackupRestorePanel', () => {
     expect(screen.getByText(/nur fehlende Datensätze/)).toBeTruthy()
     expect(screen.getByText(/schulverein-backups\/b\.zip/)).toBeTruthy()
     const buttons = screen.getAllByRole('button', { name: 'Wiederherstellen' })
-    expect(buttons.at(-1).disabled).toBe(true)
-    await user.type(screen.getByLabelText(/WIEDERHERSTELLEN/), 'WIEDERHERSTELLEN')
     expect(buttons.at(-1).disabled).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Schließen' }))
     expect(screen.queryByRole('dialog')).toBeNull()

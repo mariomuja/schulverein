@@ -26,7 +26,6 @@ import {
   restoreBackupSnapshot,
   snapshotLabel,
   withBackupConnection,
-  RESTORE_CONFIRM_WORD,
 } from '../lib/backup-restore.mjs'
 import { Readable } from 'stream'
 import JSZip from 'jszip'
@@ -369,7 +368,6 @@ describe('snapshot create and restore', () => {
 
     const restored = await restoreBackupSnapshot({
       pathname: created.pathname,
-      confirm: RESTORE_CONFIRM_WORD,
       user: { id: 1, name: 'Mario' },
       store,
       connect: async (run) => run(client),
@@ -381,16 +379,7 @@ describe('snapshot create and restore', () => {
 
     expect(
       await restoreBackupSnapshot({
-        pathname: created.pathname,
-        confirm: 'nein',
-        store,
-        connect: async (run) => run(client),
-      })
-    ).toEqual({ ok: false, error: 'confirm' })
-    expect(
-      await restoreBackupSnapshot({
         pathname: 'evil.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store,
         connect: async (run) => run(client),
       })
@@ -481,7 +470,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: created.pathname,
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(client),
       })
@@ -498,7 +486,16 @@ describe('snapshot create and restore', () => {
         if (sql.includes('SELECT 1 AS ok')) return { rows: [], rowCount: 0 }
         if (sql.includes('FROM "settings"')) return { rows: [], rowCount: 0 }
         if (sql.includes('column_default')) return { rows: [], rowCount: 0 }
-        if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: 0 }
+        if (
+          sql === 'BEGIN' ||
+          sql === 'COMMIT' ||
+          sql === 'ROLLBACK' ||
+          sql.includes('SAVEPOINT') ||
+          sql.includes('RELEASE SAVEPOINT') ||
+          sql.includes('ROLLBACK TO SAVEPOINT')
+        ) {
+          return { rows: [], rowCount: 0 }
+        }
         if (sql.includes('session_replication_role')) return { rows: [], rowCount: 0 }
         if (sql.includes('INSERT INTO') || sql.includes('setval')) return { rows: [], rowCount: 0 }
         return { rows: [], rowCount: 0 }
@@ -511,7 +508,6 @@ describe('snapshot create and restore', () => {
     })
     const restoredEmpty = await restoreBackupSnapshot({
       pathname: emptyZip.pathname,
-      confirm: RESTORE_CONFIRM_WORD,
       user: null,
       store: mem,
       connect: async (run) => run(emptyClient),
@@ -523,7 +519,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/bad.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -545,7 +540,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/nomanifest.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -561,7 +555,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/badformat.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -576,7 +569,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/notable.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -584,16 +576,7 @@ describe('snapshot create and restore', () => {
 
     expect(
       await restoreBackupSnapshot({
-        pathname: 'schulverein-backups/x.zip',
-        confirm: undefined,
-        store: mem,
-        connect: async (run) => run(emptyClient),
-      })
-    ).toEqual({ ok: false, error: 'confirm' })
-    expect(
-      await restoreBackupSnapshot({
         pathname: undefined,
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -607,7 +590,6 @@ describe('snapshot create and restore', () => {
     )
     const restoredMissingFile = await restoreBackupSnapshot({
       pathname: 'schulverein-backups/missing-table.zip',
-      confirm: RESTORE_CONFIRM_WORD,
       store: mem,
       connect: async (run) => run(emptyClient),
     })
@@ -660,17 +642,32 @@ describe('snapshot create and restore', () => {
           if (params?.[0] === 3) return { rows: [], rowCount: 0 }
           return { rows: [], rowCount: 1 }
         }
-        if (sql.includes('column_default')) return { rows: [], rowCount: 0 }
-        if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: 0 }
-        if (sql.includes('session_replication_role')) return { rows: [], rowCount: 0 }
-        if (sql.includes('audit_log') || sql.includes('setval')) return { rows: [], rowCount: 0 }
+        if (sql.includes('column_default')) {
+          return { rows: [{ table: 'users', column: 'id' }], rowCount: 1 }
+        }
+        if (
+          sql === 'BEGIN' ||
+          sql === 'COMMIT' ||
+          sql === 'ROLLBACK' ||
+          sql.includes('SAVEPOINT') ||
+          sql.includes('RELEASE SAVEPOINT') ||
+          sql.includes('ROLLBACK TO SAVEPOINT')
+        ) {
+          return { rows: [], rowCount: 0 }
+        }
+        if (sql.includes('session_replication_role')) {
+          throw Object.assign(new Error('permission denied to set parameter'), { code: '42501' })
+        }
+        if (sql.includes('setval')) {
+          throw Object.assign(new Error('permission denied for sequence'), { code: '42501' })
+        }
+        if (sql.includes('audit_log')) return { rows: [], rowCount: 0 }
         return { rows: [], rowCount: 0 }
       }),
     }
 
     const result = await restoreBackupSnapshot({
       pathname: 'schulverein-backups/merge.zip',
-      confirm: RESTORE_CONFIRM_WORD,
       user: { id: 9, name: 'Chair' },
       store: mem,
       connect: async (run) => run(client),
@@ -679,6 +676,44 @@ describe('snapshot create and restore', () => {
     expect(result.inserted).toBeGreaterThanOrEqual(2)
     expect(result.skipped).toBeGreaterThanOrEqual(2)
     expect(seen.some((sql) => sql.includes('TRUNCATE'))).toBe(false)
+    expect(seen.some((sql) => sql.includes('ROLLBACK TO SAVEPOINT'))).toBe(true)
+
+    const seqBoom = {
+      query: vi.fn(async (text, params) => {
+        const sql = String(text)
+        if (sql.includes("relkind = 'r'")) return { rows: [{ name: 'users' }], rowCount: 1 }
+        if (sql.includes('pg_constraint')) return { rows: [], rowCount: 0 }
+        if (sql.includes('indisprimary')) return { rows: [{ column: 'id' }], rowCount: 1 }
+        if (sql.includes('SELECT 1 AS ok')) return { rows: [], rowCount: 0 }
+        if (sql.includes('ON CONFLICT DO NOTHING')) return { rows: [], rowCount: 1 }
+        if (sql.includes('column_default')) {
+          return { rows: [{ table: 'users', column: 'id' }], rowCount: 1 }
+        }
+        if (
+          sql === 'BEGIN' ||
+          sql === 'COMMIT' ||
+          sql === 'ROLLBACK' ||
+          sql.includes('SAVEPOINT') ||
+          sql.includes('RELEASE SAVEPOINT') ||
+          sql.includes('ROLLBACK TO SAVEPOINT')
+        ) {
+          return { rows: [], rowCount: 0 }
+        }
+        if (sql.includes('session_replication_role')) return { rows: [], rowCount: 0 }
+        if (sql.includes('setval')) {
+          throw Object.assign(new Error('sequence missing'), { code: '42704' })
+        }
+        if (sql.includes('audit_log')) return { rows: [], rowCount: 0 }
+        return globalThis.__pg.query(text, params)
+      }),
+    }
+    await expect(
+      restoreBackupSnapshot({
+        pathname: 'schulverein-backups/merge.zip',
+        store: mem,
+        connect: async (run) => run(seqBoom),
+      })
+    ).rejects.toThrow('sequence missing')
   })
 
   it('reports audit failures when creating snapshots', async () => {
