@@ -262,6 +262,7 @@ describe('snapshot create and restore', () => {
       query: (...args) => globalThis.__pg.query(...args),
     }
     expect(await listPublicTables(client)).toEqual(['users', 'votes'])
+    expect(globalThis.__pg.query.mock.calls.some((call) => Array.isArray(call[1]))).toBe(true)
     expect(await listForeignKeys(client)).toEqual([{ child: 'votes', parent: 'users' }])
     expect(await listSerialColumns(client, ['users', 'votes'])).toHaveLength(2)
     expect(await listPrimaryKeyColumns(client, 'users')).toEqual(['id'])
@@ -393,6 +394,37 @@ describe('snapshot create and restore', () => {
     const built = await buildSnapshotZip(client, { user: { id: 2, name: 'Ada' } })
     expect(built.buffer.length).toBeGreaterThan(20)
     expect(built.manifest.createdByName).toBe('Ada')
+  })
+
+  it('skips tables the role cannot SELECT instead of aborting the snapshot', async () => {
+    mockSchema()
+    const denied = Object.assign(new Error('permission denied for table secrets'), { code: '42501' })
+    const client = {
+      query: async (text, params) => {
+        const sql = String(text)
+        if (sql.includes("relkind = 'r'")) {
+          return { rows: [{ name: 'users' }, { name: 'secrets' }], rowCount: 2 }
+        }
+        if (sql.includes('FROM "secrets"') || sql.includes('FROM secrets')) throw denied
+        return globalThis.__pg.query(text, params)
+      },
+    }
+    const built = await buildSnapshotZip(client, { user: { id: 2, name: 'Ada' } })
+    expect(built.manifest.tables).toEqual(['users'])
+    expect(built.buffer.length).toBeGreaterThan(20)
+
+    const boom = Object.assign(new Error('connection reset'), { code: '57P01' })
+    const failing = {
+      query: async (text, params) => {
+        const sql = String(text)
+        if (sql.includes("relkind = 'r'")) return { rows: [{ name: 'users' }], rowCount: 1 }
+        if (sql.includes('FROM "users"') || sql.includes('FROM users')) throw boom
+        return globalThis.__pg.query(text, params)
+      },
+    }
+    await expect(buildSnapshotZip(failing, { user: { id: 2, name: 'Ada' } })).rejects.toThrow(
+      'connection reset'
+    )
   })
 
   it('covers restore edge cases without truncating', async () => {
