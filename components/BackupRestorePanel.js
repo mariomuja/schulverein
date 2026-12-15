@@ -44,7 +44,7 @@ export default function BackupRestorePanel({
     } catch {
       setNotice({
         tone: 'danger',
-        text: boardFlashMessage('de', 'backup-fail'),
+        text: 'Backup oder Wiederherstellung ist fehlgeschlagen oder wurde abgebrochen (Zeitlimit). Bitte erneut versuchen.',
       });
     } finally {
       setBusy('');
