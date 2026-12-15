@@ -1028,7 +1028,7 @@ describe('receipts and votes', () => {
     expect(globalThis.__next.revalidated).toContain('/');
   });
 
-  it('seals an application only for the treasurer and only with a receipt', async () => {
+  it('seals an application only for the treasurer, also without a receipt', async () => {
     await expectGo(
       () => setVotingClosed(formData({ applicationId: '3', closed: 'true' })),
       '/?hinweis=schatzmeister'
@@ -1075,10 +1075,7 @@ describe('receipts and votes', () => {
       '/?hinweis=versiegelt'
     );
     state.sealRecordCount = 0;
-    await expectGo(
-      () => setVotingClosed(formData({ applicationId: '3', closed: 'true' })),
-      '/?hinweis=ohnebeleg'
-    );
+    await setVotingClosed(formData({ applicationId: '3', closed: 'true' }));
     state.hasReceipt = true;
     state.writers = [{ id: 7, name: 'Ada Vorsitz', role_label: 'Vorsitz' }];
     await setVotingClosed(formData({ applicationId: '3', closed: 'true' }));
