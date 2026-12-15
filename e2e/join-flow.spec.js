@@ -41,7 +41,13 @@ test('Beitritt: Formular absenden und Lastschrift im Mail-Link bestätigen', asy
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    await expect(page).toHaveURL(/\/beitritt\?.*hinweis=gesendet/, { timeout: 30_000 });
+    const dialog = page.getByRole('alertdialog');
+    await Promise.race([
+      page.waitForURL(/\/beitritt\?.*hinweis=gesendet/, { timeout: 30_000 }),
+      dialog.waitFor({ state: 'visible', timeout: 30_000 }).then(async () => {
+        throw new Error(`Beitritt abgelehnt: ${await dialog.innerText()}`);
+      }),
+    ]);
     await expect(page.getByRole('status')).toContainText(/E-Mail/i);
 
     const confirmPath = await withJoinDb(async ({ query }) =>

@@ -285,6 +285,15 @@ await db.query(`
 await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`
 );
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS members_access TEXT NOT NULL DEFAULT 'none'`
+);
+await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS join_link BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(
+  `CREATE UNIQUE INDEX IF NOT EXISTS users_one_join_link ON users (join_link) WHERE join_link`
+);
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`);

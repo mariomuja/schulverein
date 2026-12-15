@@ -164,6 +164,10 @@ describe("sessions", () => {
     expect(await joinRecorder()).toBeNull()
     globalThis.__pg.query.mockResolvedValue({ rows: [{ id: 3, join_link: false }] })
     expect(await joinRecorder()).toBeNull()
+
+    globalThis.__next.cookies.clear()
+    globalThis.__pg.query.mockRejectedValueOnce(new Error('column "members_access" does not exist'))
+    expect(await joinRecorder()).toBeNull()
   })
 })
 
