@@ -16,5 +16,8 @@ describe("checkRateLimit", () => {
     expect((await checkRateLimit("chat:1", { max: 2 })).allowed).toBe(false)
     globalThis.__pg.query.mockRejectedValue(new Error("down"))
     expect((await checkRateLimit("chat:1", { max: 2 })).allowed).toBe(true)
+    process.env.RATE_LIMIT_FAIL_CLOSED = "1"
+    expect((await checkRateLimit("chat:1", { max: 2 })).allowed).toBe(false)
+    delete process.env.RATE_LIMIT_FAIL_CLOSED
   })
 })

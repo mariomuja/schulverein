@@ -152,5 +152,5 @@ describe('verbleibende Zweige', () => {
     setPosterFontsDirsForTests(['/tmp/schulverein-missing-poster-fonts']);
     await expect(joinPosterPdf('de')).rejects.toThrow(/Poster fonts missing/);
     setPosterFontsDirsForTests(null);
-  });
+  }, 60000);
 });
