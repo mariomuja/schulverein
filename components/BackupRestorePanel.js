@@ -98,7 +98,7 @@ export default function BackupRestorePanel({
           <button
             className="btn btn-primary"
             type="button"
-            disabled={working || !zipPasswordReady}
+            disabled={working}
             aria-busy={busy === 'create' || undefined}
             onClick={() => runAction('create', () => createBoardSnapshot())}
           >
@@ -143,7 +143,7 @@ export default function BackupRestorePanel({
                 <button
                   className="btn btn-outline-danger"
                   type="button"
-                  disabled={!selected || working || !zipPasswordReady}
+                  disabled={!selected || working}
                   onClick={() => setOpen(true)}
                 >
                   {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}
