@@ -51,9 +51,15 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
           <StatusIcon application={application} />
           <p className="purpose purpose-mobile mt-2 mb-3">{application.purpose}</p>
           <div className="mb-3">
-            <div className="small text-secondary mb-1">Beleg</div>
+            {!application.voting_closed ? <div className="small text-secondary mb-1">Beleg</div> : null}
             <Receipts application={application} user={user} />
           </div>
+          {application.voting_closed && (application.files ?? []).length === 0 ? (
+            <div className="alert alert-warning py-2 mb-3" role="status">
+              Dieser Antrag wurde ohne Belege abgeschlossen. Es ist keine Überweisung erfolgt. Die
+              Unterstützung wurde nicht benötigt.
+            </div>
+          ) : null}
           <ApplicationFold title="Abstimmung">
             {user.can_write ? (
               <p className="mb-2">

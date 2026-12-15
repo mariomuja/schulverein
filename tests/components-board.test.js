@@ -635,6 +635,49 @@ describe("ApplicationsTable", () => {
   })
 })
 
+describe("ApplicationCards", () => {
+  it("zeigt für abgeschlossene Anträge ohne Belege die gelbe Notiz und kein Beleg-Label", () => {
+    render(
+      h(ApplicationCards, {
+        applications: [application({ voting_closed: true, sealed: true, files: undefined })],
+        user: boardUser({ can_write: false }),
+        sort: "desc",
+        filter: "",
+      }),
+    )
+    expect(screen.getByText(/ohne Belege abgeschlossen/)).toBeTruthy()
+    expect(screen.queryByText("Beleg")).toBeNull()
+  })
+
+  it("zeigt für offene Anträge weiterhin das Beleg-Label", () => {
+    render(
+      h(ApplicationCards, {
+        applications: [application({ files: [{ id: 1, name: "a.pdf" }] })],
+        user: boardUser({ can_write: true }),
+        sort: "desc",
+        filter: "",
+      }),
+    )
+    expect(screen.getByText("Beleg")).toBeTruthy()
+    expect(screen.queryByText(/ohne Belege abgeschlossen/)).toBeNull()
+  })
+
+  it("zeigt für abgeschlossene Anträge mit Belegen keine Notiz und kein Beleg-Label", () => {
+    render(
+      h(ApplicationCards, {
+        applications: [
+          application({ voting_closed: true, sealed: true, files: [{ id: 1, name: "b.pdf" }] }),
+        ],
+        user: boardUser({ can_write: false }),
+        sort: "desc",
+        filter: "",
+      }),
+    )
+    expect(screen.queryByText(/ohne Belege abgeschlossen/)).toBeNull()
+    expect(screen.queryByText("Beleg")).toBeNull()
+  })
+})
+
 function pdfPage(cancelThrow = false) {
   return {
     getViewport({ scale }) {
