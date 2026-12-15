@@ -7,9 +7,6 @@ import { createBackupSnapshot, restoreBackupSnapshot } from '../../lib/backup-re
 import { reportFailure } from '../../lib/failure';
 import { boardActor } from './_shared';
 
-/** Hobby plan caps serverless at 60s; restore is batched to finish inside that budget. */
-export const maxDuration = 60;
-
 /** @returns {Promise<{ ok: boolean, flash: string }>} */
 export async function createBoardSnapshot() {
   const user = await boardActor();
