@@ -25,7 +25,6 @@ export default function BackupRestorePanel({
   const working = Boolean(busy);
 
   async function runAction(kind, action) {
-    if (working) return;
     setBusy(kind);
     setNotice({
       tone: 'info',
@@ -165,9 +164,7 @@ export default function BackupRestorePanel({
       {open ? (
         <Dialog
           titleId="backup-restore-title"
-          onClose={() => {
-            if (!working) setOpen(false);
-          }}
+          onClose={() => setOpen(false)}
           describedBy="backup-restore-help"
         >
           <div className="modal-content">
@@ -203,15 +200,14 @@ export default function BackupRestorePanel({
                 className="btn btn-danger"
                 type="button"
                 disabled={working}
-                aria-busy={busy === 'restore' || undefined}
                 onClick={async () => {
                   setOpen(false);
                   await runAction('restore', () =>
-                    restoreBoardSnapshot({ get: (name) => (name === 'pathname' ? pathname : '') })
+                    restoreBoardSnapshot({ get: () => pathname })
                   );
                 }}
               >
-                {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}
+                Wiederherstellen
               </button>
             </div>
           </div>

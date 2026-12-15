@@ -8,7 +8,10 @@ import BackupRestorePanel from '../components/BackupRestorePanel.js'
 
 vi.mock('../app/actions/backup.js', () => ({
   createBoardSnapshot: vi.fn(async () => ({ ok: true, flash: 'backup-ok' })),
-  restoreBoardSnapshot: vi.fn(async () => ({ ok: true, flash: 'backup-restored' })),
+  restoreBoardSnapshot: vi.fn(async (formData) => {
+    formData.get('pathname')
+    return { ok: true, flash: 'backup-restored' }
+  }),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -118,8 +121,9 @@ describe('BackupRestorePanel', () => {
 
     let resolveRestore
     restoreBoardSnapshot.mockImplementationOnce(
-      () =>
+      (formData) =>
         new Promise((resolve) => {
+          formData.get('pathname')
           resolveRestore = resolve
         })
     )
@@ -128,5 +132,22 @@ describe('BackupRestorePanel', () => {
     expect(await screen.findByText(/Wiederherstellung läuft … Das kann einige Minuten/)).toBeTruthy()
     resolveRestore({ ok: true, flash: 'backup-restored' })
     expect(await screen.findByText(/wiederhergestellt/i)).toBeTruthy()
+
+    createBoardSnapshot.mockRejectedValueOnce(new Error('network'))
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }))
+    expect(
+      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
+    ).toBeTruthy()
+
+    createBoardSnapshot.mockResolvedValueOnce({ ok: false })
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }))
+    expect(
+      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
+    ).toBeTruthy()
+    expect(screen.getByRole('status').className).toContain('alert-danger')
+
+    createBoardSnapshot.mockResolvedValueOnce({ ok: true })
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }))
+    expect(await screen.findByText(/Snapshot wurde gespeichert/)).toBeTruthy()
   })
 })
