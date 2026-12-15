@@ -154,6 +154,26 @@ describe('BackupRestorePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
     expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
 
+    createBoardSnapshot.mockRejectedValueOnce(
+      Object.assign(new Error('aborted'), { name: 'AbortError' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
+    expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
+
+    createBoardSnapshot.mockRejectedValueOnce(new Error('request timed out'));
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
+    expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
+
+    createBoardSnapshot.mockRejectedValueOnce('aborted');
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
+    expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
+
+    createBoardSnapshot.mockRejectedValueOnce(null);
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
+    expect(
+      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
+    ).toBeTruthy();
+
     createBoardSnapshot.mockResolvedValueOnce({ ok: false });
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
     expect(

@@ -115,8 +115,30 @@ describe('backup actions', () => {
     createBackupSnapshot.mockRejectedValueOnce(new Error('nope'));
     await expect(createBoardSnapshot()).resolves.toEqual({ ok: false, flash: 'backup-fail' });
 
-    restoreBackupSnapshot.mockResolvedValueOnce({ ok: false, error: 'snapshot' });
+    restoreBackupSnapshot.mockClear();
     await expect(restoreBoardSnapshot(form({ pathname: null }))).resolves.toEqual({
+      ok: false,
+      flash: 'backup-fail',
+    });
+    expect(restoreBackupSnapshot).not.toHaveBeenCalled();
+
+    await expect(restoreBoardSnapshot('schulverein-backups/x.zip')).resolves.toEqual({
+      ok: true,
+      flash: 'backup-restored',
+    });
+    expect(restoreBackupSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: 'schulverein-backups/x.zip' })
+    );
+
+    await expect(restoreBoardSnapshot({ pathname: 'schulverein-backups/y.zip' })).resolves.toEqual({
+      ok: true,
+      flash: 'backup-restored',
+    });
+    expect(restoreBackupSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: 'schulverein-backups/y.zip' })
+    );
+
+    await expect(restoreBoardSnapshot(undefined)).resolves.toEqual({
       ok: false,
       flash: 'backup-fail',
     });
