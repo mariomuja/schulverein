@@ -27,7 +27,14 @@ export async function restoreBoardSnapshot(formData) {
   const user = await boardActor();
   if (!canManageBackup(user)) return { ok: false, flash: 'recht' };
   if (!blobConfigured()) return { ok: false, flash: 'backup-blob' };
-  const pathname = String(formData?.get?.('pathname') ?? formData?.pathname ?? '').trim();
+  // Prefer FormData (serializable from the client). Plain string remains supported.
+  const pathname = String(
+    (typeof formData === 'string' ? formData : null) ??
+      formData?.get?.('pathname') ??
+      formData?.pathname ??
+      ''
+  ).trim();
+  if (!pathname) return { ok: false, flash: 'backup-fail' };
   let result;
   try {
     result = await restoreBackupSnapshot({ pathname, user });
