@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import tls from "node:tls"
+import { JOIN_FAILURE_MAIL_SUBJECT } from "../lib/join-failure-notice.mjs"
 import {
   createImapSession,
   decodeMimeWords,
@@ -240,7 +241,7 @@ function fetchReply(id, header, structure, body) {
 const header = ["Date: Tue, 09 Dec 2026 22:36:00 +0000", "Subject: Hallo", "From: Verein <verein@example.test>", "To: ada@example.test", "Cc: kasse@example.test", "Message-ID: <m@example.test>", "", ""].join("\r\n")
 const structure = '(("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "QUOTED-PRINTABLE" 11 1)("APPLICATION" "PDF" ("NAME" "beleg.pdf") NIL NIL "BASE64" 4) "MIXED")'
 
-function liveReplies({ search, logout = "OK", sent = true, skip = new Set() } = {}) {
+function liveReplies({ search, logout = "OK", sent = true, skip = new Set(), subjects = new Map() } = {}) {
   return (command, id) => {
     if (command.startsWith("LOGIN")) return `${id} OK\r\n`
     if (command.startsWith("LIST")) {
@@ -266,7 +267,8 @@ function liveReplies({ search, logout = "OK", sent = true, skip = new Set() } = 
         if (!uid || skip.has(uid)) continue
         const when = dated.get(uid) ?? "Tue, 09 Dec 2026 22:36:00 +0000"
         const body = uid === 5 ? "Siehe\r\n)\r\n" : "Text"
-        const head = [`Date: ${when}`, `Subject: Mail ${uid}`, "From: Verein", "To: ada@example.test", "", ""].join("\r\n")
+        const subject = subjects.get(uid) ?? `Mail ${uid}`
+        const head = [`Date: ${when}`, `Subject: ${subject}`, "From: Verein", "To: ada@example.test", "", ""].join("\r\n")
         parts.push(`* ${uid} FETCH (UID ${uid} BODY[HEADER] {${Buffer.byteLength(head)}}\r\n${head} BODYSTRUCTURE ${structure} BODY[1] {${Buffer.byteLength(body)}}\r\n${body})\r\n`)
       }
       return `${parts.join("")}${id} OK\r\n`
@@ -400,7 +402,8 @@ describe("sent mail storage", () => {
       rowCount: 5,
     })
     const listed = await listSentMails()
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([11, JOIN_FAILURE_MAIL_SUBJECT])
+    expect(String(globalThis.__pg.query.mock.calls.at(-1)[0])).toContain("LIKE $2 || ';%'")
     expect(listed.more).toBe(false)
     const rows = listed.mails
     expect(rows[0].sentAt).toMatch(/09\.12\.2026/)
@@ -431,17 +434,17 @@ describe("sent mail storage", () => {
 
     globalThis.__pg.query.mockResolvedValue({ rows: [], rowCount: 0 })
     expect((await listSentMails(25)).more).toBe(false)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([26])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([26, JOIN_FAILURE_MAIL_SUBJECT])
     await listSentMails(3)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6, JOIN_FAILURE_MAIL_SUBJECT])
     await listSentMails(10.5)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6, JOIN_FAILURE_MAIL_SUBJECT])
     await listSentMails("nein")
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([6, JOIN_FAILURE_MAIL_SUBJECT])
     await listSentMails(1000)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001, JOIN_FAILURE_MAIL_SUBJECT])
     await listSentMails(1001)
-    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001])
+    expect(globalThis.__pg.query.mock.calls.at(-1)[1]).toEqual([1001, JOIN_FAILURE_MAIL_SUBJECT])
 
     globalThis.__pg.query.mockRejectedValueOnce(new Error("db"))
     expect(await listSentMails()).toEqual({ mails: [], more: false })
@@ -475,6 +478,7 @@ describe("sent mail storage", () => {
     expect(inserted[0][1]).toBe(5)
     expect(inserted[0][4]).toBe("Hallo")
     expect(inserted[0][9]).toBe('["beleg.pdf"]')
+    expect(inserted[0][10]).toBe(false)
     expect(globalThis.__next.revalidated).toContain("/emails")
     expect(active.end).toHaveBeenCalled()
 
@@ -523,6 +527,42 @@ describe("sent mail storage", () => {
     })
     expect(direct.stored).toBe(1)
     expect(direct.error).toBe("")
+
+    inserted.length = 0
+    const failHeader = [
+      "Date: Tue, 09 Dec 2026 22:36:00 +0000",
+      `Subject: ${JOIN_FAILURE_MAIL_SUBJECT}`,
+      "From: Verein <verein@example.test>",
+      "To: ada@example.test",
+      "Message-ID: <fail@example.test>",
+      "",
+      "",
+    ].join("\r\n")
+    globalThis.__pg.query.mockImplementation(async (sql, params) => {
+      const text = String(sql)
+      if (text.includes("SELECT uid")) return { rows: [], rowCount: 0 }
+      if (text.includes("INSERT INTO sent_mails")) {
+        inserted.push(params)
+        return { rows: [], rowCount: 1 }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    const hiddenNotice = await syncSentMailbox(async () => {
+      active = scripted((command, id) => {
+        if (command.startsWith("LOGIN")) return `${id} OK\r\n`
+        if (command.startsWith("LIST")) return `* LIST (\\Sent) "/" "[Gmail]/Sent Mail"\r\n${id} OK\r\n`
+        if (command.startsWith("SELECT")) return `${id} OK\r\n`
+        if (command.startsWith("UID SEARCH")) return `* SEARCH 12\r\n${id} OK\r\n`
+        if (command.startsWith("UID FETCH 12")) return fetchReply(id, failHeader, structure, "Hinweis")
+        if (command.startsWith("LOGOUT")) return `${id} OK bye\r\n`
+        return `${id} OK\r\n`
+      })
+      active.emitData("* OK ready\r\n")
+      return active
+    })
+    expect(hiddenNotice).toEqual({ stored: 1, error: "" })
+    expect(inserted[0][4]).toBe(JOIN_FAILURE_MAIL_SUBJECT)
+    expect(inserted[0][10]).toBe(true)
   })
 })
 
@@ -604,6 +644,28 @@ describe("sent mailbox reading", () => {
     })
     expect(direct.error).toBe("")
     expect(direct.mails).toHaveLength(1)
+  })
+
+  it("hides join-failure self-notices from the sent folder list", async () => {
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+    const listed = await readSentMailbox(5, async () => {
+      const sock = scripted(
+        liveReplies({
+          search: "5 6 7 8 9",
+          subjects: new Map([
+            [7, JOIN_FAILURE_MAIL_SUBJECT],
+            [8, `${JOIN_FAILURE_MAIL_SUBJECT}; Ada Zed`],
+          ]),
+        })
+      )
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(listed.error).toBe("")
+    expect(listed.mails.map((mail) => mail.id)).toEqual([6, 5, 9])
+    expect(listed.mails.map((mail) => mail.subject)).toEqual(["Mail 6", "Mail 5", "Mail 9"])
   })
 })
 

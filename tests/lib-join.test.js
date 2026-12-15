@@ -503,7 +503,7 @@ describe("submit join", () => {
     })
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
     expect(notices()).toHaveLength(1)
-    expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen")
+    expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen; Ada Zed")
     expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain("Ein Beitrittsformular konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain(joinCopy("de").angaben)
