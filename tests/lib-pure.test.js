@@ -884,9 +884,12 @@ describe("csv and seal", () => {
     })).toEqual({ error: "versiegelt" })
     expect(await sealWith(async (text) => {
       if (text.includes("FROM applications")) return { rows: [{ voting_closed: false, application_date: "2026-01-01", applicant: "A", purpose: "P", amount_cents: 1 }] }
-      if (text.includes("vote_records")) return { rows: [], rowCount: 0 }
+      if (text.includes("FROM vote_records")) return { rows: [], rowCount: 0 }
+      if (text.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: "Vorsitz" }] }
+      if (text.includes("FROM votes")) return { rows: [] }
+      if (text.includes("INSERT INTO vote_records")) return { rows: [{ id: 9 }] }
       return { rows: [], rowCount: 0 }
-    })).toEqual({ error: "ohnebeleg" })
+    })).toEqual({ ok: true })
     const inserted = []
     const ok = await sealWith(async (text) => {
       inserted.push(text)

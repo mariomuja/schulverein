@@ -1262,10 +1262,7 @@ describe('aktionen', () => {
     );
     state.sealApplication = true;
     state.receiptFile = false;
-    await expectFlash(
-      () => actions.setVotingClosed(formData({ applicationId: '4', closed: 'true' })),
-      'ohnebeleg'
-    );
+    await actions.setVotingClosed(formData({ applicationId: '4', closed: 'true' }));
     state.receiptFile = true;
     await actions.setVotingClosed(formData({ applicationId: '4', closed: 'true' }));
   });

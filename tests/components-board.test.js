@@ -126,7 +126,6 @@ describe("Board", () => {
     "geaendert",
     "betrag",
     "versiegelt",
-    "ohnebeleg",
     "zeitraum",
     "beleg",
     "ocr",
