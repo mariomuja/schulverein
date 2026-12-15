@@ -61,21 +61,23 @@ body {
 }
 
 /* Größere Schrift für Förderanträge – Tabellenansicht (Notebook) */
-.application-table td,
-.application-table th {
+.applications-table td,
+.applications-table th {
   font-size: 1.05rem;
 }
-.application-table td.purpose {
+.applications-table td.purpose {
   font-size: 1.1rem;
 }
 
 /* Größere Schrift für Förderanträge – Kartenansicht (mobil) */
 .application-card-editable .purpose,
 .application-card-editable .purpose-mobile,
-.application-card-editable .card-body .fw-semibold {
+.application-card-editable .card-body .fw-semibold,
+.applications-table .purpose {
   font-size: 1.1rem;
 }
-.application-card-editable .fs-5 {
+.application-card-editable .fs-5,
+.applications-table .fs-5 {
   font-size: 1.35rem !important;
 }
 
