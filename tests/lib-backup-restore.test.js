@@ -105,14 +105,21 @@ describe('backup order and serialize', () => {
 
 describe('blob helpers', () => {
   it('detects configuration and prunes old snapshots', async () => {
+    const { blobConfigStatus } = await import('../lib/backup-blob.mjs')
     expect(blobConfigured()).toBe(true)
     process.env.BACKUP_BLOB_MODE = ''
     delete process.env.BLOB_READ_WRITE_TOKEN
+    delete process.env.BLOB_STORE_ID
     expect(blobConfigured()).toBe(true)
     process.env.VERCEL = '1'
     expect(blobConfigured()).toBe(false)
+    expect(blobConfigStatus()).toEqual({ hasToken: false, hasStoreId: false, onVercel: true })
+    process.env.BLOB_STORE_ID = 'store_abc'
+    expect(blobConfigured()).toBe(true)
+    delete process.env.BLOB_STORE_ID
     process.env.BLOB_READ_WRITE_TOKEN = 'tok'
     expect(blobConfigured()).toBe(true)
+    expect(blobConfigStatus().hasToken).toBe(true)
     expect(defaultBlobStore()).toBeTruthy()
     process.env.BACKUP_BLOB_MODE = 'memory'
     expect(defaultBlobStore().put).toBeTypeOf('function')

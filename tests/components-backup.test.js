@@ -25,9 +25,34 @@ afterEach(() => {
 describe('BackupRestorePanel', () => {
   it('shows blob warning and snapshot controls', async () => {
     const user = userEvent.setup()
-    const missing = render(h(BackupRestorePanel, { snapshots: [], blobReady: false }))
+    const missingBare = render(h(BackupRestorePanel, { snapshots: [], blobReady: false }))
     expect(screen.getByText(/BLOB_READ_WRITE_TOKEN/)).toBeTruthy()
-    missing.unmount()
+    expect(screen.queryByText(/Status:/)).toBeNull()
+    missingBare.unmount()
+
+    const missingYes = render(
+      h(BackupRestorePanel, {
+        snapshots: [],
+        blobReady: false,
+        blobStatus: { hasToken: true, hasStoreId: true, onVercel: false },
+      })
+    )
+    expect(screen.getByText(/Token ja/)).toBeTruthy()
+    expect(screen.getByText(/Store-ID ja/)).toBeTruthy()
+    expect(screen.getByText(/Vercel nein/)).toBeTruthy()
+    missingYes.unmount()
+
+    const missingNo = render(
+      h(BackupRestorePanel, {
+        snapshots: [],
+        blobReady: false,
+        blobStatus: { hasToken: false, hasStoreId: false, onVercel: true },
+      })
+    )
+    expect(screen.getByText(/Token nein/)).toBeTruthy()
+    expect(screen.getByText(/Store-ID nein/)).toBeTruthy()
+    expect(screen.getByText(/Vercel ja/)).toBeTruthy()
+    missingNo.unmount()
 
     const empty = render(h(BackupRestorePanel, { snapshots: [], blobReady: true }))
     expect(screen.getByText(/Noch keine Snapshots/)).toBeTruthy()
