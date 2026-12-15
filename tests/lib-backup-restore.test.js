@@ -287,6 +287,42 @@ describe('snapshot create and restore', () => {
     const listed = await listBackupSnapshots(store)
     expect(listed).toHaveLength(1)
     expect(listed[0].label).toBeTruthy()
+    expect(typeof listed[0].uploadedAt === 'string' || listed[0].uploadedAt === null).toBe(true)
+    expect(listed[0].uploadedAt).not.toBeInstanceOf(Date)
+
+    const serialized = await listBackupSnapshots({
+      list: async () => ({
+        blobs: [
+          { pathname: `${BACKUP_BLOB_PREFIX}iso.zip`, uploadedAt: '2026-03-01T00:00:00.000Z', size: 12 },
+          { pathname: `${BACKUP_BLOB_PREFIX}epoch.zip`, uploadedAt: 0, size: '3' },
+          { pathname: `${BACKUP_BLOB_PREFIX}invalid-num.zip`, uploadedAt: Number.NaN },
+          { pathname: `${BACKUP_BLOB_PREFIX}invalid-date.zip`, uploadedAt: new Date('nope') },
+          { pathname: `${BACKUP_BLOB_PREFIX}obj.zip`, uploadedAt: {} },
+          {
+            pathname: `${BACKUP_BLOB_PREFIX}boxed.zip`,
+            uploadedAt: Object('2026-05-01T00:00:00.000Z'),
+          },
+          { pathname: `${BACKUP_BLOB_PREFIX}null.zip`, uploadedAt: null, size: null },
+        ],
+      }),
+    })
+    expect(serialized.find((item) => item.pathname.endsWith('iso.zip'))?.uploadedAt).toBe(
+      '2026-03-01T00:00:00.000Z'
+    )
+    expect(serialized.find((item) => item.pathname.endsWith('epoch.zip'))).toMatchObject({
+      uploadedAt: '1970-01-01T00:00:00.000Z',
+      size: 3,
+    })
+    expect(serialized.find((item) => item.pathname.endsWith('invalid-num.zip'))?.uploadedAt).toBeNull()
+    expect(serialized.find((item) => item.pathname.endsWith('invalid-date.zip'))?.uploadedAt).toBeNull()
+    expect(serialized.find((item) => item.pathname.endsWith('obj.zip'))?.uploadedAt).toBeNull()
+    expect(serialized.find((item) => item.pathname.endsWith('boxed.zip'))?.uploadedAt).toBe(
+      '2026-05-01T00:00:00.000Z'
+    )
+    expect(serialized.find((item) => item.pathname.endsWith('null.zip'))).toMatchObject({
+      uploadedAt: null,
+      size: null,
+    })
 
     await store.put(`${BACKUP_BLOB_PREFIX}notes.txt`, Buffer.from('nope'))
     await store.put(`${BACKUP_BLOB_PREFIX}old.zip`, Buffer.from('z'))

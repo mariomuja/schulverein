@@ -14,12 +14,12 @@ export async function createBoardSnapshot() {
   if (!blobConfigured()) await redirectWithFlash('/backup', 'backup-blob');
   try {
     await createBackupSnapshot({ user });
-    revalidatePath('/backup');
-    await redirectWithFlash('/backup', 'backup-ok');
   } catch (error) {
     await reportFailure('backup snapshot', error);
     await redirectWithFlash('/backup', 'backup-fail');
   }
+  revalidatePath('/backup');
+  await redirectWithFlash('/backup', 'backup-ok');
 }
 
 export async function restoreBoardSnapshot(formData) {
@@ -28,18 +28,19 @@ export async function restoreBoardSnapshot(formData) {
   if (!blobConfigured()) await redirectWithFlash('/backup', 'backup-blob');
   const pathname = String(formData.get('pathname') ?? '').trim();
   const confirm = String(formData.get('confirm') ?? '').trim();
+  let result;
   try {
-    const result = await restoreBackupSnapshot({ pathname, confirm, user });
-    if (!result.ok) {
-      await redirectWithFlash(
-        '/backup',
-        result.error === 'confirm' ? 'backup-confirm' : 'backup-fail'
-      );
-    }
-    revalidatePath('/backup');
-    await redirectWithFlash('/backup', 'backup-restored');
+    result = await restoreBackupSnapshot({ pathname, confirm, user });
   } catch (error) {
     await reportFailure('backup restore', error);
     await redirectWithFlash('/backup', 'backup-fail');
   }
+  if (!result.ok) {
+    await redirectWithFlash(
+      '/backup',
+      result.error === 'confirm' ? 'backup-confirm' : 'backup-fail'
+    );
+  }
+  revalidatePath('/backup');
+  await redirectWithFlash('/backup', 'backup-restored');
 }

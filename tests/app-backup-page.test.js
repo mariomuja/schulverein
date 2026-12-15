@@ -7,7 +7,12 @@ vi.mock('../lib/auth.js', () => ({
 
 vi.mock('../lib/backup-restore.mjs', () => ({
   listBackupSnapshots: vi.fn(async () => [
-    { pathname: 'schulverein-backups/a.zip', label: 'A', uploadedAt: new Date(), url: 'memory://a' },
+    {
+      pathname: 'schulverein-backups/a.zip',
+      label: 'A',
+      uploadedAt: '2026-12-15T12:00:00.000Z',
+      url: 'memory://a',
+    },
   ]),
 }))
 
