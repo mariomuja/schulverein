@@ -30,7 +30,8 @@ test('Beitritt: Formular absenden und Lastschrift im Mail-Link bestätigen', asy
 
     await page.getByLabel('Kontoinhaber').fill(joinE2eHolder);
     await page.getByLabel('E-Mail-Adresse').fill(email);
-    await page.getByLabel('IBAN').fill(joinE2eIban);
+    // Exact textbox — getByLabel('IBAN') also matches the help button "Erklärung der IBAN".
+    await page.getByRole('textbox', { name: 'IBAN' }).fill(joinE2eIban);
     await expect(page.getByText('E2E Stelle')).toBeVisible({ timeout: 15_000 });
 
     // Join seal must age at least 2 seconds before submit.
