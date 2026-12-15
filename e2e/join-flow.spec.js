@@ -59,14 +59,16 @@ test('Beitritt: Formular absenden und Lastschrift im Mail-Link bestätigen', asy
     await expect(
       page.getByRole('heading', { name: /E-Mail-Adresse und Lastschriftmandat bestätigen/i })
     ).toBeVisible();
-    await expect(page.getByText(joinE2eHolder)).toBeVisible();
+    await expect(page.getByRole('definition').filter({ hasText: joinE2eHolder })).toHaveCount(1);
 
     const confirm = page.getByRole('button', { name: 'zahlungspflichtig bestellen' });
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
     await expect(page).toHaveURL(/\/beitritt\/bestaetigt/, { timeout: 30_000 });
-    await expect(page.getByText(/Die Mitgliedschaft ist eingetragen/i)).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: /Die Mitgliedschaft ist eingetragen/i })
+    ).toBeVisible();
 
     await withJoinDb(async ({ query }) => {
       const members = await query(
