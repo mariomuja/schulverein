@@ -124,10 +124,11 @@ describe('BackupRestorePanel', () => {
     expect(await screen.findByText(/Snapshot wurde gespeichert/)).toBeTruthy();
 
     let resolveRestore;
+    let restoreArg;
     restoreBoardSnapshot.mockImplementationOnce(
       (formData) =>
         new Promise((resolve) => {
-          formData.get('pathname');
+          restoreArg = formData;
           resolveRestore = resolve;
         })
     );
@@ -136,10 +137,20 @@ describe('BackupRestorePanel', () => {
     expect(
       await screen.findByText(/Wiederherstellung läuft … Das kann einige Minuten/)
     ).toBeTruthy();
+    expect(restoreArg).toBeInstanceOf(FormData);
+    expect(restoreArg.get('pathname')).toBe('schulverein-backups/b.zip');
     resolveRestore({ ok: true, flash: 'backup-restored' });
     expect(await screen.findByText(/wiederhergestellt/i)).toBeTruthy();
 
     createBoardSnapshot.mockRejectedValueOnce(new Error('network'));
+    await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
+    expect(
+      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
+    ).toBeTruthy();
+
+    createBoardSnapshot.mockRejectedValueOnce(
+      Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' })
+    );
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
     expect(await screen.findByText(/abgebrochen \(Zeitlimit\)/)).toBeTruthy();
 

@@ -41,10 +41,16 @@ export default function BackupRestorePanel({
         text: boardFlashMessage('de', flash),
       });
       if (result?.ok) router.refresh();
-    } catch {
+    } catch (error) {
+      const timedOut =
+        error?.name === 'TimeoutError' ||
+        error?.name === 'AbortError' ||
+        /timeout|timed out|aborted/i.test(String(error?.message || error || ''));
       setNotice({
         tone: 'danger',
-        text: 'Backup oder Wiederherstellung wurde abgebrochen (Zeitlimit). Bitte erneut starten — der Fortschritt bleibt erhalten.',
+        text: timedOut
+          ? 'Backup oder Wiederherstellung wurde abgebrochen (Zeitlimit). Bitte erneut starten — der Fortschritt bleibt erhalten.'
+          : boardFlashMessage('de', 'backup-fail'),
       });
     } finally {
       setBusy('');
@@ -203,7 +209,9 @@ export default function BackupRestorePanel({
                 disabled={working}
                 onClick={async () => {
                   setOpen(false);
-                  await runAction('restore', () => restoreBoardSnapshot({ get: () => pathname }));
+                  const formData = new FormData();
+                  formData.set('pathname', pathname);
+                  await runAction('restore', () => restoreBoardSnapshot(formData));
                 }}
               >
                 Wiederherstellen
