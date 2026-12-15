@@ -68,6 +68,9 @@ body {
 .applications-table td.purpose {
   font-size: 1.1rem;
 }
+.applications-table {
+  table-layout: fixed;
+}
 
 /* Größere Schrift für Förderanträge – Kartenansicht (mobil) */
 .application-card-editable .purpose,
