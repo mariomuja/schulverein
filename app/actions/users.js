@@ -17,6 +17,7 @@ import {
 } from '../../lib/access';
 import { hashSecret } from '../../lib/secret';
 import { redirectWithFlash } from '../../lib/board-flash';
+import { usersHaveBackupAccessColumn } from '../../lib/user-columns.mjs';
 import {
   boardActor,
   cleanName,
@@ -51,8 +52,10 @@ export async function addUser(formData) {
   let created;
   try {
     created = await withTransaction(async (q) => {
+      const withBackup = await usersHaveBackupAccessColumn(q);
       const inserted = await q(
-        `INSERT INTO users (
+        withBackup
+          ? `INSERT INTO users (
            name, role_label, can_write, members_access,
            documents_access, changes_access, mails_access, stats_access, emails_access,
            is_treasurer, sort_order, login_token, applications_access, ledger_access, backup_access
@@ -62,23 +65,50 @@ export async function addUser(formData) {
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
            $11, $12, $13, $14
          )
+         RETURNING id`
+          : `INSERT INTO users (
+           name, role_label, can_write, members_access,
+           documents_access, changes_access, mails_access, stats_access, emails_access,
+           is_treasurer, sort_order, login_token, applications_access, ledger_access
+         )
+         VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+           (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
+           $11, $12, $13
+         )
          RETURNING id`,
-        [
-          name,
-          roleLabel,
-          canWrite,
-          membersAccess,
-          areas.documentsAccess,
-          areas.changesAccess,
-          areas.mailsAccess,
-          areas.statsAccess,
-          areas.emailsAccess,
-          isTreasurer,
-          hashSecret(token),
-          applicationsAccess,
-          areas.ledgerAccess,
-          areas.backupAccess,
-        ]
+        withBackup
+          ? [
+              name,
+              roleLabel,
+              canWrite,
+              membersAccess,
+              areas.documentsAccess,
+              areas.changesAccess,
+              areas.mailsAccess,
+              areas.statsAccess,
+              areas.emailsAccess,
+              isTreasurer,
+              hashSecret(token),
+              applicationsAccess,
+              areas.ledgerAccess,
+              areas.backupAccess,
+            ]
+          : [
+              name,
+              roleLabel,
+              canWrite,
+              membersAccess,
+              areas.documentsAccess,
+              areas.changesAccess,
+              areas.mailsAccess,
+              areas.statsAccess,
+              areas.emailsAccess,
+              isTreasurer,
+              hashSecret(token),
+              applicationsAccess,
+              areas.ledgerAccess,
+            ]
       );
       await appendLog(q, {
         user,
@@ -236,26 +266,47 @@ export async function updateUserAccess(formData) {
   let saved = false;
   try {
     saved = await withTransaction(async (q) => {
+      const withBackup = await usersHaveBackupAccessColumn(q);
       const updated = await q(
-        `UPDATE users
+        withBackup
+          ? `UPDATE users
          SET can_write = $2, members_access = $3,
              documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
              emails_access = $8, applications_access = $9, ledger_access = $10, backup_access = $11
          WHERE id = $1
+         RETURNING name`
+          : `UPDATE users
+         SET can_write = $2, members_access = $3,
+             documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
+             emails_access = $8, applications_access = $9, ledger_access = $10
+         WHERE id = $1
          RETURNING name`,
-        [
-          id,
-          applicationsWrite,
-          membersAccess,
-          areas.documentsAccess,
-          areas.changesAccess,
-          areas.mailsAccess,
-          areas.statsAccess,
-          areas.emailsAccess,
-          applicationsAccess,
-          areas.ledgerAccess,
-          areas.backupAccess,
-        ]
+        withBackup
+          ? [
+              id,
+              applicationsWrite,
+              membersAccess,
+              areas.documentsAccess,
+              areas.changesAccess,
+              areas.mailsAccess,
+              areas.statsAccess,
+              areas.emailsAccess,
+              applicationsAccess,
+              areas.ledgerAccess,
+              areas.backupAccess,
+            ]
+          : [
+              id,
+              applicationsWrite,
+              membersAccess,
+              areas.documentsAccess,
+              areas.changesAccess,
+              areas.mailsAccess,
+              areas.statsAccess,
+              areas.emailsAccess,
+              applicationsAccess,
+              areas.ledgerAccess,
+            ]
       );
       if (!updated.rows[0]) return false;
       await q(
