@@ -143,6 +143,8 @@ export default function LedgerPanel({
   useEffect(() => {
     const list = accountKey ? accountKey.split('\n') : [];
     const requested = String(selectedAccount ?? '').trim();
+    // Auswahl wird aus URL-/Kontenbestand abgeleitet; kein Render-Sync-Zweck.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAccount((current) => {
       if (requested && list.includes(requested)) return requested;
       if (current && list.includes(current)) return current;

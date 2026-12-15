@@ -57,6 +57,8 @@ export default function MailboxProvider({ enabled = false, initial, children }) 
     alive.current = true;
     const remembered = storedMailbox();
     if (remembered) {
+      // Cached-Mailbox-Snapshot aus localStorage nach dem Mount übernehmen.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSnapshot(remembered);
       return undefined;
     }
