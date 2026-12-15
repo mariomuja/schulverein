@@ -87,13 +87,6 @@ export default function BackupRestorePanel({
         </div>
       ) : null}
 
-      {!zipPasswordReady ? (
-        <div className="alert alert-warning" role="status">
-          Snapshots werden passwortgeschützt gespeichert. Bitte in Vercel die Umgebungsvariable{' '}
-          <code>BACKUP_ZIP_PASSWORD</code> setzen und Production neu deployen.
-        </div>
-      ) : null}
-
       <section className="mb-4" aria-busy={busy === 'create' || undefined}>
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">

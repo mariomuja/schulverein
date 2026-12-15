@@ -68,8 +68,8 @@ describe('BackupRestorePanel', () => {
     const noPassword = render(
       h(BackupRestorePanel, { snapshots: [], blobReady: true, zipPasswordReady: false })
     );
-    expect(screen.getByText(/Umgebungsvariable/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Snapshot erstellen' }).disabled).toBe(true);
+    expect(screen.queryByText(/Umgebungsvariable/)).toBeNull();
     noPassword.unmount();
 
     const empty = render(h(BackupRestorePanel, { snapshots: [], blobReady: true }));
