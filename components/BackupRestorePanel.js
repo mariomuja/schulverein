@@ -10,7 +10,6 @@ export default function BackupRestorePanel({
   snapshots = [],
   blobReady = true,
   blobStatus = null,
-  zipPasswordReady = true,
   canWrite = true,
 }) {
   const router = useRouter();
