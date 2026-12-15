@@ -438,6 +438,11 @@ describe("list query, mandate, mail text", () => {
       Betrag: "12,50 €",
     })).toBe("01.02.26 Ada Lovelace Bücher 12,50 €")
     expect(templateDefaults.map((item) => item.id)).toContain("beitritt")
+    const exitMail = templateDefaults.find((item) => item.id === "austritt")
+    expect(exitMail.subject).toBe("Bestätigung deines Austritts: {Kontoinhaber}")
+    expect(renderMail(exitMail.subject, { Kontoinhaber: "Ada Zed" })).toBe(
+      "Bestätigung deines Austritts: Ada Zed"
+    )
     const applicationMail = templateDefaults.find((item) => item.id === "neuer-antrag")
     expect(applicationMail.subject).toContain("{Antragsteller}")
     expect(applicationMail.body).toContain("automatisch erstellt")

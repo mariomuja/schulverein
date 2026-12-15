@@ -273,6 +273,13 @@ describe("origin and mail templates", () => {
       rows: [{ id: "willkommen", subject: "Bleibt", body: "Bleibt" }],
     })
     expect((await listMailTemplates()).find((item) => item.id === "willkommen").body).toBe("Bleibt")
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [{ id: "austritt", subject: "Bestätigung deines Austritts", body: "Weg" }],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    expect((await listMailTemplates()).find((item) => item.id === "austritt").subject).toBe(
+      "Bestätigung deines Austritts: {Kontoinhaber}"
+    )
     expect(await getMailTemplate("fehlt")).toBeNull()
     expect(await updateMailTemplate("fehlt", "A", "B")).toBe(false)
     globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 0 })
