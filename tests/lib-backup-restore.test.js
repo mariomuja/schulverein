@@ -503,8 +503,22 @@ describe('snapshot create and restore', () => {
     mockSchema();
     const client = {
       query: vi.fn(async (text, params) => {
-        if (String(text).includes('session_replication_role')) throw new Error('no replica');
-        if (String(text).includes('INSERT INTO "votes"')) throw new Error('insert failed');
+        const sql = String(text);
+        if (sql.includes('session_replication_role')) throw new Error('no replica');
+        // PK prefilter must see an empty live table so INSERT is attempted (and fails).
+        if (
+          sql.startsWith('SELECT ') &&
+          sql.includes(' FROM ') &&
+          !sql.includes('*') &&
+          !sql.includes('relkind') &&
+          !sql.includes('pg_constraint') &&
+          !sql.includes('indisprimary') &&
+          !sql.includes('column_default') &&
+          !sql.includes('pg_get_serial_sequence')
+        ) {
+          return { rows: [], rowCount: 0 };
+        }
+        if (sql.includes('INSERT INTO "votes"')) throw new Error('insert failed');
         return globalThis.__pg.query(text, params);
       }),
     };
@@ -670,6 +684,7 @@ describe('snapshot create and restore', () => {
     await mem.put('schulverein-backups/merge.zip', await zip.generateAsync({ type: 'nodebuffer' }));
 
     const seen = [];
+    const insertParams = [];
     const client = {
       query: vi.fn(async (text, params) => {
         const sql = String(text);
@@ -683,7 +698,12 @@ describe('snapshot create and restore', () => {
             ? { rows: [{ column: 'id' }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
         }
+        // Existing PK prefilter: id 1 is already present → must not be INSERTed again.
+        if (sql.includes('SELECT') && sql.includes('FROM "users"') && !sql.includes('INSERT')) {
+          return { rows: [{ id: 1 }], rowCount: 1 };
+        }
         if (sql.includes('ON CONFLICT DO NOTHING')) {
+          insertParams.push(...(params || []));
           const batchRows = (sql.match(/\),\s*\(/g) || []).length + 1;
           const conflicts = (params || []).filter((value) => value === 3).length;
           return { rows: [], rowCount: Math.max(0, batchRows - conflicts) };
@@ -721,6 +741,8 @@ describe('snapshot create and restore', () => {
     expect(result.ok).toBe(true);
     expect(result.inserted).toBeGreaterThanOrEqual(2);
     expect(result.skipped).toBeGreaterThanOrEqual(2);
+    expect(insertParams).not.toContain(1);
+    expect(seen.filter((sql) => sql === 'BEGIN').length).toBeGreaterThanOrEqual(2);
     expect(seen.some((sql) => sql.includes('TRUNCATE'))).toBe(false);
     expect(seen.some((sql) => sql.includes('ROLLBACK TO SAVEPOINT'))).toBe(true);
 

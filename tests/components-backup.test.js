@@ -141,7 +141,7 @@ describe('BackupRestorePanel', () => {
     createBoardSnapshot.mockRejectedValueOnce(new Error('network'));
     await user.click(screen.getByRole('button', { name: 'Snapshot erstellen' }));
     expect(
-      await screen.findByText(/Backup oder Wiederherstellung ist fehlgeschlagen/)
+      await screen.findByText(/abgebrochen \(Zeitlimit\)/)
     ).toBeTruthy();
 
     createBoardSnapshot.mockResolvedValueOnce({ ok: false });
