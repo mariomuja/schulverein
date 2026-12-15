@@ -67,7 +67,7 @@ describe('BackupRestorePanel', () => {
 
     const empty = render(h(BackupRestorePanel, { snapshots: [], blobReady: true }));
     expect(screen.getByText(/Noch keine Snapshots/)).toBeTruthy();
-    expect(screen.getByText(/passwortgeschütztes ZIP/)).toBeTruthy();
+    expect(screen.getByText(/verschlüsseltes ZIP/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Snapshot erstellen' })).toBeTruthy();
     empty.unmount();
 

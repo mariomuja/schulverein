@@ -90,9 +90,8 @@ export default function BackupRestorePanel({
       <section className="mb-4" aria-busy={busy === 'create' || undefined}>
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">
-          Es wird ein passwortgeschütztes ZIP aller Tabellen in privatem Vercel Blob gespeichert
-          (AES-256, Passwort aus <code>BACKUP_ZIP_PASSWORD</code>). Die letzten 10 Snapshots bleiben
-          erhalten.
+          Es wird ein verschlüsseltes ZIP aller Tabellen in privatem Vercel Blob gespeichert. Die
+          letzten 10 Snapshots bleiben erhalten.
         </p>
         {canWrite ? (
           <button

@@ -7,7 +7,6 @@ vi.mock('../lib/backup-restore.mjs', () => ({
   })),
   restoreBackupSnapshot: vi.fn(async () => ({ ok: true, tableCount: 1 })),
   listBackupSnapshots: vi.fn(async () => []),
-  backupZipPasswordConfigured: vi.fn(() => true),
 }));
 
 vi.mock('../lib/backup-blob.mjs', async () => {
@@ -24,11 +23,7 @@ vi.mock('../lib/auth.js', () => ({
 }));
 
 import { createBoardSnapshot, restoreBoardSnapshot } from '../app/actions/backup.js';
-import {
-  backupZipPasswordConfigured,
-  createBackupSnapshot,
-  restoreBackupSnapshot,
-} from '../lib/backup-restore.mjs';
+import { createBackupSnapshot, restoreBackupSnapshot } from '../lib/backup-restore.mjs';
 import { blobConfigured } from '../lib/backup-blob.mjs';
 import { getUser } from '../lib/auth.js';
 
@@ -46,7 +41,6 @@ beforeEach(() => {
   createBackupSnapshot.mockClear();
   restoreBackupSnapshot.mockClear();
   blobConfigured.mockReturnValue(true);
-  backupZipPasswordConfigured.mockReturnValue(true);
   getUser.mockResolvedValue({ id: 1, name: 'Mario', role_label: 'Vorsitzende' });
 });
 
@@ -61,7 +55,7 @@ describe('backup actions', () => {
     expect(globalThis.__next.revalidated).toContain('/backup');
   });
 
-  it('guards rights, blob config, password and restore failures', async () => {
+  it('guards rights, blob config and restore failures', async () => {
     getUser.mockResolvedValueOnce({
       id: 2,
       name: 'Ada',
@@ -91,13 +85,6 @@ describe('backup actions', () => {
     await expect(createBoardSnapshot()).resolves.toEqual({ ok: false, flash: 'backup-blob' });
 
     blobConfigured.mockReturnValue(true);
-    backupZipPasswordConfigured.mockReturnValueOnce(false);
-    await expect(createBoardSnapshot()).resolves.toEqual({
-      ok: false,
-      flash: 'backup-zip-password',
-    });
-
-    backupZipPasswordConfigured.mockReturnValue(true);
     getUser.mockResolvedValueOnce({
       id: 2,
       name: 'Ada',
@@ -115,12 +102,6 @@ describe('backup actions', () => {
     ).resolves.toEqual({ ok: false, flash: 'backup-blob' });
 
     blobConfigured.mockReturnValue(true);
-    backupZipPasswordConfigured.mockReturnValueOnce(false);
-    await expect(
-      restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' }))
-    ).resolves.toEqual({ ok: false, flash: 'backup-zip-password' });
-
-    backupZipPasswordConfigured.mockReturnValue(true);
     restoreBackupSnapshot.mockResolvedValueOnce({ ok: false, error: 'snapshot' });
     await expect(
       restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' }))
