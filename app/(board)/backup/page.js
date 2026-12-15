@@ -30,14 +30,11 @@ export default async function BackupPage() {
   }
 
   return (
-    <>
-      <h1 className="h4 mb-3">Backup &amp; Restore</h1>
-      <BackupRestorePanel
-        snapshots={snapshots}
-        blobReady={ready}
-        blobStatus={blobStatus}
-        canWrite={canManageBackup(user)}
-      />
-    </>
+    <BackupRestorePanel
+      snapshots={snapshots}
+      blobReady={ready}
+      blobStatus={blobStatus}
+      canWrite={canManageBackup(user)}
+    />
   );
 }

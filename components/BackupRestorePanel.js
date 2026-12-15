@@ -45,8 +45,8 @@ export default function BackupRestorePanel({
       <section className="mb-4">
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">
-          Es wird ein ZIP aller öffentlichen Tabellen in privatem Vercel Blob gespeichert. Die
-          letzten 10 Snapshots bleiben erhalten.
+          Es wird ein ZIP aller Tabellen in privatem Vercel Blob gespeichert. Die letzten 10
+          Snapshots bleiben erhalten.
         </p>
         {canWrite ? (
           <form action={createBoardSnapshot}>
@@ -66,8 +66,7 @@ export default function BackupRestorePanel({
         <p className="text-secondary small mb-2">
           Fehlende Datensätze aus dem gewählten Snapshot werden ergänzt (Mitglieder, Förderanträge
           und alle anderen Tabellen). Vorhandene Datensätze bleiben unverändert. Der Snapshot wird
-          nur als Ganzes verarbeitet; einzelne Tabellen können nicht ausgewählt werden. Die
-          Einfügereihenfolge folgt den Fremdschlüssel-Abhängigkeiten.
+          nur als Ganzes verarbeitet; einzelne Tabellen können nicht ausgewählt werden.
         </p>
         {snapshots.length === 0 ? (
           <p className="text-secondary mb-0">Noch keine Snapshots vorhanden.</p>

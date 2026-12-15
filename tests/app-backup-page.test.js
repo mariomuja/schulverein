@@ -50,21 +50,22 @@ describe('backup page', () => {
 
     boardUser.mockResolvedValueOnce({ id: 2, role_label: 'Beisitzer' })
     const beisitz = await BackupPage()
-    expect(JSON.stringify(beisitz)).toContain('Backup')
+    expect(beisitz.type?.name || beisitz.type?.displayName).toMatch(/BackupRestorePanel/)
 
     boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' })
     const page = await BackupPage()
-    expect(JSON.stringify(page)).toContain('Backup')
+    expect(page.props.canWrite).toBe(true)
+    expect(page.props.snapshots).toHaveLength(1)
 
     blobConfigured.mockReturnValueOnce(false)
     boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' })
     const blocked = await BackupPage()
-    expect(JSON.stringify(blocked)).toContain('Backup')
+    expect(blocked.props.blobReady).toBe(false)
 
     blobConfigured.mockReturnValue(true)
     listBackupSnapshots.mockRejectedValueOnce(new Error('list'))
     boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' })
     const failedList = await BackupPage()
-    expect(JSON.stringify(failedList)).toContain('Backup')
+    expect(failedList.props.snapshots).toEqual([])
   })
 })
