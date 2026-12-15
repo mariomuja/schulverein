@@ -12,3 +12,7 @@ coverage-final-run
 backups/
 tsconfig.tsbuildinfo
 scripts/_preview/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

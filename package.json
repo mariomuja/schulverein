@@ -15,10 +15,11 @@
     "backup-db": "node scripts/backup-db.mjs",
     "restore-db": "node scripts/restore-db.mjs",
     "test": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "typecheck": "node scripts/ensure-next-env.mjs && tsc --noEmit",
     "lint": "eslint .",
-    "format:check": "prettier --check \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\"",
-    "format:write": "prettier --write \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"types/**/*.ts\""
+    "format:check": "prettier --check \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"e2e/**/*.{js,mjs}\" \"types/**/*.ts\"",
+    "format:write": "prettier --write \"app/**/*.{js,mjs,jsx,ts,tsx}\" \"components/**/*.{js,ts,tsx}\" \"lib/**/*.{js,mjs,ts}\" \"scripts/**/*.{js,mjs}\" \"e2e/**/*.{js,mjs}\" \"types/**/*.ts\""
   },
   "dependencies": {
     "@fontsource/patrick-hand": "^5.2.8",
@@ -39,6 +40,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/react": "19.3.3",

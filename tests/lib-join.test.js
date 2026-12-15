@@ -242,6 +242,12 @@ describe("join mail", () => {
     sendTemplateMail.mockResolvedValueOnce(true)
     expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toBe("")
 
+    process.env.SCHULVEREIN_E2E = "1"
+    sendTemplateMail.mockClear()
+    expect((await sendConfirmationMail({ token: "a".repeat(20), addresses: ["a@b.de"] })).note).toBe("")
+    expect(sendTemplateMail).not.toHaveBeenCalled()
+    delete process.env.SCHULVEREIN_E2E
+
     expect(await sendJoinFeedback(user, "  ")).toEqual({ error: "leer" })
     expect(await sendJoinFeedback(user, "a".repeat(2001))).toEqual({ error: "lang" })
     expect(await sendJoinFeedback(user, "Danke", "")).toEqual({ error: "adresse" })
