@@ -780,12 +780,15 @@ describe('snapshot create and restore', () => {
     });
     expect(created.tableCount).toBe(2);
 
+    const previousMemberKey = process.env.MEMBER_DATA_KEY;
     delete process.env.BACKUP_ZIP_PASSWORD;
+    delete process.env.MEMBER_DATA_KEY;
     await expect(
       createBackupSnapshot({
         store: mem,
         connect: async (run) => run(client),
       })
     ).rejects.toThrow(/BACKUP_ZIP_PASSWORD/);
+    if (previousMemberKey) process.env.MEMBER_DATA_KEY = previousMemberKey;
   });
 });

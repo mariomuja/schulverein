@@ -14,7 +14,6 @@ vi.mock('../lib/backup-restore.mjs', () => ({
       url: 'memory://a',
     },
   ]),
-  backupZipPasswordConfigured: vi.fn(() => true),
 }));
 
 vi.mock('../lib/backup-blob.mjs', async () => {
@@ -29,7 +28,7 @@ vi.mock('../lib/backup-blob.mjs', async () => {
 import BackupPage from '../app/(board)/backup/page.js';
 import { boardUser } from '../lib/auth.js';
 import { blobConfigured } from '../lib/backup-blob.mjs';
-import { backupZipPasswordConfigured, listBackupSnapshots } from '../lib/backup-restore.mjs';
+import { listBackupSnapshots } from '../lib/backup-restore.mjs';
 
 async function redirected(run) {
   try {
@@ -43,7 +42,6 @@ async function redirected(run) {
 beforeEach(() => {
   boardUser.mockReset();
   blobConfigured.mockReturnValue(true);
-  backupZipPasswordConfigured.mockReturnValue(true);
   listBackupSnapshots.mockClear();
 });
 
@@ -62,13 +60,7 @@ describe('backup page', () => {
     boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' });
     const page = await BackupPage();
     expect(page.props.canWrite).toBe(true);
-    expect(page.props.zipPasswordReady).toBe(true);
     expect(page.props.snapshots).toHaveLength(1);
-
-    backupZipPasswordConfigured.mockReturnValueOnce(false);
-    boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' });
-    const noPassword = await BackupPage();
-    expect(noPassword.props.zipPasswordReady).toBe(false);
 
     blobConfigured.mockReturnValueOnce(false);
     boardUser.mockResolvedValueOnce({ id: 1, name: 'Mario', role_label: 'Vorsitzende' });

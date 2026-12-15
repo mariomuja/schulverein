@@ -9,10 +9,12 @@ import {
 
 beforeEach(() => {
   process.env.BACKUP_ZIP_PASSWORD = 'unit-test-backup-zip-password';
+  delete process.env.MEMBER_DATA_KEY;
 });
 
 afterEach(() => {
   delete process.env.BACKUP_ZIP_PASSWORD;
+  delete process.env.MEMBER_DATA_KEY;
 });
 
 describe('backup zip crypto', () => {
@@ -33,8 +35,19 @@ describe('backup zip crypto', () => {
     expect(isEncryptedBackupZip(null)).toBe(false);
   });
 
-  it('requires BACKUP_ZIP_PASSWORD for encryption and for sealed decrypt', () => {
+  it('falls back to MEMBER_DATA_KEY when BACKUP_ZIP_PASSWORD is unset', () => {
     delete process.env.BACKUP_ZIP_PASSWORD;
+    expect(backupZipPasswordConfigured()).toBe(false);
+    process.env.MEMBER_DATA_KEY = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
+    expect(backupZipPasswordConfigured()).toBe(true);
+    const plain = Buffer.from('member-key-zip');
+    const sealed = encryptBackupZip(plain);
+    expect(decryptBackupZip(sealed).equals(plain)).toBe(true);
+  });
+
+  it('requires a password material for encryption and for sealed decrypt', () => {
+    delete process.env.BACKUP_ZIP_PASSWORD;
+    delete process.env.MEMBER_DATA_KEY;
     expect(backupZipPasswordConfigured()).toBe(false);
     expect(() => encryptBackupZip(Buffer.from('x'))).toThrow(/BACKUP_ZIP_PASSWORD/);
 

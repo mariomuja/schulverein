@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import BackupRestorePanel from '../../../components/BackupRestorePanel';
 import { canManageBackup, canReadBackup } from '../../../lib/access';
 import { blobConfigured, blobConfigStatus } from '../../../lib/backup-blob.mjs';
-import { backupZipPasswordConfigured, listBackupSnapshots } from '../../../lib/backup-restore.mjs';
+import { listBackupSnapshots } from '../../../lib/backup-restore.mjs';
 import { boardUser } from '../../../lib/auth';
 import { reportFailure } from '../../../lib/failure';
 
@@ -34,7 +34,6 @@ export default async function BackupPage() {
       snapshots={snapshots}
       blobReady={ready}
       blobStatus={blobStatus}
-      zipPasswordReady={backupZipPasswordConfigured()}
       canWrite={canManageBackup(user)}
     />
   );
