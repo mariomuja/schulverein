@@ -32,6 +32,7 @@ import JSZip from 'jszip';
 
 beforeEach(() => {
   process.env.BACKUP_BLOB_MODE = 'memory';
+  process.env.BACKUP_ZIP_PASSWORD = 'unit-test-backup-zip-password';
   delete process.env.VERCEL;
   process.env.DATABASE_URL = 'postgres://unit-test.invalid/schulverein';
   process.env.DATABASE_SSL = 'disable';
@@ -46,6 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.BACKUP_BLOB_MODE;
+  delete process.env.BACKUP_ZIP_PASSWORD;
   delete process.env.BLOB_READ_WRITE_TOKEN;
   delete process.env.VERCEL;
   delete process.env.DATABASE_SSL;
@@ -777,5 +779,13 @@ describe('snapshot create and restore', () => {
       connect: async (run) => run(client),
     });
     expect(created.tableCount).toBe(2);
+
+    delete process.env.BACKUP_ZIP_PASSWORD;
+    await expect(
+      createBackupSnapshot({
+        store: mem,
+        connect: async (run) => run(client),
+      })
+    ).rejects.toThrow(/BACKUP_ZIP_PASSWORD/);
   });
 });

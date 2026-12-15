@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { canManageBackup } from '../../lib/access';
 import { blobConfigured } from '../../lib/backup-blob.mjs';
-import { createBackupSnapshot, restoreBackupSnapshot } from '../../lib/backup-restore.mjs';
+import {
+  backupZipPasswordConfigured,
+  createBackupSnapshot,
+  restoreBackupSnapshot,
+} from '../../lib/backup-restore.mjs';
 import { reportFailure } from '../../lib/failure';
 import { boardActor } from './_shared';
 
@@ -12,6 +16,7 @@ export async function createBoardSnapshot() {
   const user = await boardActor();
   if (!canManageBackup(user)) return { ok: false, flash: 'recht' };
   if (!blobConfigured()) return { ok: false, flash: 'backup-blob' };
+  if (!backupZipPasswordConfigured()) return { ok: false, flash: 'backup-zip-password' };
   try {
     await createBackupSnapshot({ user });
   } catch (error) {
@@ -27,6 +32,7 @@ export async function restoreBoardSnapshot(formData) {
   const user = await boardActor();
   if (!canManageBackup(user)) return { ok: false, flash: 'recht' };
   if (!blobConfigured()) return { ok: false, flash: 'backup-blob' };
+  if (!backupZipPasswordConfigured()) return { ok: false, flash: 'backup-zip-password' };
   const pathname = String(formData?.get?.('pathname') ?? formData?.pathname ?? '').trim();
   let result;
   try {
