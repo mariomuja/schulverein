@@ -38,6 +38,12 @@ const flashDe: Record<string, string> = {
   rate: 'Zu viele Versuche. Bitte später erneut.',
   gespeichert: 'Gespeichert.',
   vorlage: 'Die Vorlage wurde gespeichert.',
+  'backup-ok': 'Snapshot wurde gespeichert.',
+  'backup-restored':
+    'Verlorene Daten aus dem Snapshot wurden ergänzt. Bestehende Daten blieben unverändert.',
+  'backup-fail': 'Backup oder Wiederherstellung ist fehlgeschlagen.',
+  'backup-blob': 'Vercel Blob ist nicht konfiguriert.',
+  'backup-confirm': 'Bitte zur Bestätigung WIEDERHERSTELLEN eingeben.',
 };
 
 const flashEn: Record<string, string> = {
@@ -69,6 +75,12 @@ const flashEn: Record<string, string> = {
   rate: 'Too many attempts. Please try again later.',
   gespeichert: 'Saved.',
   vorlage: 'The template was saved.',
+  'backup-ok': 'Snapshot saved.',
+  'backup-restored':
+    'Missing rows from the snapshot were restored. Existing data was left unchanged.',
+  'backup-fail': 'Backup or restore failed.',
+  'backup-blob': 'Vercel Blob is not configured.',
+  'backup-confirm': 'Type WIEDERHERSTELLEN to confirm.',
 };
 
 export function boardFlashMessage(lang: BoardLanguage, key: string): string {

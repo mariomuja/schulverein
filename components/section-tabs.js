@@ -7,6 +7,7 @@ export const sectionTabs = [
   { id: 'emails', href: '/emails', label: 'eMails' },
   { id: 'statistik', href: '/statistik', label: 'Statistik' },
   { id: 'einnahmen', href: '/einnahmen', label: 'Einnahmen & Ausgaben' },
+  { id: 'backup', href: '/backup', label: 'Backup & Restore' },
 ];
 
 export function tabIdFromPath(pathname) {

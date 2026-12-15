@@ -31,6 +31,13 @@ vi.mock("pg", () => {
         release() {},
       }
     }
+    async end() {
+      if (globalThis.__pg.endReject) {
+        globalThis.__pg.endReject = false
+        throw new Error("pool end failed")
+      }
+      return undefined
+    }
   }
   return { default: { Pool } }
 })

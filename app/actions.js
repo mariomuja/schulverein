@@ -4,6 +4,8 @@
 
 export { saveAuditDate } from './actions/settings';
 
+export { createBoardSnapshot, restoreBoardSnapshot } from './actions/backup';
+
 export {
   addApplication,
   removeApplication,

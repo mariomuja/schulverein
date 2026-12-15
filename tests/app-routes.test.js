@@ -436,6 +436,7 @@ describe("layout and home", () => {
       emails_access: "none",
       stats_access: "none",
       ledger_access: "none",
+      backup_access: "none",
     })
     await show(await HomeScreen({ searchParams: params({}) }))
     expect(screen.getByText("Für dieses Konto ist kein Bereich freigeschaltet.")).toBeTruthy()
