@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Dialog from './Dialog';
 import { createBoardSnapshot, restoreBoardSnapshot } from '../app/actions/backup';
+import { boardFlashMessage } from '../lib/board-i18n';
 
 export default function BackupRestorePanel({
   snapshots = [],
@@ -10,13 +12,44 @@ export default function BackupRestorePanel({
   blobStatus = null,
   canWrite = true,
 }) {
+  const router = useRouter();
   const [pathname, setPathname] = useState(snapshots[0]?.pathname || '');
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [notice, setNotice] = useState(null);
 
   const selected = useMemo(
     () => snapshots.find((item) => item.pathname === pathname) || null,
     [snapshots, pathname]
   );
+  const working = Boolean(busy);
+
+  async function runAction(kind, action) {
+    setBusy(kind);
+    setNotice({
+      tone: 'info',
+      text:
+        kind === 'create'
+          ? 'Snapshot wird erstellt … Das kann einige Minuten dauern. Bitte warten.'
+          : 'Wiederherstellung läuft … Das kann einige Minuten dauern. Bitte warten.',
+    });
+    try {
+      const result = await action();
+      const flash = result?.flash || (result?.ok ? 'backup-ok' : 'backup-fail');
+      setNotice({
+        tone: result?.ok ? 'success' : 'danger',
+        text: boardFlashMessage('de', flash),
+      });
+      if (result?.ok) router.refresh();
+    } catch {
+      setNotice({
+        tone: 'danger',
+        text: boardFlashMessage('de', 'backup-fail'),
+      });
+    } finally {
+      setBusy('');
+    }
+  }
 
   if (!blobReady) {
     return (
@@ -40,18 +73,35 @@ export default function BackupRestorePanel({
 
   return (
     <>
-      <section className="mb-4">
+      {notice ? (
+        <div
+          className={`alert alert-${notice.tone === 'info' ? 'primary' : notice.tone === 'success' ? 'success' : 'danger'}`}
+          role="status"
+          aria-live="polite"
+        >
+          {working ? (
+            <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
+          ) : null}
+          {notice.text}
+        </div>
+      ) : null}
+
+      <section className="mb-4" aria-busy={busy === 'create' || undefined}>
         <h2 className="h5">Snapshot</h2>
         <p className="text-secondary small mb-2">
           Es wird ein ZIP aller Tabellen in privatem Vercel Blob gespeichert. Die letzten 10
           Snapshots bleiben erhalten.
         </p>
         {canWrite ? (
-          <form action={createBoardSnapshot}>
-            <button className="btn btn-primary" type="submit">
-              Snapshot erstellen
-            </button>
-          </form>
+          <button
+            className="btn btn-primary"
+            type="button"
+            disabled={working}
+            aria-busy={busy === 'create' || undefined}
+            onClick={() => runAction('create', () => createBoardSnapshot())}
+          >
+            {busy === 'create' ? 'Snapshot wird erstellt …' : 'Snapshot erstellen'}
+          </button>
         ) : (
           <p className="text-secondary small mb-0">
             Nur Leserecht — Snapshots können nicht erstellt werden.
@@ -59,7 +109,7 @@ export default function BackupRestorePanel({
         )}
       </section>
 
-      <section>
+      <section aria-busy={busy === 'restore' || undefined}>
         <h2 className="h5">Wiederherstellung</h2>
         <p className="text-secondary small mb-2">
           Fehlende Datensätze aus dem gewählten Snapshot werden ergänzt (Mitglieder, Förderanträge
@@ -78,7 +128,7 @@ export default function BackupRestorePanel({
               className="form-select mb-3"
               value={pathname}
               onChange={(event) => setPathname(event.target.value)}
-              disabled={!canWrite}
+              disabled={!canWrite || working}
             >
               {snapshots.map((item) => (
                 <option key={item.pathname} value={item.pathname}>
@@ -91,10 +141,10 @@ export default function BackupRestorePanel({
                 <button
                   className="btn btn-outline-danger"
                   type="button"
-                  disabled={!selected}
+                  disabled={!selected || working}
                   onClick={() => setOpen(true)}
                 >
-                  Wiederherstellen
+                  {busy === 'restore' ? 'Wiederherstellung läuft …' : 'Wiederherstellen'}
                 </button>
                 <div className="alert alert-warning mt-3 mb-0" role="note">
                   Beim Wiederherstellen werden keine Daten gelöscht. Es werden lediglich verlorene
@@ -126,6 +176,7 @@ export default function BackupRestorePanel({
                 type="button"
                 className="btn-close"
                 aria-label="Schließen"
+                disabled={working}
                 onClick={() => setOpen(false)}
               />
             </div>
@@ -140,16 +191,22 @@ export default function BackupRestorePanel({
               <button
                 type="button"
                 className="btn btn-outline-secondary"
+                disabled={working}
                 onClick={() => setOpen(false)}
               >
                 Abbrechen
               </button>
-              <form action={restoreBoardSnapshot}>
-                <input type="hidden" name="pathname" value={pathname} />
-                <button className="btn btn-danger" type="submit">
-                  Wiederherstellen
-                </button>
-              </form>
+              <button
+                className="btn btn-danger"
+                type="button"
+                disabled={working}
+                onClick={async () => {
+                  setOpen(false);
+                  await runAction('restore', () => restoreBoardSnapshot({ get: () => pathname }));
+                }}
+              >
+                Wiederherstellen
+              </button>
             </div>
           </div>
         </Dialog>
