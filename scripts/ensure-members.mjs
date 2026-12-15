@@ -47,6 +47,9 @@ await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS ledger_access TEXT NOT NULL DEFAULT 'read'`
 );
 await db.query(
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_access TEXT NOT NULL DEFAULT 'write'`
+);
+await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS applications_access TEXT NOT NULL DEFAULT ''`
 );
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
@@ -204,6 +207,7 @@ await db.query(`
          OR NEW.emails_access IS DISTINCT FROM OLD.emails_access
          OR NEW.applications_access IS DISTINCT FROM OLD.applications_access
          OR NEW.ledger_access IS DISTINCT FROM OLD.ledger_access
+         OR NEW.backup_access IS DISTINCT FROM OLD.backup_access
          OR NEW.is_treasurer IS DISTINCT FROM OLD.is_treasurer
          OR NEW.sort_order IS DISTINCT FROM OLD.sort_order
          OR NEW.join_link IS DISTINCT FROM OLD.join_link THEN
@@ -643,6 +647,14 @@ const ledgerSeed = await db.query(`SELECT ledger_access_seeded FROM settings WHE
 if (!ledgerSeed.rows[0]?.ledger_access_seeded) {
   await db.query(`UPDATE users SET ledger_access = 'read'`);
   await db.query(`UPDATE settings SET ledger_access_seeded = TRUE WHERE id = 1`);
+}
+await db.query(
+  `ALTER TABLE settings ADD COLUMN IF NOT EXISTS backup_access_seeded BOOLEAN NOT NULL DEFAULT FALSE`
+);
+const backupSeed = await db.query(`SELECT backup_access_seeded FROM settings WHERE id = 1`);
+if (!backupSeed.rows[0]?.backup_access_seeded) {
+  await db.query(`UPDATE users SET backup_access = 'write'`);
+  await db.query(`UPDATE settings SET backup_access_seeded = TRUE WHERE id = 1`);
 }
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`;

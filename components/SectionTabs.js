@@ -11,6 +11,7 @@ import {
   canReadChanges,
   canReadDocuments,
   canReadLedger,
+  canReadBackup,
   canReadMails,
   canReadMembers,
   canReadSentMails,
@@ -46,6 +47,7 @@ export default async function SectionTabs({ active }) {
           if (tab.id === 'aenderungen') return canReadChanges(user);
           if (tab.id === 'statistik') return canReadStats(user);
           if (tab.id === 'einnahmen') return canReadLedger(user);
+          if (tab.id === 'backup') return canReadBackup(user);
           return true;
         })}
       />

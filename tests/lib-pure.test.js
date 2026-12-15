@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canExportSepa, canInviteAssembly, canManageApplications, canModerateChat, canReadApplications, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canSendMemberMail, canWriteChanges, canWriteDocuments, canWriteLedger, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
+import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canExportSepa, canInviteAssembly, canManageApplications, canManageBackup, canModerateChat, canReadApplications, canReadBackup, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canSendMemberMail, canWriteChanges, canWriteDocuments, canWriteLedger, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
 import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
@@ -218,8 +218,10 @@ describe("decision and access", () => {
       emailsAccess: "read",
       statsAccess: "read",
       ledgerAccess: "read",
+      backupAccess: "write",
     })
     expect(boardAreasForRole("Kasse").documentsAccess).toBe("read")
+    expect(boardAreasForRole("Kasse").backupAccess).toBe("write")
     expect(areaLevel(null, "documents_access")).toBe("none")
     expect(areaLevel({ join_link: true, role_label: "Vorsitz" }, "mails_access")).toBe("none")
     expect(areaLevel({ role_label: "Vorsitz" }, "stats_access")).toBe("read")
@@ -231,6 +233,9 @@ describe("decision and access", () => {
     expect(areaLevel({ stats_access: "none" }, "stats_access")).toBe("none")
     expect(areaLevel({ documents_access: "none" }, "documents_access")).toBe("none")
     expect(areaLevel({ mails_access: "none", role_label: "Vorsitz" }, "mails_access")).toBe("none")
+    expect(areaLevel({ role_label: "Beisitz" }, "backup_access")).toBe("write")
+    expect(areaLevel({ backup_access: "read" }, "backup_access")).toBe("read")
+    expect(areaLevel({ backup_access: "none" }, "backup_access")).toBe("none")
     expect(canReadDocuments({})).toBe(true)
     expect(canReadDocuments({ documents_access: "none" })).toBe(false)
     expect(canReadMails({ mails_access: "none" })).toBe(false)
@@ -242,7 +247,7 @@ describe("decision and access", () => {
     expect(canReadApplications({ applications_access: "none" })).toBe(false)
     expect(openBoardPath({ can_write: true })).toBe("/")
     expect(openBoardPath({ applications_access: "none", members_access: "read" })).toBe("/mitglieder")
-    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "none" })).toBe("")
+    expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "none", backup_access: "none" })).toBe("")
     expect(openBoardPath({ applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "read" })).toBe("/einnahmen")
     expect(canReadChanges(null)).toBe(false)
     expect(canReadChanges({ changes_access: "none" })).toBe(false)
@@ -276,6 +281,16 @@ describe("decision and access", () => {
     expect(canModerateChat({ join_link: true, role_label: "Vorsitz" })).toBe(false)
     expect(canModerateChat({ role_label: "Vorsitzende" })).toBe(true)
     expect(canModerateChat({ role_label: "Beisitzer", can_write: true })).toBe(false)
+    expect(canManageBackup(null)).toBe(false)
+    expect(canManageBackup({ join_link: true, role_label: "Vorsitz" })).toBe(false)
+    expect(canManageBackup({ role_label: "Vorsitzende" })).toBe(true)
+    expect(canManageBackup({ role_label: "Beisitzer" })).toBe(true)
+    expect(canManageBackup({ role_label: "Beisitzer", backup_access: "read" })).toBe(false)
+    expect(canManageBackup({ role_label: "Beisitzer", backup_access: "none" })).toBe(false)
+    expect(canReadBackup({ role_label: "Beisitzer", backup_access: "read" })).toBe(true)
+    expect(canReadBackup({ backup_access: "none" })).toBe(false)
+    expect(openBoardPath({ role_label: "Vorsitzende", applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "none" })).toBe("/backup")
+    expect(openBoardPath({ role_label: "Beisitzer", applications_access: "none", members_access: "none", documents_access: "none", changes_access: "none", mails_access: "none", emails_access: "none", stats_access: "none", ledger_access: "none", backup_access: "write" })).toBe("/backup")
     expect(areaLevel({ ledger_access: "write" }, "ledger_access")).toBe("read")
     expect(canWriteDocuments({ documents_access: "write" })).toBe(true)
     expect(canWriteChanges({ changes_access: "read" })).toBe(false)

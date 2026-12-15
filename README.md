@@ -117,6 +117,7 @@ In `.env.local` werden erwartet, ohne die Datei einzuchecken:
 - `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` und `MAIL_PASSWORD` für den Versand
 - `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` für die Prüfung am Beitrittsformular
 - `CRON_SECRET` (Produktion) für `/api/cron/maintenance`; denselben Wert in Vercel und als GitHub-Actions-Secret setzen
+- `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für App-Snapshots (Tab Backup & Restore)
 
 Die Verbindungswerte kommen aus der Neon-Konsole (Connection details) oder aus den Vercel-Umgebungsvariablen. Sie gehören nicht ins Repository und nicht in Issues oder Chat.
 
@@ -136,7 +137,9 @@ Die Produktions-Migration läuft getrennt davon. Details für Mitwirkende stehen
 
 ## Backup und Wiederherstellung
 
-Für den Notfall:
+In der App (Tab **Backup & Restore**, Recht in der Benutzerverwaltung, Standard Schreibrecht für alle Vorstandsrollen) können manuelle ZIP-Snapshots aller Tabellen in **privatem Vercel Blob** erzeugt werden. Dafür `BLOB_READ_WRITE_TOKEN` setzen (privater Blob-Store). Es bleiben die letzten 10 Snapshots. Die Wiederherstellung ergänzt nur fehlende Datensätze (Primärschlüssel-Abgleich, `ON CONFLICT DO NOTHING`); bestehende Zeilen werden weder gelöscht noch geändert. Einfügen erfolgt in Fremdschlüssel-Reihenfolge (Eltern vor Kindern).
+
+Zusätzlich für den Notfall:
 
 1. In der Neon-Konsole unter **Backup & restore** einen **Snapshot** anlegen und behalten (auf dem Free-Plan ein manueller Snapshot).
 2. Lokal eine Dump-Datei erzeugen (braucht `pg_dump` oder Docker und die Owner-URL in `.env.local`):

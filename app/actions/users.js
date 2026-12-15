@@ -55,12 +55,12 @@ export async function addUser(formData) {
         `INSERT INTO users (
            name, role_label, can_write, members_access,
            documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token, applications_access, ledger_access
+           is_treasurer, sort_order, login_token, applications_access, ledger_access, backup_access
          )
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11, $12, $13
+           $11, $12, $13, $14
          )
          RETURNING id`,
         [
@@ -77,6 +77,7 @@ export async function addUser(formData) {
           hashSecret(token),
           applicationsAccess,
           areas.ledgerAccess,
+          areas.backupAccess,
         ]
       );
       await appendLog(q, {
@@ -239,7 +240,7 @@ export async function updateUserAccess(formData) {
         `UPDATE users
          SET can_write = $2, members_access = $3,
              documents_access = $4, changes_access = $5, mails_access = $6, stats_access = $7,
-             emails_access = $8, applications_access = $9, ledger_access = $10
+             emails_access = $8, applications_access = $9, ledger_access = $10, backup_access = $11
          WHERE id = $1
          RETURNING name`,
         [
@@ -253,6 +254,7 @@ export async function updateUserAccess(formData) {
           areas.emailsAccess,
           applicationsAccess,
           areas.ledgerAccess,
+          areas.backupAccess,
         ]
       );
       if (!updated.rows[0]) return false;
