@@ -51,6 +51,8 @@ describe('board i18n helpers', () => {
     expect(boardLanguages).toHaveLength(2);
     expect(boardFlashMessage('de', 'recht')).toMatch(/Recht/);
     expect(boardFlashMessage('en', 'recht')).toMatch(/permission/i);
+    expect(boardFlashMessage('de', 'backup-zip-password')).toMatch(/BACKUP_ZIP_PASSWORD/);
+    expect(boardFlashMessage('en', 'backup-zip-password')).toMatch(/BACKUP_ZIP_PASSWORD/);
     expect(boardFlashMessage('de', 'unbekannt')).toBe('unbekannt');
     expect(boardCopy('en').language).toBe('Language');
     expect(boardCopy('de').language).toBe('Sprache');
