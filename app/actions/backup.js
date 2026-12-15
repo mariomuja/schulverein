@@ -27,20 +27,14 @@ export async function restoreBoardSnapshot(formData) {
   if (!canManageBackup(user)) await redirectWithFlash('/backup', 'recht');
   if (!blobConfigured()) await redirectWithFlash('/backup', 'backup-blob');
   const pathname = String(formData.get('pathname') ?? '').trim();
-  const confirm = String(formData.get('confirm') ?? '').trim();
   let result;
   try {
-    result = await restoreBackupSnapshot({ pathname, confirm, user });
+    result = await restoreBackupSnapshot({ pathname, user });
   } catch (error) {
     await reportFailure('backup restore', error);
     await redirectWithFlash('/backup', 'backup-fail');
   }
-  if (!result.ok) {
-    await redirectWithFlash(
-      '/backup',
-      result.error === 'confirm' ? 'backup-confirm' : 'backup-fail'
-    );
-  }
+  if (!result.ok) await redirectWithFlash('/backup', 'backup-fail');
   revalidatePath('/backup');
   await redirectWithFlash('/backup', 'backup-restored');
 }

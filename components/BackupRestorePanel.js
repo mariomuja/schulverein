@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import Dialog from './Dialog';
-import { RESTORE_CONFIRM_WORD } from '../lib/backup-constants.mjs';
 import { createBoardSnapshot, restoreBoardSnapshot } from '../app/actions/backup';
 
 export default function BackupRestorePanel({
@@ -12,7 +11,6 @@ export default function BackupRestorePanel({
   canWrite = true,
 }) {
   const [pathname, setPathname] = useState(snapshots[0]?.pathname || '');
-  const [confirm, setConfirm] = useState('');
   const [open, setOpen] = useState(false);
 
   const selected = useMemo(
@@ -94,10 +92,7 @@ export default function BackupRestorePanel({
                   className="btn btn-outline-danger"
                   type="button"
                   disabled={!selected}
-                  onClick={() => {
-                    setConfirm('');
-                    setOpen(true);
-                  }}
+                  onClick={() => setOpen(true)}
                 >
                   Wiederherstellen
                 </button>
@@ -135,21 +130,11 @@ export default function BackupRestorePanel({
               />
             </div>
             <div className="modal-body">
-              <p id="backup-restore-help">
+              <p id="backup-restore-help" className="mb-0">
                 Aus dem Snapshot <strong>{selected?.label || pathname}</strong> werden nur fehlende
                 Datensätze eingefügt. Bestehende Daten bleiben erhalten und werden nicht
                 überschrieben oder gelöscht.
               </p>
-              <label className="form-label" htmlFor="backup-confirm">
-                Zur Bestätigung <code>{RESTORE_CONFIRM_WORD}</code> eingeben
-              </label>
-              <input
-                id="backup-confirm"
-                className="form-control"
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-                autoComplete="off"
-              />
             </div>
             <div className="modal-footer">
               <button
@@ -161,12 +146,7 @@ export default function BackupRestorePanel({
               </button>
               <form action={restoreBoardSnapshot}>
                 <input type="hidden" name="pathname" value={pathname} />
-                <input type="hidden" name="confirm" value={confirm} />
-                <button
-                  className="btn btn-danger"
-                  type="submit"
-                  disabled={confirm.trim() !== RESTORE_CONFIRM_WORD}
-                >
+                <button className="btn btn-danger" type="submit">
                   Wiederherstellen
                 </button>
               </form>

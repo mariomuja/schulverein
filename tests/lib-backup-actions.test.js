@@ -60,14 +60,14 @@ describe('backup actions', () => {
     expect(
       (
         await redirected(() =>
-          restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'WIEDERHERSTELLEN' }))
+          restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' }))
         )
       ).url
     ).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-restored')
   })
 
-  it('guards rights, blob config and confirm failures', async () => {
+  it('guards rights, blob config and restore failures', async () => {
     getUser.mockResolvedValueOnce({ id: 2, name: 'Ada', role_label: 'Beisitzer', backup_access: 'none' })
     expect((await redirected(() => createBoardSnapshot())).url).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('recht')
@@ -88,42 +88,27 @@ describe('backup actions', () => {
     blobConfigured.mockReturnValue(true)
     getUser.mockResolvedValueOnce({ id: 2, name: 'Ada', role_label: 'Beisitzer', backup_access: 'none' })
     expect(
-      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'x' })))).url
+      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' })))).url
     ).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('recht')
 
     getUser.mockResolvedValue({ id: 1, name: 'Mario', role_label: 'Vorsitzende' })
     blobConfigured.mockReturnValueOnce(false)
     expect(
-      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'x' })))).url
+      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' })))).url
     ).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-blob')
 
     blobConfigured.mockReturnValue(true)
-    restoreBackupSnapshot.mockResolvedValueOnce({ ok: false, error: 'confirm' })
-    expect(
-      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'x' }))))
-        .url
-    ).toBe('/backup')
-    expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-confirm')
-
     restoreBackupSnapshot.mockResolvedValueOnce({ ok: false, error: 'snapshot' })
     expect(
-      (
-        await redirected(() =>
-          restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'WIEDERHERSTELLEN' }))
-        )
-      ).url
+      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' })))).url
     ).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-fail')
 
     restoreBackupSnapshot.mockRejectedValueOnce(new Error('boom'))
     expect(
-      (
-        await redirected(() =>
-          restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip', confirm: 'WIEDERHERSTELLEN' }))
-        )
-      ).url
+      (await redirected(() => restoreBoardSnapshot(form({ pathname: 'schulverein-backups/x.zip' })))).url
     ).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-fail')
 
@@ -131,12 +116,8 @@ describe('backup actions', () => {
     expect((await redirected(() => createBoardSnapshot())).url).toBe('/backup')
     expect(globalThis.__next.cookies.get('sv_flash')).toBe('backup-fail')
 
-    expect(
-      (
-        await redirected(() =>
-          restoreBoardSnapshot(form({ pathname: null, confirm: null }))
-        )
-      ).url
-    ).toBe('/backup')
+    expect((await redirected(() => restoreBoardSnapshot(form({ pathname: null })))).url).toBe(
+      '/backup'
+    )
   })
 })

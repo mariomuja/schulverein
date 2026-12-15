@@ -26,7 +26,6 @@ import {
   restoreBackupSnapshot,
   snapshotLabel,
   withBackupConnection,
-  RESTORE_CONFIRM_WORD,
 } from '../lib/backup-restore.mjs'
 import { Readable } from 'stream'
 import JSZip from 'jszip'
@@ -369,7 +368,6 @@ describe('snapshot create and restore', () => {
 
     const restored = await restoreBackupSnapshot({
       pathname: created.pathname,
-      confirm: RESTORE_CONFIRM_WORD,
       user: { id: 1, name: 'Mario' },
       store,
       connect: async (run) => run(client),
@@ -381,16 +379,7 @@ describe('snapshot create and restore', () => {
 
     expect(
       await restoreBackupSnapshot({
-        pathname: created.pathname,
-        confirm: 'nein',
-        store,
-        connect: async (run) => run(client),
-      })
-    ).toEqual({ ok: false, error: 'confirm' })
-    expect(
-      await restoreBackupSnapshot({
         pathname: 'evil.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store,
         connect: async (run) => run(client),
       })
@@ -481,7 +470,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: created.pathname,
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(client),
       })
@@ -520,7 +508,6 @@ describe('snapshot create and restore', () => {
     })
     const restoredEmpty = await restoreBackupSnapshot({
       pathname: emptyZip.pathname,
-      confirm: RESTORE_CONFIRM_WORD,
       user: null,
       store: mem,
       connect: async (run) => run(emptyClient),
@@ -532,7 +519,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/bad.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -554,7 +540,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/nomanifest.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -570,7 +555,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/badformat.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -585,7 +569,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/notable.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -593,16 +576,7 @@ describe('snapshot create and restore', () => {
 
     expect(
       await restoreBackupSnapshot({
-        pathname: 'schulverein-backups/x.zip',
-        confirm: undefined,
-        store: mem,
-        connect: async (run) => run(emptyClient),
-      })
-    ).toEqual({ ok: false, error: 'confirm' })
-    expect(
-      await restoreBackupSnapshot({
         pathname: undefined,
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(emptyClient),
       })
@@ -616,7 +590,6 @@ describe('snapshot create and restore', () => {
     )
     const restoredMissingFile = await restoreBackupSnapshot({
       pathname: 'schulverein-backups/missing-table.zip',
-      confirm: RESTORE_CONFIRM_WORD,
       store: mem,
       connect: async (run) => run(emptyClient),
     })
@@ -695,7 +668,6 @@ describe('snapshot create and restore', () => {
 
     const result = await restoreBackupSnapshot({
       pathname: 'schulverein-backups/merge.zip',
-      confirm: RESTORE_CONFIRM_WORD,
       user: { id: 9, name: 'Chair' },
       store: mem,
       connect: async (run) => run(client),
@@ -738,7 +710,6 @@ describe('snapshot create and restore', () => {
     await expect(
       restoreBackupSnapshot({
         pathname: 'schulverein-backups/merge.zip',
-        confirm: RESTORE_CONFIRM_WORD,
         store: mem,
         connect: async (run) => run(seqBoom),
       })
