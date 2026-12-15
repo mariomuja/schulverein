@@ -60,6 +60,25 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Größere Schrift für Förderanträge – Tabellenansicht (Notebook) */
+.application-table td,
+.application-table th {
+  font-size: 1.05rem;
+}
+.application-table td.purpose {
+  font-size: 1.1rem;
+}
+
+/* Größere Schrift für Förderanträge – Kartenansicht (mobil) */
+.application-card-editable .purpose,
+.application-card-editable .purpose-mobile,
+.application-card-editable .card-body .fw-semibold {
+  font-size: 1.1rem;
+}
+.application-card-editable .fs-5 {
+  font-size: 1.35rem !important;
+}
+
 .member-search,
 .application-search {
   width: 100%;
