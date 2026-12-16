@@ -985,22 +985,16 @@ describe('receipts and votes', () => {
     };
     state.previousVote = null;
     await castVote(formData({ applicationId: '3', decision: 'yes' }));
+    expect(sendPlainMail).toHaveBeenCalledTimes(1);
     expect(sendPlainMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'ada@example.de',
-        subject: 'Ihr Förderantrag wurde genehmigt: Bücher',
-        purpose: 'antrag-genehmigt',
-      })
-    );
-    expect(sendPlainMail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: 'schulverein@gymnasium-heidberg.de',
+        cc: 'schulverein@gymnasium-heidberg.de',
         subject: 'Ihr Förderantrag wurde genehmigt: Bücher',
         purpose: 'antrag-genehmigt',
       })
     );
     const approval = sendPlainMail.mock.calls.at(-1)[0].text;
-    expect(approval).toBe(sendPlainMail.mock.calls.at(-2)[0].text);
     expect(approval).toContain('Bücher');
     expect(approval).toContain('12,50 €');
     expect(approval).toContain('schulverein@gymnasium-heidberg.de');
@@ -1015,6 +1009,7 @@ describe('receipts and votes', () => {
     expect(sendPlainMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'Schulverein@Gymnasium-Heidberg.de',
+        cc: undefined,
       })
     );
     sendPlainMail.mockRejectedValueOnce(new Error('smtp'));

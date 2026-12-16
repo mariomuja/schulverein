@@ -456,12 +456,13 @@ export async function castVote(formData) {
   });
   if (approvalMail && validEmail(approvalMail.applicant)) {
     const clubCopy = 'schulverein@gymnasium-heidberg.de';
-    const addresses = [approvalMail.applicant];
-    if (approvalMail.applicant.toLocaleLowerCase('de') !== clubCopy) addresses.push(clubCopy);
+    const sameClub =
+      approvalMail.applicant.toLocaleLowerCase('de') === clubCopy.toLocaleLowerCase('de');
     try {
       await sendTemplateMail({
         templateId: 'antrag-genehmigt',
-        addresses,
+        addresses: [approvalMail.applicant],
+        cc: sameClub ? undefined : clubCopy,
         values: {
           Zweck: approvalMail.purpose,
           Betrag: `${formatEuro(approvalMail.amountCents)} €`,
