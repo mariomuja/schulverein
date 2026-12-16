@@ -195,8 +195,8 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                           />
                         </div>
                         <div className="form-text mt-2 mb-0">
-                          Es werden jeweils höchstens {invitationBatchSize} Adressen per BCC in einer
-                          Mail versendet — keine Einzelmails.
+                          Es werden jeweils höchstens {invitationBatchSize} Adressen per BCC in
+                          einer Mail versendet — keine Einzelmails.
                         </div>
                       </div>
                     ) : null}
@@ -263,8 +263,8 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                       </div>
                       <div className="form-text">
                         Platzhalter: {'{Verein}'}. Die Anrede lautet „Liebes Mitglied“. Änderungen
-                        gelten für diesen Versand. Keine Kopie an die Vereinsadresse; Anhänge behalten
-                        ihren Dateinamen.
+                        gelten für diesen Versand. Keine Kopie an die Vereinsadresse; Anhänge
+                        behalten ihren Dateinamen.
                       </div>
                     </div>
                     <div>
@@ -288,9 +288,10 @@ export default function InvitationDialog({ subject, body, recipientCount }) {
                     {confirmAll ? (
                       <div className="alert alert-warning mt-3 mb-0" role="status">
                         <p className="mb-2">
-                          Die Einladung wirklich an {recipientCount} Mitglieder senden? Es gehen BCC-
-                          Sammelmails (max. {invitationBatchSize} Empfänger), keine Einzelmails. Zuvor
-                          versendete Einzelmails mit demselben Betreff werden aus „Gesendet“ entfernt.
+                          Die Einladung wirklich an {recipientCount} Mitglieder senden? Es gehen
+                          BCC- Sammelmails (max. {invitationBatchSize} Empfänger), keine
+                          Einzelmails. Zuvor versendete Einzelmails mit demselben Betreff werden aus
+                          „Gesendet“ entfernt.
                         </p>
                         <div className="d-flex flex-wrap gap-2">
                           <button
