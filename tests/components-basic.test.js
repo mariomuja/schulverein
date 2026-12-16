@@ -775,7 +775,7 @@ describe("InvitationDialog", () => {
     })
     expect(screen.getByRole("button", { name: "Wird gesendet …" }).disabled).toBe(true)
     await act(async () => {
-      pendingAll.resolve({ message: "Alle", error: "" })
+      pendingAll.resolve({ message: "Alle", done: true })
       await pendingAll.promise
     })
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
@@ -807,11 +807,11 @@ describe("InvitationDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.getByRole("dialog")).toBeTruthy()
     await act(async () => {
-      gate.resolve({ message: "Gesendet", error: "" })
+      gate.resolve({ message: "Gesendet", done: true })
       await gate.promise
     })
     expect(screen.getByText("Gesendet")).toBeTruthy()
-    actions.sendAssemblyInvitation.mockResolvedValueOnce({ error: "Fehler" })
+    actions.sendAssemblyInvitation.mockResolvedValueOnce({ error: "Fehler", done: true })
     fireEvent.click(screen.getByRole("button", { name: "An alle Mitglieder senden" }))
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Senden" }))
