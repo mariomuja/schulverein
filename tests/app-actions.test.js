@@ -1764,7 +1764,7 @@ describe('mail templates and invitations', () => {
           agenda,
         })
       )
-    ).toEqual({ error: 'Die Einladung konnte nicht gesendet werden.' });
+    ).toEqual({ error: 'Die Einladung konnte nicht gesendet werden.', done: true });
   });
 });
 

@@ -1624,6 +1624,7 @@ describe('aktionen', () => {
     deliver.mockRejectedValue(new Error('smtp'));
     expect(await actions.sendAssemblyInvitation(null, formData({ mode: 'all' }))).toEqual({
       error: 'Die Einladung konnte nicht gesendet werden.',
+      done: true,
     });
     deliver.mockRestore();
 

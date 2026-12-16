@@ -93,6 +93,8 @@ export async function sendAssemblyInvitation(_previous, formData) {
   const mode =
     formData.get('mode') === 'all' ? 'all' : formData.get('mode') === 'test' ? 'test' : '';
   if (!mode) return { error: 'Der Versand konnte nicht gestartet werden.' };
+  const batchRaw = Number.parseInt(String(formData.get('batchIndex') ?? '0'), 10);
+  const batchIndex = Number.isFinite(batchRaw) && batchRaw > 0 ? batchRaw : 0;
   try {
     return await deliverInvitation({
       user,
@@ -101,9 +103,12 @@ export async function sendAssemblyInvitation(_previous, formData) {
       body: formData.get('body'),
       agenda: readAgenda(formData.get('agenda')),
       testAddress: formData.get('testAddress'),
+      extraBcc: formData.get('bcc'),
+      batchIndex,
+      purgeSent: formData.get('purgeSent') === '1',
     });
   } catch (error) {
     await reportFailure('einladung', error);
-    return { error: 'Die Einladung konnte nicht gesendet werden.' };
+    return { error: 'Die Einladung konnte nicht gesendet werden.', done: true };
   }
 }
