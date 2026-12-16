@@ -38,6 +38,10 @@ rather than opening a public issue.
   `rate_limits`. Mutating chat and error API calls also require same origin.
 - **Cron:** `/api/cron/maintenance` requires `Authorization: Bearer $CRON_SECRET`
   in production. Set the same value in Vercel env and GitHub Actions secrets.
+- **Mail API:** `/api/mail` (send, list inbox/sent, delete/purge) and `/api/posteingang`
+  require `Authorization: Bearer` matching `MAIL_API_TOKEN` or `INBOX_READ_TOKEN`
+  (min. 32 characters), or the SHA-256 hash stored in `settings.mail_api_token_hash`
+  (`node scripts/mint-mail-api-token.mjs`). Unauthorized callers receive 404.
 
 ## Dependencies
 

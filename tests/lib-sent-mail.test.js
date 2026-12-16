@@ -8,6 +8,7 @@ import {
   decodeTransfer,
   deleteImapMessage,
   describeStructure,
+  findSentSubjectsMatching,
   imapHost,
   imapQuote,
   listSentMails,
@@ -15,6 +16,8 @@ import {
   openImap,
   parseImapList,
   pullSent,
+  purgeSentMailsBySubject,
+  purgeSentMailsMatching,
   mailboxExists,
   readHeaders,
   readSentMailbox,
@@ -684,6 +687,154 @@ function deleteReplies({ expunge = "OK", logout = "OK", sent = true, plainExpung
     return `${id} OK\r\n`
   }
 }
+
+function purgeReplies({ search = "12 13", store = "OK", expunge = "OK", logout = "OK", sent = true } = {}) {
+  return (command, id) => {
+    if (command.startsWith("LOGIN")) return `${id} OK\r\n`
+    if (command.startsWith("LIST")) {
+      const line = sent ? '* LIST (\\Sent) "/" "[Gmail]/Sent Mail"\r\n' : '* LIST () "/" "INBOX"\r\n'
+      return `${line}${id} OK\r\n`
+    }
+    if (command.startsWith("SELECT")) return `${id} OK\r\n`
+    if (command.startsWith("UID SEARCH")) return `* SEARCH ${search}\r\n${id} OK\r\n`
+    if (command.startsWith("UID STORE")) return `${id} ${store} store\r\n`
+    if (command.startsWith("EXPUNGE")) return `${id} ${expunge} expunge\r\n`
+    if (command.startsWith("LOGOUT")) return `${id} ${logout} bye\r\n`
+    return `${id} OK\r\n`
+  }
+}
+
+describe("sent subject purge", () => {
+  it("finds and deletes matching sent subjects", async () => {
+    expect(await findSentSubjectsMatching("")).toEqual({ subjects: [], error: "" })
+    expect(await findSentSubjectsMatching("  ")).toEqual({ subjects: [], error: "" })
+    expect(await purgeSentMailsBySubject("")).toEqual({ deleted: 0, error: "" })
+    expect(await purgeSentMailsBySubject("Weihnachten")).toEqual({ deleted: 0, error: "konfiguration" })
+
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+
+    const found = await findSentSubjectsMatching("weihnacht", 20, async () => {
+      const sock = scripted(
+        liveReplies({
+          search: "5 6 7",
+          subjects: new Map([
+            [5, "Weihnachtsgrüße"],
+            [6, "Hallo"],
+            [7, "Frohe Weihnachten"],
+          ]),
+        })
+      )
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(found.error).toBe("")
+    expect(found.subjects).toEqual(
+      expect.arrayContaining([
+        { subject: "Weihnachtsgrüße", count: 1 },
+        { subject: "Frohe Weihnachten", count: 1 },
+      ])
+    )
+    expect(found.subjects).toHaveLength(2)
+
+    const emptySearch = await purgeSentMailsBySubject("Weihnachtsgrüße", async () => {
+      const sock = scripted(purgeReplies({ search: "" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(emptySearch).toEqual({ deleted: 0, error: "" })
+
+    const purged = await purgeSentMailsBySubject("Weihnachtsgrüße", async () => {
+      const sock = scripted(purgeReplies({ search: "12 13", logout: "NO" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(purged).toEqual({ deleted: 2, error: "" })
+    expect(globalThis.__next.revalidated).toContain("/emails")
+
+    let calls = 0
+    const matched = await purgeSentMailsMatching("weihnacht", async () => {
+      calls += 1
+      if (calls === 1) {
+        const sock = scripted(
+          liveReplies({
+            search: "5 6",
+            subjects: new Map([
+              [5, "Weihnachtsgrüße"],
+              [6, "Andere"],
+            ]),
+          })
+        )
+        sock.emitData("* OK ready\r\n")
+        return sock
+      }
+      const sock = scripted(purgeReplies({ search: "9", expunge: "NO" }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(matched.error).toBe("")
+    expect(matched.deleted).toBe(1)
+    expect(matched.subjects).toEqual([{ subject: "Weihnachtsgrüße", deleted: 1, error: "" }])
+  })
+
+  it("reports configuration and imap failures for subject purge", async () => {
+    process.env.MAIL_USER = "mailer"
+    process.env.MAIL_PASSWORD = "secret"
+    process.env.MAIL_IMAP_HOST = "imap.example.test"
+
+    expect(await findSentSubjectsMatching("x", 10, async () => {
+      throw new Error("tcp")
+    })).toEqual({ subjects: [], error: "abruf" })
+
+    expect(await purgeSentMailsMatching("x", async () => {
+      throw new Error("tcp")
+    })).toEqual({ deleted: 0, subjects: [], error: "abruf" })
+
+    const bye = await purgeSentMailsBySubject("Thema", async () => {
+      const sock = scripted(() => "")
+      sock.emitData("* BYE\r\n")
+      return sock
+    })
+    expect(bye).toEqual({ deleted: 0, error: "loeschen" })
+
+    const missing = await purgeSentMailsBySubject("Thema", async () => {
+      const sock = scripted(purgeReplies({ sent: false }))
+      sock.emitData("* OK ready\r\n")
+      return sock
+    })
+    expect(missing).toEqual({ deleted: 0, error: "loeschen" })
+
+    let calls = 0
+    const midFail = await purgeSentMailsMatching("weihnacht", async () => {
+      calls += 1
+      if (calls === 1) {
+        const sock = scripted(
+          liveReplies({
+            search: "5 6",
+            subjects: new Map([
+              [5, "Weihnachtsgrüße"],
+              [6, "Noch Weihnachten"],
+            ]),
+          })
+        )
+        sock.emitData("* OK ready\r\n")
+        return sock
+      }
+      if (calls === 2) {
+        const sock = scripted(purgeReplies({ search: "1" }))
+        sock.emitData("* OK ready\r\n")
+        return sock
+      }
+      const sock = scripted(() => "")
+      sock.emitData("* BYE\r\n")
+      return sock
+    })
+    expect(midFail.error).toBe("loeschen")
+    expect(midFail.deleted).toBe(1)
+    expect(midFail.subjects).toHaveLength(2)
+  })
+})
 
 describe("imap deletion", () => {
   it("rejects a bad target and a missing configuration", async () => {
