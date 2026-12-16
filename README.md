@@ -115,6 +115,7 @@ In `.env.local` werden erwartet, ohne die Datei einzuchecken:
 - `DIRECT_URL` — Neon-Owner-URL ohne Pooler (für `CREATE DATABASE` lokal und Schema-Checks)
 - `DATABASE_URL_OWNER` — Owner-URL gegen `neondb` für Tabellen, Indizes und Trigger (falls das App-Konto keine Schema-Rechte hat)
 - `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` und `MAIL_PASSWORD` für den Versand
+- `MAIL_API_TOKEN` oder `INBOX_READ_TOKEN` (mind. 32 Zeichen) für `/api/mail` und `/api/posteingang`; alternativ Hash in `settings.mail_api_token_hash` via `node scripts/mint-mail-api-token.mjs`
 - `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` für die Prüfung am Beitrittsformular
 - `CRON_SECRET` (Produktion) für `/api/cron/maintenance`; denselben Wert in Vercel und als GitHub-Actions-Secret setzen
 - `BLOB_READ_WRITE_TOKEN` — privater Vercel-Blob-Store für App-Snapshots (Tab Backup & Restore)
@@ -166,3 +167,24 @@ Ein Merge auf `main` löst zwei Dinge aus:
 Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon bzw. in den GitHub-Actions-Secrets.
 
 Wartung (`/api/cron/maintenance`): kein Vercel Cron (Hobby blockiert häufigere Jobs und hat den Deploy gestört). GitHub Actions ruft die Route alle 5 Minuten auf, sobald `CRON_SECRET` gesetzt ist (optional `APP_URL`).
+
+### Mail-API (`/api/mail`)
+
+Maschinenlesbarer Zugang zu Versand und IMAP (Posteingang / Gesendet), Auth per Bearer-Token (`MAIL_API_TOKEN` oder `INBOX_READ_TOKEN`, mind. 32 Zeichen) bzw. Hash in `settings.mail_api_token_hash` (`node scripts/mint-mail-api-token.mjs`). Ohne Token antwortet die Route mit 404.
+
+```bash
+# Gesendet listen / Betreffsuche
+curl -fsS -H "Authorization: Bearer $MAIL_API_TOKEN" \
+  "$APP_URL/api/mail?folder=sent&limit=50"
+curl -fsS -H "Authorization: Bearer $MAIL_API_TOKEN" \
+  "$APP_URL/api/mail?folder=sent&match=Weihnach"
+
+# Senden
+curl -fsS -X POST -H "Authorization: Bearer $MAIL_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"to":"mitglied@example.test","subject":"Hallo","text":"Text"}' \
+  "$APP_URL/api/mail"
+
+# Löschen: UID, exakter Betreff oder Teilstring-Match im Gesendet-Ordner
+curl -fsS -X DELETE -H "Authorization: Bearer $MAIL_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"match":"Weihnach"}' "$APP_URL/api/mail"
+```

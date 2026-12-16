@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `/api/mail` for authenticated mail send, inbox/sent listing, UID delete and Sent-subject purge (`MAIL_API_TOKEN` / `INBOX_READ_TOKEN` or `settings.mail_api_token_hash`)
 - Maintenance endpoint `/api/cron/maintenance` (outbox retries, expired sessions / rate limits, join cleanup; `CRON_SECRET`). No Vercel Cron on Hobby (deploy-safe); GitHub Actions hits the route every 5 minutes when `CRON_SECRET` is set
 - Chat poll delta via `?after=` plus `ETag` / `If-None-Match` (304 when unchanged)
 - Versioned `MEMBER_DATA_KEY` envelope (`m1.` / `iban:m1.`) with optional `MEMBER_DATA_KEY_PREVIOUS` (ADR 0004)

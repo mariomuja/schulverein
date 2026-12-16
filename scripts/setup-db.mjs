@@ -313,6 +313,7 @@ await db.query(`ALTER TABLE presence ADD COLUMN IF NOT EXISTS typing_at TIMESTAM
 await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS join_duplicate_check BOOLEAN NOT NULL DEFAULT TRUE`
 );
+await db.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS mail_api_token_hash TEXT`);
 await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS board_areas_seeded BOOLEAN NOT NULL DEFAULT FALSE`
 );
