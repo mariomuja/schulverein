@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LEGACY_EXTERNAL_PROOF_PREFIX,
   LEGACY_EXTERNAL_VOTE_NOTE,
+  cleanLegacyPurpose,
   insertLegacyExternalApplication,
   isLegacyExternalProof,
   legacyExternalProof,
@@ -9,6 +10,29 @@ import {
 import { proofMatches } from '../lib/seal.js';
 
 describe('legacy external applications', () => {
+  it('strips FA, dates, and separator dashes from purposes', () => {
+    expect(cleanLegacyPurpose('FA 14.01.2024 - Transporter Musifa')).toBe('Transporter Musifa');
+    expect(cleanLegacyPurpose('Förderantrag 06.09.2023 - Law for School')).toBe(
+      'Förderantrag Law for School'
+    );
+    expect(cleanLegacyPurpose('Schülerklavier+Transport FA vom 09.01.2024')).toBe(
+      'Schülerklavier+Transport'
+    );
+    expect(cleanLegacyPurpose('IVK Besuch Hagenbeck Förderantrag v. 24.09.2023')).toBe(
+      'IVK Besuch Hagenbeck Förderantrag'
+    );
+    expect(
+      cleanLegacyPurpose('Förderantrag 27.08.2023-Verbrauchsmaterial Projekttage 07/2023')
+    ).toBe('Förderantrag Verbrauchsmaterial Projekttage 07/2023');
+    expect(cleanLegacyPurpose('FK-2185-22')).toBe('FK-2185-22');
+    expect(cleanLegacyPurpose('Emo2Type 10-Finger-Schreiben')).toBe('Emo2Type 10-Finger-Schreiben');
+    expect(cleanLegacyPurpose('')).toBe('');
+    expect(cleanLegacyPurpose(null)).toBe('');
+    expect(cleanLegacyPurpose('Zweck – mit Gedankenstrich ')).toBe('Zweck mit Gedankenstrich');
+  });
+
+
+
   it('builds and detects legacy proofs', () => {
     const proof = legacyExternalProof({
       applicationDate: '2023-09-06',

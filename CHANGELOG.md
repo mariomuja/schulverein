@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Legacy-Volksbank-Verwendungszwecke: Abkürzung „FA“, Antragsdatum und Trennzeichen entfernt (Datum steht am Antrag)
+
 ### Added
 
 - Legacy Volksbank-Auftragsbestätigungen: Import abgeschlossener/genehmigter Förderanträge ohne aktuelle Stimmen (`legacy-external-v1`), Jahr-Filter-Schalter über der Suche, gelbe Hinweisnotiz unter Abstimmung

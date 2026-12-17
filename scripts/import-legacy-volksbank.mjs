@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import pg from 'pg';
-import { insertLegacyExternalApplication } from '../lib/legacy-application.mjs';
+import { cleanLegacyPurpose, insertLegacyExternalApplication } from '../lib/legacy-application.mjs';
 import { encryptIban } from '../lib/member-secret.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -20,7 +20,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-09-06',
     applicant: 'Volker Blum',
-    purpose: 'Förderantrag 06.09.2023 - Law for School',
+    purpose: 'Förderantrag Law for School',
     amountCents: 41650,
     iban: 'DE90250100300132050300',
     pdf: '01-blum-law-for-school.pdf',
@@ -36,7 +36,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-09-24',
     applicant: 'Katja Heumann',
-    purpose: 'IVK Besuch Hagenbeck Förderantrag v. 24.09.2023',
+    purpose: 'IVK Besuch Hagenbeck Förderantrag',
     amountCents: 12700,
     iban: 'DE58200505501222497263',
     pdf: '03-heumann-hagenbeck.pdf',
@@ -44,7 +44,7 @@ const ENTRIES = [
   {
     applicationDate: '2024-01-14',
     applicant: 'Hormann Susan',
-    purpose: 'FA 14.01.2024 - Transporter Musifa',
+    purpose: 'Transporter Musifa',
     amountCents: 35000,
     iban: 'DE08200800000901194800',
     pdf: '04-hormann-transporter.pdf',
@@ -52,7 +52,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-06-28',
     applicant: 'Volker Blum',
-    purpose: 'Förderantrag 28.06.2023 Projektwoche 09/2023 Sozialkompetenztraining',
+    purpose: 'Förderantrag Projektwoche 09/2023 Sozialkompetenztraining',
     amountCents: 150000,
     iban: 'DE90250100300132050300',
     pdf: '05-blum-sozialkompetenz.pdf',
@@ -60,7 +60,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-08-27',
     applicant: 'Fraedrich, Wolfgang',
-    purpose: 'Förderantrag 27.08.2023-Verbrauchsmaterial Projekttage 07/2023',
+    purpose: 'Förderantrag Verbrauchsmaterial Projekttage 07/2023',
     amountCents: 8209,
     iban: 'DE49200100200380237202',
     pdf: '06-fraedrich-projekttage.pdf',
@@ -68,7 +68,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-09-13',
     applicant: 'Wulf, Johannes',
-    purpose: 'Förderantrag 13.09.2023 Jugend trainiert für Olympia',
+    purpose: 'Förderantrag Jugend trainiert für Olympia',
     amountCents: 85000,
     iban: 'DE21201900030086482300',
     pdf: '07-wulf-olympia.pdf',
@@ -76,7 +76,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-11-28',
     applicant: 'Julia Carstensen',
-    purpose: 'Förderantrag 28.11.2023 - Nikolausaktion Schulsprecher',
+    purpose: 'Förderantrag Nikolausaktion Schulsprecher',
     amountCents: 77843,
     iban: 'DE34200505501032886945',
     pdf: '08-carstensen-nikolaus.pdf',
@@ -84,7 +84,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-12-07',
     applicant: 'Andrea GRambeck',
-    purpose: 'Förderantrag 07.12.2023 - Fahrtkosten Golf',
+    purpose: 'Förderantrag Fahrtkosten Golf',
     amountCents: 7040,
     iban: 'DE34200505501313120915',
     pdf: '09-grambeck-golf.pdf',
@@ -92,7 +92,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-12-17',
     applicant: 'Mario Muja',
-    purpose: 'FA 17.12.2023 - Bewirtung Besprechung MV+KP',
+    purpose: 'Bewirtung Besprechung MV+KP',
     amountCents: 5510,
     iban: 'DE89760300800240434728',
     pdf: '10-muja-bewirtung.pdf',
@@ -100,7 +100,7 @@ const ENTRIES = [
   {
     applicationDate: '2023-12-18',
     applicant: 'Graaf, Beate',
-    purpose: 'Erstattung Material für Ganztagsbetreuung FA 18.12.2023',
+    purpose: 'Erstattung Material für Ganztagsbetreuung',
     amountCents: 12593,
     iban: 'DE41200505501313479980',
     pdf: '11-graaf-ganztag.pdf',
@@ -108,7 +108,7 @@ const ENTRIES = [
   {
     applicationDate: '2024-01-09',
     applicant: 'Wulf, Johannes',
-    purpose: 'Schülerklavier+Transport FA vom 09.01.2024',
+    purpose: 'Schülerklavier+Transport',
     amountCents: 129200,
     iban: 'DE21201900030086482300',
     pdf: '12-wulf-klavier.pdf',
@@ -116,7 +116,7 @@ const ENTRIES = [
   {
     applicationDate: '2024-01-13',
     applicant: 'Katja Heumann',
-    purpose: 'FA 13.01.2024 IVK Ausflug Eiarena',
+    purpose: 'IVK Ausflug Eiarena',
     amountCents: 27700,
     iban: 'DE58200505501222497263',
     pdf: '13-heumann-eisarena.pdf',
@@ -172,19 +172,18 @@ async function main() {
 
   try {
     for (const entry of ENTRIES) {
+      const purpose = cleanLegacyPurpose(entry.purpose);
       const existing = await q(
         `SELECT id
          FROM applications
          WHERE application_date = $1::date
-           AND purpose = $2
-           AND amount_cents = $3
+           AND amount_cents = $2
+           AND applicant = $3
          LIMIT 1`,
-        [entry.applicationDate, entry.purpose, entry.amountCents]
+        [entry.applicationDate, entry.amountCents, entry.applicant]
       );
       if (existing.rowCount > 0) {
-        console.log(
-          `skip existing #${existing.rows[0].id}: ${entry.applicationDate} ${entry.purpose}`
-        );
+        console.log(`skip existing #${existing.rows[0].id}: ${entry.applicationDate} ${purpose}`);
         skipped += 1;
         continue;
       }
@@ -201,7 +200,7 @@ async function main() {
         const result = await insertLegacyExternalApplication(q, {
           applicationDate: entry.applicationDate,
           applicant: entry.applicant,
-          purpose: entry.purpose,
+          purpose,
           amountCents: entry.amountCents,
           paymentHolder: entry.applicant,
           paymentIban,
