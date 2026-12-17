@@ -680,6 +680,15 @@ describe('UserAdmin', () => {
     ];
     const view = renderAdmin({ accounts, currentUserId: 4 });
     expect(screen.getByRole('dialog')).toBeTruthy();
+    const userFolds = [...document.querySelectorAll('.modal-body > .d-flex .application-fold')];
+    expect(userFolds.map((fold) => fold.querySelector('summary').textContent.trim())).toEqual([
+      'Max Mustermann',
+      'Ida Beispiel',
+      'Tim Wahl',
+      'Beitritt',
+      'Link aktiv',
+    ]);
+    expect(userFolds.every((fold) => fold.open === false)).toBe(true);
     expect(screen.getByText(/konnte nicht gespeichert/)).toBeTruthy();
     expect(screen.getByText(/Noch kein Token/)).toBeTruthy();
     expect(screen.getByText('Hat bereits abgestimmt')).toBeTruthy();

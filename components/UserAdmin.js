@@ -14,6 +14,7 @@ import {
 } from '../app/actions';
 import { boardAreas, boardAreasForRole, boardRoles, roleLabelFromIds } from '../lib/access';
 import { givenName } from '../lib/names';
+import ApplicationFold from './ApplicationFold';
 import CopyTokenButton from './CopyTokenButton';
 import { useClientMounted } from './useClientMounted';
 
@@ -417,14 +418,12 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                     {message}
                   </div>
                 ) : null}
-                <ul className="list-group list-group-flush mb-0">
+                <div className="d-flex flex-column gap-2">
                   {accounts.map((account) => {
                     const rightsOpen = expandedRights.has(account.id);
+                    const label = String(account.name ?? '').trim() || 'Benutzer';
                     return (
-                      <li className="list-group-item px-0" key={account.id}>
-                        <div className="fw-semibold">
-                          {account.joinLink ? account.name : givenName(account.name)}
-                        </div>
+                      <ApplicationFold key={account.id} title={label}>
                         <div className="small text-secondary mb-2">
                           {account.joinLink ? (
                             <>
@@ -510,10 +509,10 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                             account={account}
                           />
                         ) : null}
-                      </li>
+                      </ApplicationFold>
                     );
                   })}
-                </ul>
+                </div>
               </div>
             </div>
           </Dialog>
