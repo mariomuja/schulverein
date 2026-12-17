@@ -25,6 +25,11 @@ export default async function LedgerPage({ searchParams }) {
   const summaries = ledgerSummaryLines(await readLedgerAccountBalances());
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug);
   const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto;
+  const hint = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis;
+  const reportHint =
+    hint === 'bericht-jahre'
+      ? 'Bitte mindestens ein Jahr mit importierten Kontobuchungen wählen.'
+      : '';
   return (
     <LedgerPanel
       entries={entries}
@@ -33,6 +38,7 @@ export default async function LedgerPage({ searchParams }) {
       initialNotice={notice}
       selectedAccount={requestedAccount ?? ''}
       canWrite={canWriteLedger(user)}
+      reportHint={reportHint}
     />
   );
 }

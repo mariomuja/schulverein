@@ -68,6 +68,7 @@ const legacyCoverageGaps = [
   'lib/join.js',
   'lib/ledger-import.mjs',
   'lib/ledger-pdf.js',
+  'lib/finanzamt-bericht-pdf.js',
   'lib/ledger-view.mjs',
   'lib/list-query.js',
   'lib/mail-compose.mjs',

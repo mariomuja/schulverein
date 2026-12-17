@@ -46,6 +46,11 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 - Die SEPA-Liste lädt nur, wer die Vorankündigung an die Mitglieder zur Kenntnis genommen hat. Entwürfe und ausgetretene Mitglieder sind darin nicht enthalten.
 - Eine Beitrittssitzung sieht keine Mitgliederliste, keine Anträge, keine SEPA-Datei und keine Benutzerverwaltung. Eine Vorstandssitzung bleibt beim Öffnen von /beitritt erhalten.
 
+### Einnahmen & Ausgaben
+
+- Kontoauszüge als PDF importieren; Buchungen und Kontostände je Konto einsehen.
+- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Vorbereitung der Freistellung (Finanzamt Hamburg-Nord): Einnahmen-Überschuss-Rechnung, Tätigkeitsbericht aus genehmigten Förderanträgen, Vermögen/Kontostände, Rechtsgrundlagen und Hinweise zu Datenlücken. Satzung und MV-Protokolle werden nicht erzeugt — die bitte selbst beifügen.
+
 ### Statistik
 
 - Eintritte und Austritte für das laufende Jahr, die letzten fünf Jahre, die letzten zehn Jahre und seit Beginn.
