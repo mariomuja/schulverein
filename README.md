@@ -83,7 +83,7 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 - Bootstrap 5.3.9, Bootstrap Icons 1.13 und Patrick Hand liegen im Build der Website
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
-- Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied, die Austrittsbestätigung, die Einladung zur Mitgliederversammlung und das Feedback zum Beitrittsformular.
+- Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied an die Benutzerverwaltung, die Austrittsbestätigung und die Einladung zur Mitgliederversammlung.
 - ALTCHA am Beitrittsformular, geprüft in der Anwendung selbst
 - Vitest 5 für die Unit-Tests (100 % Abdeckung für Dateien außerhalb der Legacy-Liste in `vitest.config.mjs`)
 - ESLint, Prettier und TypeScript. `lib/access.js` und `lib/action-input.js` sind mit `// @ts-check` geprüft. ESLint, Prettier und `tsc` laufen in der GitHub-Action.
