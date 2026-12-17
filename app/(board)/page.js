@@ -3,7 +3,7 @@ import Board from '../../components/Board';
 import { canCloseVoting, canReadApplications, openBoardPath } from '../../lib/access';
 import { boardUser } from '../../lib/auth';
 import { loadBoard } from '../../lib/board';
-import { cleanFilter, closedLimit } from '../../lib/list-query';
+import { cleanFilter } from '../../lib/list-query';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -15,8 +15,6 @@ export async function HomeScreen({ searchParams }) {
   const filter = cleanFilter(Array.isArray(params.filter) ? params.filter[0] : params.filter);
   const edit = Number(Array.isArray(params.edit) ? params.edit[0] : params.edit);
   const editId = Number.isInteger(edit) && edit > 0 ? edit : null;
-  const requested = Array.isArray(params.anzahl) ? params.anzahl[0] : params.anzahl;
-  const closedCount = closedLimit(requested);
   const user = await boardUser();
 
   if (!user) {
@@ -34,18 +32,9 @@ export async function HomeScreen({ searchParams }) {
     return <p className="text-secondary">Für dieses Konto ist kein Bereich freigeschaltet.</p>;
   }
 
-  const data = await loadBoard(sort, { closedCount, revealPayment: canCloseVoting(user) });
+  const data = await loadBoard(sort, { revealPayment: canCloseVoting(user) });
   return (
-    <Board
-      user={user}
-      data={data}
-      hinweis={hinweis}
-      sort={sort}
-      filter={filter}
-      editId={editId}
-      closedCount={closedCount}
-      closedTotal={data.closedTotal}
-    />
+    <Board user={user} data={data} hinweis={hinweis} sort={sort} filter={filter} editId={editId} />
   );
 }
 

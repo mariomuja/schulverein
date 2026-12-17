@@ -65,29 +65,17 @@ function ExportLinks({ sort, primary = false }) {
   );
 }
 
-export default function Board({
-  user,
-  data,
-  hinweis,
-  sort,
-  filter = '',
-  editId = null,
-  closedCount = 10,
-  closedTotal,
-}) {
+export default function Board({ user, data, hinweis, sort, filter = '', editId = null }) {
   const message = hints[hinweis];
   const filtered = data.applications.filter((application) => matchesFilter(application, filter));
 
   return (
     <ApplicationSearch
       applications={filtered}
-      writers={data.writers}
       user={user}
       sort={sort}
       filter={filter}
       editId={hinweis === 'antrag' || hinweis === 'adresse' ? editId : null}
-      closedCount={closedCount}
-      closedTotal={closedTotal}
     >
       {message ? (
         <div className="alert alert-warning" role="status">

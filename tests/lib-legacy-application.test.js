@@ -5,6 +5,7 @@ import {
   cleanLegacyPurpose,
   insertLegacyExternalApplication,
   isLegacyExternalProof,
+  legacyApplicationDate,
   legacyExternalProof,
 } from '../lib/legacy-application.mjs';
 import { proofMatches } from '../lib/seal.js';
@@ -24,6 +25,10 @@ describe('legacy external applications', () => {
     expect(
       cleanLegacyPurpose('Förderantrag 27.08.2023-Verbrauchsmaterial Projekttage 07/2023')
     ).toBe('Förderantrag Verbrauchsmaterial Projekttage 07/2023');
+    expect(cleanLegacyPurpose('FA20240711-Law4School-Jg5+6')).toBe('Law4School-Jg5+6');
+    expect(cleanLegacyPurpose('Endabrechnung Malta 09/24 - FA 24112024')).toBe(
+      'Endabrechnung Malta 09/24'
+    );
     expect(cleanLegacyPurpose('FK-2185-22')).toBe('FK-2185-22');
     expect(cleanLegacyPurpose('Emo2Type 10-Finger-Schreiben')).toBe('Emo2Type 10-Finger-Schreiben');
     expect(cleanLegacyPurpose('')).toBe('');
@@ -31,7 +36,17 @@ describe('legacy external applications', () => {
     expect(cleanLegacyPurpose('Zweck – mit Gedankenstrich ')).toBe('Zweck mit Gedankenstrich');
   });
 
-
+  it('reads application dates from FA codes or purpose dates', () => {
+    expect(legacyApplicationDate('FA20250119-Essen', 'x.pdf')).toBe('2025-01-19');
+    expect(legacyApplicationDate('Endabrechnung FA 24112024', 'FA20241124-x.pdf')).toBe(
+      '2024-11-24'
+    );
+    expect(legacyApplicationDate('FA18990101-alt', 'FA20200115-ok.pdf')).toBe('2020-01-15');
+    expect(legacyApplicationDate('FA21010101-future', null)).toBe(null);
+    expect(legacyApplicationDate('Email v. 16.4.2025', 'Spotify.pdf')).toBe('2025-04-16');
+    expect(legacyApplicationDate(null, null)).toBe(null);
+    expect(legacyApplicationDate('ohne Datum', 'plain.pdf')).toBe(null);
+  });
 
   it('builds and detects legacy proofs', () => {
     const proof = legacyExternalProof({

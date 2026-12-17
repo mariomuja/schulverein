@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Förderanträge: kein „Weitere Anträge laden“ mehr; alle Anträge des gewählten Jahres; Standardjahr ist das höchste vorhandene
+- Weitere Legacy-Volksbank-Auftragsbestätigungen importiert (u. a. Spotify Technik-AG, Zukunftstag, Law4School, Malta, Website-Hosting, Kroatien, Skifahrt, Surf-AG)
 - Legacy-Volksbank-Verwendungszwecke: Abkürzung „FA“, Antragsdatum und Trennzeichen entfernt (Datum steht am Antrag)
 
 ### Added
