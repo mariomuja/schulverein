@@ -359,13 +359,13 @@ export default function LedgerPanel({
           );
         })}
       </div>
-      <div className="d-flex align-items-center gap-2 mb-3">
-        <label className="form-label mb-0 text-nowrap" htmlFor="ledger-account">
-          Konto:
+      <div className="mb-3">
+        <label className="visually-hidden" htmlFor="ledger-account">
+          Konto
         </label>
         <select
           id="ledger-account"
-          className="form-select flex-grow-1 min-w-0"
+          className="form-select"
           style={{ minHeight: '44px' }}
           value={account}
           onChange={(event) => rememberAccount(event.target.value)}
