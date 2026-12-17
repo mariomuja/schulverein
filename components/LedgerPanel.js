@@ -444,9 +444,9 @@ export default function LedgerPanel({
                 </div>
                 <div className="modal-body">
                   <p className="mb-2">
-                    Der PDF-Bericht bereitet Freistellungsunterlagen vor: Rechtsgrundlagen
-                    absatzweise (AO/KStG/GewStG), EÜR nach den Vereinskonten und Tätigkeitsbericht
-                    aus genehmigten Förderanträgen.
+                    Der PDF-Bericht begleitet die KSt-Erklärung: Rechtsgrundlagen absatzweise
+                    (AO/KStG/GewStG), EÜR nach den Vereinskonten und Tätigkeitsbericht aus
+                    genehmigten Förderanträgen.
                   </p>
                   {reportError ? (
                     <div className="alert alert-warning" role="alert">
