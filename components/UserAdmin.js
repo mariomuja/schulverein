@@ -110,9 +110,9 @@ function EmailField({ account }) {
   }
 
   return (
-    <div className="mb-2">
-      <label className="form-label small mb-1" htmlFor={`email-${account.id}`}>
-        E-Mail
+    <div className="user-email-field mb-2">
+      <label className="form-label mb-1" htmlFor={`email-${account.id}`}>
+        E-Mail-Adresse
       </label>
       <input
         id={`email-${account.id}`}

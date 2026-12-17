@@ -948,6 +948,18 @@ body.is-resizing-columns * {
   background-color: #fff;
 }
 
+.user-email-field {
+  font-size: 0.8rem;
+}
+
+.user-email-field .form-label {
+  font-size: inherit;
+}
+
+.user-email-field .form-control {
+  font-size: inherit;
+}
+
 .user-admin-btn {
   display: flex;
   flex-direction: column;
