@@ -8,6 +8,7 @@ import ApplicationFold from './ApplicationFold';
 import ApplicationPayment from './ApplicationPayment';
 import CloseControl from './CloseControl';
 import EditableApplication from './EditableApplication';
+import LegacyExternalVoteNote from './LegacyExternalVoteNote';
 import RemoveApplication from './RemoveApplication';
 import Receipts from './Receipts';
 import StatusIcon from './StatusIcon';
@@ -65,20 +66,23 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
             </div>
           ) : null}
           <ApplicationFold title="Abstimmung">
-            {user.can_write ? (
+            {application.legacyExternal ? <LegacyExternalVoteNote /> : null}
+            {!application.legacyExternal && user.can_write ? (
               <p className="mb-2">
                 Bist du einverstanden, dass der Schulverein die Kosten für den angegebenen Zweck bis
                 zum angegebenen Höchstbetrag übernimmt?
               </p>
             ) : null}
-            <ul className="list-unstyled mb-0">
-              {application.voters.map((writer) => (
-                <li className="d-flex align-items-center flex-nowrap gap-2 py-1" key={writer.id}>
-                  <span className="fw-semibold">{givenName(writer.name)}:</span>
-                  <VoteControl application={application} voter={writer} user={user} compact />
-                </li>
-              ))}
-            </ul>
+            {!application.legacyExternal ? (
+              <ul className="list-unstyled mb-0">
+                {application.voters.map((writer) => (
+                  <li className="d-flex align-items-center flex-nowrap gap-2 py-1" key={writer.id}>
+                    <span className="fw-semibold">{givenName(writer.name)}:</span>
+                    <VoteControl application={application} voter={writer} user={user} compact />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </ApplicationFold>
           <ApplicationFold title="Zahlung">
             <ApplicationPayment application={application} canEdit={canCloseVoting(user)} />

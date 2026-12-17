@@ -977,10 +977,59 @@ describe("members and board", () => {
     expect(broken.applications[0].proofOk).toBe(false)
     expect(broken.applications[0].sealedAt).toBeNull()
     expect(broken.applications[0].payment_iban).toBe("")
+    expect(broken.applications[0].legacyExternal).toBe(false)
+
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("FROM users")) return { rows: [{ id: 1, name: "Ada", role_label: "Vorsitz" }] }
+      if (sql.includes("FROM applications")) {
+        return {
+          rows: [{
+            id: 9,
+            application_date: "2023-09-06",
+            applicant: "Volker Blum",
+            purpose: "Law for School",
+            amount_cents: 41650,
+            voting_closed: true,
+            payment_holder: "Volker Blum",
+            payment_iban: "",
+          }],
+        }
+      }
+      if (sql.includes("FROM vote_records")) {
+        return {
+          rows: [{
+            application_id: 9,
+            closed_at: "2023-09-15T12:00:00Z",
+            closed_by_name: "Volksbank-Import",
+            closed_by_role: null,
+            application_date: "2023-09-06",
+            applicant: "Volker Blum",
+            purpose: "Law for School",
+            amount_cents: 41650,
+            eligible_count: 0,
+            yes_count: 0,
+            no_count: 0,
+            approved: true,
+            proof: "legacy-external-v1:abc",
+            adopted: false,
+          }],
+        }
+      }
+      if (sql.includes("vote_record_ballots")) return { rows: [] }
+      if (sql.includes("application_files")) return { rows: [] }
+      return { rows: [] }
+    })
+    const legacy = await loadBoard("desc")
+    expect(legacy.applications[0].legacyExternal).toBe(true)
+    expect(legacy.applications[0].proofOk).toBe(true)
+    expect(legacy.applications[0].approved).toBe(true)
+    expect(legacy.applications[0].voters).toEqual([])
 
     globalThis.__pg.query.mockResolvedValue({
       rows: [
         { id: 1, purpose: "Bewirtung", sealed: false, yes_count: 2, writers: 2 },
+
         { id: 2, purpose: "Präsent", sealed: true, sealed_approved: true, yes_count: 0, writers: 2 },
         { id: 3, purpose: "Werkstatt", sealed: true, sealed_approved: false, yes_count: 2, writers: 2 },
         { id: 4, purpose: "Instrumente", sealed: true, sealed_approved: true, yes_count: 0, writers: 2 },

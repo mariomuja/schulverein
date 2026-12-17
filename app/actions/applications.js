@@ -79,23 +79,25 @@ export async function addApplication(formData) {
     return { ok: true };
   });
 
-  try {
-    const voters = await applicationVoterEmails();
-    if (voters.length > 0) {
-      await sendComposedTemplateMail({
-        templateId: 'neuer-antrag',
-        to: [voters[0]],
-        cc: voters.slice(1),
-        values: {
-          Datum: formatGermanDate(applicationDate),
-          Antragsteller: applicant,
-          Zweck: purpose,
-          Betrag: `${formatEuro(amountCents)} €`,
-        },
-      });
+  if (process.env.SKIP_APPLICATION_MAIL !== '1') {
+    try {
+      const voters = await applicationVoterEmails();
+      if (voters.length > 0) {
+        await sendComposedTemplateMail({
+          templateId: 'neuer-antrag',
+          to: [voters[0]],
+          cc: voters.slice(1),
+          values: {
+            Datum: formatGermanDate(applicationDate),
+            Antragsteller: applicant,
+            Zweck: purpose,
+            Betrag: `${formatEuro(amountCents)} €`,
+          },
+        });
+      }
+    } catch (error) {
+      await reportFailure('antrag mail', error);
     }
-  } catch (error) {
-    await reportFailure('antrag mail', error);
   }
 
   revalidatePath('/');

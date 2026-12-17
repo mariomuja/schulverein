@@ -463,6 +463,11 @@ a.sent-mail-notice:focus-visible {
   width: 100%;
 }
 
+.board-year-filters {
+  flex: 1 0 100%;
+  width: 100%;
+}
+
 .board-search {
   flex: 1 0 100%;
   width: 100%;
@@ -494,6 +499,7 @@ a.sent-mail-notice:focus-visible {
   }
 
   .board-actions .board-filters,
+  .board-actions .board-year-filters,
   .board-actions .board-search,
   .board-divider {
     grid-column: 1 / -1;

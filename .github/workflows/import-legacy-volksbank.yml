@@ -1,0 +1,55 @@
+name: Import legacy Volksbank Förderanträge
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/import-legacy-volksbank.mjs'
+      - 'scripts/fixtures/volksbank-auftraege/**'
+      - 'scripts/migrations/010_legacy_external_seal.sql'
+      - 'lib/legacy-application.mjs'
+      - '.github/workflows/import-legacy-volksbank.yml'
+
+concurrency:
+  group: import-legacy-volksbank
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Migrate and import
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL_OWNER: ${{ secrets.DATABASE_URL_OWNER || secrets.DIRECT_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      MEMBER_DATA_KEY: ${{ secrets.MEMBER_DATA_KEY }}
+      SKIP_APPLICATION_MAIL: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Require secrets
+        run: |
+          if [ -z "$DATABASE_URL_OWNER" ] && [ -z "$DIRECT_URL" ] && [ -z "$DATABASE_URL" ]; then
+            echo "Missing database secrets."
+            exit 1
+          fi
+          if [ -z "$MEMBER_DATA_KEY" ]; then
+            echo "Missing MEMBER_DATA_KEY."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations
+        run: node scripts/migrate.mjs
+
+      - name: Import legacy Förderanträge
+        run: node scripts/import-legacy-volksbank.mjs
