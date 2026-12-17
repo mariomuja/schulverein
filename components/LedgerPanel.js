@@ -493,14 +493,6 @@ export default function LedgerPanel({
                 </div>
                 <div className="modal-footer">
                   <button
-                    className="btn btn-outline-secondary"
-                    type="button"
-                    onClick={closeReportDialog}
-                    disabled={reportPending}
-                  >
-                    Abbrechen
-                  </button>
-                  <button
                     className="btn btn-primary"
                     type="submit"
                     disabled={selectedYears.length === 0 || reportPending}
