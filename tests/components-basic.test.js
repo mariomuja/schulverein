@@ -680,6 +680,12 @@ describe("MailTemplates", () => {
   const templates = [
     { id: "welcome", name: "Willkommen", subject: "Hallo", body: "Text" },
     { id: "exit", name: "Austritt", subject: "Tschuess", body: "Weg" },
+    {
+      id: "neues-mitglied",
+      name: "Hinweis: neues Mitglied",
+      subject: "Neues Mitglied: {Kontoinhaber}",
+      body: "Mitglieder: {Anzahl}",
+    },
   ]
 
   it("returns nothing without templates", () => {
@@ -706,6 +712,12 @@ describe("MailTemplates", () => {
     const event = new Event("submit", { bubbles: true, cancelable: true })
     form.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
+  })
+
+  it("documents {Anzahl} for the neues-mitglied template", () => {
+    render(h(MailTemplates, { templates, canEdit: true, initialId: "neues-mitglied" }))
+    expect(screen.getByText(/\{Anzahl\} = aktuelle Mitgliederzahl/)).toBeTruthy()
+    expect(screen.getByText(/ohne CC/)).toBeTruthy()
   })
 })
 

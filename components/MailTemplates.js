@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { saveMailTemplate } from '../app/actions';
-import { clubName, mailPlaceholders } from '../lib/mail-templates.mjs';
+import { clubName, mailPlaceholders, templatePlaceholderNotes } from '../lib/mail-templates.mjs';
 
 export default function MailTemplates({ templates, canEdit, initialId }) {
   const known = templates.some((template) => template.id === initialId);
@@ -76,6 +76,12 @@ export default function MailTemplates({ templates, canEdit, initialId }) {
         <div className="form-text">
           Platzhalter: {mailPlaceholders.map((name) => `{${name}}`).join(' ')}. {'{Verein}'} ist der{' '}
           {clubName}.
+          {templatePlaceholderNotes[selected] ? (
+            <>
+              <br />
+              {templatePlaceholderNotes[selected]}
+            </>
+          ) : null}
         </div>
       </div>
       {canEdit ? (
