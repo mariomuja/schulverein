@@ -122,8 +122,15 @@ describe('finanzamt statutory provisions', () => {
     expect(satzung.compliance).toMatch(/Satzung/);
     expect(satzung.compliance).not.toMatch(/erzeugt diese Unterlagen nicht|bitte beifügen/i);
     const mittel = provisions.find((row) => row.cite.includes('§ 55 Abs. 1 Nr. 2'));
-    expect(mittel.compliance).toMatch(/Förderanträge mit Belegen/);
+    expect(mittel.compliance).toMatch(/Belege dokumentieren|genehmigte Förderzwecke/);
     expect(mittel.compliance).not.toMatch(/bitte als Anlage beifügen/);
+    const wgbMentions = provisions.filter((row) =>
+      /wirtschaftlichen Geschäftsbetrieb|wirtschaftlicher Geschäftsbetrieb|kein WGB/i.test(
+        row.compliance
+      )
+    );
+    expect(wgbMentions).toHaveLength(1);
+    expect(wgbMentions[0].cite).toMatch(/§ 64 AO/);
 
     const empty = buildStatutoryProvisions({ years: [], entries: [], applications: [] });
     // FA-facing text stays neutral — no data-gap admissions.
@@ -207,9 +214,8 @@ describe('finanzamt bericht model', () => {
     expect(model.clubName).toBe(clubLegalName);
     expect(model.years).toEqual([2026]);
     expect(model.intro.join(' ')).toMatch(/Gemeinnütz/);
-    expect(model.intro.join(' ')).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
-    expect(model.intro.join(' ')).toMatch(/Vereinskonto/);
-    expect(model.intro.join(' ')).toMatch(/absatzweise|Rechtsgrundlagen/);
+    expect(model.intro.join(' ')).not.toMatch(/wirtschaftlichen Geschäftsbetrieb|Vereinskonto/i);
+    expect(model.intro.join(' ')).toMatch(/absatzweise|Vorschriften/);
     expect(model.statutoryProvisions.some((row) => row.cite.includes('§ 64 AO'))).toBe(true);
     expect(model.statutoryProvisions.some((row) => row.cite.includes('KStG'))).toBe(true);
     const year = model.yearSections[0];
@@ -217,17 +223,28 @@ describe('finanzamt bericht model', () => {
     expect(year.chapters.jahresabschluss.expenseCents).toBe(1000);
     expect(year.chapters.jahresabschluss.surplusCents).toBe(1500);
     expect(year.chapters.jahresabschluss.income).toHaveLength(1);
-    expect(year.chapters.jahresabschluss.note).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
-    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toContain('Instrumente');
+    expect(year.chapters.jahresabschluss.note).not.toMatch(/wirtschaftlichen Geschäftsbetrieb/i);
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
-    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/2 Belege/);
+    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/Mittelverwendung/);
+    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).not.toContain('Instrumente');
     expect(year.chapters.vermoegen.summaries.some((line) => line.includes('Hauptkonto'))).toBe(
       true
     );
     expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toContain('Instrumente');
-    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
-      /keinen wirtschaftlichen|kein wirtschaftlicher/
+    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toMatch(/2 Belege/);
+    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).not.toMatch(
+      /wirtschaftlichen Geschäftsbetrieb|wirtschaftlicher Geschäftsbetrieb/i
     );
+    expect(year.chapters.vermoegen.note).not.toMatch(/wirtschaftlichen Geschäftsbetrieb/i);
+    const faText = [
+      ...model.intro,
+      ...model.statutoryProvisions.map((row) => row.compliance),
+      year.chapters.jahresabschluss.note,
+      ...year.chapters.taetigkeitsbericht.lines,
+      year.chapters.vermoegen.note,
+      ...year.chapters.vermoegen.mittelverwendung,
+    ].join('\n');
+    expect(faText.match(/keinen wirtschaftlichen Geschäftsbetrieb/gi) || []).toHaveLength(1);
     expect(year.chapters.jahresabschluss.hasVermogensverwaltung).toBe(false);
     expect(year.gaps.some((gap) => /Ideellem Bereich und Vermögensverwaltung/.test(gap))).toBe(
       false
@@ -374,10 +391,13 @@ describe('finanzamt bericht model', () => {
         .filter((row) => row.hadBookings)
         .map((row) => row.accountNumber)
     ).toEqual(['10000001', '10000002']);
-    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toContain(
+    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
+      /Mittelverwendung/
+    );
+    expect(multi.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toContain(
       'Förderung'
     );
-    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/1 Beleg/);
+    expect(multi.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(/1 Beleg/);
     expect(multi.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false);
 
     const noCount = buildFinanzamtBerichtModel({
@@ -403,7 +423,7 @@ describe('finanzamt bericht model', () => {
       ],
       balances: { currentCents: 1, currentOn: '2026-01-01' },
     });
-    expect(noCount.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
+    expect(noCount.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
       /mit Beleg/
     );
 
