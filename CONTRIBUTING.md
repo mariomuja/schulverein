@@ -72,6 +72,20 @@ repository secrets (`DIRECT_URL`, `DATABASE_URL`, `DATABASE_URL_OWNER`). Because
 script is idempotent, it is safe to run on every merge. The apply job fails
 loudly if those secrets are missing; the PR schema check still runs without them.
 
+Merges from the **Auto-merge** workflow use the default `GITHUB_TOKEN`, which does
+**not** trigger other `on.push` workflows. To keep Deploy & migrate (and any other
+push workflows) running after automerge:
+
+1. Prefer repository secret `AUTO_MERGE_TOKEN`: a fine-grained PAT (or classic PAT /
+   GitHub App installation token) that can merge PRs into `main`. Merges with that
+   token are normal pushes, so Deploy & migrate starts automatically.
+   - Fine-grained PAT: repository access only this repo; permissions **Contents**
+     Read and write, **Pull requests** Read and write.
+   - Add under Settings → Secrets and variables → Actions as `AUTO_MERGE_TOKEN`.
+2. Without `AUTO_MERGE_TOKEN`, Auto-merge still merges with `GITHUB_TOKEN` and then
+   starts **Deploy & migrate database** via `workflow_dispatch` so schema columns
+   are still applied.
+
 ### Required GitHub repository secrets
 
 Add these in your repository settings (Settings → Secrets and variables → Actions):
@@ -81,6 +95,7 @@ Add these in your repository settings (Settings → Secrets and variables → Ac
 | `DIRECT_URL` | Neon owner connection string, pooled off (same as local `.env.local`) |
 | `DATABASE_URL` | App pooled connection string (`schulverein_app`, host with `-pooler`) |
 | `DATABASE_URL_OWNER` | Owner connection against `neondb` for schema/indexes/triggers |
+| `AUTO_MERGE_TOKEN` (optional) | PAT so automerge pushes fire `on.push` workflows |
 
 `DATABASE_URL` must stay the app role. Using the owner URI for all three secrets
 fails least-privilege separation; using only the app role for migrate fails with

@@ -21,16 +21,30 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
       checks: read
       statuses: read
     steps:
       - name: Merge open PR for this commit
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Prefer a PAT so the merge push is not GITHUB_TOKEN-authored.
+          # GITHUB_TOKEN merges do not fire on.push workflows (Deploy & migrate).
+          AUTO_MERGE_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          DEFAULT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+
+          if [ -n "${AUTO_MERGE_TOKEN:-}" ]; then
+            export GH_TOKEN="${AUTO_MERGE_TOKEN}"
+            USED_PAT=1
+            echo "Using AUTO_MERGE_TOKEN (merge push will trigger on.push workflows)."
+          else
+            export GH_TOKEN="${DEFAULT_TOKEN}"
+            USED_PAT=0
+            echo "AUTO_MERGE_TOKEN unset; using GITHUB_TOKEN and will dispatch Deploy & migrate after merge."
+          fi
 
           pr_number="$(
             gh api "repos/${REPO}/commits/${SHA}/pulls" \
@@ -43,6 +57,17 @@ jobs:
           fi
 
           echo "Candidate PR #${pr_number} for ${SHA}"
+
+          ensure_migrate() {
+            # GITHUB_TOKEN merges skip on.push; kick Deploy & migrate explicitly.
+            # With a PAT the push already starts that workflow — skip the duplicate.
+            if [ "${USED_PAT}" = "1" ]; then
+              echo "PAT merge: Deploy & migrate should start from the push to main."
+              return 0
+            fi
+            echo "Dispatching Deploy & migrate database on main…"
+            gh workflow run "Deploy & migrate database" --repo "${REPO}" --ref main
+          }
 
           try_merge() {
             local out
@@ -118,6 +143,7 @@ jobs:
               set -e
               if [ "${merge_code}" -eq 0 ]; then
                 echo "Merged PR #${pr_number}."
+                ensure_migrate
                 exit 0
               fi
               if [ "${merge_code}" -eq 2 ]; then
