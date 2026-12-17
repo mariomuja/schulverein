@@ -148,11 +148,68 @@ export default function LedgerPanel({
   const [notice, setNotice] = useState(initialNotice);
   const [pending, setPending] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportPending, setReportPending] = useState(false);
+  const [reportError, setReportError] = useState('');
   const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(bookingYears));
 
   function openReportDialog() {
     setSelectedYears(defaultBerichtYears(bookingYears));
+    setReportError('');
+    setReportPending(false);
     setReportOpen(true);
+  }
+
+  function closeReportDialog() {
+    if (reportPending) return;
+    setReportOpen(false);
+    setReportError('');
+  }
+
+  async function downloadBericht(event) {
+    event.preventDefault();
+    if (selectedYears.length === 0 || reportPending) return;
+    setReportPending(true);
+    setReportError('');
+    try {
+      const params = new URLSearchParams();
+      for (const year of selectedYears) params.append('jahre', String(year));
+      const response = await fetch(`/einnahmen/bericht?${params}`, {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/pdf' },
+      });
+      const type = String(response.headers.get('content-type') || '').toLowerCase();
+      if (!response.ok || !type.includes('pdf')) {
+        throw new Error(
+          response.url.includes('bericht-jahre')
+            ? 'Bitte mindestens ein Jahr mit importierten Kontobuchungen wählen.'
+            : 'Der Bericht konnte nicht erzeugt werden. Bitte erneut versuchen.'
+        );
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get('content-disposition') || '';
+      const match = /filename="([^"]+)"/i.exec(disposition);
+      const filename = match?.[1] || `Freistellung-Bericht-${selectedYears.join('-')}.pdf`;
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setReportOpen(false);
+      setReportError('');
+      setMessage('Finanzamt-Bericht wurde heruntergeladen.');
+    } catch (error) {
+      setReportError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Der Bericht konnte nicht heruntergeladen werden.'
+      );
+    } finally {
+      setReportPending(false);
+    }
   }
   useEffect(() => {
     const list = accountKey ? accountKey.split('\n') : [];
@@ -323,13 +380,14 @@ export default function LedgerPanel({
       </ApplicationFold>
       {reportOpen && mounted
         ? createPortal(
-            <Dialog onClose={() => setReportOpen(false)} titleId={titleId} className="modal-dialog">
-              <form
-                className="modal-content"
-                action="/einnahmen/bericht"
-                method="get"
-                onSubmit={() => setReportOpen(false)}
-              >
+            <Dialog
+              onClose={closeReportDialog}
+              titleId={titleId}
+              className="modal-dialog"
+              dismissable={!reportPending}
+              closeOnEscape={!reportPending}
+            >
+              <form className="modal-content" onSubmit={downloadBericht}>
                 <div className="modal-header">
                   <h2 className="modal-title h5" id={titleId}>
                     Finanzamt-Bericht
@@ -338,7 +396,8 @@ export default function LedgerPanel({
                     className="btn-close"
                     type="button"
                     aria-label="Schließen"
-                    onClick={() => setReportOpen(false)}
+                    onClick={closeReportDialog}
+                    disabled={reportPending}
                   />
                 </div>
                 <div className="modal-body">
@@ -349,10 +408,15 @@ export default function LedgerPanel({
                     Belegen, Vermögen aus Kontoständen. Der Verein hat keinen wirtschaftlichen
                     Geschäftsbetrieb. Satzung und MV-Protokolle bitte selbst beifügen.
                   </p>
+                  {reportError ? (
+                    <div className="alert alert-warning" role="alert">
+                      {reportError}
+                    </div>
+                  ) : null}
                   {bookingYears.length === 0 ? (
                     <p className="text-secondary mb-0">Keine Jahre mit Buchungen vorhanden.</p>
                   ) : (
-                    <fieldset className="mb-0">
+                    <fieldset className="mb-0" disabled={reportPending}>
                       <legend className="form-label fs-6">Berichtsjahre</legend>
                       <div className="d-flex flex-column gap-2">
                         {bookingYears.map((year) => {
@@ -389,16 +453,17 @@ export default function LedgerPanel({
                   <button
                     className="btn btn-outline-secondary"
                     type="button"
-                    onClick={() => setReportOpen(false)}
+                    onClick={closeReportDialog}
+                    disabled={reportPending}
                   >
                     Abbrechen
                   </button>
                   <button
                     className="btn btn-primary"
                     type="submit"
-                    disabled={selectedYears.length === 0}
+                    disabled={selectedYears.length === 0 || reportPending}
                   >
-                    PDF herunterladen
+                    {reportPending ? 'PDF wird erstellt …' : 'PDF herunterladen'}
                   </button>
                 </div>
               </form>

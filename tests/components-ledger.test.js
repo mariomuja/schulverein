@@ -1,187 +1,326 @@
 // @vitest-environment happy-dom
-import { createElement as h } from "react"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createElement as h } from 'react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("react", async () => {
-  const actual = await vi.importActual("react")
-  const { applyReactFlags } = await import("./components-react-flags.js")
-  return applyReactFlags(actual)
-})
+vi.mock('react', async () => {
+  const actual = await vi.importActual('react');
+  const { applyReactFlags } = await import('./components-react-flags.js');
+  return applyReactFlags(actual);
+});
 
-vi.mock("../app/actions", () => ({
+vi.mock('../app/actions', () => ({
   addStatementFiles: vi.fn(),
   removeStatementFile: vi.fn(),
-}))
+}));
 
-vi.mock("../app/(board)/einnahmen/actions", () => ({
+vi.mock('../app/(board)/einnahmen/actions', () => ({
   importStatement: vi.fn(async () => ({ added: 1 })),
-}))
+}));
 
-import ApplicationFold from "../components/ApplicationFold.js"
-import LedgerPanel from "../components/LedgerPanel.js"
-import StatementFiles from "../components/StatementFiles.js"
-import { installBrowser } from "./components-support.js"
-import { useTestState } from "./helpers.js"
+import ApplicationFold from '../components/ApplicationFold.js';
+import LedgerPanel from '../components/LedgerPanel.js';
+import StatementFiles from '../components/StatementFiles.js';
+import { installBrowser } from './components-support.js';
+import { useTestState } from './helpers.js';
 
-useTestState()
+useTestState();
 
-let restoreBrowser = () => {}
+let restoreBrowser = () => {};
 
 beforeEach(() => {
-  restoreBrowser = installBrowser()
-})
+  restoreBrowser = installBrowser();
+});
 
 afterEach(() => {
-  cleanup()
-  restoreBrowser()
-})
+  cleanup();
+  restoreBrowser();
+});
 
 const entries = [
-  { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500, accountNumber: "10000001" },
-  { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100, accountNumber: "10000001" },
-  { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Echtzeitüberweisung Farbe Überweisungsauftrag", amountCents: 1050, accountNumber: "10000001" },
-  { id: 4, kind: "income", bookedOn: "2026-04-01", purpose: "Spende anderes Konto", amountCents: 500, accountNumber: "10000002" },
-  { id: 5, kind: "income", bookedOn: "2026-02-01", purpose: "Zins Termingeld", amountCents: 100, accountNumber: "3031838740" },
-  { id: 6, kind: "income", bookedOn: "2026-02-02", purpose: "Zins kurz", amountCents: 100, accountNumber: "3031838741" },
-]
+  {
+    id: 1,
+    kind: 'income',
+    bookedOn: '2026-01-02',
+    purpose: 'Beitrag Verein',
+    amountCents: 2500,
+    accountNumber: '10000001',
+  },
+  {
+    id: 2,
+    kind: 'income',
+    bookedOn: '2026-06-01',
+    purpose: 'Zins',
+    amountCents: 100,
+    accountNumber: '10000001',
+  },
+  {
+    id: 3,
+    kind: 'expense',
+    bookedOn: '2026-03-04',
+    purpose: 'Material Echtzeitüberweisung Farbe Überweisungsauftrag',
+    amountCents: 1050,
+    accountNumber: '10000001',
+  },
+  {
+    id: 4,
+    kind: 'income',
+    bookedOn: '2026-04-01',
+    purpose: 'Spende anderes Konto',
+    amountCents: 500,
+    accountNumber: '10000002',
+  },
+  {
+    id: 5,
+    kind: 'income',
+    bookedOn: '2026-02-01',
+    purpose: 'Zins Termingeld',
+    amountCents: 100,
+    accountNumber: '3031838740',
+  },
+  {
+    id: 6,
+    kind: 'income',
+    bookedOn: '2026-02-02',
+    purpose: 'Zins kurz',
+    amountCents: 100,
+    accountNumber: '3031838741',
+  },
+];
 
 function section(title) {
-  return within(screen.getByRole("heading", { name: title }).closest("section"))
+  return within(screen.getByRole('heading', { name: title }).closest('section'));
 }
 
-describe("Einnahmen und Ausgaben", () => {
-  it("sucht, sortiert und zeigt den Betrag", () => {
-    render(h(LedgerPanel, { entries, canWrite: true }))
-    expect(screen.getByText("Kontostand:")).toBeTruthy()
-    expect(screen.getByText("Termingeld 6 Monate:")).toBeTruthy()
-    expect(screen.getByText("Termingeld 3 Monate:")).toBeTruthy()
-    const button = screen.getByText("Kontoauszug importieren")
-    expect(button.style.fontSize).toBe("0.875rem")
-    const report = screen.getByRole("button", { name: "Bericht herunterladen" })
-    expect(report.disabled).toBe(false)
-    expect(screen.getByLabelText("Konto:").value).toBe("10000001")
-    expect(screen.getByRole("option", { name: "3031838740 (Termingeld 6 Monate)" })).toBeTruthy()
-    expect(screen.getByRole("option", { name: "3031838741 (Termingeld 3 Monate)" })).toBeTruthy()
-    expect(report.querySelector("i").className).toContain("bi-download")
-    expect(report.style.fontSize).toBe("0.875rem")
-    fireEvent.click(report)
-    expect(screen.getByRole("heading", { name: "Finanzamt-Bericht" })).toBeTruthy()
-    expect(screen.getByLabelText("2026")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "PDF herunterladen" })).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
-    expect(screen.queryByRole("heading", { name: "Finanzamt-Bericht" })).toBeNull()
-    expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
-    expect(section("Einnahmen").queryByRole("separator", { name: "Spaltenbreite ändern" })).toBeNull()
-    expect(section("Einnahmen").getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-      expect.stringContaining("Datum"),
-      expect.stringContaining("Verwendungszweck"),
-      expect.stringContaining("Betrag"),
-    ])
+describe('Einnahmen und Ausgaben', () => {
+  it('sucht, sortiert und zeigt den Betrag', async () => {
+    render(h(LedgerPanel, { entries, canWrite: true }));
+    expect(screen.getByText('Kontostand:')).toBeTruthy();
+    expect(screen.getByText('Termingeld 6 Monate:')).toBeTruthy();
+    expect(screen.getByText('Termingeld 3 Monate:')).toBeTruthy();
+    const button = screen.getByText('Kontoauszug importieren');
+    expect(button.style.fontSize).toBe('0.875rem');
+    const report = screen.getByRole('button', { name: 'Bericht herunterladen' });
+    expect(report.disabled).toBe(false);
+    expect(screen.getByLabelText('Konto:').value).toBe('10000001');
+    expect(screen.getByRole('option', { name: '3031838740 (Termingeld 6 Monate)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '3031838741 (Termingeld 3 Monate)' })).toBeTruthy();
+    expect(report.querySelector('i').className).toContain('bi-download');
+    expect(report.style.fontSize).toBe('0.875rem');
+    fireEvent.click(report);
+    expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
+    expect(screen.getByLabelText('2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'PDF herunterladen' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('heading', { name: 'Finanzamt-Bericht' })).toBeNull();
 
-    const income = section("Einnahmen")
-    expect(income.getAllByRole("row")[1].textContent).toContain("Zins")
-    expect(income.getByText("02.01.26")).toBeTruthy()
-    expect(income.getByText("25,00 EUR")).toBeTruthy()
-    expect(income.queryByText("02.01.2026")).toBeNull()
-    fireEvent.click(income.getByRole("button", { name: /Datum/ }))
-    expect(income.getAllByRole("row")[1].textContent).toContain("Beitrag Verein")
-    fireEvent.click(income.getByRole("button", { name: /Verwendungszweck/ }))
-    expect(income.getAllByRole("row")[1].textContent).toContain("Beitrag Verein")
-    expect(income.getAllByRole("row")[2].textContent).toContain("Zins")
-    fireEvent.click(income.getByRole("button", { name: /Betrag/ }))
-    expect(income.getAllByRole("row")[1].textContent).toContain("1,00 EUR")
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      url: 'https://example.test/einnahmen/bericht?jahre=2026',
+      headers: {
+        get(name) {
+          if (name === 'content-type') return 'application/pdf';
+          if (name === 'content-disposition')
+            return 'attachment; filename="Freistellung-Bericht-2026.pdf"';
+          return null;
+        },
+      },
+      blob: async () => new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+    });
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = fetchMock;
+    const createObjectURL = vi.fn(() => 'blob:bericht');
+    const revokeObjectURL = vi.fn();
+    const previousCreate = URL.createObjectURL;
+    const previousRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+    try {
+      fireEvent.click(report);
+      fireEvent.click(screen.getByRole('button', { name: 'PDF herunterladen' }));
+      expect(await screen.findByText('Finanzamt-Bericht wurde heruntergeladen.')).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: 'Finanzamt-Bericht' })).toBeNull();
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/einnahmen\/bericht\?/),
+        expect.objectContaining({ method: 'GET', credentials: 'same-origin' })
+      );
+      expect(createObjectURL).toHaveBeenCalled();
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:bericht');
 
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "MATERIAL" } })
-    expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
-    expect(section("Ausgaben").getByText("Material Farbe")).toBeTruthy()
-    expect(section("Ausgaben").queryByText(/Überweisungsauftrag|Echtzeitüberweisung/)).toBeNull()
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
-    expect(section("Einnahmen").getByText("Zins")).toBeTruthy()
-    expect(section("Ausgaben").getByText("Material Farbe")).toBeTruthy()
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "02.01.2026" } })
-    expect(section("Einnahmen").getByText("Beitrag Verein")).toBeTruthy()
-    expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
-    expect(screen.queryByText("Spende anderes Konto")).toBeNull()
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        url: 'https://example.test/einnahmen?hinweis=bericht-jahre',
+        headers: { get: () => 'text/html' },
+        blob: async () => new Blob(['nope'], { type: 'text/html' }),
+      });
+      fireEvent.click(report);
+      fireEvent.click(screen.getByRole('button', { name: 'PDF herunterladen' }));
+      expect(
+        await screen.findByText(/mindestens ein Jahr mit importierten Kontobuchungen/)
+      ).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
+    } finally {
+      globalThis.fetch = previousFetch;
+      URL.createObjectURL = previousCreate;
+      URL.revokeObjectURL = previousRevoke;
+    }
+    expect(section('Einnahmen').getByRole('table').style.fontSize).toBe('0.8125rem');
+    expect(
+      section('Einnahmen').queryByRole('separator', { name: 'Spaltenbreite ändern' })
+    ).toBeNull();
+    expect(
+      section('Einnahmen')
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+    ).toEqual([
+      expect.stringContaining('Datum'),
+      expect.stringContaining('Verwendungszweck'),
+      expect.stringContaining('Betrag'),
+    ]);
 
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
-    fireEvent.change(screen.getByLabelText("Konto:"), { target: { value: "10000002" } })
-    expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/einnahmen?konto=10000002", { scroll: false })
-    expect(screen.getByRole("button", { name: "Bericht herunterladen" }).disabled).toBe(false)
-    expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
-    expect(section("Einnahmen").queryByText("Beitrag Verein")).toBeNull()
-    expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
-    fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "Beitrag" } })
-    expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
-  })
+    const income = section('Einnahmen');
+    expect(income.getAllByRole('row')[1].textContent).toContain('Zins');
+    expect(income.getByText('02.01.26')).toBeTruthy();
+    expect(income.getByText('25,00 EUR')).toBeTruthy();
+    expect(income.queryByText('02.01.2026')).toBeNull();
+    fireEvent.click(income.getByRole('button', { name: /Datum/ }));
+    expect(income.getAllByRole('row')[1].textContent).toContain('Beitrag Verein');
+    fireEvent.click(income.getByRole('button', { name: /Verwendungszweck/ }));
+    expect(income.getAllByRole('row')[1].textContent).toContain('Beitrag Verein');
+    expect(income.getAllByRole('row')[2].textContent).toContain('Zins');
+    fireEvent.click(income.getByRole('button', { name: /Betrag/ }));
+    expect(income.getAllByRole('row')[1].textContent).toContain('1,00 EUR');
 
-  it("sperrt den Bericht ohne Buchungsjahre", () => {
-    render(h(LedgerPanel, { entries: [], canWrite: false }))
-    expect(screen.getByRole("button", { name: "Bericht herunterladen" }).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: 'MATERIAL' } });
+    expect(section('Einnahmen').getByText('Keine passenden Buchungen.')).toBeTruthy();
+    expect(section('Ausgaben').getByText('Material Farbe')).toBeTruthy();
+    expect(section('Ausgaben').queryByText(/Überweisungsauftrag|Echtzeitüberweisung/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '' } });
+    expect(section('Einnahmen').getByText('Zins')).toBeTruthy();
+    expect(section('Ausgaben').getByText('Material Farbe')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '02.01.2026' } });
+    expect(section('Einnahmen').getByText('Beitrag Verein')).toBeTruthy();
+    expect(section('Ausgaben').getByText('Keine passenden Buchungen.')).toBeTruthy();
+    expect(screen.queryByText('Spende anderes Konto')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Konto:'), { target: { value: '10000002' } });
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith('/einnahmen?konto=10000002', {
+      scroll: false,
+    });
+    expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(false);
+    expect(section('Einnahmen').getByText('Spende anderes Konto')).toBeTruthy();
+    expect(section('Einnahmen').queryByText('Beitrag Verein')).toBeNull();
+    expect(section('Ausgaben').getByText('Keine passenden Buchungen.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: 'Beitrag' } });
+    expect(section('Einnahmen').getByText('Keine passenden Buchungen.')).toBeTruthy();
+  });
+
+  it('sperrt den Bericht ohne Buchungsjahre', () => {
+    render(h(LedgerPanel, { entries: [], canWrite: false }));
+    expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(true);
     expect(
       screen.getByText(/Für den Finanzamt-Bericht fehlen importierte Kontoauszugsbuchungen/)
-    ).toBeTruthy()
-  })
+    ).toBeTruthy();
+  });
 
-  it("behält die Kontonummer nach dem Neuladen", () => {
-    const props = { entries, selectedAccount: "10000002" }
-    const first = render(h(LedgerPanel, props))
-    expect(screen.getByLabelText("Konto:").value).toBe("10000002")
-    expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
-    expect(screen.queryByText("Beitrag Verein")).toBeNull()
-    first.unmount()
-    render(h(LedgerPanel, props))
-    expect(screen.getByLabelText("Konto:").value).toBe("10000002")
-    expect(screen.getByText("Spende anderes Konto")).toBeTruthy()
-    expect(screen.queryByText("Beitrag Verein")).toBeNull()
-  })
+  it('behält die Kontonummer nach dem Neuladen', () => {
+    const props = { entries, selectedAccount: '10000002' };
+    const first = render(h(LedgerPanel, props));
+    expect(screen.getByLabelText('Konto:').value).toBe('10000002');
+    expect(screen.getByText('Spende anderes Konto')).toBeTruthy();
+    expect(screen.queryByText('Beitrag Verein')).toBeNull();
+    first.unmount();
+    render(h(LedgerPanel, props));
+    expect(screen.getByLabelText('Konto:').value).toBe('10000002');
+    expect(screen.getByText('Spende anderes Konto')).toBeTruthy();
+    expect(screen.queryByText('Beitrag Verein')).toBeNull();
+  });
 
-  it("wählt das Konto 31838740", () => {
-    render(h(LedgerPanel, { entries: [
-      { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500, accountNumber: "10000001" },
-      { id: 2, kind: "expense", bookedOn: "2026-03-04", purpose: "Miete", amountCents: 100, accountNumber: "31838740" },
-    ] }))
-    expect(screen.getByLabelText("Konto:").value).toBe("31838740")
-    expect(screen.getByText("Miete")).toBeTruthy()
-    expect(screen.queryByText("Beitrag Verein")).toBeNull()
-  })
+  it('wählt das Konto 31838740', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          {
+            id: 1,
+            kind: 'income',
+            bookedOn: '2026-01-02',
+            purpose: 'Beitrag Verein',
+            amountCents: 2500,
+            accountNumber: '10000001',
+          },
+          {
+            id: 2,
+            kind: 'expense',
+            bookedOn: '2026-03-04',
+            purpose: 'Miete',
+            amountCents: 100,
+            accountNumber: '31838740',
+          },
+        ],
+      })
+    );
+    expect(screen.getByLabelText('Konto:').value).toBe('31838740');
+    expect(screen.getByText('Miete')).toBeTruthy();
+    expect(screen.queryByText('Beitrag Verein')).toBeNull();
+  });
 
-  it("öffnet die Kontoauszüge in derselben Vorschau wie Belege", () => {
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      throw new Error("offline")
-    }))
-    render(h(ApplicationFold, { title: "Kontoauszüge" }, h(StatementFiles, {
-      files: [{ id: 4, name: "Auszug.pdf" }],
-      canChange: true,
-    })))
-    fireEvent.click(screen.getByText("Kontoauszüge"))
-    expect(screen.getByLabelText("Kontoauszug hinzufügen")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Auszug.pdf", exact: true }))
-    const dialog = screen.getByRole("dialog")
-    expect(within(dialog).getByRole("heading", { name: "Auszug.pdf" })).toBeTruthy()
-    expect(within(dialog).getByRole("link", { name: "Herunterladen" }).getAttribute("href")).toBe("/kontoauszug/4")
-    vi.unstubAllGlobals()
-  })
+  it('öffnet die Kontoauszüge in derselben Vorschau wie Belege', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      })
+    );
+    render(
+      h(
+        ApplicationFold,
+        { title: 'Kontoauszüge' },
+        h(StatementFiles, {
+          files: [{ id: 4, name: 'Auszug.pdf' }],
+          canChange: true,
+        })
+      )
+    );
+    fireEvent.click(screen.getByText('Kontoauszüge'));
+    expect(screen.getByLabelText('Kontoauszug hinzufügen')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Auszug.pdf', exact: true }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Auszug.pdf' })).toBeTruthy();
+    expect(within(dialog).getByRole('link', { name: 'Herunterladen' }).getAttribute('href')).toBe(
+      '/kontoauszug/4'
+    );
+    vi.unstubAllGlobals();
+  });
 
-  it("zeigt nur die Kontoauszüge des gewählten Kontos", () => {
-    render(h(LedgerPanel, {
-      entries: [
-        ...entries,
-        { id: 7, kind: "income", bookedOn: "2026-11-30", purpose: "Saldo Giro", amountCents: 100, accountNumber: "31838740" },
-      ],
-      selectedAccount: "31838740",
-      files: [
-        { id: 1, name: "31838740_2026_Nr.004_Kontoauszug.pdf" },
-        { id: 2, name: "3031838740_2026_Nr.001_Kontoauszug.pdf" },
-        { id: 3, name: "notiz.pdf" },
-      ],
-    }))
-    fireEvent.click(screen.getByText("Kontoauszüge"))
-    expect(screen.getByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeTruthy()
-    expect(screen.queryByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeNull()
-    expect(screen.queryByText("notiz.pdf")).toBeNull()
-    fireEvent.change(screen.getByLabelText("Konto:"), { target: { value: "3031838740" } })
-    expect(screen.getByText("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBeTruthy()
-    expect(screen.queryByText("31838740_2026_Nr.004_Kontoauszug.pdf")).toBeNull()
-  })
-})
+  it('zeigt nur die Kontoauszüge des gewählten Kontos', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          ...entries,
+          {
+            id: 7,
+            kind: 'income',
+            bookedOn: '2026-11-30',
+            purpose: 'Saldo Giro',
+            amountCents: 100,
+            accountNumber: '31838740',
+          },
+        ],
+        selectedAccount: '31838740',
+        files: [
+          { id: 1, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
+          { id: 2, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
+          { id: 3, name: 'notiz.pdf' },
+        ],
+      })
+    );
+    fireEvent.click(screen.getByText('Kontoauszüge'));
+    expect(screen.getByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.queryByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
+    expect(screen.queryByText('notiz.pdf')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Konto:'), { target: { value: '3031838740' } });
+    expect(screen.getByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.queryByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeNull();
+  });
+});
