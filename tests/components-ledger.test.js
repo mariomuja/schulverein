@@ -102,7 +102,7 @@ describe('Einnahmen und Ausgaben', () => {
     expect(button.style.fontSize).toBe('0.875rem');
     const report = screen.getByRole('button', { name: 'Bericht herunterladen' });
     expect(report.disabled).toBe(false);
-    expect(screen.getByLabelText('Konto:').value).toBe('10000001');
+    expect(screen.getByLabelText('Konto').value).toBe('10000001');
     expect(screen.getByRole('option', { name: '3031838740 (Termingeld 6 Monate)' })).toBeTruthy();
     expect(screen.getByRole('option', { name: '3031838741 (Termingeld 3 Monate)' })).toBeTruthy();
     expect(report.querySelector('i').className).toContain('bi-download');
@@ -208,7 +208,7 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText('Spende anderes Konto')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Konto:'), { target: { value: '10000002' } });
+    fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '10000002' } });
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith('/einnahmen?konto=10000002', {
       scroll: false,
     });
@@ -314,12 +314,12 @@ describe('Einnahmen und Ausgaben', () => {
   it('behält die Kontonummer nach dem Neuladen', () => {
     const props = { entries, selectedAccount: '10000002' };
     const first = render(h(LedgerPanel, props));
-    expect(screen.getByLabelText('Konto:').value).toBe('10000002');
+    expect(screen.getByLabelText('Konto').value).toBe('10000002');
     expect(screen.getByText('Spende anderes Konto')).toBeTruthy();
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
     first.unmount();
     render(h(LedgerPanel, props));
-    expect(screen.getByLabelText('Konto:').value).toBe('10000002');
+    expect(screen.getByLabelText('Konto').value).toBe('10000002');
     expect(screen.getByText('Spende anderes Konto')).toBeTruthy();
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
   });
@@ -347,7 +347,7 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    expect(screen.getByLabelText('Konto:').value).toBe('31838740');
+    expect(screen.getByLabelText('Konto').value).toBe('31838740');
     expect(screen.getByText('Miete')).toBeTruthy();
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
   });
@@ -402,7 +402,7 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    const accountField = screen.getByLabelText('Konto:');
+    const accountField = screen.getByLabelText('Konto');
     const statements = screen.getByText('Kontoauszüge');
     const search = screen.getByLabelText('Suche');
     expect(
@@ -415,7 +415,7 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeTruthy();
     expect(screen.queryByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
     expect(screen.queryByText('notiz.pdf')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Konto:'), { target: { value: '3031838740' } });
+    fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '3031838740' } });
     expect(screen.getByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
     expect(screen.queryByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeNull();
   });
