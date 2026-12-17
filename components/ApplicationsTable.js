@@ -11,6 +11,7 @@ import ApplicantAddress from './ApplicantAddress';
 import CloseControl from './CloseControl';
 import DateSort from './DateSort';
 import EditableApplication from './EditableApplication';
+import LegacyExternalVoteNote from './LegacyExternalVoteNote';
 import RemoveApplication from './RemoveApplication';
 import Receipts from './Receipts';
 import StatusIcon from './StatusIcon';
@@ -441,6 +442,15 @@ export default function ApplicationsTable({
                       </td>
                     </>
                   </EditableApplication>
+                  {application.legacyExternal ? (
+                    <tr>
+                      <td colSpan={columnCount}>
+                        <ApplicationFold title="Abstimmung">
+                          <LegacyExternalVoteNote />
+                        </ApplicationFold>
+                      </td>
+                    </tr>
+                  ) : null}
                   <tr>
                     <td colSpan={columnCount}>
                       <ApplicationFold title="Zahlung">

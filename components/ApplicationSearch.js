@@ -56,7 +56,40 @@ function matchesQuery(application, query) {
   return tokens.every((token) => haystack.includes(token));
 }
 
+function applicationYear(application) {
+  const raw = String(application.application_date ?? '').slice(0, 4);
+  const year = Number(raw);
+  return Number.isFinite(year) ? year : null;
+}
+
 const SearchContext = createContext(null);
+
+export function ApplicationYearFilters() {
+  const search = useContext(SearchContext);
+  if (!search?.years?.length) return null;
+  return (
+    <div
+      className="board-year-filters d-flex flex-wrap gap-2"
+      role="group"
+      aria-label="Förderanträge nach Jahr filtern"
+    >
+      {search.years.map((year) => {
+        const active = search.year === year;
+        return (
+          <button
+            key={year}
+            type="button"
+            className={`btn btn-sm ${active ? 'btn-secondary' : 'btn-outline-secondary'}`}
+            aria-pressed={active}
+            onClick={() => search.setYear(active ? null : year)}
+          >
+            {year}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function ApplicationSearchField() {
   const search = useContext(SearchContext);
@@ -90,15 +123,27 @@ export default function ApplicationSearch({
   children,
 }) {
   const [query, setQuery] = useState('');
-  const searching = query.trim() !== '';
+  const [year, setYear] = useState(null);
+  const years = useMemo(() => {
+    const found = new Set();
+    for (const application of applications) {
+      const value = applicationYear(application);
+      if (value != null) found.add(value);
+    }
+    return [...found].sort((left, right) => right - left);
+  }, [applications]);
+  const searching = query.trim() !== '' || year != null;
   const visible = useMemo(() => {
-    const matched = applications.filter((application) => matchesQuery(application, query));
+    const matched = applications.filter((application) => {
+      if (year != null && applicationYear(application) !== year) return false;
+      return matchesQuery(application, query);
+    });
     if (searching) return { applications: matched, moreHref: '' };
     return limitClosed(matched, closedCount, { sort, filter, closedTotal });
-  }, [applications, query, searching, closedCount, sort, filter, closedTotal]);
+  }, [applications, query, year, searching, closedCount, sort, filter, closedTotal]);
 
   return (
-    <SearchContext.Provider value={{ query, setQuery }}>
+    <SearchContext.Provider value={{ query, setQuery, year, setYear, years }}>
       {children}
       {visible.applications.length === 0 ? (
         <p className="text-secondary">

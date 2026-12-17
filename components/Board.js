@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { canManageApplications } from '../lib/access';
 import { boardHref } from '../lib/list-query';
-import ApplicationSearch, { ApplicationSearchField } from './ApplicationSearch';
+import ApplicationSearch, {
+  ApplicationSearchField,
+  ApplicationYearFilters,
+} from './ApplicationSearch';
 import DateSort from './DateSort';
 import NewApplication from './NewApplication';
 import PdfExportButton from './PdfExportButton';
@@ -118,6 +121,7 @@ export default function Board({
             })}
           </div>
           <div className="board-divider d-xl-none" role="separator" />
+          <ApplicationYearFilters />
           <ApplicationSearchField />
           <div className="d-none d-xl-flex flex-wrap align-items-center gap-2 ms-xl-auto">
             <ExportLinks sort={sort} primary />

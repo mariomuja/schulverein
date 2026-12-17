@@ -275,6 +275,31 @@ describe("Board", () => {
 })
 
 describe("ApplicationCards", () => {
+  it("shows the yellow note for legacy external seals", () => {
+    layout.mediaMatches = false
+    render(
+      h(ApplicationCards, {
+        applications: [
+          application({
+            voting_closed: true,
+            sealed: true,
+            approved: true,
+            legacyExternal: true,
+            voters: [],
+            votes: {},
+            hasVotes: true,
+          }),
+        ],
+        user: boardUser(),
+        sort: "desc",
+        filter: "abgeschlossen",
+        editId: null,
+      }),
+    )
+    expect(screen.getByText(/außerhalb dieser App vom damaligen Vorstand/)).toBeTruthy()
+    expect(screen.queryByText(/einverstanden/)).toBeNull()
+  })
+
   it("renders editable and sealed cards", () => {
     layout.mediaMatches = false
     render(
@@ -287,6 +312,7 @@ describe("ApplicationCards", () => {
       }),
     )
     expect(screen.getByText("Ada Lovelace")).toBeTruthy()
+
     expect(screen.getByText(/Dieser Antrag ist abgeschlossen/).parentElement.className).not.toContain("border-top")
     expect(screen.queryByRole("link", { name: "Ada Lovelace" })).toBeNull()
     const mailed = render(
@@ -512,6 +538,25 @@ describe("ApplicationsTable", () => {
       applications: [application({ voters: [writers()[0]], votes: {}, files: undefined, hasVotes: true })],
       user: boardUser({ id: 8, can_write: false }),
     })
+  })
+
+  it("shows the Abstimmung note for legacy external seals", () => {
+    renderTable({
+      writers: writers(),
+      applications: [
+        application({
+          voting_closed: true,
+          sealed: true,
+          approved: true,
+          legacyExternal: true,
+          voters: [],
+          votes: {},
+          hasVotes: true,
+        }),
+      ],
+      user: boardUser(),
+    })
+    expect(screen.getByText(/Auftragsbestätigungen der Volksbank/)).toBeTruthy()
   })
 
   it("covers width fitting, floors, and rejected saved values", () => {

@@ -308,6 +308,7 @@ export function application(overrides = {}) {
     proofOk: true,
     sealedAt: null,
     sealedByName: "",
+    legacyExternal: false,
     ...overrides,
   }
 }

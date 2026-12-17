@@ -719,6 +719,11 @@ describe('applications', () => {
     sendComposedMail.mockRejectedValueOnce(new Error('smtp'));
     await addApplication(formData(validApplication));
     expect(globalThis.__next.revalidated).toContain('/');
+    sendComposedMail.mockClear();
+    process.env.SKIP_APPLICATION_MAIL = '1';
+    await addApplication(formData(validApplication));
+    expect(sendComposedMail).not.toHaveBeenCalled();
+    delete process.env.SKIP_APPLICATION_MAIL;
   });
 
   it('removes an application only when it has no votes', async () => {
