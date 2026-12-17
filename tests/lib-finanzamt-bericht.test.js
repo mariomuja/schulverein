@@ -8,6 +8,7 @@ import {
   finanzamtDerivedChapters,
   finanzamtExternalChapters,
   listApprovedApplicationsInYears,
+  listFinanzamtBerichtGaps,
 } from '../lib/finanzamt-bericht.mjs';
 import {
   defaultBerichtYears,
@@ -117,26 +118,27 @@ describe('finanzamt statutory provisions', () => {
     const satzung = provisions.find((row) => row.cite.includes('§§ 59'));
     expect(satzung.evidence).toBe('external');
     expect(satzung.compliance).toMatch(/Satzung/);
+    expect(satzung.compliance).not.toMatch(/erzeugt diese Unterlagen nicht|bitte beifügen/i);
     const mittel = provisions.find((row) => row.cite.includes('§ 55 Abs. 1 Nr. 2'));
     expect(mittel.compliance).toMatch(/Förderanträge mit Belegen/);
+    expect(mittel.compliance).not.toMatch(/bitte als Anlage beifügen/);
 
     const empty = buildStatutoryProvisions({ years: [], entries: [], applications: [] });
-    expect(
-      empty.some((row) =>
-        /keine Kontoauszugsbuchungen|noch keine Kontoauszugsbuchungen/.test(row.compliance)
-      )
-    ).toBe(true);
+    // FA-facing text stays neutral — no data-gap admissions.
+    expect(empty.every((row) => !/noch keine|fehlen noch|App nicht|gesondert beifügen/i.test(row.compliance))).toBe(
+      true
+    );
+    expect(empty.some((row) => /Kontoaufzeichnungen|Mittelverwendung|Vermögenslage/.test(row.compliance))).toBe(
+      true
+    );
     const coerced = buildStatutoryProvisions({
       years: [2026],
       entries: null,
       applications: null,
       balances: {},
     });
-    expect(coerced.some((row) => /noch keine Kontoauszugsbuchungen/.test(row.compliance))).toBe(
-      true
-    );
     expect(
-      coerced.some((row) => /keine genehmigten Förderanträge mit Belegen/.test(row.compliance))
+      coerced.every((row) => !/noch keine Kontoauszugsbuchungen|keine genehmigten Förderanträge mit Belegen hinterlegt/.test(row.compliance))
     ).toBe(true);
   });
 });
@@ -225,9 +227,17 @@ describe('finanzamt bericht model', () => {
     ).toBe(false);
     expect(year.gaps.some((gap) => gap.includes('Satzung'))).toBe(true);
     expect(model.globalGaps.some((gap) => gap.includes('Mitgliederversammlung'))).toBe(true);
-    expect(
-      model.globalGaps.some((gap) => /keinen wirtschaftlichen Geschäftsbetrieb/.test(gap))
-    ).toBe(true);
+    expect(model.intro.join(' ')).not.toMatch(/Nicht enthalten|Datenlücke/i);
+    const listed = listFinanzamtBerichtGaps(model);
+    expect(listed.some((row) => row.year === 2026 && /Satzung/.test(row.text))).toBe(true);
+    expect(listed.some((row) => row.year == null && /Mitgliederversammlung/.test(row.text))).toBe(
+      true
+    );
+    expect(listFinanzamtBerichtGaps(null)).toEqual([]);
+    expect(listFinanzamtBerichtGaps({})).toEqual([]);
+    expect(listFinanzamtBerichtGaps({ yearSections: [{ year: 2020 }], globalGaps: undefined })).toEqual(
+      []
+    );
   });
 
   it('flags missing applications and empty years', () => {
@@ -241,11 +251,16 @@ describe('finanzamt bericht model', () => {
     });
     expect(thin.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(true);
     expect(thin.yearSections[0].gaps.some((gap) => /Keine genehmigten/.test(gap))).toBe(true);
-    expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
-      /keine genehmigten/
+    // Chapter body for FA stays free of gap admissions.
+    expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).not.toMatch(
+      /keine genehmigten|nicht hinterlegt|unvollständig/i
     );
+    expect(thin.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).not.toMatch(
+      /keine genehmigten|App keine/i
+    );
+    expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
     expect(thin.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
-      /keine genehmigten/
+      /ideellen Bereich/
     );
 
     const multi = buildFinanzamtBerichtModel({
@@ -499,7 +514,13 @@ describe('finanzamt bericht pdf', () => {
       balances: { currentCents: 12345, currentOn: '2026-11-30' },
     });
     expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe('%PDF-');
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0);
+    const doc = await PDFDocument.load(bytes);
+    // Intro/Rechtsgrundlagen + one page break per calendar year.
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);
+    const raw = Buffer.from(bytes).toString('latin1');
+    expect(raw).not.toMatch(/Datenlücken/);
+    expect(raw).not.toMatch(/Gesamthinweise für die Freistellung/);
+    expect(raw).not.toMatch(/Hinweise \/ Datenlücken/);
 
     const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] });
     expect(Buffer.from(empty).subarray(0, 5).toString()).toBe('%PDF-');

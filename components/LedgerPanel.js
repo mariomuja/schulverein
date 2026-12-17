@@ -405,8 +405,8 @@ export default function LedgerPanel({
                     Jahre mit importierten Kontoauszugsbuchungen auswählen. Der PDF-Bericht bereitet
                     Freistellungsunterlagen vor: Rechtsgrundlagen absatzweise (AO/KStG/GewStG), EÜR,
                     Tätigkeitsbericht und Mittelverwendung aus genehmigten Förderanträgen mit
-                    Belegen, Vermögen aus Kontoständen. Der Verein hat keinen wirtschaftlichen
-                    Geschäftsbetrieb. Satzung und MV-Protokolle bitte selbst beifügen.
+                    Belegen sowie Vermögen aus Kontoständen. Der Verein hat keinen wirtschaftlichen
+                    Geschäftsbetrieb.
                   </p>
                   {reportError ? (
                     <div className="alert alert-warning" role="alert">
