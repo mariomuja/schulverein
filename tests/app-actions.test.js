@@ -10,6 +10,7 @@ import {
   confirmJoinRequest,
   joinMandate,
   mandateHash,
+  notifyBoardNewMember,
   readWelcomeMember,
   resendJoinByHandle,
   resendJoinConfirmation,
@@ -101,6 +102,7 @@ vi.mock('../lib/join.js', async (importOriginal) => {
   return {
     ...actual,
     confirmJoinRequest: vi.fn((...args) => actual.confirmJoinRequest(...args)),
+    notifyBoardNewMember: vi.fn(async () => true),
     readWelcomeMember: vi.fn((...args) => actual.readWelcomeMember(...args)),
     resendJoinByHandle: vi.fn((...args) => actual.resendJoinByHandle(...args)),
     resendJoinConfirmation: vi.fn((...args) => actual.resendJoinConfirmation(...args)),
@@ -240,7 +242,11 @@ function route(sql, params) {
     if (state.lockError) throw new Error('lock');
     return ok();
   }
-  if (sql.includes('from members') && sql.includes('for update') && sql.includes('confirm_hash = $1')) {
+  if (
+    sql.includes('from members') &&
+    sql.includes('for update') &&
+    sql.includes('confirm_hash = $1')
+  ) {
     return ok(state.pendingMember ? [state.pendingMember] : []);
   }
   if (sql.includes('from mail_outbox') && sql.includes('idempotency_key = $1')) {
@@ -483,6 +489,8 @@ beforeEach(() => {
   submitJoinRequest.mockImplementation((...args) =>
     globalThis.__joinActual.submitJoinRequest(...args)
   );
+  notifyBoardNewMember.mockReset();
+  notifyBoardNewMember.mockResolvedValue(true);
   sendPlainMail.mockReset();
   sendPlainMail.mockResolvedValue(true);
   sendPlainMails.mockReset();
@@ -1322,9 +1330,9 @@ describe('users', () => {
       '/?hinweis=recht'
     );
     state.targetUser = { join_link: false, email: 'ada@example.de' };
-    expect(
-      await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))
-    ).toEqual({ ok: true });
+    expect(await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))).toEqual({
+      ok: true,
+    });
     when('set email =', () => {
       throw new Error('db-down');
     });
@@ -1334,9 +1342,9 @@ describe('users', () => {
     );
     state.overrides = state.overrides.filter(([snippet]) => !snippet.includes('set email'));
     when('set email =', ok([{ name: 'Bea' }]));
-    expect(
-      await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))
-    ).toEqual({ ok: true });
+    expect(await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))).toEqual({
+      ok: true,
+    });
     expect(await updateUserEmail(formData({ userId: '4', email: '' }))).toEqual({ ok: true });
     const withMail = await addUser(
       formData({
@@ -1964,9 +1972,7 @@ describe('session, bank, and join actions', () => {
     state.rateCount = 15;
     sendPlainMail.mockClear();
     expect(
-      await reportJoinFailure(
-        formData({ failureCode: 'abgelehnt', email: 'ada@example.com' })
-      )
+      await reportJoinFailure(formData({ failureCode: 'abgelehnt', email: 'ada@example.com' }))
     ).toEqual({ ok: true });
     expect(sendPlainMail).not.toHaveBeenCalled();
   });
@@ -2097,6 +2103,10 @@ describe('session, bank, and join actions', () => {
     });
     sendWelcomeMail.mockResolvedValueOnce('partial');
     await expectGo(() => confirmJoin(formData({ token })), '/beitritt/bestaetigt');
+    expect(notifyBoardNewMember).toHaveBeenCalledWith(
+      expect.objectContaining({ accountHolder: 'Ada', memberId: 9 })
+    );
+    expect(sendWelcomeMail).toHaveBeenCalledWith(expect.objectContaining({ notifyClub: false }));
     confirmJoinRequest.mockResolvedValueOnce({
       ok: true,
       welcome: { email: 'ada@example.com', accountHolder: 'Ada', memberId: 9 },
@@ -2131,11 +2141,10 @@ describe('session, bank, and join actions', () => {
     await expectGo(() => resendWelcomeMail(formData({})), '/beitritt/bestaetigt?hinweis=weg');
     readWelcomeMember.mockResolvedValueOnce({ accountHolder: 'Ada', email: 'ada@example.com' });
     sendWelcomeMail.mockResolvedValueOnce(false);
-    await expectGo(
-      () => resendWelcomeMail(formData({ notify: '1' })),
-      '/beitritt/bestaetigt?hinweis=mail'
+    await expectGo(() => resendWelcomeMail(formData({})), '/beitritt/bestaetigt?hinweis=mail');
+    expect(sendWelcomeMail).toHaveBeenCalledWith(
+      expect.objectContaining({ notifyClub: false, memberId: 9 })
     );
-    expect(sendWelcomeMail).toHaveBeenCalledWith(expect.objectContaining({ notifyClub: true }));
     readWelcomeMember.mockResolvedValueOnce({ accountHolder: 'Ada', email: 'ada@example.com' });
     sendWelcomeMail.mockResolvedValueOnce('partial');
     await expectGo(() => resendWelcomeMail(formData({})), '/beitritt/bestaetigt?hinweis=erneut');

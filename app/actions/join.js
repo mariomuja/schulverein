@@ -7,6 +7,7 @@ import { joinRecorder } from '../../lib/auth';
 import { reportFailure } from '../../lib/failure';
 import {
   confirmJoinRequest,
+  notifyBoardNewMember,
   readWelcomeMember,
   recordJoinFailure,
   resendJoinByHandle,
@@ -76,16 +77,26 @@ export async function confirmJoin(formData) {
   const result = await confirmJoinRequest(token, String(formData.get('mandateHash') ?? ''));
   if (result?.ok) {
     const email = splitEmails(result.welcome?.email).find((item) => validEmail(item)) ?? '';
+    const memberId = Number(result.welcome?.memberId);
+    const accountHolder = result.welcome?.accountHolder;
+    if (Number.isInteger(memberId) && memberId > 0) {
+      try {
+        await notifyBoardNewMember({ accountHolder, memberId });
+      } catch (error) {
+        await reportFailure('vereinsmail', error);
+      }
+    }
     const sent = email
       ? await sendWelcomeMail({
           addresses: [email],
-          accountHolder: result.welcome?.accountHolder,
+          accountHolder,
+          memberId,
+          notifyClub: false,
         })
       : true;
     const jar = await cookies();
     jar.set('sv_join_done', '1', cookieOptions(600));
     if (email) jar.set('sv_welcome_mail', email, cookieOptions(60 * 60));
-    const memberId = Number(result.welcome?.memberId);
     if (Number.isInteger(memberId) && memberId > 0) {
       jar.set('sv_welcome_member', String(memberId), cookieOptions(60 * 60));
     }
@@ -106,17 +117,19 @@ export async function confirmJoin(formData) {
   redirect(`/beitritt/bestaetigen/${token}?hinweis=${notice}`);
 }
 
-export async function resendWelcomeMail(formData) {
+export async function resendWelcomeMail() {
   const jar = await cookies();
   const email = String(jar.get('sv_welcome_mail')?.value ?? '').trim();
   const memberId = Number(jar.get('sv_welcome_member')?.value);
   if (!validEmail(email)) redirect('/beitritt/bestaetigt');
   const member = await readWelcomeMember(memberId);
   if (!member) redirect('/beitritt/bestaetigt?hinweis=weg');
+  // Never re-notify the board on welcome retry — confirmJoin already did once.
   const sent = await sendWelcomeMail({
     addresses: [email],
     accountHolder: member.accountHolder,
-    notifyClub: String(formData?.get?.('notify') ?? '') === '1',
+    memberId,
+    notifyClub: false,
   });
   redirect(
     sent === true || sent === 'partial'
