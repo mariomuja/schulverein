@@ -112,7 +112,6 @@ export function ApplicationSearchField() {
 
 export default function ApplicationSearch({
   applications,
-  writers: _writers,
   user,
   sort,
   filter,

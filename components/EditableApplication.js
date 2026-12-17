@@ -18,12 +18,12 @@ export default function EditableApplication({
 
   useEffect(() => {
     if (!enabled || !editOnLoad) return undefined;
-    // Nachladen legt den Dialog nur beim Aufruf gezielt um; kein Render-Sync-Zweck.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (wideLayout === true || wideLayout === false) {
       const wide = window.matchMedia('(min-width: 1200px)').matches;
       if (wide !== wideLayout) return undefined;
     }
+    // Nachladen legt den Dialog nur beim Aufruf gezielt um; kein Render-Sync-Zweck.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(true);
     return undefined;
   }, [enabled, editOnLoad, wideLayout]);
