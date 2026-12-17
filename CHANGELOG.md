@@ -32,6 +32,9 @@
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
+- Board/outbound recipients resolve by named roles at runtime (`lib/board-mail.mjs`): neues-mitglied and Beitrittsfehler go to board roles; antrag mails stay on Vorsitz / Stellvertretung / Beisitz — no hard-coded user addresses
+- All automated outbound mails send the current Vorlagen-tab template (DB), including `neues-mitglied` and new `beitritt-fehler`; Vorlagen edits are no longer overwritten by code defaults (except empty body / subject migrations)
+- `neues-mitglied` default body has a single `:-)`; stored double smiles are normalized on load
 - `neuer-antrag` goes To/CC the voting board users (Vorsitz, Stellvertretung, Beisitz), not `schulverein@`
 - `antrag-genehmigt` CCs those same voting users instead of `schulverein@`
 - Auto-merge prefers optional `AUTO_MERGE_TOKEN` so merges trigger `on.push` workflows; without it (or if the PAT cannot merge), Deploy & migrate is dispatched after a `GITHUB_TOKEN` merge

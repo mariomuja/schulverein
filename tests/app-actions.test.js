@@ -192,6 +192,7 @@ function route(sql, params) {
     return ok([state.voteTally ?? { vote_yes_count: 0, vote_eligible_count: 0 }]);
   }
   if (sql.includes('from users') && sql.includes('can_write')) return ok(state.writers ?? []);
+  if (sql.includes('from users') && sql.includes('btrim(email)')) return ok(state.writers ?? []);
   if (sql.includes('last_audit_date')) {
     if (!Object.prototype.hasOwnProperty.call(state, 'auditDate')) return ok();
     return ok([{ last_audit_date: state.auditDate }]);
@@ -1966,7 +1967,11 @@ describe('session, bank, and join actions', () => {
     expect(audit[1][2]).not.toContain('DE89370400440532013000');
     expect(audit[1][2]).not.toContain('DATABASE_URL');
 
-    sendPlainMail.mockClear();
+    sendComposedMail.mockClear();
+    state.writers = [
+      { email: 'vorsitz@example.de', role_label: 'Vorsitz' },
+      { email: 'kasse@example.de', role_label: 'Kassenprüfung' },
+    ];
     expect(
       await reportJoinFailure(
         formData({
@@ -1976,10 +1981,13 @@ describe('session, bank, and join actions', () => {
         })
       )
     ).toEqual({ ok: true });
-    const note = sendPlainMail.mock.calls.filter(
-      (call) => call[0]?.to === 'noreply.schulverein.heidberg@gmail.com'
+    const note = sendComposedMail.mock.calls.filter(
+      (call) => call[0]?.purpose === 'beitritt-fehler'
     );
     expect(note).toHaveLength(1);
+    expect(note[0][0].to).toEqual(['vorsitz@example.de']);
+    expect(note[0][0].cc).toEqual(['kasse@example.de']);
+    expect(note[0][0].subject).toBe('Beitrittsformular: Prüfung fehlgeschlagen; Ada Zed');
     expect(note[0][0].text).toContain('Ein Beitritt konnte nicht abgeschlossen werden.');
     expect(note[0][0].text).not.toContain('Prüfung:');
     expect(note[0][0].text).toContain('ada@example.com');
@@ -1989,11 +1997,11 @@ describe('session, bank, and join actions', () => {
       )
     ).toBe(true);
     state.rateCount = 15;
-    sendPlainMail.mockClear();
+    sendComposedMail.mockClear();
     expect(
       await reportJoinFailure(formData({ failureCode: 'abgelehnt', email: 'ada@example.com' }))
     ).toEqual({ ok: true });
-    expect(sendPlainMail).not.toHaveBeenCalled();
+    expect(sendComposedMail).not.toHaveBeenCalled();
   });
 
   it('submits a join request', async () => {
