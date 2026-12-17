@@ -343,6 +343,33 @@ describe("origin and mail templates", () => {
     const neues = (await listMailTemplates()).find((item) => item.id === "neues-mitglied")
     expect(neues.body).toContain(":-)")
     expect(neues.body).not.toMatch(/:-\)\s*:-\)/)
+    expect(neues.body).toContain("{Anzahl}")
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "neues-mitglied",
+          subject: "Neues Mitglied: {Kontoinhaber}",
+          body: "Mit Dir hat der Verein undefined Mitglieder.",
+        },
+      ],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    const repaired = (await listMailTemplates()).find((item) => item.id === "neues-mitglied")
+    expect(repaired.body).toContain("{Anzahl}")
+    expect(repaired.body).not.toMatch(/undefined\s+Mitglieder/i)
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "neues-mitglied",
+          subject: "Neues Mitglied: {Kontoinhaber}",
+          body: "Kein Platzhalter mehr.",
+        },
+      ],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    const restored = (await listMailTemplates()).find((item) => item.id === "neues-mitglied")
+    expect(restored.body).toContain("{Anzahl}")
+    expect(restored.body).not.toBe("Kein Platzhalter mehr.")
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [{ id: "willkommen", subject: "Bleibt", body: "Bleibt" }],
     })

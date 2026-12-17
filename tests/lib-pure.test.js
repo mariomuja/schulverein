@@ -16,7 +16,7 @@ import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from ".
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
 import { arrivedNames, chatMentionParts, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
-import { renderMail, templateDefaults } from "../lib/mail-templates.mjs"
+import { renderMail, templateDefaults, templatePlaceholderNotes } from "../lib/mail-templates.mjs"
 import { mandateText } from "../lib/mandate.mjs"
 import {
   decryptIban,
@@ -461,6 +461,12 @@ describe("list query, mandate, mail text", () => {
     const neuesMitglied = templateDefaults.find((item) => item.id === "neues-mitglied")
     expect(neuesMitglied.body).toContain(":-)")
     expect(neuesMitglied.body).not.toMatch(/:-\)\s*:-\)/)
+    expect(neuesMitglied.body).toContain("{Anzahl}")
+    expect(templatePlaceholderNotes["neues-mitglied"]).toMatch(/\{Anzahl\}/)
+    expect(templatePlaceholderNotes["neues-mitglied"]).toMatch(/ohne CC/)
+    expect(renderMail("Mitglieder: {Anzahl}", { Anzahl: undefined })).toBe("Mitglieder: ")
+    expect(renderMail("Mitglieder: {Anzahl}", { Anzahl: "undefined" })).toBe("Mitglieder: ")
+    expect(renderMail("Mitglieder: {Anzahl}", { Anzahl: 4 })).toBe("Mitglieder: 4")
     const failureMail = templateDefaults.find((item) => item.id === "beitritt-fehler")
     expect(failureMail.subject).toContain("{Kontoinhaber}")
     expect(failureMail.body).toContain("{Protokoll}")

@@ -147,6 +147,10 @@ function installQuery(state) {
     if (sql.includes("FROM members WHERE id = $1 AND deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.welcomeRows ?? [] }
     }
+    // Must run before the confirmed-members SELECT matcher: countMembers SQL contains the same FROM clause.
+    if (sql.includes("COUNT(*)") && sql.includes("FROM members") && sql.includes("confirmed_at")) {
+      return { rows: [{ count: state.memberCount ?? 3 }], rowCount: 1 }
+    }
     if (sql.includes("FROM members WHERE deleted_at IS NULL AND confirmed_at IS NOT NULL")) {
       return { rows: state.confirmedMembers ?? [] }
     }
@@ -368,8 +372,9 @@ describe("join mail", () => {
       expect.objectContaining({
         purpose: "neues-mitglied",
         to: ["vorsitz@example.de"],
-        cc: ["kasse@example.de"],
+        cc: [],
         subject: expect.stringContaining("Ada"),
+        text: expect.stringMatching(/Anzahl 3\./),
       })
     )
     sendTemplateMail.mockClear()
@@ -387,6 +392,28 @@ describe("join mail", () => {
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(sendTemplateMail.mock.calls[0][0]?.templateId).toBe("willkommen")
     expect(sendComposedMail).not.toHaveBeenCalled()
+    installQuery(
+      fresh({
+        boardEmails: [
+          { email: "vorsitz@example.de", role_label: "Vorsitz" },
+          { email: "stell@example.de", role_label: "Stellvertretung" },
+          { email: "bei@example.de", role_label: "Beisitz" },
+          { email: "kasse@example.de", role_label: "Kassenprüfung" },
+          { email: "vorsitz@example.de", role_label: "Vorsitz" },
+        ],
+        memberCount: 12,
+      })
+    )
+    sendComposedMail.mockClear()
+    expect(await notifyBoardNewMember({ accountHolder: "Bea" })).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        purpose: "neues-mitglied",
+        to: ["vorsitz@example.de", "stell@example.de", "bei@example.de"],
+        cc: [],
+        text: expect.stringMatching(/Anzahl 12\./),
+      })
+    )
     installQuery(fresh({ boardEmails: [{ email: "allein@example.de", role_label: "Vorsitz" }] }))
     sendComposedMail.mockClear()
     expect(await notifyBoardNewMember({ accountHolder: "Bea" })).toBe(true)
