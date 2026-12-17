@@ -75,14 +75,12 @@ jobs:
             echo "Falling back to GITHUB_TOKEN; will dispatch Deploy & migrate after merge."
           }
 
-          # Merge attempt. Never re-enable set -e inside this function: that would
-          # make a non-zero return abort the caller before merge_code is captured.
+          # Do not toggle set -e inside this function. Actions runs the step with
+          # bash -e; re-enabling errexit before a non-zero return aborts the job
+          # before the caller can read merge_code (seen as exit code 3).
           try_merge() {
-            local out code
-            set +e
-            out="$(gh pr merge "${pr_number}" --repo "${REPO}" --merge --delete-branch 2>&1)"
-            code=$?
-            set -e
+            local out code=0 update_code=0
+            out="$(gh pr merge "${pr_number}" --repo "${REPO}" --merge --delete-branch 2>&1)" || code=$?
             printf '%s\n' "${out}"
             if [ "${code}" -eq 0 ]; then
               return 0
@@ -101,11 +99,8 @@ jobs:
             # Required "branch up to date" — update from main; next CI re-triggers auto-merge.
             if printf '%s' "${out}" | grep -qiE 'not up to date with the base branch'; then
               echo "Branch behind main; requesting update-branch for #${pr_number}."
-              set +e
               gh api -X PUT "repos/${REPO}/pulls/${pr_number}/update-branch" \
-                -f expected_head_sha="${SHA}"
-              local update_code=$?
-              set -e
+                -f expected_head_sha="${SHA}" || update_code=$?
               if [ "${update_code}" -eq 0 ]; then
                 echo "update-branch accepted; waiting for follow-up CI."
                 return 2
@@ -151,11 +146,9 @@ jobs:
             fi
 
             if [ "${combined}" = "success" ] && [ "${pending_checks}" = "0" ]; then
+              # `||` keeps bash -e from aborting on a non-zero try_merge status.
               merge_code=0
-              set +e
-              try_merge
-              merge_code=$?
-              set -e
+              try_merge || merge_code=$?
               if [ "${merge_code}" -eq 0 ]; then
                 echo "Merged PR #${pr_number}."
                 ensure_migrate
@@ -166,10 +159,8 @@ jobs:
               fi
               # 3 = switched to GITHUB_TOKEN; retry merge immediately this attempt.
               if [ "${merge_code}" -eq 3 ]; then
-                set +e
-                try_merge
-                merge_code=$?
-                set -e
+                merge_code=0
+                try_merge || merge_code=$?
                 if [ "${merge_code}" -eq 0 ]; then
                   echo "Merged PR #${pr_number} with GITHUB_TOKEN fallback."
                   ensure_migrate
