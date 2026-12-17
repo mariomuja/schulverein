@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Finanzamt-Bericht-Download: Jahr-Dialog lädt das PDF per fetch/Blob (statt GET-Navigation), zeigt Ladezustand/Fehler und schließt nach erfolgreichem Download
 - Finanzamt-Bericht: stellt klar, dass kein wirtschaftlicher Geschäftsbetrieb besteht; Tätigkeitsbericht und Mittelverwendung nutzen genehmigte/abgeschlossene Förderanträge mit Belegen ohne weitere Inhaltsfilter; neue absatzweise Rechtsgrundlagen-Kapitel (AO/KStG/GewStG) mit Einhaltungserläuterung; PDF in dunklem Kontrastschema auf weißem Papier (Rechtsprosa dunkelblau, Zahlen schwarz, Kaminrot-Akzente)
 - Board/outbound recipients resolve by named roles at runtime (`lib/board-mail.mjs`): neues-mitglied and Beitrittsfehler go to board roles; antrag mails stay on Vorsitz / Stellvertretung / Beisitz — no hard-coded user addresses
 - All automated outbound mails send the current Vorlagen-tab template (DB), including `neues-mitglied` and new `beitritt-fehler`; Vorlagen edits are no longer overwritten by code defaults (except empty body / subject migrations)
