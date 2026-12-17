@@ -17,6 +17,7 @@ import {
   sendWelcomeMail,
   submitJoinRequest,
 } from '../lib/join.js';
+import { resetEmailColumnCache } from '../lib/user-columns.mjs';
 import {
   addApplication,
   addProtocols,
@@ -140,6 +141,7 @@ function route(sql, params) {
     if (sql.includes(snippet)) return typeof result === 'function' ? result() : result;
   }
   if (sql.includes('from sessions s')) return ok(state.sessionUser ? [state.sessionUser] : []);
+  if (sql.includes("column_name = 'email'")) return ok([{ '?column?': 1 }], 1);
   if (sql.includes('where join_link = true'))
     return ok(state.joinRecorder ? [state.joinRecorder] : []);
   if (sql.includes('select id, join_link from users where login_token'))
@@ -459,6 +461,7 @@ const bank = { bic: 'COBADEFFXXX', name: 'Commerzbank' };
 beforeEach(() => {
   resetState();
   state.overrides = [];
+  resetEmailColumnCache();
   installQuery();
   getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args));
   confirmJoinRequest.mockImplementation((...args) =>

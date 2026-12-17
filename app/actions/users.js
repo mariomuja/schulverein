@@ -18,7 +18,7 @@ import {
 import { validEmail } from '../../lib/patterns.mjs';
 import { hashSecret } from '../../lib/secret';
 import { redirectWithFlash } from '../../lib/board-flash';
-import { usersHaveBackupAccessColumn } from '../../lib/user-columns.mjs';
+import { usersHaveBackupAccessColumn, usersHaveEmailColumn } from '../../lib/user-columns.mjs';
 import {
   boardActor,
   cleanName,
@@ -63,65 +63,45 @@ export async function addUser(formData) {
   try {
     created = await withTransaction(async (q) => {
       const withBackup = await usersHaveBackupAccessColumn(q);
+      const withEmail = await usersHaveEmailColumn(q);
+      const params = [
+        name,
+        roleLabel,
+        canWrite,
+        membersAccess,
+        areas.documentsAccess,
+        areas.changesAccess,
+        areas.mailsAccess,
+        areas.statsAccess,
+        areas.emailsAccess,
+        isTreasurer,
+        hashSecret(token),
+        applicationsAccess,
+        areas.ledgerAccess,
+      ];
+      let columns = `name, role_label, can_write, members_access,
+           documents_access, changes_access, mails_access, stats_access, emails_access,
+           is_treasurer, sort_order, login_token, applications_access, ledger_access`;
+      let values = `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+           (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
+           $11, $12, $13`;
+      let next = 14;
+      if (withBackup) {
+        columns += ', backup_access';
+        values += `, $${next}`;
+        params.push(areas.backupAccess);
+        next += 1;
+      }
+      if (withEmail) {
+        columns += ', email';
+        values += `, $${next}`;
+        params.push(email || null);
+      }
       const inserted = await q(
-        withBackup
-          ? `INSERT INTO users (
-           name, role_label, can_write, members_access,
-           documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token, applications_access, ledger_access, backup_access,
-           email
-         )
-         VALUES (
-           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-           (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11, $12, $13, $14, $15
-         )
-         RETURNING id`
-          : `INSERT INTO users (
-           name, role_label, can_write, members_access,
-           documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token, applications_access, ledger_access, email
-         )
-         VALUES (
-           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-           (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11, $12, $13, $14
-         )
+        `INSERT INTO users (${columns})
+         VALUES (${values})
          RETURNING id`,
-        withBackup
-          ? [
-              name,
-              roleLabel,
-              canWrite,
-              membersAccess,
-              areas.documentsAccess,
-              areas.changesAccess,
-              areas.mailsAccess,
-              areas.statsAccess,
-              areas.emailsAccess,
-              isTreasurer,
-              hashSecret(token),
-              applicationsAccess,
-              areas.ledgerAccess,
-              areas.backupAccess,
-              email || null,
-            ]
-          : [
-              name,
-              roleLabel,
-              canWrite,
-              membersAccess,
-              areas.documentsAccess,
-              areas.changesAccess,
-              areas.mailsAccess,
-              areas.statsAccess,
-              areas.emailsAccess,
-              isTreasurer,
-              hashSecret(token),
-              applicationsAccess,
-              areas.ledgerAccess,
-              email || null,
-            ]
+        params
       );
       await appendLog(q, {
         user,
@@ -344,6 +324,7 @@ export async function updateUserAccess(formData) {
 export async function updateUserEmail(formData) {
   const user = await boardActor();
   if (!canAdministerUsers(user)) await redirectWithFlash('/', 'recht');
+  if (!(await usersHaveEmailColumn())) await redirectWithFlash('/', 'benutzer');
   const id = userId(formData);
   const email = cleanUserEmail(formData.get('email'));
   if (!id) await redirectWithFlash('/', 'benutzer');

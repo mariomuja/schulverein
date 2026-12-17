@@ -4,7 +4,7 @@ import { getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
 import { findBankByBlz, findBankByIban, findBicsByIbans } from "../lib/banks.mjs"
 import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/board.js"
 import { query, withTransaction } from "../lib/db.js"
-import { resetBackupAccessColumnCache } from "../lib/user-columns.mjs"
+import { resetBackupAccessColumnCache, resetEmailColumnCache } from "../lib/user-columns.mjs"
 import { joinFormQrSvg } from "../lib/form-qr.js"
 import { createLoginSession, isJoinLoginToken, tokenMatchesSession } from "../lib/login.js"
 import { encryptIban, encryptMember } from "../lib/member-secret.js"
@@ -60,6 +60,8 @@ function payload(data) {
 
 beforeEach(() => {
   resetAppState()
+  resetBackupAccessColumnCache()
+  resetEmailColumnCache()
   sendPlainMail.mockReset()
   sendPlainMail.mockResolvedValue(true)
 })
@@ -255,6 +257,28 @@ describe("origin and mail templates", () => {
     expect(links[0].email).toBe("ada@example.de")
     expect(links[1].email).toBe("")
     expect(links[2].email).toBe("")
+
+    resetEmailColumnCache()
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("column_name = 'email'")) return { rows: [], rowCount: 0 }
+      if (sql.includes("FROM users")) {
+        return {
+          rows: [
+            { id: 1, name: "Ada", role_label: "Vorsitz", can_write: true, members_access: "write", has_voted: false, token_active: true, join_link: false },
+          ],
+        }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    globalThis.__pg.query.mockClear()
+    const withoutEmail = await loadAccounts()
+    expect(withoutEmail[0].email).toBeUndefined()
+    const accountsSql = String(
+      globalThis.__pg.query.mock.calls.find(([sql]) => String(sql).includes("FROM users u"))[0]
+    )
+    expect(accountsSql).toMatch(/SELECT u\.id, u\.name,/)
+    expect(accountsSql).not.toMatch(/u\.name,\s*u\.email/)
     expect(links[0].documentsAccess).toBe("write")
     expect(links[0].mailsAccess).toBe("write")
     expect(links[0].emailsAccess).toBe("read")
