@@ -836,6 +836,8 @@ describe('UserAdmin', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Neuer Benutzer' }));
     expect(document.querySelector('.user-add-modal')).toBeTruthy();
+    expect(document.querySelector('.user-add-modal .user-add-dialog')).toBeTruthy();
+    expect(document.querySelector('.user-add-backdrop')).toBeTruthy();
     const addDetails = [...document.querySelectorAll('.user-add-modal details.join-disclosure')];
     expect(addDetails.map((entry) => entry.querySelector('summary')?.textContent.trim())).toEqual([
       'Rollen',

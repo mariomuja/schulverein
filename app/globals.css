@@ -914,6 +914,40 @@ body.is-resizing-columns * {
   z-index: 1060;
 }
 
+/* Stack above Benutzerverwaltung (modal-lg) and distinguish visually. */
+.user-add-backdrop {
+  z-index: 1060;
+}
+
+.user-add-modal {
+  z-index: 1065;
+}
+
+.user-add-modal .user-add-dialog {
+  max-width: 26rem;
+}
+
+.user-add-modal .modal-content {
+  background-color: #eef6fb;
+  font-size: 0.875rem;
+}
+
+.user-add-modal .modal-title {
+  font-size: 1.05rem;
+}
+
+.user-add-modal .form-label,
+.user-add-modal .form-check-label,
+.user-add-modal .form-control,
+.user-add-modal .form-select,
+.user-add-modal .btn {
+  font-size: 0.875rem;
+}
+
+.user-add-modal .join-disclosure {
+  background-color: #fff;
+}
+
 .user-admin-btn {
   display: flex;
   flex-direction: column;

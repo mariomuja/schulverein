@@ -525,13 +525,13 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
               <Dialog
                 onClose={closeAdd}
                 titleId={addTitleId}
-                className="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+                className="modal-dialog modal-dialog-centered modal-dialog-scrollable user-add-dialog"
                 backdropClassName="user-add-backdrop"
                 modalClassName="user-add-modal"
               >
                 <div className="modal-content">
                   <div className="modal-header">
-                    <h2 className="modal-title h5" id={addTitleId}>
+                    <h2 className="modal-title h6 mb-0" id={addTitleId}>
                       Neuer Benutzer
                     </h2>
                     <button
