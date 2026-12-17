@@ -95,7 +95,7 @@ function section(title) {
 describe('Einnahmen und Ausgaben', () => {
   it('sucht, sortiert und zeigt den Betrag', async () => {
     render(h(LedgerPanel, { entries, canWrite: true }));
-    expect(screen.getByText('Kontostand:')).toBeTruthy();
+    expect(screen.getByText('Hauptkonto:')).toBeTruthy();
     expect(screen.getByText('Termingeld 6 Monate:')).toBeTruthy();
     expect(screen.getByText('Termingeld 3 Monate:')).toBeTruthy();
     const button = screen.getByText('Kontoauszug importieren');
@@ -110,6 +110,7 @@ describe('Einnahmen und Ausgaben', () => {
     fireEvent.click(report);
     expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
     expect(screen.getByLabelText('2026')).toBeTruthy();
+    expect(screen.getByText(/Hinweise zur Datenlage in der Anwendung/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'PDF herunterladen' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(screen.queryByRole('heading', { name: 'Finanzamt-Bericht' })).toBeNull();

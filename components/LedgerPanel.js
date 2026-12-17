@@ -9,6 +9,7 @@ import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
+import { finanzamtSelectionNotices } from '../lib/finanzamt-bericht-notices.mjs';
 import { defaultBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
 import { statementsForAccount } from '../lib/statement-account.mjs';
 import {
@@ -126,6 +127,8 @@ export default function LedgerPanel({
   entries,
   files = [],
   summaries = ledgerSummaries,
+  balances = {},
+  applications = [],
   initialNotice = '',
   selectedAccount = '',
   canWrite = false,
@@ -151,6 +154,16 @@ export default function LedgerPanel({
   const [reportPending, setReportPending] = useState(false);
   const [reportError, setReportError] = useState('');
   const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(bookingYears));
+  const selectionNotices = useMemo(
+    () =>
+      finanzamtSelectionNotices({
+        years: selectedYears,
+        entries,
+        applications,
+        balances,
+      }),
+    [selectedYears, entries, applications, balances]
+  );
 
   function openReportDialog() {
     setSelectedYears(defaultBerichtYears(bookingYears));
@@ -448,6 +461,16 @@ export default function LedgerPanel({
                       </div>
                     </fieldset>
                   )}
+                  {selectionNotices.length > 0 ? (
+                    <div className="alert alert-warning mt-3 mb-0" role="status">
+                      <p className="mb-2 fw-semibold">Hinweise zur Datenlage in der Anwendung</p>
+                      <ul className="mb-0 ps-3">
+                        {selectionNotices.map((hint) => (
+                          <li key={hint}>{hint}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </div>
                 <div className="modal-footer">
                   <button

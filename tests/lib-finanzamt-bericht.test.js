@@ -9,6 +9,7 @@ import {
   finanzamtExternalChapters,
   listApprovedApplicationsInYears,
   listFinanzamtBerichtGaps,
+  finanzamtSelectionNotices,
 } from '../lib/finanzamt-bericht.mjs';
 import {
   defaultBerichtYears,
@@ -212,7 +213,7 @@ describe('finanzamt bericht model', () => {
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toContain('Instrumente');
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/2 Belege/);
-    expect(year.chapters.vermoegen.summaries.some((line) => line.includes('Kontostand'))).toBe(
+    expect(year.chapters.vermoegen.summaries.some((line) => line.includes('Hauptkonto'))).toBe(
       true
     );
     expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toContain('Instrumente');
@@ -238,6 +239,58 @@ describe('finanzamt bericht model', () => {
     expect(listFinanzamtBerichtGaps({ yearSections: [{ year: 2020 }], globalGaps: undefined })).toEqual(
       []
     );
+    expect(finanzamtSelectionNotices({ years: [] })).toEqual([]);
+    const dialogHints = finanzamtSelectionNotices({
+      years: [2025],
+      entries: [
+        {
+          id: 1,
+          kind: 'income',
+          bookedOn: '2025-01-02',
+          purpose: 'Beitrag',
+          amountCents: 100,
+          accountNumber: '31838740',
+        },
+      ],
+      applications: [],
+      balances: { currentCents: 1, currentOn: '2025-01-01' },
+    });
+    expect(dialogHints.some((hint) => /Für 2025 sind in der Anwendung keine genehmigten/.test(hint))).toBe(
+      true
+    );
+    expect(dialogHints.some((hint) => /Satzung und Protokolle/.test(hint))).toBe(true);
+    expect(
+      finanzamtSelectionNotices({
+        years: [2024],
+        entries: null,
+        applications: null,
+        balances: {},
+      }).some((hint) => /Keine importierten Kontobuchungen für 2024/.test(hint))
+    ).toBe(true);
+    expect(
+      finanzamtSelectionNotices({
+        years: [2024],
+        entries: [],
+        applications: [],
+        balances: {},
+      }).some((hint) => /Keine Kontostände/.test(hint))
+    ).toBe(true);
+    const withApps = finanzamtSelectionNotices({
+      years: [2026],
+      entries: [
+        { bookedOn: '2026-01-01', amountCents: 1 },
+        { bookedOn: 'bad', amountCents: 1 },
+        null,
+      ],
+      applications: [
+        { applicationDate: '2026-05-01', purpose: 'AG' },
+        { application_date: 'nope' },
+        null,
+      ],
+      balances: { termingeld3Cents: 50, termingeld3On: '2026-01-01' },
+    });
+    expect(withApps.some((hint) => /keine genehmigten/.test(hint))).toBe(false);
+    expect(withApps.some((hint) => /Keine Kontostände/.test(hint))).toBe(false);
   });
 
   it('flags missing applications and empty years', () => {
@@ -305,6 +358,9 @@ describe('finanzamt bericht model', () => {
     });
     expect(
       multi.yearSections[0].chapters.vermoegen.accounts.map((row) => row.accountNumber)
+    ).toEqual(['31838740', '3031838740', '3031838741', '10000001', '10000002']);
+    expect(
+      multi.yearSections[0].chapters.vermoegen.accounts.filter((row) => row.hadBookings).map((row) => row.accountNumber)
     ).toEqual(['10000001', '10000002']);
     expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toContain(
       'Förderung'
@@ -521,6 +577,8 @@ describe('finanzamt bericht pdf', () => {
     expect(raw).not.toMatch(/Datenlücken/);
     expect(raw).not.toMatch(/Gesamthinweise für die Freistellung/);
     expect(raw).not.toMatch(/Hinweise \/ Datenlücken/);
+    expect(raw).not.toMatch(/Rücklagenbeschlüsse/);
+    expect(raw).not.toMatch(/nicht aus der App|werden nicht aus|bitte selbst beifügen|Vorbereitungshilfe/i);
 
     const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] });
     expect(Buffer.from(empty).subarray(0, 5).toString()).toBe('%PDF-');
