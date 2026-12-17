@@ -76,9 +76,12 @@ Merges from the **Auto-merge** workflow use the default `GITHUB_TOKEN`, which do
 **not** trigger other `on.push` workflows. To keep Deploy & migrate (and any other
 push workflows) running after automerge:
 
-1. Prefer repository secret `AUTO_MERGE_TOKEN`: a fine-grained PAT (or classic PAT)
-   with permission to merge PRs into `main` (`contents` + `pull-requests`). Merges
-   with that token are normal pushes, so Deploy & migrate starts automatically.
+1. Prefer repository secret `AUTO_MERGE_TOKEN`: a fine-grained PAT (or classic PAT /
+   GitHub App installation token) that can merge PRs into `main`. Merges with that
+   token are normal pushes, so Deploy & migrate starts automatically.
+   - Fine-grained PAT: repository access only this repo; permissions **Contents**
+     Read and write, **Pull requests** Read and write.
+   - Add under Settings → Secrets and variables → Actions as `AUTO_MERGE_TOKEN`.
 2. Without `AUTO_MERGE_TOKEN`, Auto-merge still merges with `GITHUB_TOKEN` and then
    starts **Deploy & migrate database** via `workflow_dispatch` so schema columns
    are still applied.
