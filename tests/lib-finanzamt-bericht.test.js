@@ -8,6 +8,7 @@ import {
   finanzamtDerivedChapters,
   finanzamtExternalChapters,
   isVermogensverwaltungBooking,
+  listApprovedApplicationYears,
   listApprovedApplicationsInYears,
   listFinanzamtBerichtGaps,
   finanzamtSelectionNotices,
@@ -16,6 +17,8 @@ import {
   defaultBerichtYears,
   parseBerichtYears,
   resolveBerichtYears,
+  unionBerichtYears,
+  yearsWithApplications,
   yearsWithLedgerBookings,
 } from '../lib/finanzamt-bericht-years.mjs';
 import { buildFinanzamtBerichtPdf } from '../lib/finanzamt-bericht-pdf.js';
@@ -66,6 +69,20 @@ describe('finanzamt bericht years', () => {
     expect(defaultBerichtYears([2026, 2025, 2024, 2023])).toEqual([2026, 2025, 2024]);
     expect(defaultBerichtYears([])).toEqual([]);
     expect(defaultBerichtYears(null)).toEqual([]);
+    expect(yearsWithApplications(null)).toEqual([]);
+    expect(
+      yearsWithApplications([
+        { application_date: '2023-04-01' },
+        { applicationDate: '2025-01-02' },
+        { application_date: '2023-12-01' },
+        { application_date: 'kein-datum' },
+        {},
+      ])
+    ).toEqual([2025, 2023]);
+    expect(unionBerichtYears([2026, 2024], [2024, 2022], null, ['2020', 1899])).toEqual([
+      2026, 2024, 2022, 2020,
+    ]);
+    expect(unionBerichtYears()).toEqual([]);
     const mixedIterable = {
       *[Symbol.iterator]() {
         yield 'skip';
@@ -426,6 +443,24 @@ describe('finanzamt bericht model', () => {
     expect(noCount.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
       /mit Beleg/
     );
+    const withoutReceipt = buildFinanzamtBerichtModel({
+      years: [2023],
+      entries: [],
+      applications: [
+        {
+          id: 8,
+          application_date: '2023-09-01',
+          applicant: 'Finn',
+          purpose: 'Skifahrt',
+          amountCents: 4000,
+          receiptCount: 0,
+        },
+      ],
+      balances: {},
+    });
+    const mittel = withoutReceipt.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ');
+    expect(mittel).toContain('Skifahrt');
+    expect(mittel).not.toMatch(/mit Beleg/);
 
     expect(buildFinanzamtBerichtModel().years).toEqual([]);
 
@@ -460,7 +495,7 @@ describe('finanzamt bericht model', () => {
 });
 
 describe('finanzamt bericht query', () => {
-  it('loads approved applications with Belege for years', async () => {
+  it('loads approved applications for years even without receipts', async () => {
     expect(await listApprovedApplicationsInYears([])).toEqual([]);
     expect(await listApprovedApplicationsInYears(null)).toEqual([]);
 
@@ -529,7 +564,9 @@ describe('finanzamt bericht query', () => {
       ],
     });
     const loaded = await listApprovedApplicationsInYears([2026]);
-    expect(String(globalThis.__pg.query.mock.calls.at(-1)?.[0] ?? '')).toMatch(/application_files/);
+    const sql = String(globalThis.__pg.query.mock.calls.at(-1)?.[0] ?? '');
+    expect(sql).toMatch(/application_files/);
+    expect(sql).not.toMatch(/EXISTS/);
     expect(loaded).toEqual([
       {
         id: 1,
@@ -564,6 +601,51 @@ describe('finanzamt bericht query', () => {
         receiptCount: 0,
       },
     ]);
+  });
+
+  it('lists years of approved applications without a statement or receipt', async () => {
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          application_date: '2023-04-01',
+          applicant: 'A',
+          purpose: 'Ski',
+          amount_cents: 100,
+          sealed: true,
+          sealed_approved: true,
+          writers: 1,
+          yes_count: 0,
+          receipt_count: 0,
+        },
+        {
+          id: 2,
+          application_date: '2024-01-01',
+          applicant: 'B',
+          purpose: 'Nein',
+          amount_cents: 100,
+          sealed: true,
+          sealed_approved: false,
+          writers: 1,
+          yes_count: 1,
+          receipt_count: 2,
+        },
+        {
+          id: 3,
+          application_date: '2026-01-01',
+          applicant: 'C',
+          purpose: 'AG',
+          amount_cents: 100,
+          sealed: false,
+          sealed_approved: null,
+          writers: 3,
+          yes_count: 2,
+          receipt_count: 0,
+        },
+      ],
+    });
+    expect(await listApprovedApplicationYears()).toEqual([2026, 2023]);
+    expect(globalThis.__pg.query.mock.calls.at(-1)?.[1]).toEqual([null]);
   });
 });
 

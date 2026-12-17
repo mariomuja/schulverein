@@ -9,7 +9,7 @@ import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
-import { defaultBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
+import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
 import { statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
@@ -130,6 +130,7 @@ export default function LedgerPanel({
   selectedAccount = '',
   canWrite = false,
   reportHint = '',
+  applicationYears = [],
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -139,7 +140,10 @@ export default function LedgerPanel({
     (left, right) => left.localeCompare(right, 'de', { numeric: true })
   );
   const accountKey = accounts.join('\n');
-  const bookingYears = useMemo(() => yearsWithLedgerBookings(entries), [entries]);
+  const reportYears = useMemo(
+    () => unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears),
+    [entries, applicationYears]
+  );
   const [account, setAccount] = useState(() => selectedLedgerAccount(accounts, selectedAccount));
   const [query, setQuery] = useState('');
   const [incomeSort, setIncomeSort] = useState({ key: 'date', dir: 'desc' });
@@ -150,10 +154,10 @@ export default function LedgerPanel({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportPending, setReportPending] = useState(false);
   const [reportError, setReportError] = useState('');
-  const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(bookingYears));
+  const [selectedYears, setSelectedYears] = useState(() => reportYears);
 
   function openReportDialog() {
-    setSelectedYears(defaultBerichtYears(bookingYears));
+    setSelectedYears(reportYears);
     setReportError('');
     setReportPending(false);
     setReportOpen(true);
@@ -182,7 +186,7 @@ export default function LedgerPanel({
       if (!response.ok || !type.includes('pdf')) {
         throw new Error(
           response.url.includes('bericht-jahre')
-            ? 'Bitte mindestens ein Jahr mit importierten Kontobuchungen wählen.'
+            ? 'Bitte mindestens ein Jahr mit Kontobuchungen oder Förderanträgen wählen.'
             : 'Der Bericht konnte nicht erzeugt werden. Bitte erneut versuchen.'
         );
       }
@@ -289,16 +293,16 @@ export default function LedgerPanel({
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: '0.875rem', minHeight: '44px' }}
           onClick={openReportDialog}
-          disabled={bookingYears.length === 0}
+          disabled={reportYears.length === 0}
         >
           <i className="bi bi-download" aria-hidden="true" />
           Bericht herunterladen
         </button>
       </div>
-      {reportHint || bookingYears.length === 0 ? (
+      {reportHint || reportYears.length === 0 ? (
         <div className="alert alert-warning" role="status">
-          {bookingYears.length === 0
-            ? 'Für den Finanzamt-Bericht fehlen importierte Kontoauszugsbuchungen. Bitte zuerst Auszüge importieren.'
+          {reportYears.length === 0
+            ? 'Für den Finanzamt-Bericht fehlen Kontobuchungen und Förderanträge.'
             : reportHint}
         </div>
       ) : null}
@@ -411,13 +415,15 @@ export default function LedgerPanel({
                       {reportError}
                     </div>
                   ) : null}
-                  {bookingYears.length === 0 ? (
-                    <p className="text-secondary mb-0">Keine Jahre mit Buchungen vorhanden.</p>
+                  {reportYears.length === 0 ? (
+                    <p className="text-secondary mb-0">
+                      Keine Jahre mit Buchungen oder Förderanträgen vorhanden.
+                    </p>
                   ) : (
                     <fieldset className="mb-0" disabled={reportPending}>
                       <legend className="form-label fs-6">Berichtsjahre</legend>
                       <div className="d-flex flex-column gap-2">
-                        {bookingYears.map((year) => {
+                        {reportYears.map((year) => {
                           const id = `bericht-jahr-${year}`;
                           const checked = selectedYears.includes(year);
                           return (
