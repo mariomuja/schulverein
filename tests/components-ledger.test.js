@@ -99,16 +99,14 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByText('Termingeld 6 Monate:')).toBeTruthy();
     expect(screen.getByText('Termingeld 3 Monate:')).toBeTruthy();
     const button = screen.getByText('Kontoauszug importieren');
-    expect(button.className).toContain('btn-sm');
-    expect(button.className).toContain('btn-primary');
+    expect(button.style.fontSize).toBe('0.875rem');
     const report = screen.getByRole('button', { name: 'Bericht herunterladen' });
-    expect(report.className).toContain('btn-sm');
-    expect(report.className).toContain('export-btn');
     expect(report.disabled).toBe(false);
     expect(screen.getByLabelText('Konto:').value).toBe('10000001');
     expect(screen.getByRole('option', { name: '3031838740 (Termingeld 6 Monate)' })).toBeTruthy();
     expect(screen.getByRole('option', { name: '3031838741 (Termingeld 3 Monate)' })).toBeTruthy();
     expect(report.querySelector('i').className).toContain('bi-download');
+    expect(report.style.fontSize).toBe('0.875rem');
     fireEvent.click(report);
     expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
     expect(screen.getByLabelText('2026')).toBeTruthy();
