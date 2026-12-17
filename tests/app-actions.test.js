@@ -240,11 +240,7 @@ function route(sql, params) {
     if (state.lockError) throw new Error('lock');
     return ok();
   }
-  if (
-    sql.includes('from members') &&
-    sql.includes('for update') &&
-    sql.includes('confirm_hash = $1')
-  ) {
+  if (sql.includes('from members') && sql.includes('for update') && sql.includes('confirm_hash = $1')) {
     return ok(state.pendingMember ? [state.pendingMember] : []);
   }
   if (sql.includes('from mail_outbox') && sql.includes('idempotency_key = $1')) {
@@ -1326,9 +1322,9 @@ describe('users', () => {
       '/?hinweis=recht'
     );
     state.targetUser = { join_link: false, email: 'ada@example.de' };
-    expect(await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))).toEqual({
-      ok: true,
-    });
+    expect(
+      await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))
+    ).toEqual({ ok: true });
     when('set email =', () => {
       throw new Error('db-down');
     });
@@ -1338,9 +1334,9 @@ describe('users', () => {
     );
     state.overrides = state.overrides.filter(([snippet]) => !snippet.includes('set email'));
     when('set email =', ok([{ name: 'Bea' }]));
-    expect(await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))).toEqual({
-      ok: true,
-    });
+    expect(
+      await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))
+    ).toEqual({ ok: true });
     expect(await updateUserEmail(formData({ userId: '4', email: '' }))).toEqual({ ok: true });
     const withMail = await addUser(
       formData({
@@ -1968,7 +1964,9 @@ describe('session, bank, and join actions', () => {
     state.rateCount = 15;
     sendPlainMail.mockClear();
     expect(
-      await reportJoinFailure(formData({ failureCode: 'abgelehnt', email: 'ada@example.com' }))
+      await reportJoinFailure(
+        formData({ failureCode: 'abgelehnt', email: 'ada@example.com' })
+      )
     ).toEqual({ ok: true });
     expect(sendPlainMail).not.toHaveBeenCalled();
   });
