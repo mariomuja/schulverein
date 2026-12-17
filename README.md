@@ -49,7 +49,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 ### Einnahmen & Ausgaben
 
 - Kontoauszüge als PDF importieren; Buchungen und Kontostände je Konto einsehen.
-- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Freistellung (Finanzamt Hamburg-Nord): absatzweise Rechtsgrundlagen (AO/KStG/GewStG), EÜR, Tätigkeitsbericht und Mittelverwendung aus genehmigten Förderanträgen mit Belegen, Vermögen aus Hauptkonto und Termingeldkonten. Der Bericht enthält nur FA-relevante Formulierungen (kein WGB). Fehlende App-Daten (z. B. keine Förderanträge) erscheinen als gelbe Hinweise im Dialog, nicht im PDF.
+- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Freistellung (Finanzamt Hamburg-Nord): absatzweise Rechtsgrundlagen (AO/KStG/GewStG), EÜR (bei Zinsbuchungen getrennt nach Ideellem Bereich und Vermögensverwaltung), Tätigkeitsbericht und Mittelverwendung aus genehmigten Förderanträgen mit Belegen, Vermögen aus Hauptkonto und Termingeldkonten. Der Bericht enthält nur FA-relevante Formulierungen (kein WGB). Fehlende App-Daten (z. B. keine Förderanträge) erscheinen als gelbe Hinweise im Dialog, nicht im PDF.
 
 ### Statistik
 
