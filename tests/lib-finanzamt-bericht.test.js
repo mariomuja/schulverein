@@ -241,30 +241,35 @@ describe('finanzamt bericht model', () => {
     expect(year.chapters.jahresabschluss.incomeCents).toBe(2500);
     expect(year.chapters.jahresabschluss.expenseCents).toBe(1000);
     expect(year.chapters.jahresabschluss.surplusCents).toBe(1500);
-    expect(year.chapters.jahresabschluss.income).toHaveLength(1);
+    expect(year.chapters.jahresabschluss.income).toBeUndefined();
+    expect(year.chapters.jahresabschluss.accounts).toHaveLength(1);
+    expect(year.chapters.jahresabschluss.accounts[0].label).toMatch(/Hauptkonto/);
+    expect(year.chapters.jahresabschluss.accounts[0].income).toHaveLength(1);
+    expect(year.chapters.jahresabschluss.accounts[0].expenses).toHaveLength(1);
+    expect(year.chapters.jahresabschluss.note).toMatch(/Vereinskonten/);
     expect(year.chapters.jahresabschluss.note).not.toMatch(/wirtschaftlichen Geschäftsbetrieb/i);
+    expect(year.chapters.jahresabschluss.note).not.toMatch(/Ideellem Bereich|Vermögensverwaltung/);
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/Mittelverwendung/);
     expect(year.chapters.taetigkeitsbericht.lines.join(' ')).not.toContain('Instrumente');
-    expect(year.chapters.vermoegen.summaries.some((line) => line.includes('Hauptkonto'))).toBe(
-      true
-    );
-    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toContain('Instrumente');
-    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toMatch(/2 Belege/);
-    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).not.toMatch(
-      /wirtschaftlichen Geschäftsbetrieb|wirtschaftlicher Geschäftsbetrieb/i
-    );
-    expect(year.chapters.vermoegen.note).not.toMatch(/wirtschaftlichen Geschäftsbetrieb/i);
+    expect(year.chapters.taetigkeitsbericht.rows).toEqual([
+      expect.objectContaining({
+        applicant: 'Ada',
+        purpose: 'Instrumente für AG',
+        amount: '120,00 EUR',
+      }),
+    ]);
+    expect(year.chapters.taetigkeitsbericht.rows[0].date).toBeTruthy();
+    expect(year.chapters.vermoegen).toBeUndefined();
     const faText = [
       ...model.intro,
       ...model.statutoryProvisions.map((row) => row.compliance),
       year.chapters.jahresabschluss.note,
       ...year.chapters.taetigkeitsbericht.lines,
-      year.chapters.vermoegen.note,
-      ...year.chapters.vermoegen.mittelverwendung,
+      ...year.chapters.taetigkeitsbericht.rows.map((row) => Object.values(row).join(' ')),
     ].join('\n');
     expect(faText.match(/keinen wirtschaftlichen Geschäftsbetrieb/gi) || []).toHaveLength(1);
-    expect(year.chapters.jahresabschluss.hasVermogensverwaltung).toBe(false);
+    expect(faText).not.toMatch(/Hauptkonto:/);
     expect(year.gaps.some((gap) => /Ideellem Bereich und Vermögensverwaltung/.test(gap))).toBe(
       false
     );
@@ -355,13 +360,9 @@ describe('finanzamt bericht model', () => {
     expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).not.toMatch(
       /keine genehmigten|nicht hinterlegt|unvollständig/i
     );
-    expect(thin.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).not.toMatch(
-      /keine genehmigten|App keine/i
-    );
+    expect(thin.yearSections[0].chapters.taetigkeitsbericht.rows).toEqual([]);
     expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
-    expect(thin.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
-      /ideellen Bereich/
-    );
+    expect(thin.yearSections[0].chapters.vermoegen).toBeUndefined();
 
     const multi = buildFinanzamtBerichtModel({
       years: [2026],
@@ -404,20 +405,14 @@ describe('finanzamt bericht model', () => {
       balances: { termingeld6Cents: 500, termingeld6On: '2026-01-01' },
     });
     expect(
-      multi.yearSections[0].chapters.vermoegen.accounts.map((row) => row.accountNumber)
-    ).toEqual(['31838740', '3031838740', '3031838741', '10000001', '10000002']);
-    expect(
-      multi.yearSections[0].chapters.vermoegen.accounts
-        .filter((row) => row.hadBookings)
-        .map((row) => row.accountNumber)
-    ).toEqual(['10000001', '10000002']);
+      multi.yearSections[0].chapters.jahresabschluss.accounts.map((row) => row.accountNumber)
+    ).toEqual(['10000001', '10000002', '']);
     expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
       /Mittelverwendung/
     );
-    expect(multi.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toContain(
-      'Förderung'
+    expect(multi.yearSections[0].chapters.taetigkeitsbericht.rows[0]).toEqual(
+      expect.objectContaining({ purpose: 'Förderung', amount: '0,01 EUR', applicant: '' })
     );
-    expect(multi.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(/1 Beleg/);
     expect(multi.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false);
 
     const noCount = buildFinanzamtBerichtModel({
@@ -443,8 +438,12 @@ describe('finanzamt bericht model', () => {
       ],
       balances: { currentCents: 1, currentOn: '2026-01-01' },
     });
-    expect(noCount.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
-      /mit Beleg/
+    expect(noCount.yearSections[0].chapters.taetigkeitsbericht.rows[0]).toEqual(
+      expect.objectContaining({
+        applicant: 'Eva',
+        purpose: 'Beleg ohne Zähler',
+        amount: '0,50 EUR',
+      })
     );
     const withoutReceipt = buildFinanzamtBerichtModel({
       years: [2023],
@@ -461,11 +460,13 @@ describe('finanzamt bericht model', () => {
       ],
       balances: {},
     });
-    const bullet = withoutReceipt.yearSections[0].chapters.vermoegen.mittelverwendung.find((line) =>
-      line.includes('Skifahrt')
+    expect(withoutReceipt.yearSections[0].chapters.taetigkeitsbericht.rows[0]).toEqual(
+      expect.objectContaining({
+        applicant: 'Finn',
+        purpose: 'Skifahrt',
+        amount: '40,00 EUR',
+      })
     );
-    expect(bullet).toContain('40,00 EUR');
-    expect(bullet).not.toMatch(/Beleg/);
     expect(withoutReceipt.yearSections[0].chapters.jahresabschluss).toBeNull();
     expect(
       withoutReceipt.statutoryProvisions.find((row) => row.cite === '§ 63 AO').compliance
@@ -709,20 +710,26 @@ describe('finanzamt vermoegensverwaltung spheres', () => {
       balances: { currentCents: 1, currentOn: '2026-12-01' },
     });
     const ja = model.yearSections[0].chapters.jahresabschluss;
-    expect(ja.hasVermogensverwaltung).toBe(true);
     expect(ja.incomeCents).toBe(7102);
     expect(ja.expenseCents).toBe(5602);
-    expect(ja.ideell.income).toHaveLength(1);
-    expect(ja.ideell.income[0].purpose).toMatch(/Mitgliedsbeitrag/);
-    expect(ja.ideell.expenses).toHaveLength(1);
-    expect(ja.ideell.incomeCents).toBe(2500);
-    expect(ja.ideell.expenseCents).toBe(1000);
-    expect(ja.vermoegensverwaltung.income).toHaveLength(1);
-    expect(ja.vermoegensverwaltung.expenses).toHaveLength(1);
-    expect(ja.vermoegensverwaltung.incomeCents).toBe(4602);
-    expect(ja.vermoegensverwaltung.expenseCents).toBe(4602);
-    expect(ja.note).toMatch(/Vermögensverwaltung/);
-    expect(ja.note).toMatch(/Ideellem Bereich/);
+    expect(ja.accounts.map((account) => account.accountNumber)).toEqual(['31838740', '3031838740']);
+    const hauptkonto = ja.accounts[0];
+    const termingeld = ja.accounts[1];
+    expect(hauptkonto.label).toMatch(/Hauptkonto/);
+    expect(hauptkonto.income.map((row) => row.purpose)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/Mitgliedsbeitrag/),
+        expect.stringMatching(/Zinsen/),
+      ])
+    );
+    expect(hauptkonto.expenses).toHaveLength(1);
+    expect(hauptkonto.expenses[0].purpose).toMatch(/Material/);
+    expect(termingeld.label).toMatch(/Termingeld 6 Monate/);
+    expect(termingeld.income).toHaveLength(0);
+    expect(termingeld.expenses).toHaveLength(1);
+    expect(termingeld.expenses[0].amountCents).toBe(4602);
+    expect(ja.note).toMatch(/Vereinskonten/);
+    expect(ja.note).not.toMatch(/Ideellem Bereich|Vermögensverwaltung/);
   });
 });
 
@@ -796,7 +803,7 @@ describe('finanzamt bericht pdf', () => {
     expect(applicationsDoc.getPageCount()).toBeGreaterThanOrEqual(2);
   });
 
-  it('renders Ideell and Vermögensverwaltung tables when Zinsen exist', async () => {
+  it('renders account tables when bookings exist', async () => {
     const input = {
       years: [2026],
       entries: [
@@ -821,9 +828,8 @@ describe('finanzamt bericht pdf', () => {
       balances: { currentCents: 1, currentOn: '2026-01-01' },
     };
     expect(
-      buildFinanzamtBerichtModel(input).yearSections[0].chapters.jahresabschluss
-        .hasVermogensverwaltung
-    ).toBe(true);
+      buildFinanzamtBerichtModel(input).yearSections[0].chapters.jahresabschluss.accounts
+    ).toHaveLength(1);
     const bytes = await buildFinanzamtBerichtPdf(input);
     expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe('%PDF-');
     const doc = await PDFDocument.load(bytes);
