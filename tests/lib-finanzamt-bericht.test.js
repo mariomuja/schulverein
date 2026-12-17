@@ -1,353 +1,507 @@
-import { PDFDocument } from "pdf-lib"
-import { beforeEach, describe, expect, it } from "vitest"
+import { PDFDocument } from 'pdf-lib';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildFinanzamtBerichtModel,
+  buildStatutoryProvisions,
+  clubHasWirtschaftlicherGeschaeftsbetrieb,
   clubLegalName,
   finanzamtDerivedChapters,
   finanzamtExternalChapters,
   listApprovedApplicationsInYears,
-} from "../lib/finanzamt-bericht.mjs"
+} from '../lib/finanzamt-bericht.mjs';
 import {
   defaultBerichtYears,
   parseBerichtYears,
   resolveBerichtYears,
   yearsWithLedgerBookings,
-} from "../lib/finanzamt-bericht-years.mjs"
-import { buildFinanzamtBerichtPdf } from "../lib/finanzamt-bericht-pdf.js"
-import { resetAppState } from "./helpers.js"
+} from '../lib/finanzamt-bericht-years.mjs';
+import { buildFinanzamtBerichtPdf } from '../lib/finanzamt-bericht-pdf.js';
+import { resetAppState } from './helpers.js';
 
 beforeEach(() => {
-  resetAppState()
-})
+  resetAppState();
+});
 
-describe("finanzamt bericht years", () => {
-  it("lists booking years and parses selection", () => {
-    expect(yearsWithLedgerBookings([])).toEqual([])
-    expect(yearsWithLedgerBookings(null)).toEqual([])
+describe('finanzamt bericht years', () => {
+  it('lists booking years and parses selection', () => {
+    expect(yearsWithLedgerBookings([])).toEqual([]);
+    expect(yearsWithLedgerBookings(null)).toEqual([]);
     expect(
       yearsWithLedgerBookings([
-        { bookedOn: "2026-01-02" },
-        { bookedOn: "2024-12-31" },
-        { bookedOn: "2026-06-01" },
-        { bookedOn: "nope" },
-        { bookedOn: "1899-01-01" },
-        { bookedOn: "2101-01-01" },
+        { bookedOn: '2026-01-02' },
+        { bookedOn: '2024-12-31' },
+        { bookedOn: '2026-06-01' },
+        { bookedOn: 'nope' },
+        { bookedOn: '1899-01-01' },
+        { bookedOn: '2101-01-01' },
         {},
       ])
-    ).toEqual([2026, 2024])
+    ).toEqual([2026, 2024]);
 
-    expect(parseBerichtYears(null)).toEqual([])
-    expect(parseBerichtYears("2024, 2025;2024")).toEqual([2025, 2024])
-    expect(parseBerichtYears(["2023", "x", "2023"])).toEqual([2023])
-    expect(parseBerichtYears(new URLSearchParams("jahre=2026&jahre=2024&jahr=2025"))).toEqual([
-      2026,
-      2025,
-      2024,
-    ])
+    expect(parseBerichtYears(null)).toEqual([]);
+    expect(parseBerichtYears('2024, 2025;2024')).toEqual([2025, 2024]);
+    expect(parseBerichtYears(['2023', 'x', '2023'])).toEqual([2023]);
+    expect(parseBerichtYears(new URLSearchParams('jahre=2026&jahre=2024&jahr=2025'))).toEqual([
+      2026, 2025, 2024,
+    ]);
     expect(
       parseBerichtYears(
         new Map([
-          ["jahre", "2022"],
-          ["other", "1"],
-          ["jahr", "2021"],
+          ['jahre', '2022'],
+          ['other', '1'],
+          ['jahr', '2021'],
         ])
       )
-    ).toEqual([2022, 2021])
-    expect(parseBerichtYears({ getAll: undefined, [Symbol.iterator]: undefined })).toEqual([])
-    expect(parseBerichtYears("2101")).toEqual([])
+    ).toEqual([2022, 2021]);
+    expect(parseBerichtYears({ getAll: undefined, [Symbol.iterator]: undefined })).toEqual([]);
+    expect(parseBerichtYears('2101')).toEqual([]);
 
-    expect(resolveBerichtYears([], [2026, 2025, 2024])).toEqual([2026, 2025, 2024])
-    expect(resolveBerichtYears(null, [2026, 2025])).toEqual([2026, 2025])
-    expect(resolveBerichtYears([2026, 2020], [2026, 2025])).toEqual([2026])
-    expect(resolveBerichtYears([2026], null)).toEqual([])
-    expect(defaultBerichtYears([2026, 2025, 2024, 2023])).toEqual([2026, 2025, 2024])
-    expect(defaultBerichtYears([])).toEqual([])
-    expect(defaultBerichtYears(null)).toEqual([])
+    expect(resolveBerichtYears([], [2026, 2025, 2024])).toEqual([2026, 2025, 2024]);
+    expect(resolveBerichtYears(null, [2026, 2025])).toEqual([2026, 2025]);
+    expect(resolveBerichtYears([2026, 2020], [2026, 2025])).toEqual([2026]);
+    expect(resolveBerichtYears([2026], null)).toEqual([]);
+    expect(defaultBerichtYears([2026, 2025, 2024, 2023])).toEqual([2026, 2025, 2024]);
+    expect(defaultBerichtYears([])).toEqual([]);
+    expect(defaultBerichtYears(null)).toEqual([]);
     const mixedIterable = {
       *[Symbol.iterator]() {
-        yield "skip"
-        yield ["jahre", "2020"]
+        yield 'skip';
+        yield ['jahre', '2020'];
       },
-    }
-    expect(parseBerichtYears(mixedIterable)).toEqual([2020])
-    expect(finanzamtDerivedChapters).toContain("jahresabschluss")
-    expect(finanzamtExternalChapters).toEqual(["satzung", "mv-protokolle"])
-  })
-})
+    };
+    expect(parseBerichtYears(mixedIterable)).toEqual([2020]);
+    expect(finanzamtDerivedChapters).toContain('rechtsgrundlagen');
+    expect(finanzamtDerivedChapters).toContain('jahresabschluss');
+    expect(finanzamtExternalChapters).toEqual(['satzung', 'mv-protokolle']);
+  });
+});
 
-describe("finanzamt bericht model", () => {
-  it("builds EÜR, Tätigkeit and gaps from app data", () => {
-    const model = buildFinanzamtBerichtModel({
+describe('finanzamt statutory provisions', () => {
+  it('lists AO/KStG/GewStG paragraphs with compliance notes', () => {
+    const provisions = buildStatutoryProvisions({
       years: [2026],
       entries: [
         {
           id: 1,
-          kind: "income",
-          bookedOn: "2026-02-01",
-          purpose: "Mitgliedsbeitrag",
+          kind: 'income',
+          bookedOn: '2026-02-01',
+          purpose: 'Beitrag',
           amountCents: 2500,
-          accountNumber: "31838740",
-        },
-        {
-          id: 2,
-          kind: "expense",
-          bookedOn: "2026-03-01",
-          purpose: "Material Workshop",
-          amountCents: 1000,
-          accountNumber: "31838740",
-        },
-        {
-          id: 3,
-          kind: "income",
-          bookedOn: "2025-01-01",
-          purpose: "Alt",
-          amountCents: 100,
-          accountNumber: "31838740",
+          accountNumber: '31838740',
         },
       ],
       applications: [
         {
           id: 9,
-          application_date: "2026-04-01",
-          applicant: "Ada",
-          purpose: "Instrumente für AG",
+          application_date: '2026-04-01',
+          applicant: 'Ada',
+          purpose: 'Instrumente',
           amountCents: 12000,
+          receiptCount: 2,
+        },
+      ],
+      balances: { currentCents: 10000, currentOn: '2026-11-30' },
+    });
+    expect(provisions.length).toBeGreaterThanOrEqual(12);
+    expect(
+      provisions.every((row) => row.cite && row.title && row.requirement && row.compliance)
+    ).toBe(true);
+    expect(provisions.some((row) => row.cite.includes('§ 52'))).toBe(true);
+    expect(provisions.some((row) => row.cite.includes('§ 55 Abs. 1 Nr. 5'))).toBe(true);
+    expect(provisions.some((row) => row.cite.includes('§ 64 AO'))).toBe(true);
+    expect(provisions.some((row) => row.cite.includes('§ 5 Abs. 1 Nr. 9 KStG'))).toBe(true);
+    expect(provisions.some((row) => row.cite.includes('§ 3 Nr. 6 GewStG'))).toBe(true);
+    const wgb = provisions.find((row) => row.cite.includes('§ 64 AO'));
+    expect(wgb.compliance).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
+    expect(wgb.compliance).toMatch(/Vereinskonto|Waren/);
+    const satzung = provisions.find((row) => row.cite.includes('§§ 59'));
+    expect(satzung.evidence).toBe('external');
+    expect(satzung.compliance).toMatch(/Satzung/);
+    const mittel = provisions.find((row) => row.cite.includes('§ 55 Abs. 1 Nr. 2'));
+    expect(mittel.compliance).toMatch(/Förderanträge mit Belegen/);
+
+    const empty = buildStatutoryProvisions({ years: [], entries: [], applications: [] });
+    expect(
+      empty.some((row) =>
+        /keine Kontoauszugsbuchungen|noch keine Kontoauszugsbuchungen/.test(row.compliance)
+      )
+    ).toBe(true);
+    const coerced = buildStatutoryProvisions({
+      years: [2026],
+      entries: null,
+      applications: null,
+      balances: {},
+    });
+    expect(coerced.some((row) => /noch keine Kontoauszugsbuchungen/.test(row.compliance))).toBe(
+      true
+    );
+    expect(
+      coerced.some((row) => /keine genehmigten Förderanträge mit Belegen/.test(row.compliance))
+    ).toBe(true);
+  });
+});
+
+describe('finanzamt bericht model', () => {
+  it('builds EÜR, Tätigkeit and gaps from app data', () => {
+    const model = buildFinanzamtBerichtModel({
+      years: [2026],
+      entries: [
+        {
+          id: 1,
+          kind: 'income',
+          bookedOn: '2026-02-01',
+          purpose: 'Mitgliedsbeitrag',
+          amountCents: 2500,
+          accountNumber: '31838740',
+        },
+        {
+          id: 2,
+          kind: 'expense',
+          bookedOn: '2026-03-01',
+          purpose: 'Material Workshop',
+          amountCents: 1000,
+          accountNumber: '31838740',
+        },
+        {
+          id: 3,
+          kind: 'income',
+          bookedOn: '2025-01-01',
+          purpose: 'Alt',
+          amountCents: 100,
+          accountNumber: '31838740',
+        },
+      ],
+      applications: [
+        {
+          id: 9,
+          application_date: '2026-04-01',
+          applicant: 'Ada',
+          purpose: 'Instrumente für AG',
+          amountCents: 12000,
+          receiptCount: 2,
         },
       ],
       balances: {
         currentCents: 10000,
-        currentOn: "2026-11-30",
+        currentOn: '2026-11-30',
         termingeld6Cents: 0,
-        termingeld6On: "",
+        termingeld6On: '',
         termingeld3Cents: NaN,
-        termingeld3On: "",
+        termingeld3On: '',
       },
-    })
+    });
 
-    expect(model.clubName).toBe(clubLegalName)
-    expect(model.years).toEqual([2026])
-    expect(model.intro.join(" ")).toMatch(/§ 5 Abs\. 1 Nr\. 9 KStG/)
-    expect(model.intro.join(" ")).toMatch(/Gemeinnütz/)
-    const year = model.yearSections[0]
-    expect(year.chapters.jahresabschluss.incomeCents).toBe(2500)
-    expect(year.chapters.jahresabschluss.expenseCents).toBe(1000)
-    expect(year.chapters.jahresabschluss.surplusCents).toBe(1500)
-    expect(year.chapters.jahresabschluss.income).toHaveLength(1)
-    expect(year.chapters.taetigkeitsbericht.lines.join(" ")).toContain("Instrumente")
-    expect(year.chapters.taetigkeitsbericht.lines.join(" ")).toMatch(/§ 52/)
-    expect(year.chapters.vermoegen.summaries.some((line) => line.includes("Kontostand"))).toBe(true)
-    expect(year.gaps.some((gap) => gap.includes("Sphären"))).toBe(true)
-    expect(year.gaps.some((gap) => gap.includes("Satzung"))).toBe(true)
-    expect(model.globalGaps.some((gap) => gap.includes("Mitgliederversammlung"))).toBe(true)
-  })
+    expect(clubHasWirtschaftlicherGeschaeftsbetrieb).toBe(false);
+    expect(model.hasWirtschaftlicherGeschaeftsbetrieb).toBe(false);
+    expect(model.clubName).toBe(clubLegalName);
+    expect(model.years).toEqual([2026]);
+    expect(model.intro.join(' ')).toMatch(/Gemeinnütz/);
+    expect(model.intro.join(' ')).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
+    expect(model.intro.join(' ')).toMatch(/Vereinskonto/);
+    expect(model.intro.join(' ')).toMatch(/absatzweise|Rechtsgrundlagen/);
+    expect(model.statutoryProvisions.some((row) => row.cite.includes('§ 64 AO'))).toBe(true);
+    expect(model.statutoryProvisions.some((row) => row.cite.includes('KStG'))).toBe(true);
+    const year = model.yearSections[0];
+    expect(year.chapters.jahresabschluss.incomeCents).toBe(2500);
+    expect(year.chapters.jahresabschluss.expenseCents).toBe(1000);
+    expect(year.chapters.jahresabschluss.surplusCents).toBe(1500);
+    expect(year.chapters.jahresabschluss.income).toHaveLength(1);
+    expect(year.chapters.jahresabschluss.note).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
+    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toContain('Instrumente');
+    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/§ 52/);
+    expect(year.chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/2 Belege/);
+    expect(year.chapters.vermoegen.summaries.some((line) => line.includes('Kontostand'))).toBe(
+      true
+    );
+    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toContain('Instrumente');
+    expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
+      /keinen wirtschaftlichen|kein wirtschaftlicher/
+    );
+    expect(
+      year.gaps.some((gap) => /wirtschaftlicher Geschäftsbetrieb besteht nicht/.test(gap))
+    ).toBe(true);
+    expect(
+      year.gaps.some((gap) => gap.includes('Sphären') && gap.includes('wirtschaftlicher'))
+    ).toBe(false);
+    expect(year.gaps.some((gap) => gap.includes('Satzung'))).toBe(true);
+    expect(model.globalGaps.some((gap) => gap.includes('Mitgliederversammlung'))).toBe(true);
+    expect(
+      model.globalGaps.some((gap) => /keinen wirtschaftlichen Geschäftsbetrieb/.test(gap))
+    ).toBe(true);
+  });
 
-  it("flags missing applications and empty years", () => {
-    const empty = buildFinanzamtBerichtModel({ years: [], entries: [], applications: [] })
-    expect(empty.globalGaps[0]).toMatch(/Keine Jahre/)
+  it('flags missing applications and empty years', () => {
+    const empty = buildFinanzamtBerichtModel({ years: [], entries: [], applications: [] });
+    expect(empty.globalGaps[0]).toMatch(/Keine Jahre/);
     const thin = buildFinanzamtBerichtModel({
       years: [2024],
       entries: [],
       applications: [],
       balances: {},
-    })
-    expect(thin.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(true)
-    expect(thin.yearSections[0].gaps.some((gap) => /Keine genehmigten/.test(gap))).toBe(true)
-    expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(" ")).toMatch(/keine genehmigten/)
+    });
+    expect(thin.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(true);
+    expect(thin.yearSections[0].gaps.some((gap) => /Keine genehmigten/.test(gap))).toBe(true);
+    expect(thin.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
+      /keine genehmigten/
+    );
+    expect(thin.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
+      /keine genehmigten/
+    );
 
     const multi = buildFinanzamtBerichtModel({
       years: [2026],
       entries: [
         {
           id: 1,
-          kind: "income",
-          bookedOn: "2026-01-01",
-          purpose: "A",
+          kind: 'income',
+          bookedOn: '2026-01-01',
+          purpose: 'A',
           amountCents: 100,
-          accountNumber: "10000001",
+          accountNumber: '10000001',
         },
         {
           id: 2,
-          kind: "expense",
-          bookedOn: "2026-02-01",
-          purpose: "B",
+          kind: 'expense',
+          bookedOn: '2026-02-01',
+          purpose: 'B',
           amountCents: 50,
-          accountNumber: "10000002",
+          accountNumber: '10000002',
         },
         {
           id: 3,
-          kind: "income",
-          bookedOn: "2026-03-01",
-          purpose: "C",
+          kind: 'income',
+          bookedOn: '2026-03-01',
+          purpose: 'C',
           amountCents: 10,
-          accountNumber: "",
+          accountNumber: '',
         },
       ],
       applications: [
         {
           id: 1,
-          applicationDate: "2026-04-01",
-          purpose: "",
+          applicationDate: '2026-04-01',
+          purpose: '',
           amountCents: 1,
+          receiptCount: 1,
         },
         { id: 2 },
       ],
-      balances: { termingeld6Cents: 500, termingeld6On: "2026-01-01" },
-    })
-    expect(multi.yearSections[0].chapters.vermoegen.accounts.map((row) => row.accountNumber)).toEqual([
-      "10000001",
-      "10000002",
-    ])
-    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(" ")).toContain("Förderung")
-    expect(multi.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false)
+      balances: { termingeld6Cents: 500, termingeld6On: '2026-01-01' },
+    });
+    expect(
+      multi.yearSections[0].chapters.vermoegen.accounts.map((row) => row.accountNumber)
+    ).toEqual(['10000001', '10000002']);
+    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toContain(
+      'Förderung'
+    );
+    expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(/1 Beleg/);
+    expect(multi.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false);
 
-    expect(buildFinanzamtBerichtModel().years).toEqual([])
-
-    const odd = buildFinanzamtBerichtModel({
-      years: [2026, "x"],
+    const noCount = buildFinanzamtBerichtModel({
+      years: [2026],
       entries: [
         {
           id: 1,
-          kind: "expense",
-          bookedOn: "2026-01-01",
-          purpose: "X",
+          kind: 'income',
+          bookedOn: '2026-01-01',
+          purpose: 'A',
+          amountCents: 100,
+          accountNumber: '1',
+        },
+      ],
+      applications: [
+        {
+          id: 7,
+          application_date: '2026-06-01',
+          applicant: 'Eva',
+          purpose: 'Beleg ohne Zähler',
+          amountCents: 50,
+        },
+      ],
+      balances: { currentCents: 1, currentOn: '2026-01-01' },
+    });
+    expect(noCount.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
+      /mit Beleg/
+    );
+
+    expect(buildFinanzamtBerichtModel().years).toEqual([]);
+
+    const odd = buildFinanzamtBerichtModel({
+      years: [2026, 'x'],
+      entries: [
+        {
+          id: 1,
+          kind: 'expense',
+          bookedOn: '2026-01-01',
+          purpose: 'X',
           amountCents: undefined,
-          accountNumber: "99999999",
+          accountNumber: '99999999',
         },
         {
           id: 2,
-          kind: "income",
-          bookedOn: "2026-02-01",
-          purpose: "Nur Einnahme",
+          kind: 'income',
+          bookedOn: '2026-02-01',
+          purpose: 'Nur Einnahme',
           amountCents: 100,
-          accountNumber: "99999999",
+          accountNumber: '99999999',
         },
       ],
       applications: [],
-      balances: { currentCents: "nope", termingeld6Cents: "nope", termingeld3Cents: 25 },
-    })
-    expect(odd.years).toEqual([2026])
-    expect(odd.yearSections[0].chapters.jahresabschluss.incomeCents).toBe(100)
-    expect(odd.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(false)
-    expect(odd.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false)
-  })
-})
+      balances: { currentCents: 'nope', termingeld6Cents: 'nope', termingeld3Cents: 25 },
+    });
+    expect(odd.years).toEqual([2026]);
+    expect(odd.yearSections[0].chapters.jahresabschluss.incomeCents).toBe(100);
+    expect(odd.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(false);
+    expect(odd.yearSections[0].gaps.some((gap) => /Kontostände/.test(gap))).toBe(false);
+  });
+});
 
-describe("finanzamt bericht query", () => {
-  it("loads approved applications for years", async () => {
-    expect(await listApprovedApplicationsInYears([])).toEqual([])
-    expect(await listApprovedApplicationsInYears(null)).toEqual([])
+describe('finanzamt bericht query', () => {
+  it('loads approved applications with Belege for years', async () => {
+    expect(await listApprovedApplicationsInYears([])).toEqual([]);
+    expect(await listApprovedApplicationsInYears(null)).toEqual([]);
 
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [
         {
           id: 1,
-          application_date: "2026-01-02",
-          applicant: "Ada",
-          purpose: "Bücher",
+          application_date: '2026-01-02',
+          applicant: 'Ada',
+          purpose: 'Bücher',
           amount_cents: 5000,
           sealed: true,
           sealed_approved: true,
           writers: 2,
           yes_count: 0,
+          receipt_count: 2,
         },
         {
           id: 2,
-          application_date: "2026-02-02",
-          applicant: "Bea",
-          purpose: "Nein",
+          application_date: '2026-02-02',
+          applicant: 'Bea',
+          purpose: 'Nein',
           amount_cents: 100,
           sealed: true,
           sealed_approved: false,
           writers: 2,
           yes_count: 2,
+          receipt_count: 1,
         },
         {
           id: 3,
-          application_date: "2026-03-02",
-          applicant: "Cleo",
-          purpose: "Werkstatt",
+          application_date: '2026-03-02',
+          applicant: 'Cleo',
+          purpose: 'Werkstatt',
           amount_cents: 8000,
           sealed: false,
           sealed_approved: null,
           writers: 3,
           yes_count: 2,
+          receipt_count: 1,
         },
         {
           id: 4,
-          application_date: "2026-04-02",
+          application_date: '2026-04-02',
           applicant: null,
           purpose: null,
-          amount_cents: "kaputt",
+          amount_cents: 'kaputt',
           sealed: true,
           sealed_approved: true,
           writers: 1,
           yes_count: 1,
+          receipt_count: 3,
+        },
+        {
+          id: 5,
+          application_date: '2026-05-02',
+          applicant: 'Dana',
+          purpose: 'Ohne Zähler',
+          amount_cents: 100,
+          sealed: true,
+          sealed_approved: true,
+          writers: 1,
+          yes_count: 1,
+          receipt_count: 'nein',
         },
       ],
-    })
-    expect(await listApprovedApplicationsInYears([2026])).toEqual([
+    });
+    const loaded = await listApprovedApplicationsInYears([2026]);
+    expect(String(globalThis.__pg.query.mock.calls.at(-1)?.[0] ?? '')).toMatch(/application_files/);
+    expect(loaded).toEqual([
       {
         id: 1,
-        application_date: "2026-01-02",
-        applicant: "Ada",
-        purpose: "Bücher",
+        application_date: '2026-01-02',
+        applicant: 'Ada',
+        purpose: 'Bücher',
         amountCents: 5000,
+        receiptCount: 2,
       },
       {
         id: 3,
-        application_date: "2026-03-02",
-        applicant: "Cleo",
-        purpose: "Werkstatt",
+        application_date: '2026-03-02',
+        applicant: 'Cleo',
+        purpose: 'Werkstatt',
         amountCents: 8000,
+        receiptCount: 1,
       },
       {
         id: 4,
-        application_date: "2026-04-02",
-        applicant: "",
-        purpose: "",
+        application_date: '2026-04-02',
+        applicant: '',
+        purpose: '',
         amountCents: 0,
+        receiptCount: 3,
       },
-    ])
-  })
-})
+      {
+        id: 5,
+        application_date: '2026-05-02',
+        applicant: 'Dana',
+        purpose: 'Ohne Zähler',
+        amountCents: 100,
+        receiptCount: 0,
+      },
+    ]);
+  });
+});
 
-describe("finanzamt bericht pdf", () => {
-  it("renders a multi-year PDF", async () => {
+describe('finanzamt bericht pdf', () => {
+  it('renders a multi-year PDF', async () => {
     const bytes = await buildFinanzamtBerichtPdf({
       years: [2026, 2025],
       entries: [
         {
           id: 1,
-          kind: "income",
-          bookedOn: "2026-01-02",
-          purpose: "Beitrag",
+          kind: 'income',
+          bookedOn: '2026-01-02',
+          purpose: 'Beitrag',
           amountCents: 2500,
-          accountNumber: "31838740",
+          accountNumber: '31838740',
         },
         {
           id: 2,
-          kind: "expense",
-          bookedOn: "2025-06-01",
-          purpose: "Material",
+          kind: 'expense',
+          bookedOn: '2025-06-01',
+          purpose: 'Material',
           amountCents: 500,
-          accountNumber: "31838740",
+          accountNumber: '31838740',
         },
       ],
       applications: [
         {
           id: 1,
-          application_date: "2026-05-01",
-          applicant: "Ada",
-          purpose: "Förderung AG",
+          application_date: '2026-05-01',
+          applicant: 'Ada',
+          purpose: 'Förderung AG',
           amountCents: 10000,
+          receiptCount: 1,
         },
       ],
-      balances: { currentCents: 12345, currentOn: "2026-11-30" },
-    })
-    expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-")
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0)
+      balances: { currentCents: 12345, currentOn: '2026-11-30' },
+    });
+    expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe('%PDF-');
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0);
 
-    const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] })
-    expect(Buffer.from(empty).subarray(0, 5).toString()).toBe("%PDF-")
-  })
-})
+    const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] });
+    expect(Buffer.from(empty).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+});

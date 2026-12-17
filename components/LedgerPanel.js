@@ -344,8 +344,10 @@ export default function LedgerPanel({
                 <div className="modal-body">
                   <p className="mb-2">
                     Jahre mit importierten Kontoauszugsbuchungen auswählen. Der PDF-Bericht bereitet
-                    Freistellungsunterlagen vor (EÜR, Tätigkeitsbericht aus Förderanträgen, Vermögen
-                    aus Kontoständen). Satzung und MV-Protokolle bitte selbst beifügen.
+                    Freistellungsunterlagen vor: Rechtsgrundlagen absatzweise (AO/KStG/GewStG), EÜR,
+                    Tätigkeitsbericht und Mittelverwendung aus genehmigten Förderanträgen mit
+                    Belegen, Vermögen aus Kontoständen. Der Verein hat keinen wirtschaftlichen
+                    Geschäftsbetrieb. Satzung und MV-Protokolle bitte selbst beifügen.
                   </p>
                   {bookingYears.length === 0 ? (
                     <p className="text-secondary mb-0">Keine Jahre mit Buchungen vorhanden.</p>
