@@ -110,7 +110,10 @@ describe('Einnahmen und Ausgaben', () => {
     fireEvent.click(report);
     expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
     expect(screen.getByLabelText('2026')).toBeTruthy();
-    expect(screen.getByText(/Hinweise zur Datenlage in der Anwendung/)).toBeTruthy();
+    expect(screen.getByText(/Der PDF-Bericht bereitet Freistellungsunterlagen vor/)).toBeTruthy();
+    expect(screen.queryByText(/Jahre mit importierten Kontoauszugsbuchungen auswählen/)).toBeNull();
+    expect(screen.queryByText(/keinen wirtschaftlichen Geschäftsbetrieb/)).toBeNull();
+    expect(screen.queryByText(/Hinweise zur Datenlage in der Anwendung/)).toBeNull();
     expect(screen.getByRole('button', { name: 'PDF herunterladen' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(screen.queryByRole('heading', { name: 'Finanzamt-Bericht' })).toBeNull();
