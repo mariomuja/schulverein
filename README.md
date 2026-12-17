@@ -170,6 +170,38 @@ Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel u
 
 Wartung (`/api/cron/maintenance`): kein Vercel Cron (Hobby blockiert häufigere Jobs und hat den Deploy gestört). GitHub Actions ruft die Route alle 5 Minuten auf, sobald `CRON_SECRET` gesetzt ist (optional `APP_URL`).
 
+### Daten-API (`/api/v1`)
+
+Maschinenlesbarer Zugang zu Vorstand-Daten mit **Benutzerrechten**. Auth per `Authorization: Bearer <login_token>` — derselbe persönliche Login-Token wie beim Board-Login (gehasht in `users.login_token`). Join-Link-Tokens werden abgelehnt. Rechte entsprechen Benutzerverwaltung (`lib/access.js`): ohne Recht → 403, ohne/ungültiger Bearer → 401.
+
+Erste Slice:
+
+| Route | Methoden | Recht |
+| --- | --- | --- |
+| `/api/v1` | GET | authentifiziert (Katalog + Rechte) |
+| `/api/v1/me` | GET | authentifiziert |
+| `/api/v1/members` | GET | Mitglieder lesen |
+| `/api/v1/members/{id}` | GET, PATCH | lesen / schreiben |
+| `/api/v1/applications` | GET | Anträge lesen |
+| `/api/v1/applications/{id}` | GET | Anträge lesen |
+| `/api/v1/users` | GET | Vorsitz (Benutzerverwaltung) |
+
+IBAN/BIC bei Mitgliedern nur mit SEPA-/Kassenrecht; Zahlungsdaten bei Anträgen nur Schatzmeister oder Antrags-Schreibrecht. `PATCH /api/v1/members/{id}` aktualisiert Stammdaten (u. a. E-Mail, Beitrag, Namen); Bankfelder nur mit SEPA-Recht.
+
+```bash
+# Katalog / Identität
+curl -fsS -H "Authorization: Bearer $BOARD_LOGIN_TOKEN" "$APP_URL/api/v1"
+curl -fsS -H "Authorization: Bearer $BOARD_LOGIN_TOKEN" "$APP_URL/api/v1/me"
+
+# Mitglieder
+curl -fsS -H "Authorization: Bearer $BOARD_LOGIN_TOKEN" "$APP_URL/api/v1/members"
+curl -fsS -X PATCH -H "Authorization: Bearer $BOARD_LOGIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"email":"mitglied@example.test","contributionCents":3000}' \
+  "$APP_URL/api/v1/members/12"
+```
+
+Die Mail-API (`/api/mail`) bleibt separat mit dem gemeinsamen Maschinen-Token.
+
 ### Mail-API (`/api/mail`)
 
 Maschinenlesbarer Zugang zu Versand und IMAP (Posteingang / Gesendet), Auth per Bearer-Token (`MAIL_API_TOKEN` oder `INBOX_READ_TOKEN`, mind. 32 Zeichen) bzw. Hash in `settings.mail_api_token_hash` (`node scripts/mint-mail-api-token.mjs`). Ohne Token antwortet die Route mit 404.
