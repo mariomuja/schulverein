@@ -3,6 +3,10 @@ import LedgerPanel from '../../../components/LedgerPanel';
 import { canReadLedger, canWriteLedger, openBoardPath } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import {
+  listApprovedApplicationsInYears,
+  yearsWithLedgerBookings,
+} from '../../../lib/finanzamt-bericht.mjs';
+import {
   listLedgerEntries,
   listStatementFiles,
   readLedgerAccountBalances,
@@ -22,7 +26,10 @@ export default async function LedgerPage({ searchParams }) {
   const params = await searchParams;
   const entries = await listLedgerEntries();
   const files = await listStatementFiles();
-  const summaries = ledgerSummaryLines(await readLedgerAccountBalances());
+  const balances = await readLedgerAccountBalances();
+  const summaries = ledgerSummaryLines(balances);
+  const bookingYears = yearsWithLedgerBookings(entries);
+  const applications = await listApprovedApplicationsInYears(bookingYears);
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug);
   const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto;
   const hint = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis;
@@ -35,6 +42,8 @@ export default async function LedgerPage({ searchParams }) {
       entries={entries}
       files={files}
       summaries={summaries}
+      balances={balances}
+      applications={applications}
       initialNotice={notice}
       selectedAccount={requestedAccount ?? ''}
       canWrite={canWriteLedger(user)}

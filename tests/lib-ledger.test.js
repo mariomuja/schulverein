@@ -134,6 +134,7 @@ describe("Kontoauszug", () => {
       { name: "notiz.pdf" },
     ], "31838740")
     expect(listed.map((file) => file.name)).toEqual(["31838740_2026_Nr.004_Kontoauszug.pdf"])
+    expect(ledgerAccountLabel("31838740")).toBe("31838740 (Hauptkonto)")
     expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
     expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
     expect(ledgerAccountLabel("10000001")).toBe("10000001")
@@ -240,7 +241,7 @@ describe("Suche und Sortierung", () => {
     const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported)
     expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050)
     expect(ledgerSummaryLines({})).toEqual([
-      "Kontostand:",
+      "Hauptkonto:",
       "Termingeld 6 Monate:",
       "Termingeld 3 Monate:",
     ])
@@ -252,7 +253,7 @@ describe("Suche und Sortierung", () => {
       termingeld3Cents: 2500000,
       termingeld3On: "2026-11-17",
     })).toEqual([
-      "Kontostand: 26.287,33 EUR (30.11.2026)",
+      "Hauptkonto: 26.287,33 EUR (30.11.2026)",
       "Termingeld 6 Monate: 15.000,00 EUR (07.12.2026)",
       "Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)",
     ])
@@ -271,7 +272,7 @@ describe("Suche und Sortierung", () => {
       { id: 2, kind: "expense", bookedOn: "2025-12-20", purpose: "Echtzeitüberweisung Material", amountCents: 1050 },
     ])
     expect(sections.summaries).toEqual([
-      "Kontostand:",
+      "Hauptkonto:",
       "Termingeld 6 Monate:",
       "Termingeld 3 Monate:",
     ])

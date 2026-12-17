@@ -49,7 +49,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 ### Einnahmen & Ausgaben
 
 - Kontoauszüge als PDF importieren; Buchungen und Kontostände je Konto einsehen.
-- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Vorbereitung der Freistellung (Finanzamt Hamburg-Nord): absatzweise Rechtsgrundlagen (einschlägige §§ AO / KStG / GewStG mit kurzer Einhaltungserläuterung), Einnahmen-Überschuss-Rechnung, Tätigkeitsbericht und Mittelverwendung aus genehmigten bzw. abgeschlossenen Förderanträgen mit Belegen, Vermögen/Kontostände. Der Bericht stellt klar, dass kein wirtschaftlicher Geschäftsbetrieb besteht (keine Warenverkäufe auf Festen; Spenden nur auf das Vereinskonto). Satzung und MV-Protokolle werden nicht erzeugt — die bitte selbst beifügen.
+- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Freistellung (Finanzamt Hamburg-Nord): absatzweise Rechtsgrundlagen (AO/KStG/GewStG), EÜR, Tätigkeitsbericht und Mittelverwendung aus genehmigten Förderanträgen mit Belegen, Vermögen aus Hauptkonto und Termingeldkonten. Der Bericht enthält nur FA-relevante Formulierungen (kein WGB). Fehlende App-Daten (z. B. keine Förderanträge) erscheinen als gelbe Hinweise im Dialog, nicht im PDF.
 
 ### Statistik
 
