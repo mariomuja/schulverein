@@ -284,12 +284,9 @@ export default function LedgerPanel({
 
   return (
     <>
-      <div className="d-flex flex-row align-items-stretch gap-2 mb-3">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         {canWrite ? (
-          <label
-            className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
-            style={{ fontSize: '0.875rem', minHeight: '44px' }}
-          >
+          <label className="btn btn-sm btn-primary d-inline-flex align-items-center mb-0">
             Kontoauszug importieren
             <input
               className="visually-hidden"
@@ -302,8 +299,7 @@ export default function LedgerPanel({
         ) : null}
         <button
           type="button"
-          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
-          style={{ fontSize: '0.875rem', minHeight: '44px' }}
+          className="btn btn-sm btn-outline-secondary export-btn d-inline-flex align-items-center gap-2"
           onClick={openReportDialog}
           disabled={reportYears.length === 0}
         >
@@ -315,8 +311,7 @@ export default function LedgerPanel({
         <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Jahr">
           <button
             type="button"
-            className={`btn ${activeLedgerYear === '' ? 'btn-primary' : 'btn-outline-primary'}`}
-            style={{ minHeight: '44px' }}
+            className={`btn btn-sm ${activeLedgerYear === '' ? 'btn-secondary' : 'btn-outline-secondary'}`}
             aria-pressed={activeLedgerYear === ''}
             onClick={() => setLedgerYear('')}
           >
@@ -326,8 +321,7 @@ export default function LedgerPanel({
             <button
               key={value}
               type="button"
-              className={`btn ${activeLedgerYear === value ? 'btn-primary' : 'btn-outline-primary'}`}
-              style={{ minHeight: '44px' }}
+              className={`btn btn-sm ${activeLedgerYear === value ? 'btn-secondary' : 'btn-outline-secondary'}`}
               aria-pressed={activeLedgerYear === value}
               onClick={() => setLedgerYear(value)}
             >
