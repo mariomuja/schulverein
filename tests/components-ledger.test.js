@@ -160,7 +160,7 @@ describe('Einnahmen und Ausgaben', () => {
       fireEvent.click(report);
       fireEvent.click(screen.getByRole('button', { name: 'PDF herunterladen' }));
       expect(
-        await screen.findByText(/mindestens ein Jahr mit importierten Kontobuchungen/)
+        await screen.findByText(/mindestens ein Jahr mit Kontobuchungen oder Förderanträgen/)
       ).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Finanzamt-Bericht' })).toBeTruthy();
     } finally {
@@ -224,8 +224,26 @@ describe('Einnahmen und Ausgaben', () => {
     render(h(LedgerPanel, { entries: [], canWrite: false }));
     expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(true);
     expect(
-      screen.getByText(/Für den Finanzamt-Bericht fehlen importierte Kontoauszugsbuchungen/)
+      screen.getByText(/Für den Finanzamt-Bericht fehlen Kontobuchungen und Förderanträge/)
     ).toBeTruthy();
+  });
+
+  it('zeigt Jahre aus Förderanträgen ohne importierten Kontoauszug', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [],
+        applicationYears: [2020, 2021, 2022, 2024],
+        canWrite: false,
+      })
+    );
+    const report = screen.getByRole('button', { name: 'Bericht herunterladen' });
+    expect(report.disabled).toBe(false);
+    expect(screen.queryByText(/fehlen Kontobuchungen und Förderanträge/)).toBeNull();
+    fireEvent.click(report);
+    expect(screen.getByLabelText('2024').checked).toBe(true);
+    expect(screen.getByLabelText('2022').checked).toBe(true);
+    expect(screen.getByLabelText('2021').checked).toBe(true);
+    expect(screen.getByLabelText('2020').checked).toBe(true);
   });
 
   it('behält die Kontonummer nach dem Neuladen', () => {

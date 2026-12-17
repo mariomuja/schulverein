@@ -1,10 +1,11 @@
 import { canReadLedger } from '../../../../lib/access';
 import { boardUser } from '../../../../lib/auth';
 import {
-  defaultBerichtYears,
+  listApprovedApplicationYears,
   listApprovedApplicationsInYears,
   parseBerichtYears,
   resolveBerichtYears,
+  unionBerichtYears,
   yearsWithLedgerBookings,
 } from '../../../../lib/finanzamt-bericht.mjs';
 import { buildFinanzamtBerichtPdf } from '../../../../lib/finanzamt-bericht-pdf.js';
@@ -17,14 +18,14 @@ export async function GET(request) {
   const user = await boardUser();
   if (!user || !canReadLedger(user)) return Response.redirect(new URL('/', request.url));
 
-  const entries = await listLedgerEntries();
-  const available = yearsWithLedgerBookings(entries);
+  const [entries, applicationYears] = await Promise.all([
+    listLedgerEntries(),
+    listApprovedApplicationYears(),
+  ]);
+  const available = unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears);
   const url = new URL(request.url);
   const requested = parseBerichtYears(url.searchParams);
-  const years = resolveBerichtYears(
-    requested.length > 0 ? requested : defaultBerichtYears(available),
-    available
-  );
+  const years = resolveBerichtYears(requested, available);
 
   if (years.length === 0) {
     return Response.redirect(new URL('/einnahmen?hinweis=bericht-jahre', request.url));
