@@ -53,7 +53,6 @@ export default async function JoinDonePage(props) {
             </p>
             {welcomeMail ? (
               <form action={resendWelcomeMail}>
-                <input type="hidden" name="notify" value="1" />
                 <button className="btn btn-outline-primary btn-sm" type="submit">
                   Begrüßungsmail erneut senden
                 </button>

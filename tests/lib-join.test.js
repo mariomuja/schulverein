@@ -304,6 +304,19 @@ describe("join mail", () => {
     expect(await sendWelcomeMail({ addresses: ["a@b.de", null], accountHolder: "Ada" })).toBe(true)
     expect(sendTemplateMail.mock.calls.map((call) => call[0]?.templateId)).toEqual(["willkommen"])
     expect(sendTemplateMail.mock.calls.some((call) => call[0]?.addresses?.includes("schulverein@gymnasium-heidberg.de"))).toBe(false)
+    expect(sendComposedMail).not.toHaveBeenCalled()
+    sendTemplateMail.mockClear()
+    sendComposedMail.mockClear()
+    sendTemplateMail.mockResolvedValueOnce(true)
+    installQuery(fresh())
+    expect(
+      await sendWelcomeMail({
+        addresses: ["a@b.de"],
+        accountHolder: "Ada",
+        memberId: 12,
+        notifyClub: true,
+      })
+    ).toBe(true)
     expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({
         purpose: "neues-mitglied",
@@ -315,13 +328,15 @@ describe("join mail", () => {
     sendTemplateMail.mockClear()
     sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce("partial")
-    expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe("partial")
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"], memberId: 13, notifyClub: true })).toBe(
+      "partial"
+    )
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(sendComposedMail).toHaveBeenCalledTimes(1)
     sendTemplateMail.mockClear()
     sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce(true)
-    expect(await sendWelcomeMail({ addresses: ["a@b.de"], notifyClub: false })).toBe(true)
+    expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe(true)
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(sendTemplateMail.mock.calls[0][0]?.templateId).toBe("willkommen")
     expect(sendComposedMail).not.toHaveBeenCalled()
@@ -331,6 +346,16 @@ describe("join mail", () => {
     expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({ to: ["allein@example.de"], cc: [], purpose: "neues-mitglied" })
     )
+    sendComposedMail.mockClear()
+    installQuery(fresh({ boardEmails: [{ email: "allein@example.de" }], mailClaim: { sent_at: null } }))
+    expect(await notifyBoardNewMember({ accountHolder: "Bea", memberId: 203 })).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledTimes(1)
+    sendComposedMail.mockClear()
+    installQuery(
+      fresh({ boardEmails: [{ email: "allein@example.de" }], mailClaim: { sent_at: new Date() } })
+    )
+    expect(await notifyBoardNewMember({ accountHolder: "Bea", memberId: 203 })).toBe(false)
+    expect(sendComposedMail).not.toHaveBeenCalled()
     resetEmailColumnCache()
     installQuery(fresh({ emailColumn: false }))
     expect(await boardNotifyEmails()).toEqual([])
