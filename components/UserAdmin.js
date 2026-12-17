@@ -10,6 +10,7 @@ import {
   removeUser,
   renewUserToken,
   updateUserAccess,
+  updateUserEmail,
 } from '../app/actions';
 import { boardAreas, boardAreasForRole, boardRoles, roleLabelFromIds } from '../lib/access';
 import { givenName } from '../lib/names';
@@ -18,6 +19,7 @@ import { useClientMounted } from './useClientMounted';
 
 const hints = {
   benutzer: 'Der Benutzer konnte nicht gespeichert werden. Bitte Name und Rolle prüfen.',
+  email: 'Bitte eine gültige E-Mail-Adresse eingeben.',
   stimme: 'Dieser Benutzer hat bereits abgestimmt und kann nicht entfernt werden.',
 };
 
@@ -55,6 +57,90 @@ function AreaOptions({ name }) {
       <option value="read">Leserecht</option>
       <option value="write">Schreibrecht</option>
     </>
+  );
+}
+
+function EmailField({ account }) {
+  const router = useRouter();
+  const initial = String(account.email ?? '').trim();
+  const [email, setEmail] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  const saveGeneration = useRef(0);
+  const known = useRef(initial);
+
+  useEffect(() => {
+    const next = String(account.email ?? '').trim();
+    known.current = next;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from server account
+    setEmail(next);
+  }, [account.email, account.id]);
+
+  async function save(nextValue) {
+    const next = String(nextValue ?? '').trim();
+    if (next === known.current) {
+      setError('');
+      return;
+    }
+    const generation = saveGeneration.current + 1;
+    saveGeneration.current = generation;
+    setPending(true);
+    setSaved(false);
+    setError('');
+    const formData = new FormData();
+    formData.set('userId', String(account.id));
+    formData.set('email', next);
+    try {
+      const result = await updateUserEmail(formData);
+      if (generation !== saveGeneration.current) return;
+      if (result?.ok) {
+        known.current = next;
+        setSaved(true);
+        router.refresh();
+      } else {
+        setError(hints.email);
+      }
+    } catch {
+      if (generation !== saveGeneration.current) return;
+      setError(hints.email);
+    } finally {
+      if (generation === saveGeneration.current) setPending(false);
+    }
+  }
+
+  return (
+    <div className="mb-2">
+      <label className="form-label small mb-1" htmlFor={`email-${account.id}`}>
+        E-Mail
+      </label>
+      <input
+        id={`email-${account.id}`}
+        className="form-control form-control-sm"
+        type="email"
+        name="email"
+        autoComplete="email"
+        maxLength={240}
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          setSaved(false);
+          setError('');
+        }}
+        onBlur={() => save(email)}
+      />
+      <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+        {pending ? <span className="small text-secondary">Speichert…</span> : null}
+        {saved && !pending && !error ? (
+          <span className="small text-success">Gespeichert</span>
+        ) : null}
+        {error ? (
+          <span className="small text-danger" role="status">
+            {error}
+          </span>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -354,9 +440,16 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                                   ? 'Schreibrecht'
                                   : 'Leserecht'}
                               {!account.tokenActive ? ' · Token deaktiviert' : ''}
+                              {account.email ? ` · ${account.email}` : ''}
                             </>
                           )}
                         </div>
+                        {canAdminister && !account.joinLink ? (
+                          <EmailField
+                            key={`email-${account.id}-${account.email ?? ''}`}
+                            account={account}
+                          />
+                        ) : null}
                         <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
                           {canAdminister && !account.joinLink ? (
                             <button
@@ -479,83 +572,105 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                           autoComplete="given-name"
                         />
                       </div>
-                      <fieldset className="col-12 border-0 m-0 min-w-0 p-0">
-                        <legend className="form-label mb-2">Rollen</legend>
-                        <div className="d-flex flex-column gap-2">
-                          {boardRoles.map(([id, label]) => (
-                            <div className="form-check mb-0" key={id}>
-                              <input
-                                className="form-check-input"
-                                type="checkbox"
-                                id={`role-${id}`}
-                                name="roles"
-                                value={id}
-                                checked={selectedRoles.includes(id)}
-                                onChange={changeRole}
-                              />
-                              <label className="form-check-label" htmlFor={`role-${id}`}>
-                                {label}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                        {roleMissing ? (
-                          <div className="alert alert-warning mt-2 mb-0 py-2" role="alert">
-                            Bitte mindestens eine Rolle auswählen.
+                      <div className="col-12">
+                        <label className="form-label" htmlFor="userEmail">
+                          E-Mail
+                        </label>
+                        <input
+                          id="userEmail"
+                          className="form-control"
+                          type="email"
+                          name="email"
+                          maxLength={240}
+                          autoComplete="email"
+                        />
+                      </div>
+                      <div className="col-12">
+                        <details className="join-disclosure border rounded bg-white p-3 w-100">
+                          <summary className="fw-semibold">Rollen</summary>
+                          <div className="d-flex flex-column gap-2 mt-3">
+                            {boardRoles.map(([id, label]) => (
+                              <div className="form-check mb-0" key={id}>
+                                <input
+                                  className="form-check-input"
+                                  type="checkbox"
+                                  id={`role-${id}`}
+                                  name="roles"
+                                  value={id}
+                                  checked={selectedRoles.includes(id)}
+                                  onChange={changeRole}
+                                />
+                                <label className="form-check-label" htmlFor={`role-${id}`}>
+                                  {label}
+                                </label>
+                              </div>
+                            ))}
                           </div>
-                        ) : null}
-                      </fieldset>
-                      <div className="col-6">
-                        <label className="form-label" htmlFor="applicationsAccess">
-                          Förderanträge
-                        </label>
-                        <select
-                          id="applicationsAccess"
-                          className="form-select"
-                          name="applicationsAccess"
-                          defaultValue="read"
-                        >
-                          <option value="none">Kein Zugang</option>
-                          <option value="read">Leserecht</option>
-                          <option value="write">Schreibrecht</option>
-                        </select>
+                          {roleMissing ? (
+                            <div className="alert alert-warning mt-3 mb-0 py-2" role="alert">
+                              Bitte mindestens eine Rolle auswählen.
+                            </div>
+                          ) : null}
+                        </details>
                       </div>
-                      <div className="col-6">
-                        <label className="form-label" htmlFor="membersAccess">
-                          Mitglieder
-                        </label>
-                        <select
-                          id="membersAccess"
-                          className="form-select"
-                          name="membersAccess"
-                          defaultValue="none"
-                        >
-                          <option value="none">Kein Zugang</option>
-                          <option value="read">Leserecht</option>
-                          <option value="write">Schreibrecht</option>
-                        </select>
+                      <div className="col-12">
+                        <details className="join-disclosure border rounded bg-white p-3 w-100">
+                          <summary className="fw-semibold">Rechte</summary>
+                          <div className="row g-3 mt-1">
+                            <div className="col-6">
+                              <label className="form-label" htmlFor="applicationsAccess">
+                                Förderanträge
+                              </label>
+                              <select
+                                id="applicationsAccess"
+                                className="form-select"
+                                name="applicationsAccess"
+                                defaultValue="read"
+                              >
+                                <option value="none">Kein Zugang</option>
+                                <option value="read">Leserecht</option>
+                                <option value="write">Schreibrecht</option>
+                              </select>
+                            </div>
+                            <div className="col-6">
+                              <label className="form-label" htmlFor="membersAccess">
+                                Mitglieder
+                              </label>
+                              <select
+                                id="membersAccess"
+                                className="form-select"
+                                name="membersAccess"
+                                defaultValue="none"
+                              >
+                                <option value="none">Kein Zugang</option>
+                                <option value="read">Leserecht</option>
+                                <option value="write">Schreibrecht</option>
+                              </select>
+                            </div>
+                            {boardAreas.map(([name, , label]) => (
+                              <div className="col-6" key={name}>
+                                <label className="form-label" htmlFor={name}>
+                                  {label}
+                                </label>
+                                <select
+                                  id={name}
+                                  className="form-select"
+                                  name={name}
+                                  value={newAreas[name]}
+                                  onChange={(event) =>
+                                    setNewAreas((current) => ({
+                                      ...current,
+                                      [name]: event.target.value,
+                                    }))
+                                  }
+                                >
+                                  <AreaOptions name={name} />
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
                       </div>
-                      {boardAreas.map(([name, , label]) => (
-                        <div className="col-6" key={name}>
-                          <label className="form-label" htmlFor={name}>
-                            {label}
-                          </label>
-                          <select
-                            id={name}
-                            className="form-select"
-                            name={name}
-                            value={newAreas[name]}
-                            onChange={(event) =>
-                              setNewAreas((current) => ({
-                                ...current,
-                                [name]: event.target.value,
-                              }))
-                            }
-                          >
-                            <AreaOptions name={name} />
-                          </select>
-                        </div>
-                      ))}
                       <div className="col-12">
                         <button className="btn btn-primary save-btn" type="submit">
                           Benutzer hinzufügen

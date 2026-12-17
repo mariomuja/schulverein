@@ -56,6 +56,7 @@ import {
   updateApplication,
   updateMember,
   updateUserAccess,
+  updateUserEmail,
 } from '../app/actions.js';
 
 vi.mock('../lib/payment-snippet.js', () => ({
@@ -150,9 +151,9 @@ function route(sql, params) {
   }
   if (sql.includes('insert into sessions') || sql.includes('delete from sessions')) return ok();
   if (sql.includes('has_voted')) return ok(state.removableUser ? [state.removableUser] : []);
-  if (sql.includes('select join_link from users where id')) {
+  if (sql.includes('select join_link') && sql.includes('from users where id')) {
     if (state.targetMissing) return ok();
-    return ok([state.targetUser ?? { join_link: false }]);
+    return ok([state.targetUser ?? { join_link: false, email: '' }]);
   }
   if (sql.includes('set login_token = null')) return state.deactivated ?? ok([{ name: 'Bea' }]);
   if (sql.includes('set login_token = $2'))
@@ -1306,6 +1307,47 @@ describe('users', () => {
     await updateUserAccess(formData({ userId: '4', membersAccess: 'none' }));
     await updateUserAccess(formData({ userId: '4' }));
     expect(globalThis.__next.revalidated).toContain('/');
+
+    await expectGo(() => updateUserEmail(formData({ userId: 'x' })), '/?hinweis=benutzer');
+    await expectGo(
+      () => updateUserEmail(formData({ userId: '4', email: 'kein-mail' })),
+      '/?hinweis=email'
+    );
+    state.targetUser = { join_link: true, email: '' };
+    await expectGo(
+      () => updateUserEmail(formData({ userId: '4', email: 'ada@example.de' })),
+      '/?hinweis=recht'
+    );
+    state.targetUser = { join_link: false, email: 'ada@example.de' };
+    expect(
+      await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))
+    ).toEqual({ ok: true });
+    when('set email =', () => {
+      throw new Error('db-down');
+    });
+    await expectGo(
+      () => updateUserEmail(formData({ userId: '4', email: 'neu@example.de' })),
+      '/?hinweis=benutzer'
+    );
+    state.overrides = state.overrides.filter(([snippet]) => !snippet.includes('set email'));
+    when('set email =', ok([{ name: 'Bea' }]));
+    expect(
+      await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))
+    ).toEqual({ ok: true });
+    expect(await updateUserEmail(formData({ userId: '4', email: '' }))).toEqual({ ok: true });
+    const withMail = await addUser(
+      formData({
+        name: 'Mail Beispiel',
+        roles: ['beisitz'],
+        email: 'mail@example.de',
+      })
+    );
+    expect(withMail.name).toBe('Mail');
+    expect(state.lastUserInsert.at(-1)).toBe('mail@example.de');
+    await expectGo(
+      () => addUser(formData({ name: 'Bad Mail', roles: ['beisitz'], email: 'nope' })),
+      '/?hinweis=email'
+    );
   });
 });
 
