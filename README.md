@@ -13,6 +13,8 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 ### Förderanträge
 
 - Anträge mit Datum, Antragsteller, Zweck und Höchstbetrag anlegen, ändern und entfernen, solange die Abstimmung offen ist.
+- Beim Anlegen geht „Hinweis: neuer Förderantrag“ an die stimmberechtigten Benutzer (Vorsitz, Stellvertretung, Beisitz): erste Adresse als An, weitere in CC — nicht an schulverein@gymnasium-heidberg.de.
+- Bei Genehmigung geht „Förderantrag genehmigt“ an den Antragsteller; dieselben Stimmberechtigten stehen in CC (ebenfalls nicht schulverein@).
 - Mit Ja oder Nein abstimmen. Genehmigt ist ein Antrag, wenn mehr als die Hälfte der Stimmberechtigten mit Ja stimmt.
 - Belege an offenen Anträgen hinterlegen (JPEG, PNG, WebP, GIF, HEIC, HEIF, PDF; höchstens 12 Dateien je Antrag und je Upload, jede bis 4 MB). Die Datei muss zur Endung passen, nicht nur den Namen tragen. In der Vorschau gibt es eine Lupe.
 - Die Abstimmung abschließen, sobald ein Beleg hinterlegt ist. Das kann nur der Schatzmeister. Danach sind Antrag, Stimmen und Belege festgeschrieben. Der Höchstbetrag darf über dem Betrag auf dem Beleg liegen.

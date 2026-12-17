@@ -688,15 +688,26 @@ describe('applications', () => {
 
   it('stores an application', async () => {
     login();
+    state.writers = [
+      { email: 'vorsitz@example.de', role_label: 'Vorsitzender und Schatzmeister' },
+      { email: 'stell@example.de', role_label: 'Stellvertretende Vorsitzende' },
+      { email: 'bei1@example.de', role_label: 'Beisitzer' },
+      { email: 'bei2@example.de', role_label: 'Beisitzer' },
+      { email: 'kasse@example.de', role_label: 'Kassenprüfung' },
+    ];
+    sendComposedMail.mockClear();
     await addApplication(formData(validApplication));
     expect(globalThis.__next.revalidated).toContain('/');
-    expect(sendPlainMail).toHaveBeenCalledWith(
+    expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: 'schulverein@gymnasium-heidberg.de',
+        to: ['vorsitz@example.de'],
+        cc: ['stell@example.de', 'bei1@example.de', 'bei2@example.de'],
         subject: 'Neuer Förderantrag von ada@example.de',
+        purpose: 'neuer-antrag',
       })
     );
-    const text = sendPlainMail.mock.calls.at(-1)[0].text;
+    expect(sendComposedMail.mock.calls.at(-1)[0].cc).not.toContain('kasse@example.de');
+    const text = sendComposedMail.mock.calls.at(-1)[0].text;
     expect(text).toContain('06.05.24');
     expect(text).toContain('ada@example.de');
     expect(text).toContain('Bücher');
@@ -704,7 +715,7 @@ describe('applications', () => {
     expect(text).toContain('persönlichen Zugang');
     expect(text).toContain('automatisch erstellt');
     expect(text).toContain('nicht verarbeitet');
-    sendPlainMail.mockRejectedValueOnce(new Error('smtp'));
+    sendComposedMail.mockRejectedValueOnce(new Error('smtp'));
     await addApplication(formData(validApplication));
     expect(globalThis.__next.revalidated).toContain('/');
   });
@@ -988,43 +999,51 @@ describe('receipts and votes', () => {
       application_amount: 1250,
     };
     sendPlainMail.mockClear();
+    sendComposedMail.mockClear();
     await castVote(formData({ applicationId: '3', decision: 'yes' }));
     expect(sendPlainMail).not.toHaveBeenCalled();
+    expect(sendComposedMail).not.toHaveBeenCalled();
+    state.writers = [
+      { email: 'vorsitz@example.de', role_label: 'Vorsitzender' },
+      { email: 'bei@example.de', role_label: 'Beisitzer' },
+      { email: 'ada@example.de', role_label: 'Stellvertretende Vorsitzende' },
+    ];
     state.applicationMail = {
       application_applicant: 'ada@example.de',
       application_purpose: 'Bücher',
       application_amount: 1250,
     };
     state.previousVote = null;
+    sendComposedMail.mockClear();
     await castVote(formData({ applicationId: '3', decision: 'yes' }));
-    expect(sendPlainMail).toHaveBeenCalledTimes(1);
-    expect(sendPlainMail).toHaveBeenCalledWith(
+    expect(sendComposedMail).toHaveBeenCalledTimes(1);
+    expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: 'ada@example.de',
-        cc: 'schulverein@gymnasium-heidberg.de',
+        to: ['ada@example.de'],
+        cc: ['vorsitz@example.de', 'bei@example.de'],
         subject: 'Ihr Förderantrag wurde genehmigt: Bücher',
         purpose: 'antrag-genehmigt',
       })
     );
-    const approval = sendPlainMail.mock.calls.at(-1)[0].text;
+    const approval = sendComposedMail.mock.calls.at(-1)[0].text;
     expect(approval).toContain('Bücher');
     expect(approval).toContain('12,50 €');
     expect(approval).toContain('schulverein@gymnasium-heidberg.de');
-    sendPlainMail.mockClear();
+    sendComposedMail.mockClear();
     state.applicationMail = {
-      application_applicant: 'Schulverein@Gymnasium-Heidberg.de',
+      application_applicant: 'antrag@example.de',
       application_purpose: 'Bücher',
       application_amount: 1250,
     };
     await castVote(formData({ applicationId: '3', decision: 'yes' }));
-    expect(sendPlainMail).toHaveBeenCalledTimes(1);
-    expect(sendPlainMail).toHaveBeenCalledWith(
+    expect(sendComposedMail).toHaveBeenCalledTimes(1);
+    expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: 'Schulverein@Gymnasium-Heidberg.de',
-        cc: undefined,
+        to: ['antrag@example.de'],
+        cc: ['vorsitz@example.de', 'bei@example.de', 'ada@example.de'],
       })
     );
-    sendPlainMail.mockRejectedValueOnce(new Error('smtp'));
+    sendComposedMail.mockRejectedValueOnce(new Error('smtp'));
     await castVote(formData({ applicationId: '3', decision: 'yes' }));
     state.applicationMail = null;
     state.voteTally = { vote_yes_count: 0, vote_eligible_count: 3 };

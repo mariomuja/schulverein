@@ -36,8 +36,16 @@ import {
   updateMember,
   withoutBankData,
 } from "../lib/members.js"
-import { getMailTemplate, listMailTemplates, sendTemplateMail, updateMailTemplate } from "../lib/outgoing-mail.js"
-import { sendPlainMail } from "../lib/mail.mjs"
+import {
+  applicationVoterEmails,
+  getMailTemplate,
+  isApplicationVoterRole,
+  listMailTemplates,
+  sendComposedTemplateMail,
+  sendTemplateMail,
+  updateMailTemplate,
+} from "../lib/outgoing-mail.js"
+import { sendComposedMail, sendPlainMail } from "../lib/mail.mjs"
 import { hashSecret } from "../lib/secret.js"
 import { sealProof } from "../lib/seal.js"
 import { resetAppState } from "./helpers.js"
@@ -45,6 +53,7 @@ import { resetAppState } from "./helpers.js"
 vi.mock("../lib/mail.mjs", () => ({
   sendPlainMail: vi.fn(async () => true),
   sendPlainMails: vi.fn(async (messages) => messages.map(() => true)),
+  sendComposedMail: vi.fn(async () => true),
 }))
 
 vi.mock("qrcode", () => ({
@@ -64,6 +73,8 @@ beforeEach(() => {
   resetEmailColumnCache()
   sendPlainMail.mockReset()
   sendPlainMail.mockResolvedValue(true)
+  sendComposedMail.mockReset()
+  sendComposedMail.mockResolvedValue(true)
 })
 
 describe("database transactions", () => {
@@ -383,6 +394,147 @@ describe("origin and mail templates", () => {
       rowCount: 1,
     }))
     expect(await sendTemplateMail({ templateId: "beitritt", addresses: ["a@b.de"], values: {} })).toBe(false)
+
+    expect(isApplicationVoterRole("Vorsitzender und Schatzmeister")).toBe(true)
+    expect(isApplicationVoterRole("Stellvertretende Vorsitzende")).toBe(true)
+    expect(isApplicationVoterRole("Beisitzer im Vorstand")).toBe(true)
+    expect(isApplicationVoterRole("Kassenprüfung")).toBe(false)
+    expect(isApplicationVoterRole("")).toBe(false)
+    expect(isApplicationVoterRole(null)).toBe(false)
+    expect(isApplicationVoterRole(undefined)).toBe(false)
+    expect(isApplicationVoterRole("   ")).toBe(false)
+
+    resetEmailColumnCache()
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("column_name = 'email'")) return { rows: [{ "?column?": 1 }], rowCount: 1 }
+      if (String(text).includes("can_write = TRUE")) {
+        return {
+          rows: [
+            { email: "vorsitz@example.de", role_label: "Vorsitzender" },
+            { email: "bei@example.de", role_label: "Beisitzer" },
+            { email: "kasse@example.de", role_label: "Kassenprüfung" },
+            { email: "vorsitz@example.de", role_label: "Stellvertretende Vorsitzende" },
+            { email: "nope", role_label: "Beisitzer" },
+            { email: null, role_label: "Beisitzer" },
+          ],
+        }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    expect(await applicationVoterEmails()).toEqual(["vorsitz@example.de", "bei@example.de"])
+
+    resetEmailColumnCache()
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("column_name = 'email'")) return { rows: [], rowCount: 0 }
+      return { rows: [], rowCount: 0 }
+    })
+    expect(await applicationVoterEmails()).toEqual([])
+
+    globalThis.__pg.query.mockRejectedValue(new Error("fehlt"))
+    sendComposedMail.mockClear()
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: ["vorsitz@example.de"],
+        cc: ["bei@example.de"],
+        values: {
+          Datum: "06.05.24",
+          Antragsteller: "ada@example.de",
+          Zweck: "Bücher",
+          Betrag: "12,50 €",
+        },
+      })
+    ).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["vorsitz@example.de"],
+        cc: ["bei@example.de"],
+        purpose: "neuer-antrag",
+      })
+    )
+    expect(await sendComposedTemplateMail({ templateId: "fehlt", to: ["a@b.de"], values: {} })).toBe(false)
+    expect(await sendComposedTemplateMail({ templateId: "neuer-antrag", to: ["nope"], values: {} })).toBe(false)
+
+    globalThis.__pg.query.mockImplementation(async () => ({
+      rows: [{ id: "neuer-antrag", subject: " ", body: " " }],
+      rowCount: 1,
+    }))
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: "vorsitz@example.de",
+        cc: "bei@example.de",
+        values: {},
+      })
+    ).toBe(false)
+
+    globalThis.__pg.query.mockRejectedValue(new Error("fehlt"))
+    sendComposedMail.mockClear()
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: [null, "vorsitz@example.de"],
+        cc: [null, "", "bei@example.de"],
+        values: {
+          Datum: "06.05.24",
+          Antragsteller: "ada@example.de",
+          Zweck: "Bücher",
+          Betrag: "12,50 €",
+        },
+      })
+    ).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["vorsitz@example.de"],
+        cc: ["bei@example.de"],
+      })
+    )
+    sendComposedMail.mockClear()
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: "vorsitz@example.de",
+        cc: null,
+        values: {
+          Datum: "06.05.24",
+          Antragsteller: "ada@example.de",
+          Zweck: "Bücher",
+          Betrag: "12,50 €",
+        },
+      })
+    ).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["vorsitz@example.de"],
+        cc: [],
+      })
+    )
+    sendComposedMail.mockClear()
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: "vorsitz@example.de",
+        cc: "",
+        values: {
+          Datum: "06.05.24",
+          Antragsteller: "ada@example.de",
+          Zweck: "Bücher",
+          Betrag: "12,50 €",
+        },
+      })
+    ).toBe(true)
+    expect(sendComposedMail.mock.calls.at(-1)[0].cc).toEqual([])
+    globalThis.__pg.query.mockImplementation(async () => ({
+      rows: [{ id: "neuer-antrag", subject: "", body: "Hallo" }],
+      rowCount: 1,
+    }))
+    expect(
+      await sendComposedTemplateMail({
+        templateId: "neuer-antrag",
+        to: "vorsitz@example.de",
+        values: {},
+      })
+    ).toBe(false)
   })
 })
 
