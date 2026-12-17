@@ -1,12 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { importStatement } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from './ApplicationFold';
+import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
+import {
+  defaultBerichtYears,
+  yearsWithLedgerBookings,
+} from '../lib/finanzamt-bericht.mjs';
 import { statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
@@ -126,13 +131,16 @@ export default function LedgerPanel({
   initialNotice = '',
   selectedAccount = '',
   canWrite = false,
+  reportHint = '',
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const titleId = useId();
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort(
     (left, right) => left.localeCompare(right, 'de', { numeric: true })
   );
   const accountKey = accounts.join('\n');
+  const bookingYears = useMemo(() => yearsWithLedgerBookings(entries), [entries]);
   const [account, setAccount] = useState(() => selectedLedgerAccount(accounts, selectedAccount));
   const [query, setQuery] = useState('');
   const [incomeSort, setIncomeSort] = useState({ key: 'date', dir: 'desc' });
@@ -140,6 +148,22 @@ export default function LedgerPanel({
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState(initialNotice);
   const [pending, setPending] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(bookingYears));
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setSelectedYears((current) => {
+      const allowed = new Set(bookingYears);
+      const kept = current.filter((year) => allowed.has(year));
+      if (kept.length > 0) return kept;
+      return defaultBerichtYears(bookingYears);
+    });
+  }, [bookingYears]);
   useEffect(() => {
     const list = accountKey ? accountKey.split('\n') : [];
     const requested = String(selectedAccount ?? '').trim();
@@ -213,15 +237,24 @@ export default function LedgerPanel({
             />
           </label>
         ) : null}
-        <Link
+        <button
+          type="button"
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: '0.875rem', minHeight: '44px' }}
-          href="/einnahmen/bericht"
+          onClick={() => setReportOpen(true)}
+          disabled={bookingYears.length === 0}
         >
           <i className="bi bi-download" aria-hidden="true" />
           Bericht herunterladen
-        </Link>
+        </button>
       </div>
+      {reportHint || bookingYears.length === 0 ? (
+        <div className="alert alert-warning" role="status">
+          {bookingYears.length === 0
+            ? 'Für den Finanzamt-Bericht fehlen importierte Kontoauszugsbuchungen. Bitte zuerst Auszüge importieren.'
+            : reportHint}
+        </div>
+      ) : null}
       <div className="mb-3">
         {summaries.map((line) => {
           const splitAt = line.lastIndexOf(' (');
@@ -298,6 +331,89 @@ export default function LedgerPanel({
       <ApplicationFold title="Kontoauszüge">
         <StatementFiles files={statementsForAccount(files, account)} canChange={canWrite} />
       </ApplicationFold>
+      {reportOpen && mounted
+        ? createPortal(
+            <Dialog onClose={() => setReportOpen(false)} titleId={titleId} className="modal-dialog">
+              <form
+                className="modal-content"
+                action="/einnahmen/bericht"
+                method="get"
+                onSubmit={() => setReportOpen(false)}
+              >
+                <div className="modal-header">
+                  <h2 className="modal-title h5" id={titleId}>
+                    Finanzamt-Bericht
+                  </h2>
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label="Schließen"
+                    onClick={() => setReportOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  <p className="mb-2">
+                    Jahre mit importierten Kontoauszugsbuchungen auswählen. Der PDF-Bericht bereitet
+                    Freistellungsunterlagen vor (EÜR, Tätigkeitsbericht aus Förderanträgen, Vermögen
+                    aus Kontoständen). Satzung und MV-Protokolle bitte selbst beifügen.
+                  </p>
+                  {bookingYears.length === 0 ? (
+                    <p className="text-secondary mb-0">Keine Jahre mit Buchungen vorhanden.</p>
+                  ) : (
+                    <fieldset className="mb-0">
+                      <legend className="form-label fs-6">Berichtsjahre</legend>
+                      <div className="d-flex flex-column gap-2">
+                        {bookingYears.map((year) => {
+                          const id = `bericht-jahr-${year}`;
+                          const checked = selectedYears.includes(year);
+                          return (
+                            <div className="form-check" key={year}>
+                              <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id={id}
+                                name="jahre"
+                                value={year}
+                                checked={checked}
+                                onChange={() => {
+                                  setSelectedYears((current) =>
+                                    current.includes(year)
+                                      ? current.filter((item) => item !== year)
+                                      : [...current, year].sort((left, right) => right - left)
+                                  );
+                                }}
+                              />
+                              <label className="form-check-label" htmlFor={id}>
+                                {year}
+                              </label>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  <button
+                    className="btn btn-outline-secondary"
+                    type="button"
+                    onClick={() => setReportOpen(false)}
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    type="submit"
+                    disabled={selectedYears.length === 0}
+                  >
+                    PDF herunterladen
+                  </button>
+                </div>
+              </form>
+            </Dialog>,
+            document.body
+          )
+        : null}
     </>
   );
 }

@@ -1,18 +1,45 @@
 import { canReadLedger } from '../../../../lib/access';
 import { boardUser } from '../../../../lib/auth';
+import {
+  defaultBerichtYears,
+  listApprovedApplicationsInYears,
+  parseBerichtYears,
+  resolveBerichtYears,
+  yearsWithLedgerBookings,
+} from '../../../../lib/finanzamt-bericht.mjs';
+import { buildFinanzamtBerichtPdf } from '../../../../lib/finanzamt-bericht-pdf.js';
 import { listLedgerEntries, readLedgerAccountBalances } from '../../../../lib/ledger.mjs';
-import { buildLedgerPdf } from '../../../../lib/ledger-pdf.js';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function GET(request) {
   const user = await boardUser();
   if (!user || !canReadLedger(user)) return Response.redirect(new URL('/', request.url));
-  const pdf = await buildLedgerPdf(await listLedgerEntries(), await readLedgerAccountBalances());
+
+  const entries = await listLedgerEntries();
+  const available = yearsWithLedgerBookings(entries);
+  const url = new URL(request.url);
+  const requested = parseBerichtYears(url.searchParams);
+  const years = resolveBerichtYears(
+    requested.length > 0 ? requested : defaultBerichtYears(available),
+    available
+  );
+
+  if (years.length === 0) {
+    return Response.redirect(new URL('/einnahmen?hinweis=bericht-jahre', request.url));
+  }
+
+  const [applications, balances] = await Promise.all([
+    listApprovedApplicationsInYears(years),
+    readLedgerAccountBalances(),
+  ]);
+  const pdf = await buildFinanzamtBerichtPdf({ years, entries, applications, balances });
+  const stamp = years.join('-');
   return new Response(pdf, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': 'attachment; filename="Einnahmen-und-Ausgaben.pdf"',
+      'Content-Disposition': `attachment; filename="Freistellung-Bericht-${stamp}.pdf"`,
       'Cache-Control': 'no-store',
     },
   });

@@ -58,13 +58,19 @@ describe("Einnahmen und Ausgaben", () => {
     expect(screen.getByText("Termingeld 3 Monate:")).toBeTruthy()
     const button = screen.getByText("Kontoauszug importieren")
     expect(button.style.fontSize).toBe("0.875rem")
-    const report = screen.getByRole("link", { name: "Bericht herunterladen" })
-    expect(report.getAttribute("href")).toBe("/einnahmen/bericht")
+    const report = screen.getByRole("button", { name: "Bericht herunterladen" })
+    expect(report.disabled).toBe(false)
     expect(screen.getByLabelText("Konto:").value).toBe("10000001")
     expect(screen.getByRole("option", { name: "3031838740 (Termingeld 6 Monate)" })).toBeTruthy()
     expect(screen.getByRole("option", { name: "3031838741 (Termingeld 3 Monate)" })).toBeTruthy()
     expect(report.querySelector("i").className).toContain("bi-download")
     expect(report.style.fontSize).toBe("0.875rem")
+    fireEvent.click(report)
+    expect(screen.getByRole("heading", { name: "Finanzamt-Bericht" })).toBeTruthy()
+    expect(screen.getByLabelText("2026")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "PDF herunterladen" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    expect(screen.queryByRole("heading", { name: "Finanzamt-Bericht" })).toBeNull()
     expect(section("Einnahmen").getByRole("table").style.fontSize).toBe("0.8125rem")
     expect(section("Einnahmen").queryByRole("separator", { name: "Spaltenbreite ändern" })).toBeNull()
     expect(section("Einnahmen").getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
@@ -101,12 +107,20 @@ describe("Einnahmen und Ausgaben", () => {
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "" } })
     fireEvent.change(screen.getByLabelText("Konto:"), { target: { value: "10000002" } })
     expect(globalThis.__next.router.replace).toHaveBeenCalledWith("/einnahmen?konto=10000002", { scroll: false })
-    expect(screen.getByRole("link", { name: "Bericht herunterladen" }).getAttribute("href")).toBe("/einnahmen/bericht")
+    expect(screen.getByRole("button", { name: "Bericht herunterladen" }).disabled).toBe(false)
     expect(section("Einnahmen").getByText("Spende anderes Konto")).toBeTruthy()
     expect(section("Einnahmen").queryByText("Beitrag Verein")).toBeNull()
     expect(section("Ausgaben").getByText("Keine passenden Buchungen.")).toBeTruthy()
     fireEvent.change(screen.getByLabelText("Suche"), { target: { value: "Beitrag" } })
     expect(section("Einnahmen").getByText("Keine passenden Buchungen.")).toBeTruthy()
+  })
+
+  it("sperrt den Bericht ohne Buchungsjahre", () => {
+    render(h(LedgerPanel, { entries: [], canWrite: false }))
+    expect(screen.getByRole("button", { name: "Bericht herunterladen" }).disabled).toBe(true)
+    expect(
+      screen.getByText(/Für den Finanzamt-Bericht fehlen importierte Kontoauszugsbuchungen/)
+    ).toBeTruthy()
   })
 
   it("behält die Kontonummer nach dem Neuladen", () => {
