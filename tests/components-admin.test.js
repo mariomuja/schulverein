@@ -332,7 +332,7 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('button', { name: 'Chat' })).toBeTruthy();
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
-    expect(screen.getByText('Ida')).toBeTruthy();
+    expect(screen.getByText('Ida Beispiel')).toBeTruthy();
     view.unmount();
 
     sessionRows = [dbUser({ role_label: 'Beisitzer', members_access: 'read' })];
@@ -344,8 +344,8 @@ describe('SiteHeader', () => {
     view = render(await SiteHeader());
     expect(screen.queryByText(/Anmeldetoken/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
-    expect(screen.queryByText('Ida')).toBeNull();
-    expect(screen.getByText('Max')).toBeTruthy();
+    expect(screen.queryByText('Ida Beispiel')).toBeNull();
+    expect(screen.getByText('Max Mustermann')).toBeTruthy();
     view.unmount();
   });
 });
