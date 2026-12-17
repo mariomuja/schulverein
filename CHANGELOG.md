@@ -4,6 +4,7 @@
 
 ### Added
 
+- Förderanträge als aufklappbare Karten (Datum, Antragsteller, Zweck in der Zusammenfassung; Details darunter)
 - Legacy Volksbank-Auftragsbestätigungen: Import abgeschlossener/genehmigter Förderanträge ohne aktuelle Stimmen (`legacy-external-v1`), Jahr-Filter-Schalter über der Suche, gelbe Hinweisnotiz unter Abstimmung
 - Einnahmen&Ausgaben „Bericht herunterladen“: year dialog (only years with imported Kontoauszug bookings) and Freistellung-prep PDF (EÜR, Tätigkeitsbericht from Förderanträge, Vermögen/Kontostände) with legal bases, Gemeinnützigkeit note, and explicit data gaps (Satzung/MV protocols not generated)
 - `/api/mail` for authenticated mail send, inbox/sent listing, UID delete and Sent-subject purge (`MAIL_API_TOKEN` / `INBOX_READ_TOKEN` or `settings.mail_api_token_hash`)

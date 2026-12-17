@@ -312,6 +312,10 @@ describe("ApplicationCards", () => {
       }),
     )
     expect(screen.getByText("Ada Lovelace")).toBeTruthy()
+    expect(document.querySelector("details.application-card")).toBeTruthy()
+    expect(document.querySelector(".application-card-summary")).toBeTruthy()
+    expect(screen.queryByText("Antragsteller:")).toBeNull()
+    expect(screen.queryByText(/Antrag vom:/)).toBeNull()
 
     expect(screen.getByText(/Dieser Antrag ist abgeschlossen/).parentElement.className).not.toContain("border-top")
     expect(screen.queryByRole("link", { name: "Ada Lovelace" })).toBeNull()
@@ -325,7 +329,8 @@ describe("ApplicationCards", () => {
       }),
     )
     expect(screen.getByText("ada@example.de").className).toContain("text-break")
-    expect(screen.getAllByText("Antragsteller:").length).toBeGreaterThan(0)
+    expect(screen.getByText("ada@example.de").className).toContain("mail-address-plain")
+    expect(screen.queryByText("Antragsteller:")).toBeNull()
     mailed.unmount()
     const blank = render(
       h(ApplicationCards, {
@@ -336,7 +341,7 @@ describe("ApplicationCards", () => {
         editId: null,
       }),
     )
-    expect(screen.getAllByText("Antragsteller:").length).toBeGreaterThan(0)
+    expect(blank.container.querySelector(".application-card-summary")).toBeTruthy()
     blank.unmount()
     expect(screen.queryByText("Festgeschrieben")).toBeNull()
     expect(screen.queryByText("Abstimmung abgeschlossen")).toBeNull()
@@ -549,15 +554,25 @@ describe("ApplicationsTable", () => {
           sealed: true,
           approved: true,
           legacyExternal: true,
-          voters: [],
-          votes: {},
+          voters: [writers()[0]],
+          votes: { [writers()[0].id]: "yes" },
           hasVotes: true,
         }),
+        application({
+          id: 2,
+          voters: [writers()[0], writers()[1]],
+          votes: {},
+          hasVotes: false,
+        }),
       ],
-      user: boardUser(),
+      user: boardUser({ id: writers()[0].id }),
     })
     expect(screen.getByText(/Auftragsbestätigungen der Volksbank/)).toBeTruthy()
+    expect(document.querySelector(".vote-cell")).toBeTruthy()
+    expect(document.querySelector(".vote-outside")).toBeTruthy()
   })
+
+
 
   it("covers width fitting, floors, and rejected saved values", () => {
     const cases = [

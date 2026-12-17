@@ -12,7 +12,7 @@ export default function MailAddressLink({ address, className = '' }) {
   return (
     <button
       type="button"
-      className={`btn btn-link p-0 text-start align-baseline text-break ${className}`.trim()}
+      className={`btn btn-link p-0 text-start align-baseline text-break text-decoration-none ${className}`.trim()}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

@@ -14,6 +14,9 @@ concurrency:
   group: import-legacy-volksbank
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   import:
     name: Migrate and import
