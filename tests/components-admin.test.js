@@ -824,6 +824,8 @@ describe('UserAdmin', () => {
       name: 'Neu Mitglied',
       loginUrl: 'https://example.test/neu',
     });
+    expect(document.querySelector('.user-email-field')).toBeTruthy();
+    expect(document.getElementById('email-3').labels[0].textContent.trim()).toBe('E-Mail-Adresse');
     fireEvent.change(document.getElementById('email-3'), {
       target: { value: 'max@example.de' },
     });
@@ -836,6 +838,8 @@ describe('UserAdmin', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Neuer Benutzer' }));
     expect(document.querySelector('.user-add-modal')).toBeTruthy();
+    expect(document.querySelector('.user-add-modal .user-add-dialog')).toBeTruthy();
+    expect(document.querySelector('.user-add-backdrop')).toBeTruthy();
     const addDetails = [...document.querySelectorAll('.user-add-modal details.join-disclosure')];
     expect(addDetails.map((entry) => entry.querySelector('summary')?.textContent.trim())).toEqual([
       'Rollen',
