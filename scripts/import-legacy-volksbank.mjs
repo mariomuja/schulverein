@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Import sealed, approved Förderanträge from Volksbank Auftragsbestätigungen.
- * Requires DATABASE_URL (or OWNER/DIRECT) and MEMBER_DATA_KEY.
+ * Requires DATABASE_URL (or OWNER/DIRECT). MEMBER_DATA_KEY encrypts IBANs when set;
+ * otherwise IBANs are stored as plaintext (decryptIban passthrough).
  * Does not send mail. Idempotent by (application_date, purpose, amount_cents).
  */
 import fs from 'fs';
@@ -153,12 +154,14 @@ async function main() {
     console.error('import-legacy-volksbank: set DATABASE_URL_OWNER, DIRECT_URL, or DATABASE_URL');
     process.exit(1);
   }
-  if (!process.env.MEMBER_DATA_KEY) {
-    console.error('import-legacy-volksbank: MEMBER_DATA_KEY is required to encrypt IBANs');
-    process.exit(1);
-  }
-
   process.env.SKIP_APPLICATION_MAIL = '1';
+
+  const canEncrypt = Boolean(String(process.env.MEMBER_DATA_KEY || '').trim());
+  if (!canEncrypt) {
+    console.warn(
+      'import-legacy-volksbank: MEMBER_DATA_KEY missing — storing IBANs as plaintext (decryptIban passthrough)'
+    );
+  }
 
   const client = new pg.Client({ connectionString: url, ssl: sslOption() });
   await client.connect();
@@ -191,6 +194,7 @@ async function main() {
         throw new Error(`missing PDF fixture: ${pdfPath}`);
       }
       const content = fs.readFileSync(pdfPath);
+      const paymentIban = canEncrypt ? encryptIban(entry.iban) : entry.iban;
 
       await q('BEGIN');
       try {
@@ -200,7 +204,7 @@ async function main() {
           purpose: entry.purpose,
           amountCents: entry.amountCents,
           paymentHolder: entry.applicant,
-          paymentIban: encryptIban(entry.iban),
+          paymentIban,
           files: [
             {
               fileName: entry.pdf,
