@@ -458,9 +458,11 @@ describe('finanzamt bericht model', () => {
       ],
       balances: {},
     });
-    const mittel = withoutReceipt.yearSections[0].chapters.vermoegen.mittelverwendung.join(' ');
-    expect(mittel).toContain('Skifahrt');
-    expect(mittel).not.toMatch(/mit Beleg/);
+    const bullet = withoutReceipt.yearSections[0].chapters.vermoegen.mittelverwendung.find((line) =>
+      line.includes('Skifahrt')
+    );
+    expect(bullet).toContain('40,00 EUR');
+    expect(bullet).not.toMatch(/Beleg/);
 
     expect(buildFinanzamtBerichtModel().years).toEqual([]);
 
