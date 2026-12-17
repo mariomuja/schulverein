@@ -65,14 +65,7 @@ function ExportLinks({ sort, primary = false }) {
   );
 }
 
-export default function Board({
-  user,
-  data,
-  hinweis,
-  sort,
-  filter = '',
-  editId = null,
-}) {
+export default function Board({ user, data, hinweis, sort, filter = '', editId = null }) {
   const message = hints[hinweis];
   const filtered = data.applications.filter((application) => matchesFilter(application, filter));
 

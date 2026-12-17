@@ -34,14 +34,7 @@ export async function HomeScreen({ searchParams }) {
 
   const data = await loadBoard(sort, { revealPayment: canCloseVoting(user) });
   return (
-    <Board
-      user={user}
-      data={data}
-      hinweis={hinweis}
-      sort={sort}
-      filter={filter}
-      editId={editId}
-    />
+    <Board user={user} data={data} hinweis={hinweis} sort={sort} filter={filter} editId={editId} />
   );
 }
 
