@@ -397,7 +397,16 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    fireEvent.click(screen.getByText('Kontoauszüge'));
+    const accountField = screen.getByLabelText('Konto:');
+    const statements = screen.getByText('Kontoauszüge');
+    const search = screen.getByLabelText('Suche');
+    expect(
+      accountField.compareDocumentPosition(statements) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      statements.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    fireEvent.click(statements);
     expect(screen.getByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeTruthy();
     expect(screen.queryByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
     expect(screen.queryByText('notiz.pdf')).toBeNull();
