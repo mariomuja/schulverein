@@ -79,12 +79,16 @@ push workflows) running after automerge:
 1. Prefer repository secret `AUTO_MERGE_TOKEN`: a fine-grained PAT (or classic PAT /
    GitHub App installation token) that can merge PRs into `main`. Merges with that
    token are normal pushes, so Deploy & migrate starts automatically.
+   - Token owner must be able to merge to `main` (repo owner or collaborator with write).
    - Fine-grained PAT: repository access only this repo; permissions **Contents**
-     Read and write, **Pull requests** Read and write.
+     Read and write **and** **Pull requests** Read and write (both required —
+     Contents alone yields `Resource not accessible by personal access token
+     (mergePullRequest)`).
+   - Classic PAT: `repo` scope.
    - Add under Settings → Secrets and variables → Actions as `AUTO_MERGE_TOKEN`.
-2. Without `AUTO_MERGE_TOKEN`, Auto-merge still merges with `GITHUB_TOKEN` and then
-   starts **Deploy & migrate database** via `workflow_dispatch` so schema columns
-   are still applied.
+2. Without `AUTO_MERGE_TOKEN`, or if the PAT cannot merge, Auto-merge falls back to
+   `GITHUB_TOKEN` and then starts **Deploy & migrate database** via
+   `workflow_dispatch` so schema columns are still applied.
 
 ### Required GitHub repository secrets
 
