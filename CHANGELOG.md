@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Legacy-Volksbank-Verwendungszwecke: Abkürzung „FA“, Antragsdatum und Trennzeichen entfernt (Datum steht am Antrag)
+
 ### Added
 
 - Förderanträge als aufklappbare Karten (Datum, Antragsteller, Zweck in der Zusammenfassung; Details darunter)
