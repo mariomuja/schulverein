@@ -115,7 +115,8 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText(/keinen wirtschaftlichen Geschäftsbetrieb/)).toBeNull();
     expect(screen.queryByText(/Hinweise zur Datenlage in der Anwendung/)).toBeNull();
     expect(screen.getByRole('button', { name: 'PDF herunterladen' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(screen.queryByRole('heading', { name: 'Finanzamt-Bericht' })).toBeNull();
 
     const fetchMock = vi.fn().mockResolvedValue({
