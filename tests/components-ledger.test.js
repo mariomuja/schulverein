@@ -250,6 +250,10 @@ describe('Einnahmen und Ausgaben', () => {
           },
         ],
         canWrite: true,
+        files: [
+          { id: 11, name: '10000001_2026_Nr.001_Kontoauszug.pdf' },
+          { id: 12, name: '10000001_2024_Nr.002_Kontoauszug.pdf' },
+        ],
       })
     );
     const filters = screen.getByRole('group', { name: 'Jahr' });
@@ -260,14 +264,20 @@ describe('Einnahmen und Ausgaben', () => {
     expect(within(filters).getByRole('button', { name: '2024' })).toBeTruthy();
     expect(screen.getByText('Beitrag Verein')).toBeTruthy();
     expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
+    fireEvent.click(screen.getByText('Kontoauszüge'));
+    expect(screen.getByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.getByText('10000001_2024_Nr.002_Kontoauszug.pdf')).toBeTruthy();
     fireEvent.click(within(filters).getByRole('button', { name: '2024' }));
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
     expect(section('Einnahmen').getByText('Altjahr Einnahme')).toBeTruthy();
     expect(section('Ausgaben').getByText('Altjahr Ausgabe')).toBeTruthy();
     expect(section('Einnahmen').queryByText('Altjahr Ausgabe')).toBeNull();
+    expect(screen.queryByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
+    expect(screen.getByText('10000001_2024_Nr.002_Kontoauszug.pdf')).toBeTruthy();
     fireEvent.click(within(filters).getByRole('button', { name: 'Alle' }));
     expect(screen.getByText('Beitrag Verein')).toBeTruthy();
     expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
+    expect(screen.getByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
   });
 
   it('sperrt den Bericht ohne Buchungsjahre', () => {

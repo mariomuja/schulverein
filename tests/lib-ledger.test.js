@@ -5,7 +5,7 @@ import { listLedgerEntries, listStatementFiles, readLedgerAccountBalances, readL
 import { PDFDocument } from "pdf-lib"
 import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, newerStatementBalance, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
 import { cleanPurpose } from "../lib/purpose.mjs"
-import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber, statementsForAccount } from "../lib/statement.mjs"
+import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber, statementYearFromName, statementsForAccount } from "../lib/statement.mjs"
 import { useTestState } from "./helpers.js"
 
 useTestState()
@@ -128,12 +128,23 @@ describe("Kontoauszug", () => {
     expect(accountNumberFromName("3031838741_2026_Nr.002_Kontoauszug.pdf")).toBe("3031838741")
     expect(accountNumberFromName("Notiz_31838740_Kontoauszug.pdf")).toBe("")
     expect(accountNumberFromName("notiz.pdf")).toBe("")
+    expect(statementYearFromName("31838740_2024_Nr.003_Kontoauszug.pdf")).toBe("2024")
+    expect(statementYearFromName("3031838741_2026_Nr.002_Kontoauszug.pdf")).toBe("2026")
+    expect(statementYearFromName("notiz.pdf")).toBe("")
+    expect(statementYearFromName("Notiz_31838740_Kontoauszug.pdf")).toBe("")
     const listed = statementsForAccount([
       { name: "31838740_2026_Nr.004_Kontoauszug.pdf" },
+      { name: "31838740_2024_Nr.003_Kontoauszug.pdf" },
       { name: "3031838740_2026_Nr.001_Kontoauszug.pdf" },
       { name: "notiz.pdf" },
     ], "31838740")
-    expect(listed.map((file) => file.name)).toEqual(["31838740_2026_Nr.004_Kontoauszug.pdf"])
+    expect(listed.map((file) => file.name)).toEqual([
+      "31838740_2026_Nr.004_Kontoauszug.pdf",
+      "31838740_2024_Nr.003_Kontoauszug.pdf",
+    ])
+    expect(statementsForAccount(listed, "31838740", 2024).map((file) => file.name)).toEqual([
+      "31838740_2024_Nr.003_Kontoauszug.pdf",
+    ])
     expect(ledgerAccountLabel("31838740")).toBe("31838740 (Hauptkonto)")
     expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
     expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
