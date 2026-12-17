@@ -7,6 +7,7 @@ import {
   clubLegalName,
   finanzamtDerivedChapters,
   finanzamtExternalChapters,
+  isVermogensverwaltungBooking,
   listApprovedApplicationsInYears,
   listFinanzamtBerichtGaps,
   finanzamtSelectionNotices,
@@ -126,12 +127,14 @@ describe('finanzamt statutory provisions', () => {
 
     const empty = buildStatutoryProvisions({ years: [], entries: [], applications: [] });
     // FA-facing text stays neutral — no data-gap admissions.
-    expect(empty.every((row) => !/noch keine|fehlen noch|App nicht|gesondert beifügen/i.test(row.compliance))).toBe(
-      true
-    );
-    expect(empty.some((row) => /Kontoaufzeichnungen|Mittelverwendung|Vermögenslage/.test(row.compliance))).toBe(
-      true
-    );
+    expect(
+      empty.every(
+        (row) => !/noch keine|fehlen noch|App nicht|gesondert beifügen/i.test(row.compliance)
+      )
+    ).toBe(true);
+    expect(
+      empty.some((row) => /Kontoaufzeichnungen|Mittelverwendung|Vermögenslage/.test(row.compliance))
+    ).toBe(true);
     const coerced = buildStatutoryProvisions({
       years: [2026],
       entries: null,
@@ -139,7 +142,12 @@ describe('finanzamt statutory provisions', () => {
       balances: {},
     });
     expect(
-      coerced.every((row) => !/noch keine Kontoauszugsbuchungen|keine genehmigten Förderanträge mit Belegen hinterlegt/.test(row.compliance))
+      coerced.every(
+        (row) =>
+          !/noch keine Kontoauszugsbuchungen|keine genehmigten Förderanträge mit Belegen hinterlegt/.test(
+            row.compliance
+          )
+      )
     ).toBe(true);
   });
 });
@@ -220,14 +228,13 @@ describe('finanzamt bericht model', () => {
     expect(year.chapters.vermoegen.mittelverwendung.join(' ')).toMatch(
       /keinen wirtschaftlichen|kein wirtschaftlicher/
     );
-    expect(
-      year.gaps.some((gap) => /wirtschaftlicher Geschäftsbetrieb besteht nicht/.test(gap))
-    ).toBe(true);
-    expect(
-      year.gaps.some((gap) => gap.includes('Sphären') && gap.includes('wirtschaftlicher'))
-    ).toBe(false);
+    expect(year.chapters.jahresabschluss.hasVermogensverwaltung).toBe(false);
+    expect(year.gaps.some((gap) => /Ideellem Bereich und Vermögensverwaltung/.test(gap))).toBe(
+      false
+    );
     expect(year.gaps.some((gap) => gap.includes('Satzung'))).toBe(true);
     expect(model.globalGaps.some((gap) => gap.includes('Mitgliederversammlung'))).toBe(true);
+    expect(model.globalGaps.some((gap) => /Vermögensverwaltung/.test(gap))).toBe(false);
     expect(model.intro.join(' ')).not.toMatch(/Nicht enthalten|Datenlücke/i);
     const listed = listFinanzamtBerichtGaps(model);
     expect(listed.some((row) => row.year === 2026 && /Satzung/.test(row.text))).toBe(true);
@@ -236,9 +243,9 @@ describe('finanzamt bericht model', () => {
     );
     expect(listFinanzamtBerichtGaps(null)).toEqual([]);
     expect(listFinanzamtBerichtGaps({})).toEqual([]);
-    expect(listFinanzamtBerichtGaps({ yearSections: [{ year: 2020 }], globalGaps: undefined })).toEqual(
-      []
-    );
+    expect(
+      listFinanzamtBerichtGaps({ yearSections: [{ year: 2020 }], globalGaps: undefined })
+    ).toEqual([]);
     expect(finanzamtSelectionNotices({ years: [] })).toEqual([]);
     const dialogHints = finanzamtSelectionNotices({
       years: [2025],
@@ -255,10 +262,13 @@ describe('finanzamt bericht model', () => {
       applications: [],
       balances: { currentCents: 1, currentOn: '2025-01-01' },
     });
-    expect(dialogHints.some((hint) => /Für 2025 sind in der Anwendung keine genehmigten/.test(hint))).toBe(
-      true
-    );
+    expect(
+      dialogHints.some((hint) => /Für 2025 sind in der Anwendung keine genehmigten/.test(hint))
+    ).toBe(true);
     expect(dialogHints.some((hint) => /Satzung und Protokolle/.test(hint))).toBe(true);
+    expect(dialogHints.some((hint) => /Ideellem Bereich und Vermögensverwaltung/.test(hint))).toBe(
+      false
+    );
     expect(
       finanzamtSelectionNotices({
         years: [2024],
@@ -360,7 +370,9 @@ describe('finanzamt bericht model', () => {
       multi.yearSections[0].chapters.vermoegen.accounts.map((row) => row.accountNumber)
     ).toEqual(['31838740', '3031838740', '3031838741', '10000001', '10000002']);
     expect(
-      multi.yearSections[0].chapters.vermoegen.accounts.filter((row) => row.hadBookings).map((row) => row.accountNumber)
+      multi.yearSections[0].chapters.vermoegen.accounts
+        .filter((row) => row.hadBookings)
+        .map((row) => row.accountNumber)
     ).toEqual(['10000001', '10000002']);
     expect(multi.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toContain(
       'Förderung'
@@ -535,6 +547,71 @@ describe('finanzamt bericht query', () => {
   });
 });
 
+describe('finanzamt vermoegensverwaltung spheres', () => {
+  it('classifies interest bookings and splits EÜR spheres', () => {
+    expect(isVermogensverwaltungBooking({ purpose: 'Zinsen' })).toBe(true);
+    expect(isVermogensverwaltungBooking({ purpose: 'Zinsauszahlung auf Kto. / 1' })).toBe(true);
+    expect(isVermogensverwaltungBooking({ purpose: 'Habenzins Termingeld' })).toBe(true);
+    expect(isVermogensverwaltungBooking({ purpose: 'Mitgliedsbeitrag' })).toBe(false);
+    expect(isVermogensverwaltungBooking({})).toBe(false);
+
+    const model = buildFinanzamtBerichtModel({
+      years: [2026],
+      entries: [
+        {
+          id: 1,
+          kind: 'income',
+          bookedOn: '2026-01-02',
+          purpose: 'Mitgliedsbeitrag',
+          amountCents: 2500,
+          accountNumber: '31838740',
+        },
+        {
+          id: 2,
+          kind: 'income',
+          bookedOn: '2026-02-01',
+          purpose: 'Zinsen',
+          amountCents: 4602,
+          accountNumber: '31838740',
+        },
+        {
+          id: 3,
+          kind: 'expense',
+          bookedOn: '2026-02-02',
+          purpose: 'Zinsauszahlung auf Kto. / 1',
+          amountCents: 4602,
+          accountNumber: '3031838740',
+        },
+        {
+          id: 4,
+          kind: 'expense',
+          bookedOn: '2026-03-01',
+          purpose: 'Material',
+          amountCents: 1000,
+          accountNumber: '31838740',
+        },
+      ],
+      applications: [],
+      balances: { currentCents: 1, currentOn: '2026-12-01' },
+    });
+    const ja = model.yearSections[0].chapters.jahresabschluss;
+    expect(ja.hasVermogensverwaltung).toBe(true);
+    expect(ja.incomeCents).toBe(7102);
+    expect(ja.expenseCents).toBe(5602);
+    expect(ja.ideell.income).toHaveLength(1);
+    expect(ja.ideell.income[0].purpose).toMatch(/Mitgliedsbeitrag/);
+    expect(ja.ideell.expenses).toHaveLength(1);
+    expect(ja.ideell.incomeCents).toBe(2500);
+    expect(ja.ideell.expenseCents).toBe(1000);
+    expect(ja.vermoegensverwaltung.income).toHaveLength(1);
+    expect(ja.vermoegensverwaltung.expenses).toHaveLength(1);
+    expect(ja.vermoegensverwaltung.incomeCents).toBe(4602);
+    expect(ja.vermoegensverwaltung.expenseCents).toBe(4602);
+    expect(ja.note).toMatch(/Vermögensverwaltung/);
+    expect(ja.note).toMatch(/Ideellem Bereich/);
+  });
+});
+
 describe('finanzamt bericht pdf', () => {
   it('renders a multi-year PDF', async () => {
     const bytes = await buildFinanzamtBerichtPdf({
@@ -578,9 +655,45 @@ describe('finanzamt bericht pdf', () => {
     expect(raw).not.toMatch(/Gesamthinweise für die Freistellung/);
     expect(raw).not.toMatch(/Hinweise \/ Datenlücken/);
     expect(raw).not.toMatch(/Rücklagenbeschlüsse/);
-    expect(raw).not.toMatch(/nicht aus der App|werden nicht aus|bitte selbst beifügen|Vorbereitungshilfe/i);
+    expect(raw).not.toMatch(
+      /nicht aus der App|werden nicht aus|bitte selbst beifügen|Vorbereitungshilfe/i
+    );
 
     const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] });
     expect(Buffer.from(empty).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('renders Ideell and Vermögensverwaltung tables when Zinsen exist', async () => {
+    const input = {
+      years: [2026],
+      entries: [
+        {
+          id: 1,
+          kind: 'income',
+          bookedOn: '2026-01-02',
+          purpose: 'Beitrag',
+          amountCents: 2500,
+          accountNumber: '31838740',
+        },
+        {
+          id: 2,
+          kind: 'income',
+          bookedOn: '2026-02-01',
+          purpose: 'Zinsen',
+          amountCents: 1200,
+          accountNumber: '31838740',
+        },
+      ],
+      applications: [],
+      balances: { currentCents: 1, currentOn: '2026-01-01' },
+    };
+    expect(
+      buildFinanzamtBerichtModel(input).yearSections[0].chapters.jahresabschluss
+        .hasVermogensverwaltung
+    ).toBe(true);
+    const bytes = await buildFinanzamtBerichtPdf(input);
+    expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe('%PDF-');
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
   });
 });
