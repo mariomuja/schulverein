@@ -7,11 +7,9 @@ import { importStatement } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from './ApplicationFold';
 import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
+import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
-import {
-  defaultBerichtYears,
-  yearsWithLedgerBookings,
-} from '../lib/finanzamt-bericht.mjs';
+import { defaultBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
 import { statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
@@ -136,6 +134,7 @@ export default function LedgerPanel({
   const router = useRouter();
   const searchParams = useSearchParams();
   const titleId = useId();
+  const mounted = useClientMounted();
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort(
     (left, right) => left.localeCompare(right, 'de', { numeric: true })
   );
@@ -149,21 +148,12 @@ export default function LedgerPanel({
   const [notice, setNotice] = useState(initialNotice);
   const [pending, setPending] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(bookingYears));
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setSelectedYears((current) => {
-      const allowed = new Set(bookingYears);
-      const kept = current.filter((year) => allowed.has(year));
-      if (kept.length > 0) return kept;
-      return defaultBerichtYears(bookingYears);
-    });
-  }, [bookingYears]);
+  function openReportDialog() {
+    setSelectedYears(defaultBerichtYears(bookingYears));
+    setReportOpen(true);
+  }
   useEffect(() => {
     const list = accountKey ? accountKey.split('\n') : [];
     const requested = String(selectedAccount ?? '').trim();
@@ -241,7 +231,7 @@ export default function LedgerPanel({
           type="button"
           className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
           style={{ fontSize: '0.875rem', minHeight: '44px' }}
-          onClick={() => setReportOpen(true)}
+          onClick={openReportDialog}
           disabled={bookingYears.length === 0}
         >
           <i className="bi bi-download" aria-hidden="true" />

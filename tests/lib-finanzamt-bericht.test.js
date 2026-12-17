@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it } from "vitest"
 import {
   buildFinanzamtBerichtModel,
   clubLegalName,
-  defaultBerichtYears,
   finanzamtDerivedChapters,
   finanzamtExternalChapters,
   listApprovedApplicationsInYears,
+} from "../lib/finanzamt-bericht.mjs"
+import {
+  defaultBerichtYears,
   parseBerichtYears,
   resolveBerichtYears,
   yearsWithLedgerBookings,
-} from "../lib/finanzamt-bericht.mjs"
+} from "../lib/finanzamt-bericht-years.mjs"
 import { buildFinanzamtBerichtPdf } from "../lib/finanzamt-bericht-pdf.js"
 import { resetAppState } from "./helpers.js"
 
