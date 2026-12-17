@@ -1014,4 +1014,23 @@ describe("EditableApplication", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.getByText("ruhig").getAttribute("title")).toBeNull()
   })
+
+  it("opens on load for any viewport when wideLayout is unset", () => {
+    layout.mediaMatches = true
+    render(
+      h(
+        EditableApplication,
+        {
+          enabled: true,
+          editOnLoad: true,
+          application: application(),
+          sort: "asc",
+          filter: "",
+        },
+        "ueberall",
+      ),
+    )
+    expect(screen.getByRole("dialog")).toBeTruthy()
+  })
 })
+
