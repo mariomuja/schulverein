@@ -23,6 +23,7 @@ const actions = vi.hoisted(() => ({
   removeUser: vi.fn(),
   renewUserToken: vi.fn(),
   updateUserAccess: vi.fn(),
+  updateUserEmail: vi.fn(),
 }));
 
 vi.mock('../app/actions', () => actions);
@@ -45,6 +46,7 @@ beforeEach(() => {
   };
   for (const fn of Object.values(actions)) fn.mockReset();
   actions.updateUserAccess.mockResolvedValue(undefined);
+  actions.updateUserEmail.mockResolvedValue({ ok: true });
   actions.deactivateUserToken.mockResolvedValue(undefined);
   actions.renewUserToken.mockResolvedValue(undefined);
   actions.addUser.mockResolvedValue(undefined);
@@ -822,9 +824,27 @@ describe('UserAdmin', () => {
       name: 'Neu Mitglied',
       loginUrl: 'https://example.test/neu',
     });
+    fireEvent.change(document.getElementById('email-3'), {
+      target: { value: 'max@example.de' },
+    });
+    fireEvent.blur(document.getElementById('email-3'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(actions.updateUserEmail.mock.calls.at(-1)[0].get('email')).toBe('max@example.de');
+    expect(actions.updateUserEmail.mock.calls.at(-1)[0].get('userId')).toBe('3');
+
     fireEvent.click(screen.getByRole('button', { name: 'Neuer Benutzer' }));
     expect(document.querySelector('.user-add-modal')).toBeTruthy();
+    const addDetails = [...document.querySelectorAll('.user-add-modal details.join-disclosure')];
+    expect(addDetails.map((entry) => entry.querySelector('summary')?.textContent.trim())).toEqual([
+      'Rollen',
+      'Rechte',
+    ]);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Neu Mitglied' } });
+    fireEvent.change(document.getElementById('userEmail'), {
+      target: { value: 'neu@example.de' },
+    });
     expect(screen.getByRole('checkbox', { name: 'Vorsitzende(r)' })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Beisitzer im Vorstand' })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Kassenprüfung' })).toBeTruthy();

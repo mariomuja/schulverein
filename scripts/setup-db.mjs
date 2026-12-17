@@ -249,6 +249,7 @@ await db.query(
 await db.query(
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_access TEXT NOT NULL DEFAULT 'write'`
 );
+await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_entries (
     id SERIAL PRIMARY KEY,

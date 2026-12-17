@@ -15,6 +15,7 @@ import {
   canAdministerUsers,
   roleLabelFromIds,
 } from '../../lib/access';
+import { validEmail } from '../../lib/patterns.mjs';
 import { hashSecret } from '../../lib/secret';
 import { redirectWithFlash } from '../../lib/board-flash';
 import { usersHaveBackupAccessColumn } from '../../lib/user-columns.mjs';
@@ -28,11 +29,19 @@ import {
   userId,
 } from './_shared';
 
+function cleanUserEmail(value) {
+  return String(value ?? '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
 export async function addUser(formData) {
   const user = await boardActor();
   if (!canAdministerUsers(user)) await redirectWithFlash('/', 'recht');
 
   const name = givenName(cleanName(formData.get('name')));
+  const email = cleanUserEmail(formData.get('email'));
   const roleIds = [...new Set(formData.getAll('roles').map(String))].filter((id) =>
     boardRoles.some(([roleId]) => roleId === id)
   );
@@ -46,6 +55,7 @@ export async function addUser(formData) {
   if (name.length < 1 || name.length > 120 || roleIds.length === 0 || !areas) {
     await redirectWithFlash('/', 'benutzer');
   }
+  if (email && !validEmail(email)) await redirectWithFlash('/', 'email');
   const isTreasurer = roleIds.includes('schatzmeister');
 
   const token = randomBytes(32).toString('base64url');
@@ -58,23 +68,24 @@ export async function addUser(formData) {
           ? `INSERT INTO users (
            name, role_label, can_write, members_access,
            documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token, applications_access, ledger_access, backup_access
+           is_treasurer, sort_order, login_token, applications_access, ledger_access, backup_access,
+           email
          )
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11, $12, $13, $14
+           $11, $12, $13, $14, $15
          )
          RETURNING id`
           : `INSERT INTO users (
            name, role_label, can_write, members_access,
            documents_access, changes_access, mails_access, stats_access, emails_access,
-           is_treasurer, sort_order, login_token, applications_access, ledger_access
+           is_treasurer, sort_order, login_token, applications_access, ledger_access, email
          )
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM users),
-           $11, $12, $13
+           $11, $12, $13, $14
          )
          RETURNING id`,
         withBackup
@@ -93,6 +104,7 @@ export async function addUser(formData) {
               applicationsAccess,
               areas.ledgerAccess,
               areas.backupAccess,
+              email || null,
             ]
           : [
               name,
@@ -108,6 +120,7 @@ export async function addUser(formData) {
               hashSecret(token),
               applicationsAccess,
               areas.ledgerAccess,
+              email || null,
             ]
       );
       await appendLog(q, {
@@ -326,4 +339,47 @@ export async function updateUserAccess(formData) {
   }
   if (!saved) await redirectWithFlash('/', 'benutzer');
   revalidatePath('/', 'layout');
+}
+
+export async function updateUserEmail(formData) {
+  const user = await boardActor();
+  if (!canAdministerUsers(user)) await redirectWithFlash('/', 'recht');
+  const id = userId(formData);
+  const email = cleanUserEmail(formData.get('email'));
+  if (!id) await redirectWithFlash('/', 'benutzer');
+  if (email && !validEmail(email)) await redirectWithFlash('/', 'email');
+  const target = await query(`SELECT join_link, email FROM users WHERE id = $1`, [id]);
+  if (!target.rows[0] || target.rows[0].join_link) await redirectWithFlash('/', 'recht');
+  const previous = String(target.rows[0].email ?? '').trim();
+  if (previous === email) {
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  }
+  let saved = false;
+  try {
+    saved = await withTransaction(async (q) => {
+      const updated = await q(
+        `UPDATE users
+         SET email = $2
+         WHERE id = $1 AND join_link = FALSE
+         RETURNING name`,
+        [id, email || null]
+      );
+      if (!updated.rows[0]) return false;
+      await appendLog(q, {
+        user,
+        action: 'benutzer_email',
+        detail: email
+          ? `E-Mail für ${updated.rows[0].name} gesetzt.`
+          : `E-Mail für ${updated.rows[0].name} entfernt.`,
+      });
+      return true;
+    });
+  } catch (error) {
+    await reportFailure('benutzer email', error);
+    await redirectWithFlash('/', 'benutzer');
+  }
+  if (!saved) await redirectWithFlash('/', 'benutzer');
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }

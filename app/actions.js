@@ -28,6 +28,7 @@ export {
   renewUserToken,
   removeUser,
   updateUserAccess,
+  updateUserEmail,
 } from './actions/users';
 
 export {
