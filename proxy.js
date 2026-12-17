@@ -10,7 +10,6 @@ const reserved = new Set([
   'emails',
   'statistik',
   'aenderungen',
-  'export',
   'api',
   'beleg',
   'protokoll',

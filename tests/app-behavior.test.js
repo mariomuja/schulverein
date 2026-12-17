@@ -335,8 +335,6 @@ describe('seiten und routen', () => {
   it('liefert dateien und lehnt gaeste ab', async () => {
     const login = await import('../app/anmelden/[token]/route.js');
     const ids = await import('../app/api/antraege/route.js');
-    const csv = await import('../app/export/route.js');
-    const pdfRoute = await import('../app/export/pdf/route.js');
     const receipt = await import('../app/beleg/[id]/route.js');
     const snippet = await import('../app/beleg/zahlung/[id]/route.js');
     const sepa = await import('../app/(board)/mitglieder/sepa/route.js');
@@ -352,8 +350,6 @@ describe('seiten und routen', () => {
       ).headers.get('location')
     ).toContain('/abc');
     expect((await ids.GET()).status).toBe(401);
-    expect((await call(csv.GET, 'http://localhost/export')).status).toBe(302);
-    expect((await call(pdfRoute.GET, 'http://localhost/export/pdf')).status).toBe(302);
     expect((await call(sepa.GET, 'http://localhost/mitglieder/sepa')).status).toBe(302);
     expect((await call(receipt.GET, 'http://localhost/beleg/1', '1')).status).toBe(302);
     expect((await call(snippet.GET, 'http://localhost/beleg/zahlung/1', '1')).status).toBe(302);
@@ -366,15 +362,6 @@ describe('seiten und routen', () => {
 
     signIn();
     expect(await (await ids.GET()).json()).toEqual({ ids: [], members: [] });
-    expect(
-      (await call(csv.GET, 'http://localhost/export?sort=desc')).headers.get('content-type')
-    ).toContain('csv');
-    expect(
-      (await call(csv.GET, 'http://localhost/export?sort=asc')).headers.get('content-disposition')
-    ).toContain('Foerderantraege.csv');
-    expect(
-      (await call(pdfRoute.GET, 'http://localhost/export/pdf')).headers.get('content-type')
-    ).toContain('pdf');
 
     expect((await call(receipt.GET, 'http://localhost/beleg/0', '0')).status).toBe(404);
     expect((await call(receipt.GET, 'http://localhost/beleg/1.5', '1.5')).status).toBe(404);
@@ -411,7 +398,7 @@ describe('seiten und routen', () => {
     expect(german.headers.get('content-disposition')).toContain('werde-mitglied.pdf');
     const english = await poster.GET(new Request('http://localhost/beitritt/plakat?sprache=en'));
     expect(english.headers.get('content-disposition')).toContain('werde-mitglied-en.pdf');
-    expect(proxy(request('/export', { cookie: 'abc', method: 'HEAD' })).status).toBe(307);
+    expect(proxy(request('/einnahmen', { cookie: 'abc', method: 'HEAD' })).status).toBe(307);
 
     const chat = await import('../app/api/chat/route.js');
     const postChat = (body, json = true) =>

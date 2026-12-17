@@ -34,8 +34,6 @@ import { GET as receiptGet } from "../app/beleg/[id]/route.js"
 import { GET as protocolGet } from "../app/protokoll/[id]/route.js"
 import { GET as statementGet } from "../app/kontoauszug/[id]/route.js"
 import { serveStoredFile } from "../lib/stored-file.js"
-import { GET as exportGet } from "../app/export/route.js"
-import { GET as exportPdfGet } from "../app/export/pdf/route.js"
 import { GET as sepaGet } from "../app/(board)/mitglieder/sepa/route.js"
 import { GET as applicationsGet } from "../app/api/antraege/route.js"
 vi.mock("../components/SiteHeader.js", () => ({
@@ -406,7 +404,7 @@ describe("layout and home", () => {
     const home = await element.type(element.props)
     await show(home)
     expect(screen.getByText("Dafür fehlt die Berechtigung.")).toBeTruthy()
-    expect(screen.getAllByText("CSV").length).toBeGreaterThan(0)
+    expect(screen.getByRole("link", { name: "Alle" })).toBeTruthy()
 
     const listed = await HomeScreen({
       searchParams: params({ hinweis: ["antrag"], sort: "desc", filter: ["genehmigt"], edit: ["8"] }),
@@ -645,7 +643,7 @@ describe("token page", () => {
 
     login()
     await show(await TokenPage({ params: params({ token }), searchParams: params({ sort: "asc" }) }))
-    expect(screen.getAllByText("CSV").length).toBeGreaterThan(0)
+    expect(screen.getByRole("link", { name: "Alle" })).toBeTruthy()
   })
 })
 
@@ -1281,31 +1279,6 @@ describe("route handlers", () => {
     const unknown = await serveStoredFile(requestFor("/datei/2"), "2", "other")
     expect(unknown.status).toBeGreaterThanOrEqual(300)
     expect(unknown.headers.get("location")).toBe("https://example.test/")
-  })
-
-  it("exports the current board", async () => {
-    const guest = await exportGet(requestFor("/export"))
-    expect(guest.headers.get("location")).toBe("https://example.test/")
-    const guestPdf = await exportPdfGet(requestFor("/export/pdf"))
-    expect(guestPdf.status).toBeGreaterThanOrEqual(300)
-
-    login()
-    const csv = await exportGet(requestFor("/export", "?sort=asc"))
-    expect(csv.headers.get("Content-Type")).toContain("text/csv")
-    expect(await csv.text()).toContain("Datum")
-    const fallback = await exportGet(requestFor("/export"))
-    expect(fallback.headers.get("Content-Disposition")).toContain("Foerderantraege.csv")
-    const datedCsv = await exportGet(requestFor("/export", "?sort=asc&ab=2024-01-02"))
-    expect(datedCsv.headers.get("Content-Type")).toContain("text/csv")
-    const invalidCsv = await exportGet(requestFor("/export", "?ab=kein"))
-    expect(await invalidCsv.text()).toContain("Datum")
-    const pdf = await exportPdfGet(requestFor("/export/pdf"))
-    expect(pdf.headers.get("Content-Type")).toBe("application/pdf")
-    expect((await pdf.arrayBuffer()).byteLength).toBeGreaterThan(100)
-    const dated = await exportPdfGet(requestFor("/export/pdf", "?ab=2024-01-02"))
-    expect(dated.headers.get("Content-Type")).toBe("application/pdf")
-    const invalidDate = await exportPdfGet(requestFor("/export/pdf", "?ab=kein"))
-    expect(invalidDate.headers.get("Content-Type")).toBe("application/pdf")
   })
 
   it("downloads a SEPA file", async () => {

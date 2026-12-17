@@ -62,7 +62,7 @@ describe('middleware', () => {
   });
 
   it('treats an empty join cookie as no session', () => {
-    const response = call({ pathname: '/export', cookie: '' });
+    const response = call({ pathname: '/einnahmen', cookie: '' });
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
   });
@@ -103,7 +103,7 @@ describe('middleware', () => {
     const root = call({ pathname: '/', cookie: 'join-session' });
     expect(root.status).toBe(307);
 
-    const nested = call({ pathname: '/export/pdf', cookie: 'join-session' });
+    const nested = call({ pathname: '/einnahmen/bericht', cookie: 'join-session' });
     expect(nested.status).toBe(307);
 
     const short = call({ pathname: '/beitrittX', cookie: 'join-session' });
@@ -116,7 +116,6 @@ describe('middleware', () => {
       '/einnahmen',
       '/kontoauszug',
       '/aenderungen',
-      '/export',
       '/beleg',
       '/protokoll',
       '/protokolle',

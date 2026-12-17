@@ -60,9 +60,9 @@ describe("middleware and config", () => {
     expect(proxy(request("/mitglieder")).headers.get("x-middleware-request-x-join-page")).toBeNull()
     const join = proxy(request("/beitritt/plakat", { headers: { "x-join-page": "0" } }))
     expect(join.headers.get("x-middleware-request-x-join-page")).toBe("1")
-    expect(proxy(request("/export", { cookie: "abc" })).headers.get("location")).toContain("/beitritt")
-    expect(proxy(request("/export", { cookie: "abc", method: "HEAD" })).headers.get("location")).toContain("/beitritt")
-    expect(proxy(request("/export", { cookie: "abc", method: "POST" })).status).toBe(403)
+    expect(proxy(request("/einnahmen", { cookie: "abc" })).headers.get("location")).toContain("/beitritt")
+    expect(proxy(request("/einnahmen", { cookie: "abc", method: "HEAD" })).headers.get("location")).toContain("/beitritt")
+    expect(proxy(request("/einnahmen", { cookie: "abc", method: "POST" })).status).toBe(403)
     expect(proxy(request("/mitglieder/sepa", { cookie: "abc" })).status).toBe(307)
     expect(proxy(request("/kurz", { cookie: "abc" })).status).toBe(307)
     expect(proxy(request("/" + "a".repeat(20), { cookie: "abc" })).status).toBe(200)
@@ -94,7 +94,7 @@ describe("middleware and config", () => {
 })
 
 describe("routes", () => {
-  it("liefert Exporte, Belege und Poster", async () => {
+  it("liefert Belege und Poster", async () => {
     const { GET: login } = await import("../app/anmelden/[token]/route.js")
     const redirected = await login(new Request("http://localhost/anmelden/abc"), { params: Promise.resolve({ token: "abc" }) })
     expect(redirected.headers.get("location")).toContain("/abc")
@@ -114,14 +114,6 @@ describe("routes", () => {
       return { rows: [], rowCount: 0 }
     })
     expect(await (await ids()).json()).toEqual({ ids: [4, 9], members: [] })
-
-    const { GET: csv } = await import("../app/export/route.js")
-    resetAppState()
-    const anonymous = await csv(new Request("http://localhost/export"))
-    expect(anonymous.status).toBeGreaterThanOrEqual(300)
-    signIn()
-    const file = await csv(new Request("http://localhost/export?sort=asc"))
-    expect(file.headers.get("content-type")).toContain("csv")
   })
 })
 

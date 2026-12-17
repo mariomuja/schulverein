@@ -218,28 +218,8 @@ describe('Board', () => {
       );
     }
     expect(screen.getByRole('link', { name: 'Offen' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'CSV' }).length).toBe(2);
-    expect(screen.queryByLabelText('Alle Anträge nach dem')).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: 'CSV' })[0]);
-    expect(document.querySelector("form[action='/export'] input[type='date']")).toBeTruthy();
-    expect(document.querySelector("form[action='/export'] input[name='sort']").value).toBe('asc');
-    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
-    expect(screen.queryByLabelText('Alle Anträge nach dem')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'PDF' }).length).toBe(2);
-    fireEvent.click(screen.getAllByRole('button', { name: 'PDF' })[0]);
-    expect(screen.getByLabelText('Alle Anträge nach dem')).toBeTruthy();
-    expect(document.querySelector("form[action='/export/pdf'] input[type='date']")).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Enter' });
-    fireEvent.click(screen.getByRole('dialog'));
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    fireEvent.click(document.querySelector('.modal-backdrop'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: 'PDF' })[0]);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: 'PDF' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'CSV', exact: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'PDF', exact: true })).toBeNull();
     view.rerender(
       h(Board, {
         user: boardUser(),
@@ -359,22 +339,6 @@ describe('Board', () => {
     expect(screen.getAllByText('Offen 1').length).toBeGreaterThan(0);
   });
 
-  it('waits to show the pdf date until the page is mounted', () => {
-    globalThis.__reactFlags.skipEffect = true;
-    render(
-      h(Board, {
-        user: boardUser(),
-        data: { applications: [], writers: [] },
-        hinweis: '',
-        sort: 'asc',
-        filter: '',
-        editId: null,
-      })
-    );
-    fireEvent.click(screen.getAllByRole('button', { name: 'PDF' })[0]);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    globalThis.__reactFlags.skipEffect = false;
-  });
 });
 
 describe('ApplicationCards', () => {

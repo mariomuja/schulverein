@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { buildTreasurerPdf, pdfStart } from "../lib/treasurer-pdf.js"
 import { joinPosterPdf } from "../lib/join-poster.js"
 import { encryptMember } from "../lib/member-secret.js"
 import { countInvitationRecipients, deliverInvitation, invitationContext, readAgenda } from "../lib/invitation.js"
@@ -27,27 +26,7 @@ beforeEach(() => {
 })
 
 describe("pdf", () => {
-  const writers = [{ id: 1, name: "Ada", role_label: "Vorsitz" }, { id: 2, name: "Bea", role_label: "" }]
-  function application(id, extra = {}) {
-    return {
-      id,
-      application_date: "2026-01-02",
-      applicant: "Ada Lovelace",
-      purpose: "Werkstatt fuer alle Kinder ".repeat(12),
-      amount_cents: 2500,
-      files: [{ name: "beleg.pdf" }],
-      voters: writers,
-      votes: { 1: "yes", 2: "no" },
-      approved: true,
-      voting_closed: true,
-      sealed: true,
-      sealedAt: "2026-02-01T10:00:00Z",
-      sealedByName: "Ada",
-      ...extra,
-    }
-  }
-
-  it("zeichnet Poster und Kassenbericht", async () => {
+  it("zeichnet das Beitrittsposter", async () => {
     const poster = Buffer.from(await joinPosterPdf())
     expect(poster.subarray(0, 4).toString()).toBe("%PDF")
     const { inflateSync } = await import("zlib")
@@ -62,56 +41,6 @@ describe("pdf", () => {
       .join("\n")
       .toLowerCase()
     expect(streams).toContain(Buffer.from("https://schulverein.vercel.app/beitritt").toString("hex"))
-    const fs = await import("fs")
-    fs.existsSync.mockReturnValueOnce(false)
-    const empty = Buffer.from(await buildTreasurerPdf({ writers, applications: [] }))
-    expect(empty.subarray(0, 4).toString()).toBe("%PDF")
-    const rows = [
-      application(1),
-      application(2, { votes: { 1: "later" }, approved: true, voting_closed: true, sealed: true, sealedAt: "", sealedByName: "", files: null, voters: [{ id: 1 }] }),
-      application(20, { voting_closed: true, sealed: true, sealedAt: "2026-02-01T10:00:00Z", sealedByName: "" }),
-      application(21, { approved: false, voting_closed: false, sealed: false }),
-      ...Array.from({ length: 12 }, (_, index) => application(index + 3, { purpose: "Zeile ".repeat(40), approved: true, sealed: false, voting_closed: false })),
-    ]
-    const full = Buffer.from(await buildTreasurerPdf({ writers, applications: rows }))
-    expect(full.subarray(0, 4).toString()).toBe("%PDF")
-    const severalOpen = Buffer.from(await buildTreasurerPdf({
-      writers: [{ id: 1, name: "Ada", role_label: "Vorsitz" }],
-      applications: [
-        application(1, { voting_closed: false, sealed: false, approved: false }),
-        application(2, { voting_closed: false, sealed: false, approved: false }),
-      ],
-    }))
-    expect(severalOpen.subarray(0, 4).toString()).toBe("%PDF")
-    const sparse = Buffer.from(await buildTreasurerPdf({
-      writers: [{ id: 1, name: "Ada" }],
-      applications: [application(1, { purpose: undefined, voting_closed: false, sealed: false, approved: true, files: [], voters: [] })],
-    }))
-    expect(sparse.subarray(0, 4).toString()).toBe("%PDF")
-    const severalClosed = Buffer.from(await buildTreasurerPdf({
-      writers,
-      applications: [application(1), application(2)],
-    }))
-    expect(severalClosed.subarray(0, 4).toString()).toBe("%PDF")
-    const oneOpen = Buffer.from(await buildTreasurerPdf({
-      writers,
-      applications: [application(1, { approved: true, sealed: true, voting_closed: false, sealedAt: "", sealedByName: "" })],
-    }))
-    expect(oneOpen.byteLength).toBeGreaterThan(100)
-    expect(pdfStart()).toBe("")
-    expect(pdfStart("kein")).toBe("")
-    expect(pdfStart("2026-02-31")).toBe("")
-    expect(pdfStart(" 2026-01-02 ")).toBe("2026-01-02")
-    const fromDate = Buffer.from(await buildTreasurerPdf({
-      writers,
-      applications: [
-        application(1, { application_date: "2026-01-01", purpose: "Davor" }),
-        application(2, { application_date: "2026-01-02", purpose: "AmTag" }),
-        application(3, { application_date: null, purpose: "Ohne", approved: true }),
-        application(4, { application_date: "2026-01-03", purpose: "Danach", approved: false }),
-      ],
-    }, "2026-01-02"))
-    expect(fromDate.subarray(0, 4).toString()).toBe("%PDF")
   })
 })
 

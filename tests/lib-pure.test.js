@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { applicationsLevel, areaLevel, boardAreasForRole, boardRoles, canAdministerUsers, canCloseVoting, canEditMembers, canExportSepa, canInviteAssembly, canManageApplications, canManageBackup, canModerateChat, canReadApplications, canReadBackup, canReadChanges, canReadDocuments, canReadLedger, canReadMails, canReadMembers, canReadSentMails, canReadStats, canSendMemberMail, canWriteChanges, canWriteDocuments, canWriteLedger, canWriteMails, canWriteProtocols, canWriteStats, chosenArea, isJoinAccount, isMembersAdmin, openBoardPath, roleLabelFromIds } from "../lib/access.js"
-import { applicationsToCsv, encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
+import { encodeWindows1252, membersToSepaCsv } from "../lib/csv.js"
 import { isApproved, isRejected, statusSentence } from "../lib/decision.js"
 import { isDisposableEmail } from "../lib/disposable-mail.mjs"
 import { cleanIban, germanIbanParts, ibanEntryState, maskIban, sepaIbanParts, validGermanIban, validSepaIban } from "../lib/iban.mjs"
@@ -783,60 +783,7 @@ describe("csv and seal", () => {
   const german = iban("DE", "200505500000000001")
   const british = iban("GB", "WEST12345698765432")
 
-  it("schreibt Antraege und SEPA", () => {
-    const csv = applicationsToCsv({
-      writers: [{ id: 1, name: "Ada", role_label: "Vorsitz" }, { id: 2, name: "Bea", role_label: "" }],
-      applications: [
-        {
-          application_date: "2026-01-02",
-          applicant: "Ada; \"Verein\"",
-          purpose: "Werkstatt",
-          amount_cents: 2500,
-          files: [{ name: "a.pdf" }, { name: "b.pdf" }],
-          votes: { 1: "yes", 2: "no" },
-          voters: [{ id: 1 }, { id: 2 }],
-          approved: true,
-          voting_closed: true,
-          sealedAt: "2026-02-02T10:00:00Z",
-          sealedByName: "Ada",
-          proof: "abc",
-        },
-        {
-          application_date: "2026-01-03",
-          applicant: "Bea",
-          purpose: "ohne",
-          amount_cents: 100,
-          files: null,
-          votes: {},
-          voters: [{ id: 1 }],
-          approved: false,
-          voting_closed: true,
-          sealedAt: "",
-          sealedByName: null,
-        },
-        {
-          application_date: "2026-01-04",
-          applicant: "Cleo",
-          purpose: undefined,
-          amount_cents: 100,
-          files: [],
-          votes: {},
-          voters: [{ id: 2 }],
-          approved: false,
-          voting_closed: false,
-          sealedAt: "",
-          sealedByName: null,
-          proof: "",
-        },
-      ],
-    })
-    expect(csv.startsWith("\uFEFF")).toBe(true)
-    expect(csv).toContain("\"Ada; \"\"Verein\"\"\"")
-    expect(csv).toContain("Ja")
-    expect(csv).toContain("Nein")
-    expect(csv).toContain("—")
-    expect(csv.includes("Prüfcode")).toBe(false)
-    expect(csv.includes("abc")).toBe(false)
+  it("schreibt SEPA", () => {
     const sepa = membersToSepaCsv([
       { iban: german, memberNumber: 8, accountHolder: "Pending Person", pending: true, contributionCents: 2500, joinedOn: "2026-01-01" },
       { iban: german, memberNumber: 9, accountHolder: "Draft Person", draft: true, contributionCents: 2500, joinedOn: "2026-01-01" },
@@ -864,25 +811,25 @@ describe("csv and seal", () => {
   })
 
   it("maskiert Spreadsheet-Formeln in CSV-Zellen", () => {
-    const csv = applicationsToCsv({
-      writers: [],
-      applications: [
-        {
-          application_date: "2026-01-01",
-          applicant: "=1+1",
-          purpose: "@cmd",
-          amount_cents: 1,
-          files: [{ name: "-x.pdf" }],
-          votes: {},
-          voters: [],
-          approved: false,
-          voting_closed: false,
-        },
-      ],
+    const member = (memberNumber, accountHolder) => ({
+      iban: german,
+      memberNumber,
+      accountHolder,
+      givenName: "Ada",
+      familyName: "Ahl",
+      contributionCents: 100,
+      joinedOn: "2026-01-01",
+      bic: "",
     })
+    const csv = membersToSepaCsv(
+      [member(11, "=1+1"), member(12, "@cmd"), member(13, "-x"), member(14, 'Ada; "Verein"')],
+      2026,
+      new Map([[german, "HASPDEHH"]])
+    )
     expect(csv).toContain("\"'=1+1\"")
     expect(csv).toContain("\"'@cmd\"")
-    expect(csv).toContain("\"'-x.pdf\"")
+    expect(csv).toContain("\"'-x\"")
+    expect(csv).toContain("\"Ada; \"\"Verein\"\"\"")
   })
 
   it("versiegelt eine Abstimmung", async () => {
