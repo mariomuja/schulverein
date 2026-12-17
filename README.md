@@ -164,7 +164,7 @@ Ein Merge auf `main` löst zwei Dinge aus:
 1. **Vercel** baut und rollt die App aus (kein zusätzlicher Build-Job in GitHub Actions nötig).
 2. **GitHub Actions** (`Deploy & migrate database`) führt `npm run setup-db` gegen Neon aus. Dafür müssen in den Repository-Secrets `DIRECT_URL`, `DATABASE_URL` und `DATABASE_URL_OWNER` stehen. Der Workflow lässt sich unter Actions auch manuell starten (`workflow_dispatch`).
 
-Automerge: Merges mit dem Standard-`GITHUB_TOKEN` lösen keine `on.push`-Workflows aus. Optional Secret `AUTO_MERGE_TOKEN` (PAT mit Merge-Rechten) setzen, damit Deploy & migrate wieder über den Push auf `main` startet. Ohne PAT dispatcht Auto-merge Deploy & migrate nach dem Merge per `workflow_dispatch` (siehe `CONTRIBUTING.md`).
+Automerge: Merges mit dem Standard-`GITHUB_TOKEN` lösen keine `on.push`-Workflows aus. Optional Secret `AUTO_MERGE_TOKEN` (fine-grained PAT: Contents + Pull requests Read/write) setzen, damit Deploy & migrate wieder über den Push auf `main` startet. Fehlt der PAT oder hat er zu wenig Rechte, fällt Auto-merge auf `GITHUB_TOKEN` zurück und dispatcht Deploy & migrate per `workflow_dispatch` (siehe `CONTRIBUTING.md`).
 
 Verbindungsdaten und Zugangslinks bleiben in den Umgebungsvariablen von Vercel und Neon bzw. in den GitHub-Actions-Secrets.
 
