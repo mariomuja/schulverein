@@ -117,7 +117,7 @@ export async function confirmJoin(formData) {
   redirect(`/beitritt/bestaetigen/${token}?hinweis=${notice}`);
 }
 
-export async function resendWelcomeMail(formData) {
+export async function resendWelcomeMail() {
   const jar = await cookies();
   const email = String(jar.get('sv_welcome_mail')?.value ?? '').trim();
   const memberId = Number(jar.get('sv_welcome_member')?.value);
