@@ -17,6 +17,7 @@ import {
   sendWelcomeMail,
   submitJoinRequest,
 } from '../lib/join.js';
+import { resetEmailColumnCache } from '../lib/user-columns.mjs';
 import {
   addApplication,
   addProtocols,
@@ -140,6 +141,7 @@ function route(sql, params) {
     if (sql.includes(snippet)) return typeof result === 'function' ? result() : result;
   }
   if (sql.includes('from sessions s')) return ok(state.sessionUser ? [state.sessionUser] : []);
+  if (sql.includes("column_name = 'email'")) return ok([{ '?column?': 1 }], 1);
   if (sql.includes('where join_link = true'))
     return ok(state.joinRecorder ? [state.joinRecorder] : []);
   if (sql.includes('select id, join_link from users where login_token'))
@@ -238,7 +240,11 @@ function route(sql, params) {
     if (state.lockError) throw new Error('lock');
     return ok();
   }
-  if (sql.includes('from members') && sql.includes('for update') && sql.includes('confirm_hash = $1')) {
+  if (
+    sql.includes('from members') &&
+    sql.includes('for update') &&
+    sql.includes('confirm_hash = $1')
+  ) {
     return ok(state.pendingMember ? [state.pendingMember] : []);
   }
   if (sql.includes('from mail_outbox') && sql.includes('idempotency_key = $1')) {
@@ -459,6 +465,7 @@ const bank = { bic: 'COBADEFFXXX', name: 'Commerzbank' };
 beforeEach(() => {
   resetState();
   state.overrides = [];
+  resetEmailColumnCache();
   installQuery();
   getUser.mockImplementation((...args) => globalThis.__authActual.getUser(...args));
   confirmJoinRequest.mockImplementation((...args) =>
@@ -1319,9 +1326,9 @@ describe('users', () => {
       '/?hinweis=recht'
     );
     state.targetUser = { join_link: false, email: 'ada@example.de' };
-    expect(
-      await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))
-    ).toEqual({ ok: true });
+    expect(await updateUserEmail(formData({ userId: '4', email: 'ada@example.de' }))).toEqual({
+      ok: true,
+    });
     when('set email =', () => {
       throw new Error('db-down');
     });
@@ -1331,9 +1338,9 @@ describe('users', () => {
     );
     state.overrides = state.overrides.filter(([snippet]) => !snippet.includes('set email'));
     when('set email =', ok([{ name: 'Bea' }]));
-    expect(
-      await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))
-    ).toEqual({ ok: true });
+    expect(await updateUserEmail(formData({ userId: '4', email: 'neu@example.de' }))).toEqual({
+      ok: true,
+    });
     expect(await updateUserEmail(formData({ userId: '4', email: '' }))).toEqual({ ok: true });
     const withMail = await addUser(
       formData({
@@ -1961,9 +1968,7 @@ describe('session, bank, and join actions', () => {
     state.rateCount = 15;
     sendPlainMail.mockClear();
     expect(
-      await reportJoinFailure(
-        formData({ failureCode: 'abgelehnt', email: 'ada@example.com' })
-      )
+      await reportJoinFailure(formData({ failureCode: 'abgelehnt', email: 'ada@example.com' }))
     ).toEqual({ ok: true });
     expect(sendPlainMail).not.toHaveBeenCalled();
   });
