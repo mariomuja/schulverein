@@ -40,6 +40,7 @@
 ### Changed
 
 - Finanzamt-Bericht: EÜR trennt Ideellen Bereich und Vermögensverwaltung, wenn Zinsbuchungen (Verwendungszweck) vorliegen; gelber Dialog-Hinweis zur fehlenden Sphärentrennung entfällt
+- Finanzamt-Bericht: Fließtext (inkl. Anforderung/Einhaltung) einheitlich in Schriftgröße und Zeilenabstand
 - Finanzamt-Bericht: PDF nur FA-relevant (keine App-/Satzung-/Protokoll-/Rücklagenbeschluss-Meta-Sätze, keine Gesamthinweise); Vereinskonten Hauptkonto + Termingeld 6/3 Monate; gelbe Datenlage-Hinweise nur im Jahr-Dialog
 - Finanzamt-Bericht: kleiner Abstand vor allen Überschriften; Seitenwechsel vor jedem Kalenderjahr; Datenlücken-Hinweise nur intern (nicht im FA-PDF)
 - Hinweismail „neues Mitglied“: `{Anzahl}` ist die bestätigte Mitgliederzahl inkl. neuem Mitglied; Empfänger nur Vorsitz/Stellvertretung/Beisitz, dedupliziert, alle in An ohne CC; Vorlagen-Hinweis dokumentiert den Platzhalter
