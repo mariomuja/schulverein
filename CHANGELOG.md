@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Finanzamt-Bericht: kleiner Abstand vor allen Überschriften; Seitenwechsel vor jedem Kalenderjahr; Datenlücken-Hinweise nur intern (nicht im FA-PDF)
 - Hinweismail „neues Mitglied“: `{Anzahl}` ist die bestätigte Mitgliederzahl inkl. neuem Mitglied; Empfänger nur Vorsitz/Stellvertretung/Beisitz, dedupliziert, alle in An ohne CC; Vorlagen-Hinweis dokumentiert den Platzhalter
 - Finanzamt-Bericht-Download: Jahr-Dialog lädt das PDF per fetch/Blob (statt GET-Navigation), zeigt Ladezustand/Fehler und schließt nach erfolgreichem Download
 - Finanzamt-Bericht: stellt klar, dass kein wirtschaftlicher Geschäftsbetrieb besteht; Tätigkeitsbericht und Mittelverwendung nutzen genehmigte/abgeschlossene Förderanträge mit Belegen ohne weitere Inhaltsfilter; neue absatzweise Rechtsgrundlagen-Kapitel (AO/KStG/GewStG) mit Einhaltungserläuterung; PDF in dunklem Kontrastschema auf weißem Papier (Rechtsprosa dunkelblau, Zahlen schwarz, Kaminrot-Akzente)
