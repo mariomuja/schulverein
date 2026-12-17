@@ -40,6 +40,7 @@
 ### Changed
 
 - Finanzamt-Bericht: Fakten nur einmal (kein WGB nur unter § 64 AO; Förderliste nur unter Mittelverwendung; Nachweiszahlen nur unter § 63 AO)
+- Finanzamt-Bericht: kleiner Abstand vor „Einnahmen gesamt“ je Kalenderjahr
 - Finanzamt-Bericht: EÜR trennt Ideellen Bereich und Vermögensverwaltung, wenn Zinsbuchungen (Verwendungszweck) vorliegen; gelber Dialog-Hinweis zur fehlenden Sphärentrennung entfällt
 - Finanzamt-Bericht: Fließtext (inkl. Anforderung/Einhaltung) einheitlich in Schriftgröße und Zeilenabstand
 - Finanzamt-Bericht: PDF nur FA-relevant (keine App-/Satzung-/Protokoll-/Rücklagenbeschluss-Meta-Sätze, keine Gesamthinweise); Vereinskonten Hauptkonto + Termingeld 6/3 Monate; gelbe Datenlage-Hinweise nur im Jahr-Dialog
