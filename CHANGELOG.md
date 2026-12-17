@@ -33,6 +33,7 @@
 
 ### Changed
 - Auto-merge prefers optional `AUTO_MERGE_TOKEN` so merges trigger `on.push` workflows; without it, Deploy & migrate is dispatched after a `GITHUB_TOKEN` merge
+- Auto-merge: repository secret `AUTO_MERGE_TOKEN` set so merge pushes trigger Deploy & migrate via `on.push`
 - Beitritt poster download serves committed `public/join/poster-*.pdf` again (Vercel serverless had dropped canvas fonts → blank text, QR+URL only)
 - Split `app/actions.js` into domain modules under `app/actions/` with a thin re-export barrel
 - Removed dead `ensureAccess()` helper and remaining call sites
