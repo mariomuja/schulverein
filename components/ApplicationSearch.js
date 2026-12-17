@@ -7,7 +7,6 @@ import { limitClosed } from '../lib/list-query';
 import { formatEuro, formatGermanDate } from '../lib/money';
 import { givenName } from '../lib/names';
 import ApplicationCards from './ApplicationCards';
-import ApplicationsTable from './ApplicationsTable';
 
 function fold(value) {
   return String(value ?? '')
@@ -113,7 +112,7 @@ export function ApplicationSearchField() {
 
 export default function ApplicationSearch({
   applications,
-  writers,
+  writers: _writers,
   user,
   sort,
   filter,
@@ -153,25 +152,13 @@ export default function ApplicationSearch({
         </p>
       ) : (
         <>
-          <div className="d-none d-xl-block">
-            <ApplicationsTable
-              applications={visible.applications}
-              writers={writers}
-              user={user}
-              sort={sort}
-              filter={filter}
-              editId={editId}
-            />
-          </div>
-          <div className="d-xl-none">
-            <ApplicationCards
-              applications={visible.applications}
-              user={user}
-              sort={sort}
-              filter={filter}
-              editId={editId}
-            />
-          </div>
+          <ApplicationCards
+            applications={visible.applications}
+            user={user}
+            sort={sort}
+            filter={filter}
+            editId={editId}
+          />
           {visible.moreHref ? (
             <p className="mb-0 mt-2">
               <Link href={visible.moreHref}>Weitere Anträge laden</Link>

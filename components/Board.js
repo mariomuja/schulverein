@@ -124,6 +124,7 @@ export default function Board({
           <ApplicationYearFilters />
           <ApplicationSearchField />
           <div className="d-none d-xl-flex flex-wrap align-items-center gap-2 ms-xl-auto">
+            <DateSort sort={sort} filter={filter} />
             <ExportLinks sort={sort} primary />
           </div>
           <DateSort sort={sort} filter={filter} className="date-sort-mobile d-xl-none" />

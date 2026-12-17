@@ -606,12 +606,56 @@ a.sent-mail-notice:focus-visible {
   align-items: center;
 }
 
+.application-card > .application-card-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem 0.85rem 2rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.application-card > .application-card-summary::-webkit-details-marker {
+  display: none;
+}
+
+.application-card > .application-card-summary::before {
+  content: '▸';
+  position: absolute;
+  left: 0.85rem;
+  top: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.application-card[open] > .application-card-summary::before {
+  content: '▾';
+}
+
+.application-card-summary .application-card-purpose {
+  margin-bottom: 0;
+}
+
+.mail-address-plain,
+.mail-address-plain.btn-link,
+.mail-address-plain.btn-link:hover,
+.mail-address-plain.btn-link:focus,
+.mail-address-plain.btn-link:focus-visible {
+  text-decoration: none !important;
+}
+
 .application-card-editable {
   cursor: pointer;
 }
 
 .application-card-editable:hover {
   border-color: var(--bs-primary);
+}
+
+.application-card-editable > .application-card-summary {
+  cursor: pointer;
 }
 
 .applications-table .btn {

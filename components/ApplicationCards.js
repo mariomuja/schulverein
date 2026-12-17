@@ -17,31 +17,33 @@ import VoteControl from './VoteControl';
 export default function ApplicationCards({ applications, user, sort, filter, editId = null }) {
   return applications.map((application) => {
     const editable = user.can_write && !application.sealed && !application.voting_closed;
+    const openOnLoad = editId === application.id;
     return (
-      <EditableApplication
+      <details
         key={application.id}
-        as="article"
-        className={`card shadow-sm mb-3${editable ? ' application-card-editable' : ''}`}
-        enabled={editable}
-        editOnLoad={editId === application.id}
-        application={application}
-        sort={sort}
-        filter={filter}
+        className={`card shadow-sm mb-3 application-card${editable ? ' application-card-editable' : ''}`}
+        open={openOnLoad || undefined}
       >
-        <div className="card-body">
-          <div className="d-flex justify-content-between gap-3">
-            <div>
-              <div>
-                <span className="text-secondary">Antrag vom: </span>
-                <span className="fw-semibold">
-                  {formatGermanDate(application.application_date)}
-                </span>
-              </div>
-              <div>
-                <div className="text-secondary">Antragsteller:</div>
-                <ApplicantAddress applicant={application.applicant} />
-              </div>
-            </div>
+        <summary className="application-card-summary">
+          <span className="fw-semibold application-card-date">
+            {formatGermanDate(application.application_date)}
+          </span>
+          <ApplicantAddress applicant={application.applicant} />
+          <span className="purpose purpose-mobile application-card-purpose">
+            {application.purpose}
+          </span>
+        </summary>
+        <EditableApplication
+          as="div"
+          className="card-body application-card-body"
+          enabled={editable}
+          editOnLoad={openOnLoad}
+          application={application}
+          sort={sort}
+          filter={filter}
+        >
+          <div className="d-flex justify-content-between gap-3 align-items-start">
+            <StatusIcon application={application} />
             <div className="text-end">
               <div className="small text-secondary">Höchstbetrag</div>
               <div className="fs-5 fw-semibold text-nowrap">
@@ -49,10 +51,8 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
               </div>
             </div>
           </div>
-          <StatusIcon application={application} />
-          <p className="purpose purpose-mobile mt-2 mb-3">{application.purpose}</p>
           {!application.voting_closed || (application.files ?? []).length > 0 ? (
-            <div className="mb-3">
+            <div className="mb-3 mt-3">
               {!application.voting_closed ? (
                 <div className="small text-secondary mb-1">Beleg</div>
               ) : null}
@@ -60,7 +60,7 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
             </div>
           ) : null}
           {application.voting_closed && (application.files ?? []).length === 0 ? (
-            <div className="alert alert-warning py-2 mb-3" role="status">
+            <div className="alert alert-warning py-2 mb-3 mt-3" role="status">
               Dieser Antrag wurde ohne Belege abgeschlossen. Es ist keine Überweisung erfolgt. Die
               Unterstützung wurde nicht benötigt.
             </div>
@@ -93,8 +93,8 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
               <RemoveApplication applicationId={application.id} />
             ) : null}
           </div>
-        </div>
-      </EditableApplication>
+        </EditableApplication>
+      </details>
     );
   });
 }
