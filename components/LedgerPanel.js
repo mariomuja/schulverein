@@ -10,7 +10,7 @@ import StatementFiles from './StatementFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
-import { statementsForAccount } from '../lib/statement-account.mjs';
+import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
   ledgerAccountLabel,
@@ -156,7 +156,14 @@ export default function LedgerPanel({
   const [reportError, setReportError] = useState('');
   const [selectedYears, setSelectedYears] = useState(() => reportYears);
   const [ledgerYear, setLedgerYear] = useState('');
-  const ledgerYears = useMemo(() => yearsWithLedgerBookings(entries), [entries]);
+  const ledgerYears = useMemo(
+    () =>
+      unionBerichtYears(
+        yearsWithLedgerBookings(entries),
+        (Array.isArray(files) ? files : []).map((file) => statementYearFromName(file?.name))
+      ),
+    [entries, files]
+  );
   const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
 
   function openReportDialog() {
@@ -410,7 +417,10 @@ export default function LedgerPanel({
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
       />
       <ApplicationFold title="Kontoauszüge">
-        <StatementFiles files={statementsForAccount(files, account)} canChange={canWrite} />
+        <StatementFiles
+          files={statementsForAccount(files, account, activeLedgerYear)}
+          canChange={canWrite}
+        />
       </ApplicationFold>
       {reportOpen && mounted
         ? createPortal(
