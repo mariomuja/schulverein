@@ -37,7 +37,7 @@ const flashDe: Record<string, string> = {
   bestaetigung: 'Die Bestätigung wurde versendet.',
   rate: 'Zu viele Versuche. Bitte später erneut.',
   gespeichert: 'Gespeichert.',
-  vorlage: 'Die Vorlage wurde gespeichert.',
+  vorlage: 'Betreff und Text werden zum Speichern benötigt.',
   'backup-ok': 'Snapshot wurde gespeichert.',
   'backup-restored':
     'Verlorene Daten aus dem Snapshot wurden ergänzt. Bestehende Daten blieben unverändert.',
@@ -75,7 +75,7 @@ const flashEn: Record<string, string> = {
   bestaetigung: 'The confirmation was sent.',
   rate: 'Too many attempts. Please try again later.',
   gespeichert: 'Saved.',
-  vorlage: 'The template was saved.',
+  vorlage: 'Subject and body are required to save.',
   'backup-ok': 'Snapshot saved.',
   'backup-restored':
     'Missing rows from the snapshot were restored. Existing data was left unchanged.',

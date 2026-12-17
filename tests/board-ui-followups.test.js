@@ -26,6 +26,7 @@ import {
 } from '../lib/board-i18n';
 import {
   BOARD_FLASH_COOKIE,
+  BOARD_FLASH_HEADER,
   redirectWithFlash,
   setBoardFlash,
   takeBoardFlash,
@@ -51,6 +52,8 @@ describe('board i18n helpers', () => {
     expect(boardLanguages).toHaveLength(2);
     expect(boardFlashMessage('de', 'recht')).toMatch(/Recht/);
     expect(boardFlashMessage('en', 'recht')).toMatch(/permission/i);
+    expect(boardFlashMessage('de', 'vorlage')).toMatch(/Betreff und Text/);
+    expect(boardFlashMessage('en', 'vorlage')).toMatch(/Subject and body/i);
     expect(boardFlashMessage('de', 'backup-zip-password')).toMatch(/BACKUP_ZIP_PASSWORD/);
     expect(boardFlashMessage('en', 'backup-zip-password')).toMatch(/BACKUP_ZIP_PASSWORD/);
     expect(boardFlashMessage('de', 'unbekannt')).toBe('unbekannt');
@@ -60,12 +63,16 @@ describe('board i18n helpers', () => {
 });
 
 describe('board flash cookie', () => {
-  it('stores, takes, and redirects with a cleaned path', async () => {
+  it('stores, takes without mutating cookies, and redirects with a cleaned path', async () => {
     await setBoardFlash('recht');
     expect(globalThis.__next.cookies.get(BOARD_FLASH_COOKIE)).toBe('recht');
+    // takeBoardFlash must only read during RSC render (cookie clear is proxy's job).
     expect(await takeBoardFlash()).toBe('recht');
-    expect(globalThis.__next.cookies.has(BOARD_FLASH_COOKIE)).toBe(false);
-    expect(await takeBoardFlash()).toBe('');
+    expect(globalThis.__next.cookies.get(BOARD_FLASH_COOKIE)).toBe('recht');
+
+    globalThis.__next.headers.set(BOARD_FLASH_HEADER, 'gespeichert');
+    expect(await takeBoardFlash()).toBe('gespeichert');
+    globalThis.__next.headers.delete(BOARD_FLASH_HEADER);
 
     const outcome = await redirected(() =>
       redirectWithFlash('/dokumente?sort=desc&hinweis=datei', 'datei')

@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 
+// Keep in sync with lib/board-flash.ts (do not import that module here — Edge must stay free of next/headers).
+const BOARD_FLASH_COOKIE = 'sv_flash';
+const BOARD_FLASH_HEADER = 'x-board-flash';
+
 const reserved = new Set([
   'mitglieder',
   'vorlagen',
@@ -25,11 +29,28 @@ function joinPathAllowed(pathname) {
   return /^[A-Za-z0-9_-]{20,128}$/.test(parts[0]);
 }
 
+function clearBoardFlashCookie(response) {
+  response.cookies.set(BOARD_FLASH_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+}
+
 export function proxy(request) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete('x-join-page');
   requestHeaders.delete('x-join-form');
   requestHeaders.delete('x-join-lang');
+  // Never trust a client-supplied flash header.
+  requestHeaders.delete(BOARD_FLASH_HEADER);
+
+  const flashRaw = request.cookies.get(BOARD_FLASH_COOKIE)?.value;
+  const flash = flashRaw ? String(flashRaw).slice(0, 80) : '';
+  if (flash) requestHeaders.set(BOARD_FLASH_HEADER, flash);
+
   const { pathname } = request.nextUrl;
   if (pathname === '/beitritt' || pathname.startsWith('/beitritt/')) {
     requestHeaders.set('x-join-page', '1');
@@ -39,15 +60,21 @@ export function proxy(request) {
   if (pathname === '/beitritt') {
     requestHeaders.set('x-join-form', '1');
   }
-  const forward = () => NextResponse.next({ request: { headers: requestHeaders } });
+
+  const finish = (response) => {
+    if (flash) clearBoardFlashCookie(response);
+    return response;
+  };
+
+  const forward = () => finish(NextResponse.next({ request: { headers: requestHeaders } }));
   if (pathname === '/api/version') return forward();
   const joinSession = request.cookies.get('sv_join')?.value;
   if (!joinSession) return forward();
   if (joinPathAllowed(pathname)) return forward();
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new NextResponse(null, { status: 403 });
+    return finish(new NextResponse(null, { status: 403 }));
   }
-  return NextResponse.redirect(new URL('/beitritt', request.url));
+  return finish(NextResponse.redirect(new URL('/beitritt', request.url)));
 }
 
 export const config = {

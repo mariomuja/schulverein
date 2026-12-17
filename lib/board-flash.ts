@@ -1,16 +1,17 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { BoardFlashKey } from '../types/schulverein';
 
 export const BOARD_FLASH_COOKIE = 'sv_flash';
+export const BOARD_FLASH_HEADER = 'x-board-flash';
 
-function flashCookieOptions() {
+function flashCookieOptions(maxAge = 60) {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60,
+    maxAge,
   };
 }
 
@@ -19,11 +20,18 @@ export async function setBoardFlash(key: BoardFlashKey) {
   jar.set(BOARD_FLASH_COOKIE, String(key || '').slice(0, 80), flashCookieOptions());
 }
 
+/**
+ * Read the one-shot board flash for the current request.
+ * Must not mutate cookies: Next.js forbids cookie writes during RSC render
+ * (phase !== 'action'), which crashed pages after Speichern redirects.
+ * The proxy promotes `sv_flash` to `x-board-flash` and clears the cookie.
+ */
 export async function takeBoardFlash(): Promise<string> {
+  const hdrs = await headers();
+  const fromHeader = String(hdrs.get(BOARD_FLASH_HEADER) || '').slice(0, 80);
+  if (fromHeader) return fromHeader;
   const jar = await cookies();
-  const value = jar.get(BOARD_FLASH_COOKIE)?.value || '';
-  if (value) jar.delete(BOARD_FLASH_COOKIE);
-  return value;
+  return String(jar.get(BOARD_FLASH_COOKIE)?.value || '').slice(0, 80);
 }
 
 function stripHinweisParam(path: string): string {
