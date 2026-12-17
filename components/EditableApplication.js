@@ -8,7 +8,7 @@ export default function EditableApplication({
   className,
   enabled,
   editOnLoad = false,
-  wideLayout = false,
+  wideLayout = null,
   application,
   sort,
   filter,
@@ -18,10 +18,13 @@ export default function EditableApplication({
 
   useEffect(() => {
     if (!enabled || !editOnLoad) return undefined;
-    const wide = window.matchMedia('(min-width: 1200px)').matches;
+    if (wideLayout === true || wideLayout === false) {
+      const wide = window.matchMedia('(min-width: 1200px)').matches;
+      if (wide !== wideLayout) return undefined;
+    }
     // Nachladen legt den Dialog nur beim Aufruf gezielt um; kein Render-Sync-Zweck.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (wide === wideLayout) setOpen(true);
+    setOpen(true);
     return undefined;
   }, [enabled, editOnLoad, wideLayout]);
 
