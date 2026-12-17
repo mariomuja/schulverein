@@ -49,7 +49,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 ### Einnahmen & Ausgaben
 
 - Kontoauszüge als PDF importieren; Buchungen und Kontostände je Konto einsehen.
-- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Vorbereitung der Freistellung (Finanzamt Hamburg-Nord): Einnahmen-Überschuss-Rechnung, Tätigkeitsbericht aus genehmigten Förderanträgen, Vermögen/Kontostände, Rechtsgrundlagen und Hinweise zu Datenlücken. Satzung und MV-Protokolle werden nicht erzeugt — die bitte selbst beifügen.
+- „Bericht herunterladen“ öffnet eine Jahresauswahl (nur Jahre mit importierten Buchungen) und erzeugt ein PDF zur Vorbereitung der Freistellung (Finanzamt Hamburg-Nord): absatzweise Rechtsgrundlagen (einschlägige §§ AO / KStG / GewStG mit kurzer Einhaltungserläuterung), Einnahmen-Überschuss-Rechnung, Tätigkeitsbericht und Mittelverwendung aus genehmigten bzw. abgeschlossenen Förderanträgen mit Belegen, Vermögen/Kontostände und Hinweise zu Datenlücken. Der Bericht stellt klar, dass kein wirtschaftlicher Geschäftsbetrieb besteht (keine Warenverkäufe auf Festen; Spenden nur auf das Vereinskonto). Satzung und MV-Protokolle werden nicht erzeugt — die bitte selbst beifügen.
 
 ### Statistik
 
@@ -135,11 +135,11 @@ Die Verbindungswerte kommen aus der Neon-Konsole (Connection details) oder aus d
 
 Jeder Push und Pull Request auf `main` startet drei unabhängige Jobs:
 
-| Job | Inhalt |
-| --- | --- |
-| Vitest (100 % coverage) | `npm test` auf Node 22 |
-| ESLint and Prettier | `npm run lint` und `npm run format:check` |
-| Database schema check | `npm run setup-db` zweimal gegen Postgres 16 (Syntax und Idempotenz) |
+| Job                     | Inhalt                                                               |
+| ----------------------- | -------------------------------------------------------------------- |
+| Vitest (100 % coverage) | `npm test` auf Node 22                                               |
+| ESLint and Prettier     | `npm run lint` und `npm run format:check`                            |
+| Database schema check   | `npm run setup-db` zweimal gegen Postgres 16 (Syntax und Idempotenz) |
 
 Die Produktions-Migration läuft getrennt davon. Details für Mitwirkende stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -183,15 +183,15 @@ Maschinenlesbarer Zugang zu Vorstand-Daten mit **Benutzerrechten**. Auth per `Au
 
 Erste Slice:
 
-| Route | Methoden | Recht |
-| --- | --- | --- |
-| `/api/v1` | GET | authentifiziert (Katalog + Rechte) |
-| `/api/v1/me` | GET | authentifiziert |
-| `/api/v1/members` | GET | Mitglieder lesen |
-| `/api/v1/members/{id}` | GET, PATCH | lesen / schreiben |
-| `/api/v1/applications` | GET | Anträge lesen |
-| `/api/v1/applications/{id}` | GET | Anträge lesen |
-| `/api/v1/users` | GET | Vorsitz (Benutzerverwaltung) |
+| Route                       | Methoden   | Recht                              |
+| --------------------------- | ---------- | ---------------------------------- |
+| `/api/v1`                   | GET        | authentifiziert (Katalog + Rechte) |
+| `/api/v1/me`                | GET        | authentifiziert                    |
+| `/api/v1/members`           | GET        | Mitglieder lesen                   |
+| `/api/v1/members/{id}`      | GET, PATCH | lesen / schreiben                  |
+| `/api/v1/applications`      | GET        | Anträge lesen                      |
+| `/api/v1/applications/{id}` | GET        | Anträge lesen                      |
+| `/api/v1/users`             | GET        | Vorsitz (Benutzerverwaltung)       |
 
 IBAN/BIC bei Mitgliedern nur mit SEPA-/Kassenrecht; Zahlungsdaten bei Anträgen nur Schatzmeister oder Antrags-Schreibrecht. `PATCH /api/v1/members/{id}` aktualisiert Stammdaten (u. a. E-Mail, Beitrag, Namen); Bankfelder nur mit SEPA-Recht.
 

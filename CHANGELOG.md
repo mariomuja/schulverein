@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+
 - Einnahmen&Ausgaben „Bericht herunterladen“: year dialog (only years with imported Kontoauszug bookings) and Freistellung-prep PDF (EÜR, Tätigkeitsbericht from Förderanträge, Vermögen/Kontostände) with legal bases, Gemeinnützigkeit note, and explicit data gaps (Satzung/MV protocols not generated)
 - `/api/mail` for authenticated mail send, inbox/sent listing, UID delete and Sent-subject purge (`MAIL_API_TOKEN` / `INBOX_READ_TOKEN` or `settings.mail_api_token_hash`)
 - Maintenance endpoint `/api/cron/maintenance` (outbox retries, expired sessions / rate limits, join cleanup; `CRON_SECRET`). No Vercel Cron on Hobby (deploy-safe); GitHub Actions hits the route every 5 minutes when `CRON_SECRET` is set
@@ -33,6 +34,8 @@
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
+
+- Finanzamt-Bericht: stellt klar, dass kein wirtschaftlicher Geschäftsbetrieb besteht; Tätigkeitsbericht und Mittelverwendung nutzen genehmigte/abgeschlossene Förderanträge mit Belegen ohne weitere Inhaltsfilter; neue absatzweise Rechtsgrundlagen-Kapitel (AO/KStG/GewStG) mit Einhaltungserläuterung; PDF in dunklem Kontrastschema auf weißem Papier (Rechtsprosa dunkelblau, Zahlen schwarz, Kaminrot-Akzente)
 - Board/outbound recipients resolve by named roles at runtime (`lib/board-mail.mjs`): neues-mitglied and Beitrittsfehler go to board roles; antrag mails stay on Vorsitz / Stellvertretung / Beisitz — no hard-coded user addresses
 - All automated outbound mails send the current Vorlagen-tab template (DB), including `neues-mitglied` and new `beitritt-fehler`; Vorlagen edits are no longer overwritten by code defaults (except empty body / subject migrations)
 - `neues-mitglied` default body has a single `:-)`; stored double smiles are normalized on load
@@ -50,6 +53,7 @@
 - Persistence failures in `error_log` are logged with prefix `fehler persistenz`
 
 ### Fixed
+
 - Middleware no longer imports Node `crypto` (Edge `MIDDLEWARE_INVOCATION_FAILED`)
 - `loadAccounts` / user access updates no longer call the removed `ensureAccess`
 - `ensureMemberNumber` decrypts payloads again (SQL regex cannot read AES-GCM ciphertext)
