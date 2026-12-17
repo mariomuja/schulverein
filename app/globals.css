@@ -368,22 +368,6 @@ button.member-mail-link:focus-visible {
   font-size: 0.7rem;
 }
 
-@media (max-width: 1199.98px) {
-  .btn.export-btn {
-    --bs-btn-color: #0a3d7a;
-    --bs-btn-border-color: #0a3d7a;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #0a3d7a;
-    --bs-btn-hover-border-color: #0a3d7a;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #08325f;
-    --bs-btn-active-border-color: #08325f;
-    --bs-btn-focus-shadow-rgb: 10, 61, 122;
-    font-weight: 600;
-    gap: 0.35rem;
-  }
-}
-
 .new-application-notice {
   margin-bottom: 0.75rem;
 }

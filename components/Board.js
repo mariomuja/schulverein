@@ -7,7 +7,6 @@ import ApplicationSearch, {
 } from './ApplicationSearch';
 import DateSort from './DateSort';
 import NewApplication from './NewApplication';
-import PdfExportButton from './PdfExportButton';
 
 const hints = {
   recht: 'Dafür fehlt die Berechtigung.',
@@ -46,25 +45,6 @@ function matchesFilter(application, filter) {
   return true;
 }
 
-function ExportLinks({ sort, primary = false }) {
-  const className = primary
-    ? 'btn btn-sm btn-primary d-inline-flex align-items-center gap-1'
-    : 'btn btn-sm btn-outline-secondary export-btn d-inline-flex align-items-center';
-  return (
-    <>
-      <PdfExportButton
-        className={className}
-        label="CSV"
-        title="Förderanträge als CSV"
-        action="/export"
-        submitLabel="CSV herunterladen"
-        sort={sort}
-      />
-      <PdfExportButton className={className} />
-    </>
-  );
-}
-
 export default function Board({ user, data, hinweis, sort, filter = '', editId = null }) {
   const message = hints[hinweis];
   const filtered = data.applications.filter((application) => matchesFilter(application, filter));
@@ -84,10 +64,6 @@ export default function Board({ user, data, hinweis, sort, filter = '', editId =
       ) : null}
 
       <div className="board-toolbar d-flex flex-column align-items-start gap-2">
-        <div className="d-flex flex-wrap gap-2 d-xl-none">
-          <ExportLinks sort={sort} />
-        </div>
-
         <div className="board-actions">
           <div
             className="board-filters d-flex flex-wrap gap-2"
@@ -113,7 +89,6 @@ export default function Board({ user, data, hinweis, sort, filter = '', editId =
           <ApplicationSearchField />
           <div className="d-none d-xl-flex flex-wrap align-items-center gap-2 ms-xl-auto">
             <DateSort sort={sort} filter={filter} />
-            <ExportLinks sort={sort} primary />
           </div>
           <DateSort sort={sort} filter={filter} className="date-sort-mobile d-xl-none" />
           {canManageApplications(user) ? (

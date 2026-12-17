@@ -44,7 +44,6 @@ const legacyCoverageGaps = [
   'components/MemberForm.js',
   'components/NewApplicationNotice.js',
   'components/OnlineArrivalNotice.js',
-  'components/PdfExportButton.js',
   'components/SectionTabs.js',
   'components/SentMailList.js',
   'components/SepaDownload.js',

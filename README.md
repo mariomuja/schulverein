@@ -18,7 +18,6 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 - Mit Ja oder Nein abstimmen. Genehmigt ist ein Antrag, wenn mehr als die Hälfte der Stimmberechtigten mit Ja stimmt.
 - Belege an offenen Anträgen hinterlegen (JPEG, PNG, WebP, GIF, HEIC, HEIF, PDF; höchstens 12 Dateien je Antrag und je Upload, jede bis 4 MB). Die Datei muss zur Endung passen, nicht nur den Namen tragen. In der Vorschau gibt es eine Lupe.
 - Die Abstimmung abschließen, sobald ein Beleg hinterlegt ist. Das kann nur der Schatzmeister. Danach sind Antrag, Stimmen und Belege festgeschrieben. Der Höchstbetrag darf über dem Betrag auf dem Beleg liegen.
-- Alle Anträge als CSV und als PDF exportieren. Kontodaten stehen dort nicht.
 - Auf dem Notebook (ab 1200 px Breite) stehen die Anträge in einer Tabelle. Darunter erscheinen sie als Karten.
 - Auf der Beitrittsseite stehen bis zu zehn genehmigte Förderungen mit Datum und Zweck. Bewirtung und Präsente erscheinen dort nicht. Namen der Abstimmenden werden nicht geladen.
 
@@ -59,7 +58,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 
 ## Rechte
 
-Personen mit Schreibrecht legen Anträge an, stimmen ab, pflegen Belege und Benutzer. Personen mit Leserecht sehen die Anträge und können CSV und PDF herunterladen. Abschließen bleibt dem Schatzmeister vorbehalten.
+Personen mit Schreibrecht legen Anträge an, stimmen ab, pflegen Belege und Benutzer. Personen mit Leserecht sehen die Anträge. Abschließen bleibt dem Schatzmeister vorbehalten.
 
 Neue Konten entstehen in der Benutzerverwaltung. Der Schatzmeister wird dort nicht neu vergeben. Das Konto des Beitrittslinks erscheint dort nicht und erhält kein neues Token.
 
