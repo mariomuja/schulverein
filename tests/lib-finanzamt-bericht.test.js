@@ -131,6 +131,8 @@ describe('finanzamt statutory provisions', () => {
     expect(provisions.some((row) => row.cite.includes('§ 64 AO'))).toBe(true);
     expect(provisions.some((row) => row.cite.includes('§ 5 Abs. 1 Nr. 9 KStG'))).toBe(true);
     expect(provisions.some((row) => row.cite.includes('§ 3 Nr. 6 GewStG'))).toBe(true);
+    const geschaeftsfuehrung = provisions.find((row) => row.cite === '§ 63 AO');
+    expect(geschaeftsfuehrung.compliance).toMatch(/EÜR/);
     const wgb = provisions.find((row) => row.cite.includes('§ 64 AO'));
     expect(wgb.compliance).toMatch(/keinen wirtschaftlichen Geschäftsbetrieb/);
     expect(wgb.compliance).toMatch(/Vereinskonto|Waren/);
@@ -346,6 +348,7 @@ describe('finanzamt bericht model', () => {
       applications: [],
       balances: {},
     });
+    expect(thin.yearSections[0].chapters.jahresabschluss).toBeNull();
     expect(thin.yearSections[0].gaps.some((gap) => /Keine importierten/.test(gap))).toBe(true);
     expect(thin.yearSections[0].gaps.some((gap) => /Keine genehmigten/.test(gap))).toBe(true);
     // Chapter body for FA stays free of gap admissions.
@@ -463,6 +466,13 @@ describe('finanzamt bericht model', () => {
     );
     expect(bullet).toContain('40,00 EUR');
     expect(bullet).not.toMatch(/Beleg/);
+    expect(withoutReceipt.yearSections[0].chapters.jahresabschluss).toBeNull();
+    expect(
+      withoutReceipt.statutoryProvisions.find((row) => row.cite === '§ 63 AO').compliance
+    ).not.toMatch(/EÜR/);
+    expect(withoutReceipt.yearSections[0].chapters.taetigkeitsbericht.lines.join(' ')).toMatch(
+      /Mittelverwendung/
+    );
 
     expect(buildFinanzamtBerichtModel().years).toEqual([]);
 
@@ -765,6 +775,28 @@ describe('finanzamt bericht pdf', () => {
 
     const empty = await buildFinanzamtBerichtPdf({ years: [], entries: [] });
     expect(Buffer.from(empty).subarray(0, 5).toString()).toBe('%PDF-');
+
+    const applicationsOnly = await buildFinanzamtBerichtPdf({
+      years: [2023],
+      entries: [],
+      applications: [
+        {
+          id: 8,
+          application_date: '2023-09-01',
+          applicant: 'Finn',
+          purpose: 'Skifahrt',
+          amountCents: 4000,
+          receiptCount: 0,
+        },
+      ],
+      balances: {},
+    });
+    const applicationsOnlyText = Buffer.from(applicationsOnly).toString('latin1');
+    expect(applicationsOnlyText).toMatch(/Skifahrt/);
+    expect(applicationsOnlyText).toMatch(/T.tigkeitsbericht/);
+    expect(applicationsOnlyText).not.toMatch(/Jahresabschluss/);
+    expect(applicationsOnlyText).not.toMatch(/Einnahmen gesamt/);
+    expect(applicationsOnlyText).not.toMatch(/Keine Buchungen/);
   });
 
   it('renders Ideell and Vermögensverwaltung tables when Zinsen exist', async () => {
