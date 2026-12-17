@@ -33,6 +33,10 @@
 - `npm run backup-db` / `npm run restore-db` for local Neon dumps (`backups/` gitignored)
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
+### Fixed
+
+- Vorlagen „Speichern“: Board-Flash-Cookie wird im Proxy gelöscht statt während des RSC-Renders (`cookies().delete` stürzte die Seite nach dem Redirect ab)
+
 ### Changed
 
 - Finanzamt-Bericht: PDF nur FA-relevant (keine App-/Satzung-/Protokoll-/Rücklagenbeschluss-Meta-Sätze, keine Gesamthinweise); Vereinskonten Hauptkonto + Termingeld 6/3 Monate; gelbe Datenlage-Hinweise nur im Jahr-Dialog
