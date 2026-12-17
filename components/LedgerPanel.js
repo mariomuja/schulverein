@@ -155,6 +155,9 @@ export default function LedgerPanel({
   const [reportPending, setReportPending] = useState(false);
   const [reportError, setReportError] = useState('');
   const [selectedYears, setSelectedYears] = useState(() => reportYears);
+  const [ledgerYear, setLedgerYear] = useState('');
+  const ledgerYears = useMemo(() => yearsWithLedgerBookings(entries), [entries]);
+  const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
 
   function openReportDialog() {
     setSelectedYears(reportYears);
@@ -235,9 +238,11 @@ export default function LedgerPanel({
     const text = params.toString();
     router.replace(text ? `/einnahmen?${text}` : '/einnahmen', { scroll: false });
   }
-  const visible = entries.filter(
-    (entry) => entry.accountNumber === account && ledgerMatches(entry, query)
-  );
+  const visible = entries.filter((entry) => {
+    if (entry.accountNumber !== account || !ledgerMatches(entry, query)) return false;
+    if (!activeLedgerYear) return true;
+    return String(entry.bookedOn || '').startsWith(`${activeLedgerYear}-`);
+  });
   const income = visible.filter((entry) => entry.kind === 'income');
   const expenses = visible.filter((entry) => entry.kind === 'expense');
 
@@ -299,6 +304,31 @@ export default function LedgerPanel({
           Bericht herunterladen
         </button>
       </div>
+      {ledgerYears.length > 0 ? (
+        <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Jahr">
+          <button
+            type="button"
+            className={`btn ${activeLedgerYear === '' ? 'btn-primary' : 'btn-outline-primary'}`}
+            style={{ minHeight: '44px' }}
+            aria-pressed={activeLedgerYear === ''}
+            onClick={() => setLedgerYear('')}
+          >
+            Alle
+          </button>
+          {ledgerYears.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`btn ${activeLedgerYear === value ? 'btn-primary' : 'btn-outline-primary'}`}
+              style={{ minHeight: '44px' }}
+              aria-pressed={activeLedgerYear === value}
+              onClick={() => setLedgerYear(value)}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {reportHint || reportYears.length === 0 ? (
         <div className="alert alert-warning" role="status">
           {reportYears.length === 0

@@ -220,6 +220,56 @@ describe('Einnahmen und Ausgaben', () => {
     expect(section('Einnahmen').getByText('Keine passenden Buchungen.')).toBeTruthy();
   });
 
+  it('filtert Einnahmen und Ausgaben nach Jahr', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          {
+            id: 1,
+            kind: 'income',
+            bookedOn: '2026-01-02',
+            purpose: 'Beitrag Verein',
+            amountCents: 2500,
+            accountNumber: '10000001',
+          },
+          {
+            id: 2,
+            kind: 'expense',
+            bookedOn: '2024-03-04',
+            purpose: 'Altjahr Ausgabe',
+            amountCents: 500,
+            accountNumber: '10000001',
+          },
+          {
+            id: 3,
+            kind: 'income',
+            bookedOn: '2024-02-01',
+            purpose: 'Altjahr Einnahme',
+            amountCents: 800,
+            accountNumber: '10000001',
+          },
+        ],
+        canWrite: true,
+      })
+    );
+    const filters = screen.getByRole('group', { name: 'Jahr' });
+    const report = screen.getByRole('button', { name: 'Bericht herunterladen' });
+    expect(report.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(filters).getByRole('button', { name: 'Alle', pressed: true })).toBeTruthy();
+    expect(within(filters).getByRole('button', { name: '2026' })).toBeTruthy();
+    expect(within(filters).getByRole('button', { name: '2024' })).toBeTruthy();
+    expect(screen.getByText('Beitrag Verein')).toBeTruthy();
+    expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
+    fireEvent.click(within(filters).getByRole('button', { name: '2024' }));
+    expect(screen.queryByText('Beitrag Verein')).toBeNull();
+    expect(section('Einnahmen').getByText('Altjahr Einnahme')).toBeTruthy();
+    expect(section('Ausgaben').getByText('Altjahr Ausgabe')).toBeTruthy();
+    expect(section('Einnahmen').queryByText('Altjahr Ausgabe')).toBeNull();
+    fireEvent.click(within(filters).getByRole('button', { name: 'Alle' }));
+    expect(screen.getByText('Beitrag Verein')).toBeTruthy();
+    expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
+  });
+
   it('sperrt den Bericht ohne Buchungsjahre', () => {
     render(h(LedgerPanel, { entries: [], canWrite: false }));
     expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(true);
