@@ -29,14 +29,14 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 - Gespeichert werden dazu IBAN, Bankname und BIC. Außerhalb des EWR ist der BIC erforderlich.
 - Austritte bleiben in der Liste. Liegt eine E-Mail-Adresse vor, geht die Vorlage „Austritt“ an das Mitglied. Sie bedankt sich für das Vertrauen, bestätigt den Austritt und dass keine weiteren Abbuchungen stattfinden.
 - E-Mail-Adressen exportieren und die Einladung zur Mitgliederversammlung aus einer Vorlage versenden.
-- Betreff und Text der ausgehenden Mails stehen unter E-Mail-Vorlagen. Platzhalter sind `{Vorname}`, `{Name}`, `{Link}`, `{Verein}`, `{Kontoinhaber}` und `{Anzahl}`.
+- Betreff und Text der ausgehenden Mails stehen unter E-Mail-Vorlagen und werden beim Versand aus der Datenbank gelesen (nicht aus fest verdrahteten Texten). Platzhalter sind `{Vorname}`, `{Name}`, `{Link}`, `{Verein}`, `{Kontoinhaber}`, `{Anzahl}`, `{Datum}`, `{Antragsteller}`, `{Zweck}`, `{Betrag}` und `{Protokoll}`.
 
 ### Neue Mitgliedschaft
 
 - Die Beitrittsseite ist öffentlich. Dieselben Inhalte gibt es auf Deutsch, Englisch, Hindi, Spanisch, Französisch, Bengalisch, Arabisch, Türkisch, Chinesisch, Vietnamesisch und Thai. Die Überschrift nennt den Verein in Hamburg, damit er von einem gleichnamigen Schulverein in einem anderen Bundesland zu unterscheiden ist.
 - Neben dem Formular stehen ein QR-Code und ein A4-Plakat als PDF. Beide führen auf den bestehenden Beitrittslink. Das deutsche Plakat wird beim Abruf erzeugt. Die übrigen Sprachen liegen als PDF bereit. Der Flyer liegt daneben.
 - Die Mitgliedschaft gilt erst, wenn die E-Mail-Adresse über den Link bestätigt ist. Dafür wird die Vorlage „Mitgliedschaft bestätigen“ verwendet. Der Link gilt 48 Stunden.
-- Nach der Bestätigung geht die Vorlage „Willkommen als Mitglied“ an das neue Mitglied. Die Vorlage „Hinweis: neues Mitglied“ geht an die Benutzerverwaltung (erste Adresse als An, weitere in CC), einschließlich der aktuellen Mitgliederzahl — nicht an das neue Mitglied und nicht an schulverein@gymnasium-heidberg.de.
+- Nach der Bestätigung geht die Vorlage „Willkommen als Mitglied“ an das neue Mitglied. Die Vorlage „Hinweis: neues Mitglied“ geht an Benutzer mit Vorstandsrollen (erste Adresse als An, weitere in CC), einschließlich der aktuellen Mitgliederzahl — nicht an das neue Mitglied und nicht an schulverein@gymnasium-heidberg.de. Betreff und Text kommen aus dem Tab Vorlagen.
 - Solange die Prüfung in der Mitgliederverwaltung eingeschaltet ist, sperrt ein bereits gespeicherter Kontoinhaber, eine bereits gespeicherte E-Mail-Adresse oder eine bereits gespeicherte IBAN den Beitritt. Die Antwort nennt den Grund nicht.
 - Der Beitrag pro Schuljahr liegt zwischen 25 und 1000 Euro. Die IBAN muss zu einem SEPA-Land gehören, das die VR Bank in Holstein eG, Filiale Norderstedt, per Lastschrift belastet. Im EWR genügt die IBAN. Außerhalb des EWR ist ein BIC nötig. Bei einer deutschen IBAN erscheint der Bankname unter dem Feld, sobald die IBAN gültig ist. Das Format wird schon bei der Eingabe geprüft.
 - Vor dem Absenden prüft ALTCHA in der Anwendung, ob ein Mensch das Formular sendet.
@@ -85,7 +85,7 @@ Beim Abschließen schreibt die App eine Niederschrift mit Stimmen, Betrag und Pr
 - Bootstrap 5.3.9, Bootstrap Icons 1.13 und Patrick Hand liegen im Build der Website
 - PostgreSQL auf Neon, Zugriff über `pg` 8.23
 - PDF mit `pdf-lib` 1.17, QR-Codes mit `qrcode` 1.5
-- Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender noreply.schulverein.heidberg@gmail.com. Darüber gehen der Bestätigungslink, die Willkommensmail, der Hinweis auf ein neues Mitglied an die Benutzerverwaltung, die Austrittsbestätigung und die Einladung zur Mitgliederversammlung.
+- Ausgehende E-Mails über Gmail (`smtp.gmail.com`), Absender aus `MAIL_FROM` / `MAIL_USER` (typisch noreply.schulverein.heidberg@gmail.com). Automatisierte Mails nutzen die Vorlagen im Tab Vorlagen; Board-Hinweise gehen an Benutzer mit passender Rolle (Laufzeit-Lookup), nicht an fest verdrahtete Adressen.
 - ALTCHA am Beitrittsformular, geprüft in der Anwendung selbst
 - Vitest 5 für die Unit-Tests (100 % Abdeckung für Dateien außerhalb der Legacy-Liste in `vitest.config.mjs`)
 - ESLint, Prettier und TypeScript. `lib/access.js` und `lib/action-input.js` sind mit `// @ts-check` geprüft. ESLint, Prettier und `tsc` laufen in der GitHub-Action.

@@ -452,7 +452,18 @@ describe("list query, mandate, mail text", () => {
       Zweck: "Bücher",
       Betrag: "12,50 €",
     })).toBe("01.02.26 Ada Lovelace Bücher 12,50 €")
+    expect(renderMail("Bericht:\n{Protokoll}", { Protokoll: "Zeile 1\nZeile 2" })).toBe(
+      "Bericht:\nZeile 1\nZeile 2"
+    )
+    expect(renderMail("{Protokoll}", {})).toBe("")
     expect(templateDefaults.map((item) => item.id)).toContain("beitritt")
+    expect(templateDefaults.map((item) => item.id)).toContain("beitritt-fehler")
+    const neuesMitglied = templateDefaults.find((item) => item.id === "neues-mitglied")
+    expect(neuesMitglied.body).toContain(":-)")
+    expect(neuesMitglied.body).not.toMatch(/:-\)\s*:-\)/)
+    const failureMail = templateDefaults.find((item) => item.id === "beitritt-fehler")
+    expect(failureMail.subject).toContain("{Kontoinhaber}")
+    expect(failureMail.body).toContain("{Protokoll}")
     const exitMail = templateDefaults.find((item) => item.id === "austritt")
     expect(exitMail.subject).toBe("Bestätigung deines Austritts: {Kontoinhaber}")
     expect(renderMail(exitMail.subject, { Kontoinhaber: "Ada Zed" })).toBe(

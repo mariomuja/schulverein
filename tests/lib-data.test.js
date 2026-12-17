@@ -319,11 +319,30 @@ describe("origin and mail templates", () => {
     globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
     const updated = await listMailTemplates()
     expect(updated.find((item) => item.id === "beitritt").subject).toBe("Liebes Mitglied,")
-    expect(updated.find((item) => item.id === "beitritt").body).toContain("zahlungspflichtig bestellen")
+    // Vorlagen tab is source of truth: custom body is kept (not replaced by defaults).
+    expect(updated.find((item) => item.id === "beitritt").body).toBe("Hallo")
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [{ id: "beitritt", subject: "Liebes Mitglied,", body: "Der Button heißt „zahlungspflichtig bestellen“." }],
     })
     expect((await listMailTemplates()).find((item) => item.id === "beitritt").body).toContain("zahlungspflichtig bestellen")
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [{ id: "beitritt", subject: "Liebes Mitglied,", body: "   " }],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    expect((await listMailTemplates()).find((item) => item.id === "beitritt").body).toContain("zahlungspflichtig bestellen")
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "neues-mitglied",
+          subject: "Neues Mitglied: {Kontoinhaber}",
+          body: "wir haben ein neues Mitglied :-) :-)\n{Anzahl}",
+        },
+      ],
+    })
+    globalThis.__pg.query.mockResolvedValueOnce({ rowCount: 1 })
+    const neues = (await listMailTemplates()).find((item) => item.id === "neues-mitglied")
+    expect(neues.body).toContain(":-)")
+    expect(neues.body).not.toMatch(/:-\)\s*:-\)/)
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [{ id: "willkommen", subject: "Bleibt", body: "Bleibt" }],
     })
@@ -407,7 +426,7 @@ describe("origin and mail templates", () => {
     resetEmailColumnCache()
     globalThis.__pg.query.mockImplementation(async (text) => {
       if (String(text).includes("column_name = 'email'")) return { rows: [{ "?column?": 1 }], rowCount: 1 }
-      if (String(text).includes("can_write = TRUE")) {
+      if (String(text).includes("FROM users") && String(text).includes("role_label")) {
         return {
           rows: [
             { email: "vorsitz@example.de", role_label: "Vorsitzender" },

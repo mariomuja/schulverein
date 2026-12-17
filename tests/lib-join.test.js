@@ -26,7 +26,7 @@ import { joinDuplicateCheck, joinDuplicateCheckEnabled } from "../lib/join-check
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { hashSecret, rateHash } from "../lib/secret.js"
 import { joinCopy } from "../lib/join-i18n.mjs"
-import { sendTemplateMail } from "../lib/outgoing-mail.js"
+import { sendComposedTemplateMail, sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
 import { resetEmailColumnCache } from "../lib/user-columns.mjs"
 
@@ -46,13 +46,30 @@ vi.mock("../lib/join-check.js", async () => {
 
 vi.mock("../lib/outgoing-mail.js", () => ({
   sendTemplateMail: vi.fn(async () => true),
-  getMailTemplate: vi.fn(async (id) => {
-    if (id !== "neues-mitglied") return null
-    return {
-      id: "neues-mitglied",
-      subject: "Neues Mitglied: {Kontoinhaber}",
-      body: "{Kontoinhaber} ist dem Verein beigetreten. Anzahl {Anzahl}.",
+  sendComposedTemplateMail: vi.fn(async ({ templateId, to, cc = [], values }) => {
+    const { sendComposedMail } = await import("../lib/mail.mjs")
+    if (templateId === "neues-mitglied") {
+      return sendComposedMail({
+        to,
+        cc,
+        subject: `Neues Mitglied: ${values?.Kontoinhaber ?? ""}`,
+        text: `${values?.Kontoinhaber ?? ""} ist dem Verein beigetreten. Anzahl ${values?.Anzahl ?? ""}.`,
+        purpose: templateId,
+      })
     }
+    if (templateId === "beitritt-fehler") {
+      const holder = String(values?.Kontoinhaber ?? "").trim()
+      return sendComposedMail({
+        to,
+        cc,
+        subject: holder
+          ? `Beitrittsformular: Prüfung fehlgeschlagen; ${holder}`
+          : "Beitrittsformular: Prüfung fehlgeschlagen",
+        text: String(values?.Protokoll ?? ""),
+        purpose: templateId,
+      })
+    }
+    return false
   }),
 }))
 
@@ -69,7 +86,12 @@ function installQuery(state) {
         : { rows: [{ "?column?": 1 }], rowCount: 1 }
     }
     if (sql.includes("FROM users") && sql.includes("join_link = FALSE") && sql.includes("email")) {
-      return { rows: state.boardEmails ?? [{ email: "vorsitz@example.de" }, { email: "kasse@example.de" }] }
+      return {
+        rows: state.boardEmails ?? [
+          { email: "vorsitz@example.de", role_label: "Vorsitz" },
+          { email: "kasse@example.de", role_label: "Kassenprüfung" },
+        ],
+      }
     }
     if (sql.includes("FROM mail_templates") || sql.includes("INTO mail_templates")) {
       return { rows: state.mailTemplates ?? [], rowCount: 1 }
@@ -217,6 +239,31 @@ beforeEach(() => {
   sendComposedMail.mockResolvedValue(true)
   sendTemplateMail.mockReset()
   sendTemplateMail.mockResolvedValue(true)
+  sendComposedTemplateMail.mockReset()
+  sendComposedTemplateMail.mockImplementation(async ({ templateId, to, cc = [], values }) => {
+    if (templateId === "neues-mitglied") {
+      return sendComposedMail({
+        to,
+        cc,
+        subject: `Neues Mitglied: ${values?.Kontoinhaber ?? ""}`,
+        text: `${values?.Kontoinhaber ?? ""} ist dem Verein beigetreten. Anzahl ${values?.Anzahl ?? ""}.`,
+        purpose: templateId,
+      })
+    }
+    if (templateId === "beitritt-fehler") {
+      const holder = String(values?.Kontoinhaber ?? "").trim()
+      return sendComposedMail({
+        to,
+        cc,
+        subject: holder
+          ? `Beitrittsformular: Prüfung fehlgeschlagen; ${holder}`
+          : "Beitrittsformular: Prüfung fehlgeschlagen",
+        text: String(values?.Protokoll ?? ""),
+        purpose: templateId,
+      })
+    }
+    return false
+  })
   joinDuplicateCheckEnabled.mockReset()
   joinDuplicateCheckEnabled.mockImplementation(() => joinDuplicateCheck)
   delete process.env.ALTCHA_HMAC_KEY
@@ -340,19 +387,27 @@ describe("join mail", () => {
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(sendTemplateMail.mock.calls[0][0]?.templateId).toBe("willkommen")
     expect(sendComposedMail).not.toHaveBeenCalled()
-    installQuery(fresh({ boardEmails: [{ email: "allein@example.de" }] }))
+    installQuery(fresh({ boardEmails: [{ email: "allein@example.de", role_label: "Vorsitz" }] }))
     sendComposedMail.mockClear()
     expect(await notifyBoardNewMember({ accountHolder: "Bea" })).toBe(true)
     expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({ to: ["allein@example.de"], cc: [], purpose: "neues-mitglied" })
     )
     sendComposedMail.mockClear()
-    installQuery(fresh({ boardEmails: [{ email: "allein@example.de" }], mailClaim: { sent_at: null } }))
+    installQuery(
+      fresh({
+        boardEmails: [{ email: "allein@example.de", role_label: "Vorsitz" }],
+        mailClaim: { sent_at: null },
+      })
+    )
     expect(await notifyBoardNewMember({ accountHolder: "Bea", memberId: 203 })).toBe(true)
     expect(sendComposedMail).toHaveBeenCalledTimes(1)
     sendComposedMail.mockClear()
     installQuery(
-      fresh({ boardEmails: [{ email: "allein@example.de" }], mailClaim: { sent_at: new Date() } })
+      fresh({
+        boardEmails: [{ email: "allein@example.de", role_label: "Vorsitz" }],
+        mailClaim: { sent_at: new Date() },
+      })
     )
     expect(await notifyBoardNewMember({ accountHolder: "Bea", memberId: 203 })).toBe(false)
     expect(sendComposedMail).not.toHaveBeenCalled()
@@ -541,11 +596,11 @@ describe("submit join", () => {
   })
 
   it("protokolliert Fehler und mailt nur nicht-reine Validierungsfehler", async () => {
-    const notice = "noreply.schulverein.heidberg@gmail.com"
-    const notices = () => sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)
+    const notices = () =>
+      sendComposedMail.mock.calls.filter((call) => call[0]?.purpose === "beitritt-fehler")
     installQuery(fresh())
-    sendPlainMail.mockClear()
-    sendPlainMail.mockResolvedValue(true)
+    sendComposedMail.mockClear()
+    sendComposedMail.mockResolvedValue(true)
     const entered = joinForm({
       email: "nein",
       feedback: "Hilfe",
@@ -566,14 +621,14 @@ describe("submit join", () => {
     expect(stored[1][2]).not.toContain(String(entered.get("seal")))
     expect(stored[1][2]).not.toContain(String(entered.get("nonce")))
 
-    sendPlainMail.mockClear()
+    sendComposedMail.mockClear()
     installQuery(fresh())
     expect((await submitJoinRequest(user, joinForm({ email: "nein" }))).error).toBe("email")
     expect(globalThis.__pg.query.mock.calls.some((call) => String(call[0]).includes("beitritt_fehler"))).toBe(true)
     expect(notices()).toHaveLength(0)
 
-    sendPlainMail.mockClear()
-    sendPlainMail.mockResolvedValue(true)
+    sendComposedMail.mockClear()
+    sendComposedMail.mockResolvedValue(true)
     installQuery(fresh())
     const previous = globalThis.__pg.query.getMockImplementation()
     globalThis.__pg.query.mockImplementation(async (text, params) => {
@@ -582,14 +637,16 @@ describe("submit join", () => {
     })
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
     expect(notices()).toHaveLength(1)
+    expect(notices()[0][0].to).toEqual(["vorsitz@example.de"])
+    expect(notices()[0][0].cc).toEqual(["kasse@example.de"])
     expect(notices()[0][0].subject).toBe("Beitrittsformular: Prüfung fehlgeschlagen; Ada Zed")
     expect(notices()[0][0].text).toContain("Ein Beitritt konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain("Ein Beitrittsformular konnte nicht abgeschlossen werden.")
     expect(notices()[0][0].text).not.toContain(joinCopy("de").angaben)
     expect(notices()[0][0].text).not.toContain("Prüfung:")
 
-    sendPlainMail.mockClear()
-    sendPlainMail.mockResolvedValueOnce(false)
+    sendComposedMail.mockClear()
+    sendComposedMail.mockResolvedValueOnce(false)
     installQuery(fresh())
     globalThis.__pg.query.mockImplementation(async (text, params) => {
       if (String(text).includes("bank_codes")) throw new Error("db")
@@ -598,8 +655,8 @@ describe("submit join", () => {
     expect(await submitJoinRequest(user, joinForm())).toEqual({ error: "angaben" })
     expect(notices()).toHaveLength(1)
 
-    sendPlainMail.mockClear()
-    sendPlainMail.mockResolvedValue(true)
+    sendComposedMail.mockClear()
+    sendComposedMail.mockResolvedValue(true)
     installQuery(fresh({
       members: [{ payload: encryptMember({ accountHolder: "Ada Zed", email: "", iban: "" }) }],
     }))
@@ -612,7 +669,7 @@ describe("submit join", () => {
     expect(notices()[0][0].text).toContain("ada@example.de")
     expect(notices()[0][0].text).not.toContain("feedback@example.com")
 
-    sendPlainMail.mockClear()
+    sendComposedMail.mockClear()
     installQuery(fresh({ counts: [0, 0, 0], replayOutbox: true }))
     sendTemplateMail.mockResolvedValueOnce(true)
     expect(await submitJoinRequest(user, joinForm({ iban: britishIban }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
@@ -629,9 +686,8 @@ describe("submit join", () => {
   })
 
   it("nimmt den Beitritt ohne Feedback-Adresse an", async () => {
-    const notice = "noreply.schulverein.heidberg@gmail.com"
     installQuery(fresh({ counts: [0, 0, 0] }))
-    sendPlainMail.mockClear()
+    sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce(true)
     const missing = joinForm()
     expect(missing.get("feedbackEmail")).toBeNull()
@@ -639,7 +695,7 @@ describe("submit join", () => {
     installQuery(fresh({ counts: [0, 0, 0] }))
     sendTemplateMail.mockResolvedValueOnce(true)
     expect(await submitJoinRequest(user, joinForm({ feedbackEmail: "   " }))).toEqual({ ok: true, handle: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) })
-    expect(sendPlainMail.mock.calls.filter((call) => call[0]?.to === notice)).toHaveLength(0)
+    expect(sendComposedMail.mock.calls.filter((call) => call[0]?.purpose === "beitritt-fehler")).toHaveLength(0)
   })
 })
 
