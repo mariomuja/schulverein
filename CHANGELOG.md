@@ -32,6 +32,8 @@
 - Migrate workflow supports `workflow_dispatch`; `setup-db` skips `CREATE DATABASE` on Neon `neondb`
 
 ### Changed
+- `neuer-antrag` goes To/CC the voting board users (Vorsitz, Stellvertretung, Beisitz), not `schulverein@`
+- `antrag-genehmigt` CCs those same voting users instead of `schulverein@`
 - Auto-merge prefers optional `AUTO_MERGE_TOKEN` so merges trigger `on.push` workflows; without it (or if the PAT cannot merge), Deploy & migrate is dispatched after a `GITHUB_TOKEN` merge
 - Auto-merge falls back to `GITHUB_TOKEN` when `AUTO_MERGE_TOKEN` lacks merge rights
 - Auto-merge: do not abort the job when falling back from a PAT that lacks `mergePullRequest`

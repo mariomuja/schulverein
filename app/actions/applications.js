@@ -17,7 +17,7 @@ import { canCloseVoting, canManageApplications } from '../../lib/access';
 import { validEmail } from '../../lib/patterns.mjs';
 import { encryptIban } from '../../lib/member-secret';
 import { cleanIban, ibanEntryState } from '../../lib/iban.mjs';
-import { sendTemplateMail } from '../../lib/outgoing-mail';
+import { applicationVoterEmails, sendComposedTemplateMail } from '../../lib/outgoing-mail';
 import { redirectWithFlash } from '../../lib/board-flash';
 import {
   boardActor,
@@ -80,16 +80,20 @@ export async function addApplication(formData) {
   });
 
   try {
-    await sendTemplateMail({
-      templateId: 'neuer-antrag',
-      addresses: ['schulverein@gymnasium-heidberg.de'],
-      values: {
-        Datum: formatGermanDate(applicationDate),
-        Antragsteller: applicant,
-        Zweck: purpose,
-        Betrag: `${formatEuro(amountCents)} €`,
-      },
-    });
+    const voters = await applicationVoterEmails();
+    if (voters.length > 0) {
+      await sendComposedTemplateMail({
+        templateId: 'neuer-antrag',
+        to: [voters[0]],
+        cc: voters.slice(1),
+        values: {
+          Datum: formatGermanDate(applicationDate),
+          Antragsteller: applicant,
+          Zweck: purpose,
+          Betrag: `${formatEuro(amountCents)} €`,
+        },
+      });
+    }
   } catch (error) {
     await reportFailure('antrag mail', error);
   }
@@ -455,14 +459,14 @@ export async function castVote(formData) {
     };
   });
   if (approvalMail && validEmail(approvalMail.applicant)) {
-    const clubCopy = 'schulverein@gymnasium-heidberg.de';
-    const sameClub =
-      approvalMail.applicant.toLocaleLowerCase('de') === clubCopy.toLocaleLowerCase('de');
+    const voters = await applicationVoterEmails();
+    const applicantKey = approvalMail.applicant.toLocaleLowerCase('de');
+    const cc = voters.filter((address) => address.toLocaleLowerCase('de') !== applicantKey);
     try {
-      await sendTemplateMail({
+      await sendComposedTemplateMail({
         templateId: 'antrag-genehmigt',
-        addresses: [approvalMail.applicant],
-        cc: sameClub ? undefined : clubCopy,
+        to: [approvalMail.applicant],
+        cc,
         values: {
           Zweck: approvalMail.purpose,
           Betrag: `${formatEuro(approvalMail.amountCents)} €`,
