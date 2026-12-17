@@ -15,21 +15,25 @@ import {
   resendJoinConfirmationById,
   sendConfirmationMail,
   sendJoinFeedback,
+  boardNotifyEmails,
+  notifyBoardNewMember,
   sendWelcomeMail,
   submitBoardMember,
   submitJoinRequest,
 } from "../lib/join.js"
-import { sendPlainMail } from "../lib/mail.mjs"
+import { sendComposedMail, sendPlainMail } from "../lib/mail.mjs"
 import { joinDuplicateCheck, joinDuplicateCheckEnabled } from "../lib/join-check.js"
 import { decryptMember, encryptMember } from "../lib/member-secret.js"
 import { hashSecret, rateHash } from "../lib/secret.js"
 import { joinCopy } from "../lib/join-i18n.mjs"
 import { sendTemplateMail } from "../lib/outgoing-mail.js"
 import { formData, resetAppState } from "./helpers.js"
+import { resetEmailColumnCache } from "../lib/user-columns.mjs"
 
 vi.mock("../lib/mail.mjs", () => ({
   sendPlainMail: vi.fn(async () => true),
   sendPlainMails: vi.fn(async () => [true]),
+  sendComposedMail: vi.fn(async () => true),
 }))
 
 vi.mock("../lib/join-check.js", async () => {
@@ -42,6 +46,14 @@ vi.mock("../lib/join-check.js", async () => {
 
 vi.mock("../lib/outgoing-mail.js", () => ({
   sendTemplateMail: vi.fn(async () => true),
+  getMailTemplate: vi.fn(async (id) => {
+    if (id !== "neues-mitglied") return null
+    return {
+      id: "neues-mitglied",
+      subject: "Neues Mitglied: {Kontoinhaber}",
+      body: "{Kontoinhaber} ist dem Verein beigetreten. Anzahl {Anzahl}.",
+    }
+  }),
 }))
 
 const germanIban = "DE89370400440532013000"
@@ -51,6 +63,17 @@ const user = { id: 4, name: "Neu" }
 function installQuery(state) {
   globalThis.__pg.query.mockImplementation(async (text, params) => {
     const sql = String(text)
+    if (sql.includes("column_name = 'email'")) {
+      return state.emailColumn === false
+        ? { rows: [], rowCount: 0 }
+        : { rows: [{ "?column?": 1 }], rowCount: 1 }
+    }
+    if (sql.includes("FROM users") && sql.includes("join_link = FALSE") && sql.includes("email")) {
+      return { rows: state.boardEmails ?? [{ email: "vorsitz@example.de" }, { email: "kasse@example.de" }] }
+    }
+    if (sql.includes("FROM mail_templates") || sql.includes("INTO mail_templates")) {
+      return { rows: state.mailTemplates ?? [], rowCount: 1 }
+    }
     if (sql.includes("join_duplicate_check")) {
       return { rows: [{ join_duplicate_check: state.duplicateCheck ?? null }], rowCount: 1 }
     }
@@ -187,8 +210,11 @@ function joinForm(extra = {}) {
 
 beforeEach(() => {
   resetAppState()
+  resetEmailColumnCache()
   sendPlainMail.mockReset()
   sendPlainMail.mockResolvedValue(true)
+  sendComposedMail.mockReset()
+  sendComposedMail.mockResolvedValue(true)
   sendTemplateMail.mockReset()
   sendTemplateMail.mockResolvedValue(true)
   joinDuplicateCheckEnabled.mockReset()
@@ -272,20 +298,42 @@ describe("join mail", () => {
     sendTemplateMail.mockResolvedValueOnce(false)
     expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe(false)
     sendTemplateMail.mockClear()
+    sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce(true)
     installQuery(fresh())
     expect(await sendWelcomeMail({ addresses: ["a@b.de", null], accountHolder: "Ada" })).toBe(true)
     expect(sendTemplateMail.mock.calls.map((call) => call[0]?.templateId)).toEqual(["willkommen"])
     expect(sendTemplateMail.mock.calls.some((call) => call[0]?.addresses?.includes("schulverein@gymnasium-heidberg.de"))).toBe(false)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        purpose: "neues-mitglied",
+        to: ["vorsitz@example.de"],
+        cc: ["kasse@example.de"],
+        subject: expect.stringContaining("Ada"),
+      })
+    )
     sendTemplateMail.mockClear()
+    sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce("partial")
     expect(await sendWelcomeMail({ addresses: ["a@b.de"] })).toBe("partial")
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
+    expect(sendComposedMail).toHaveBeenCalledTimes(1)
     sendTemplateMail.mockClear()
+    sendComposedMail.mockClear()
     sendTemplateMail.mockResolvedValueOnce(true)
     expect(await sendWelcomeMail({ addresses: ["a@b.de"], notifyClub: false })).toBe(true)
     expect(sendTemplateMail).toHaveBeenCalledTimes(1)
     expect(sendTemplateMail.mock.calls[0][0]?.templateId).toBe("willkommen")
+    expect(sendComposedMail).not.toHaveBeenCalled()
+    installQuery(fresh({ boardEmails: [{ email: "allein@example.de" }] }))
+    sendComposedMail.mockClear()
+    expect(await notifyBoardNewMember({ accountHolder: "Bea" })).toBe(true)
+    expect(sendComposedMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: ["allein@example.de"], cc: [], purpose: "neues-mitglied" })
+    )
+    resetEmailColumnCache()
+    installQuery(fresh({ emailColumn: false }))
+    expect(await boardNotifyEmails()).toEqual([])
     expect(await readWelcomeMember(0)).toBeNull()
     expect(await readWelcomeMember("x")).toBeNull()
     installQuery(fresh())
