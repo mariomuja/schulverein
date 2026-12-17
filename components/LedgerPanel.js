@@ -379,6 +379,12 @@ export default function LedgerPanel({
           ))}
         </select>
       </div>
+      <ApplicationFold title="Kontoauszüge">
+        <StatementFiles
+          files={statementsForAccount(files, account, activeLedgerYear)}
+          canChange={canWrite}
+        />
+      </ApplicationFold>
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-search">
           Suche
@@ -416,12 +422,6 @@ export default function LedgerPanel({
         sort={expenseSort}
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
       />
-      <ApplicationFold title="Kontoauszüge">
-        <StatementFiles
-          files={statementsForAccount(files, account, activeLedgerYear)}
-          canChange={canWrite}
-        />
-      </ApplicationFold>
       {reportOpen && mounted
         ? createPortal(
             <Dialog
