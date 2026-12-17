@@ -1,9 +1,7 @@
 'use client';
 
 import { createContext, useContext, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { statusSentence } from '../lib/decision';
-import { limitClosed } from '../lib/list-query';
 import { formatEuro, formatGermanDate } from '../lib/money';
 import { givenName } from '../lib/names';
 import ApplicationCards from './ApplicationCards';
@@ -80,7 +78,7 @@ export function ApplicationYearFilters() {
             type="button"
             className={`btn btn-sm ${active ? 'btn-secondary' : 'btn-outline-secondary'}`}
             aria-pressed={active}
-            onClick={() => search.setYear(active ? null : year)}
+            onClick={() => search.setYear(year)}
           >
             {year}
           </button>
@@ -116,12 +114,10 @@ export default function ApplicationSearch({
   sort,
   filter,
   editId = null,
-  closedCount = 10,
-  closedTotal,
   children,
 }) {
   const [query, setQuery] = useState('');
-  const [year, setYear] = useState(null);
+  const [selectedYear, setSelectedYear] = useState(undefined);
   const years = useMemo(() => {
     const found = new Set();
     for (const application of applications) {
@@ -130,40 +126,32 @@ export default function ApplicationSearch({
     }
     return [...found].sort((left, right) => right - left);
   }, [applications]);
-  const searching = query.trim() !== '' || year != null;
+  const year = selectedYear === undefined ? (years[0] ?? null) : selectedYear;
+  const searching = query.trim() !== '';
   const visible = useMemo(() => {
-    const matched = applications.filter((application) => {
+    return applications.filter((application) => {
       if (year != null && applicationYear(application) !== year) return false;
       return matchesQuery(application, query);
     });
-    if (searching) return { applications: matched, moreHref: '' };
-    return limitClosed(matched, closedCount, { sort, filter, closedTotal });
-  }, [applications, query, year, searching, closedCount, sort, filter, closedTotal]);
+  }, [applications, query, year]);
 
   return (
-    <SearchContext.Provider value={{ query, setQuery, year, setYear, years }}>
+    <SearchContext.Provider value={{ query, setQuery, year, setYear: setSelectedYear, years }}>
       {children}
-      {visible.applications.length === 0 ? (
+      {visible.length === 0 ? (
         <p className="text-secondary">
           {searching
             ? 'Keine Förderanträge für diese Suche.'
             : 'Keine Förderanträge in dieser Ansicht.'}
         </p>
       ) : (
-        <>
-          <ApplicationCards
-            applications={visible.applications}
-            user={user}
-            sort={sort}
-            filter={filter}
-            editId={editId}
-          />
-          {visible.moreHref ? (
-            <p className="mb-0 mt-2">
-              <Link href={visible.moreHref}>Weitere Anträge laden</Link>
-            </p>
-          ) : null}
-        </>
+        <ApplicationCards
+          applications={visible}
+          user={user}
+          sort={sort}
+          filter={filter}
+          editId={editId}
+        />
       )}
     </SearchContext.Provider>
   );

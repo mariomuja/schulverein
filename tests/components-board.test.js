@@ -222,11 +222,11 @@ describe("Board", () => {
     expect(screen.queryByRole("button", { name: "Neuer Förderantrag" })).toBeNull()
   })
 
-  it("keeps every open application and the ten newest closed ones", () => {
+  it("shows all applications for the highest year by default without paging", () => {
     const open = [1, 2].map((id) => application({
       id,
       applicant: `Offen ${id}`,
-      application_date: `2024-01-0${id}`,
+      application_date: `2025-01-0${id}`,
       voting_closed: false,
     }))
     const closed = Array.from({ length: 11 }, (_, index) => application({
@@ -240,30 +240,30 @@ describe("Board", () => {
     const view = render(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "", editId: null }))
     expect(screen.getAllByText("Offen 1").length).toBeGreaterThan(0)
     expect(screen.getAllByText("Offen 2").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Zu 11")).toBeNull()
+    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
+    expect(screen.getByRole("button", { name: "2025", pressed: true })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "2024" }))
     expect(screen.getAllByText("Zu 11").length).toBeGreaterThan(0)
-    expect(screen.queryByText("Zu 1")).toBeNull()
-    expect(screen.getByRole("link", { name: "Weitere Anträge laden" }).getAttribute("href")).toBe("/?anzahl=20")
+    expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Offen 1")).toBeNull()
     fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "2024-02-01" } })
     expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
     expect(screen.queryByText("Zu 11")).toBeNull()
-    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
     fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "gibt es nicht" } })
     expect(screen.getByText("Keine Förderanträge für diese Suche.")).toBeTruthy()
     fireEvent.change(screen.getByRole("searchbox", { name: "Suchen" }), { target: { value: "" } })
 
-    view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "", editId: null, closedCount: 20 }))
-    expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
-    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
-
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "asc", filter: "abgeschlossen", editId: null }))
     expect(screen.queryByText("Offen 1")).toBeNull()
-    expect(screen.queryByText("Zu 1")).toBeNull()
-    expect(screen.getByRole("link", { name: "Weitere Anträge laden" }).getAttribute("href")).toBe("/?sort=asc&filter=abgeschlossen&anzahl=20")
+    expect(screen.getAllByText("Zu 1").length).toBeGreaterThan(0)
 
     view.rerender(h(Board, { user: boardUser(), data, hinweis: "", sort: "desc", filter: "offen", editId: null }))
+    fireEvent.click(screen.getByRole("button", { name: "2025" }))
     expect(screen.queryByText("Zu 11")).toBeNull()
-    expect(screen.queryByRole("link", { name: "Weitere Anträge laden" })).toBeNull()
+    expect(screen.getAllByText("Offen 1").length).toBeGreaterThan(0)
   })
+
 
   it("waits to show the pdf date until the page is mounted", () => {
     globalThis.__reactFlags.skipEffect = true

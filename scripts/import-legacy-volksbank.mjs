@@ -137,6 +137,102 @@ const ENTRIES = [
     iban: 'DE39200505501209133527',
     pdf: '15-frey-10finger.pdf',
   },
+  {
+    applicationDate: '2025-04-16',
+    applicant: 'Philipp Muja',
+    purpose: 'Erstattung Spotify Premium Technik AG',
+    amountCents: 9900,
+    iban: 'DE85200505501032907949',
+    pdf: '16-spotify-technik.pdf',
+  },
+  {
+    applicationDate: '2024-05-16',
+    applicant: 'IWJB gGmbH',
+    purpose: 'Rg ZT-106-0524 Gymnasium Heidberg, Hamburg',
+    amountCents: 63000,
+    iban: 'DE89520900000000500909',
+    pdf: '17-lintener-zukunftstag.pdf',
+  },
+  {
+    applicationDate: '2024-07-11',
+    applicant: 'Volker Blum',
+    purpose: 'Law4School-Jg5+6',
+    amountCents: 41650,
+    iban: 'DE90250100300132050300',
+    pdf: '18-blum-law4school-jg56.pdf',
+  },
+  {
+    applicationDate: '2024-07-11',
+    applicant: 'Volker Blum',
+    purpose: 'Law4School-Jg7-9',
+    amountCents: 41650,
+    iban: 'DE90250100300132050300',
+    pdf: '19-blum-law4school-jg79.pdf',
+  },
+  {
+    applicationDate: '2024-07-11',
+    applicant: 'Volker Blum',
+    purpose: 'SozKompetenztraining-Jg5',
+    amountCents: 150000,
+    iban: 'DE90250100300132050300',
+    pdf: '20-blum-sozkompetenz-jg5.pdf',
+  },
+  {
+    applicationDate: '2024-08-13',
+    applicant: 'Fraedrich, Wolfgang',
+    purpose: 'ProfilreiseMalta',
+    amountCents: 306320,
+    iban: 'DE49200100200380237202',
+    pdf: '21-fraedrich-malta.pdf',
+  },
+  {
+    applicationDate: '2024-08-13',
+    applicant: 'Fraedrich, Wolfgang',
+    purpose: 'Website-Hosting',
+    amountCents: 19336,
+    iban: 'DE49200100200380237202',
+    pdf: '22-fraedrich-hosting.pdf',
+  },
+  {
+    applicationDate: '2024-11-22',
+    applicant: 'Volker Blum',
+    purpose: 'SR-Fahrt Nov 2024',
+    amountCents: 100000,
+    iban: 'DE90250100300132050300',
+    pdf: '23-blum-sr-fahrt.pdf',
+  },
+  {
+    applicationDate: '2024-11-24',
+    applicant: 'Fraedrich, Wolfgang',
+    purpose: 'Endabrechnung Malta 09/24',
+    amountCents: 14605,
+    iban: 'DE49200100200380237202',
+    pdf: '24-fraedrich-malta-end.pdf',
+  },
+  {
+    applicationDate: '2025-01-17',
+    applicant: 'Hormann Susan',
+    purpose: 'Musifa 2025 Transporter',
+    amountCents: 35336,
+    iban: 'DE08200800000901194800',
+    pdf: '25-hormann-musifa-2025.pdf',
+  },
+  {
+    applicationDate: '2025-01-19',
+    applicant: 'Beckmann Mahlzeit',
+    purpose: 'Rg Essen für Nelli Sikora',
+    amountCents: 31900,
+    iban: 'DE20200505501501826034',
+    pdf: '26-beckmann-nelli.pdf',
+  },
+  {
+    applicationDate: '2025-01-31',
+    applicant: 'Ollinger, Romarai',
+    purpose: 'Zwischenfinanzierung-Bretagne-Vilaumi-Teil 2',
+    amountCents: 350000,
+    iban: 'DE09200505501228443857',
+    pdf: '27-vilaumi-bretagne.pdf',
+  },
 ];
 
 function connectionString() {
@@ -179,8 +275,9 @@ async function main() {
          WHERE application_date = $1::date
            AND amount_cents = $2
            AND applicant = $3
+           AND purpose = $4
          LIMIT 1`,
-        [entry.applicationDate, entry.amountCents, entry.applicant]
+        [entry.applicationDate, entry.amountCents, entry.applicant, purpose]
       );
       if (existing.rowCount > 0) {
         console.log(`skip existing #${existing.rows[0].id}: ${entry.applicationDate} ${purpose}`);
