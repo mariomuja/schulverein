@@ -885,6 +885,8 @@ describe('finanzamt bericht pdf', () => {
     const stranded = [];
     const splitProvisions = [];
     let reportPage = 0;
+    let dateX = null;
+    let applicantX = null;
     for (let number = 1; number <= rendered.numPages; number += 1) {
       const page = await rendered.getPage(number);
       const content = await page.getTextContent();
@@ -892,6 +894,7 @@ describe('finanzamt bericht pdf', () => {
         .filter((item) => String(item.str ?? '').trim())
         .map((item) => ({
           str: String(item.str),
+          x: item.transform?.[4] ?? 0,
           y: item.transform?.[5] ?? 0,
           size: Math.max(item.height ?? 0, Math.abs(item.transform?.[3] ?? 0)),
         }));
@@ -917,6 +920,8 @@ describe('finanzamt bericht pdf', () => {
       const pageText = ordered.map((line) => line.text).join('\n');
       if (pageText.includes('Tätigkeitsbericht') && pageText.includes('Förderanträge')) {
         reportPage = number;
+        dateX = items.find((item) => item.str.includes('01.05.26'))?.x ?? null;
+        applicantX = items.find((item) => item.str === 'Ada')?.x ?? null;
       }
       let provision = null;
       for (const line of ordered) {
@@ -933,6 +938,8 @@ describe('finanzamt bericht pdf', () => {
     expect(stranded).toEqual([]);
     expect(splitProvisions).toEqual([]);
     expect(reportPage).toBeGreaterThan(0);
+    expect(applicantX - dateX).toBeGreaterThan(68);
+    expect(applicantX - dateX).toBeLessThan(76);
   });
 
   it('zählt den Übertrag vom aufgelösten Sparkonto nicht zu den Gesamtausgaben', () => {
