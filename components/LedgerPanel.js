@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { importStatement } from '../app/(board)/einnahmen/actions';
+import { importStatement, updateStatementNumber } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from './ApplicationFold';
 import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
@@ -58,7 +58,53 @@ function SortHeading({ label, column, sort, onSort, edge = '', width }) {
   );
 }
 
-function LedgerTable({ title, rows, sort, onSort }) {
+function StatementNumberInput({ entry, stored, onSave }) {
+  const [value, setValue] = useState(stored);
+  const label = `Auszug Nr ${ledgerDateLabel(entry.bookedOn)} ${ledgerPurposeLabel(entry.purpose)}`;
+  return (
+    <input
+      aria-label={label}
+      className="ledger-statement-input"
+      value={value}
+      inputMode="text"
+      autoComplete="off"
+      spellCheck={false}
+      style={{
+        fontSize: '0.8125rem',
+        border: 'none',
+        outline: 'none',
+        boxShadow: 'none',
+        backgroundColor: 'transparent',
+        padding: 0,
+      }}
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={() => {
+        const next = value.trim();
+        if (next === stored) return;
+        if (next && !/^\d{1,3}\/\d{4}$/.test(next)) {
+          onSave(entry.id, next, false);
+          return;
+        }
+        onSave(entry.id, next, true);
+      }}
+    />
+  );
+}
+
+function StatementNumberField({ entry, canWrite, onSave }) {
+  const stored = entry.statementNumber || '';
+  if (!canWrite) return stored;
+  return (
+    <StatementNumberInput
+      key={`${entry.id}:${stored}`}
+      entry={entry}
+      stored={stored}
+      onSave={onSave}
+    />
+  );
+}
+
+function LedgerTable({ title, rows, sort, onSort, canWrite, onStatement }) {
   const sorted = sortLedgerEntries(rows, sort.key, sort.dir);
   return (
     <section className="mb-4">
@@ -119,7 +165,9 @@ function LedgerTable({ title, rows, sort, onSort }) {
             sorted.map((entry) => (
               <tr key={entry.id}>
                 <td className="text-nowrap ledger-date">{ledgerDateLabel(entry.bookedOn)}</td>
-                <td className="text-nowrap ledger-statement">{entry.statementNumber || ''}</td>
+                <td className="text-nowrap ledger-statement">
+                  <StatementNumberField entry={entry} canWrite={canWrite} onSave={onStatement} />
+                </td>
                 <td className="text-break ledger-purpose">{ledgerPurposeLabel(entry.purpose)}</td>
                 <td className="text-nowrap text-end ledger-amount">
                   {ledgerAmountLabel(entry.amountCents)}
@@ -188,6 +236,20 @@ export default function LedgerPanel({
     if (reportPending) return;
     setReportOpen(false);
     setReportError('');
+  }
+
+  function saveStatementNumber(id, statementNumber, valid) {
+    if (!valid) {
+      setMessage('Auszug Nr hat die Form 1/2025.');
+      return;
+    }
+    setMessage('');
+    updateStatementNumber(id, statementNumber)
+      .then((result) => {
+        if (result?.error) setMessage(result.error);
+        else router.refresh();
+      })
+      .catch(() => setMessage('Die Auszug Nr konnte nicht gespeichert werden.'));
   }
 
   async function downloadBericht(event) {
@@ -424,12 +486,16 @@ export default function LedgerPanel({
         rows={income}
         sort={incomeSort}
         onSort={(column) => setIncomeSort((current) => toggleSort(current, column))}
+        canWrite={canWrite}
+        onStatement={saveStatementNumber}
       />
       <LedgerTable
         title="Ausgaben"
         rows={expenses}
         sort={expenseSort}
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
+        canWrite={canWrite}
+        onStatement={saveStatementNumber}
       />
       {reportOpen && mounted
         ? createPortal(

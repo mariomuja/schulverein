@@ -543,13 +543,13 @@ a.sent-mail-notice:focus-visible {
 }
 
 .application-fold-summary::before {
-  content: "▸";
+  content: '▸';
   display: inline-block;
   width: 1rem;
 }
 
 .application-fold[open] > .application-fold-summary::before {
-  content: "▾";
+  content: '▾';
 }
 
 .application-fold-body {
@@ -814,6 +814,30 @@ a.sent-mail-notice:focus-visible {
   overflow: hidden;
 }
 
+.ledger-statement-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  appearance: none;
+}
+
+.ledger-statement-input:focus {
+  outline: 0;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+}
+
 .col-line {
   position: absolute;
   top: 0;
@@ -824,7 +848,7 @@ a.sent-mail-notice:focus-visible {
 }
 
 .col-line::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
@@ -1219,7 +1243,7 @@ body.is-resizing-columns * {
   list-style: none;
 }
 
-.join-feedback input[name="email"] {
+.join-feedback input[name='email'] {
   font-size: 0.875rem;
 }
 
@@ -1229,13 +1253,13 @@ body.is-resizing-columns * {
 
 .join-disclosure > summary::after {
   font-family: bootstrap-icons;
-  content: "\f282";
+  content: '\f282';
   font-size: 0.9rem;
   line-height: 1;
 }
 
 .join-disclosure[open] > summary::after {
-  content: "\f286";
+  content: '\f286';
 }
 
 .join-disclosure > summary:focus-visible {
@@ -1395,7 +1419,7 @@ table.join-funding {
   background: #f8f9fa;
 }
 
-.join-language-option[aria-selected="true"] {
+.join-language-option[aria-selected='true'] {
   background: #e7f1ff;
 }
 
@@ -1507,7 +1531,7 @@ table.join-funding {
 
 .nav-tabs .nav-link {
   margin-bottom: 0;
-  font-family: "Patrick Hand", cursive;
+  font-family: 'Patrick Hand', cursive;
   font-size: 1.25rem;
   font-weight: 400;
   line-height: 1.2;
@@ -1675,7 +1699,7 @@ table.join-funding {
   resize: none;
 }
 
-.board-chat-field[style*="height"] {
+.board-chat-field[style*='height'] {
   min-height: 4.5rem;
   overflow-y: auto;
 }
@@ -1811,7 +1835,7 @@ table.join-funding {
     color: inherit;
   }
   a::after {
-    content: " (" attr(href) ")";
+    content: ' (' attr(href) ')';
     font-size: 0.8rem;
     color: #666;
   }
