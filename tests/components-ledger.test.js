@@ -535,7 +535,7 @@ describe('Einnahmen und Ausgaben', () => {
   });
 
   it('erklärt die Felder der Körperschaftsteuererklärung für die gewählten Jahre', () => {
-    render(h(LedgerPanel, { entries, canWrite: false }));
+    const view = render(h(LedgerPanel, { entries, canWrite: false }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Anleitung für die Körperschaftssteuererklärung' })
     );
@@ -543,6 +543,24 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByLabelText('2026').checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Anleitung anzeigen' }));
     expect(screen.getByText(/33,00 EUR/)).toBeTruthy();
+    view.rerender(
+      h(LedgerPanel, {
+        entries: [
+          ...entries,
+          {
+            id: 8,
+            kind: 'income',
+            bookedOn: '2026-12-01',
+            purpose: 'Spende',
+            amountCents: 100,
+            accountNumber: '10000001',
+          },
+        ],
+        canWrite: false,
+      })
+    );
+    expect(screen.getByText(/34,00 EUR/)).toBeTruthy();
+    expect(screen.queryByText(/33,00 EUR/)).toBeNull();
     expect(screen.getByText(/Zinsen aus der Vermögensverwaltung von 3,00 EUR/)).toBeTruthy();
     expect(screen.getByText(/kein eigenes Feld/)).toBeTruthy();
     expect(screen.getByText(/Nein\. Diese Einnahmen betragen 0,00 EUR/)).toBeTruthy();

@@ -223,7 +223,11 @@ export default function LedgerPanel({
   const [selectedYears, setSelectedYears] = useState(() => reportYears);
   const [kstOpen, setKstOpen] = useState(false);
   const [kstYears, setKstYears] = useState(() => reportYears);
-  const [kstGuide, setKstGuide] = useState(null);
+  const [kstShown, setKstShown] = useState(false);
+  const kstGuide = useMemo(
+    () => (kstShown ? buildKstAnleitung(entries, kstYears) : null),
+    [kstShown, entries, kstYears]
+  );
   const [donationOpen, setDonationOpen] = useState(false);
   const [donationError, setDonationError] = useState('');
   const [ledgerYear, setLedgerYear] = useState('');
@@ -250,7 +254,7 @@ export default function LedgerPanel({
     setReportOpen(false);
     setDonationOpen(false);
     setKstYears(reportYears);
-    setKstGuide(null);
+    setKstShown(false);
     setKstOpen(true);
   }
 
@@ -283,7 +287,7 @@ export default function LedgerPanel({
 
   function closeKstDialog() {
     setKstOpen(false);
-    setKstGuide(null);
+    setKstShown(false);
   }
 
   function closeReportDialog() {
@@ -744,7 +748,7 @@ export default function LedgerPanel({
                     <button
                       className="btn btn-outline-primary"
                       type="button"
-                      onClick={() => setKstGuide(null)}
+                      onClick={() => setKstShown(false)}
                     >
                       Andere Jahre
                     </button>
@@ -753,7 +757,7 @@ export default function LedgerPanel({
                       className="btn btn-primary"
                       type="button"
                       disabled={kstYears.length === 0}
-                      onClick={() => setKstGuide(buildKstAnleitung(entries, kstYears))}
+                      onClick={() => setKstShown(true)}
                     >
                       Anleitung anzeigen
                     </button>
