@@ -11,6 +11,8 @@ import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
 import { buildKstAnleitung } from '../lib/kst-anleitung.mjs';
+import { cashAuditCertificate } from '../lib/kassenpruefung.mjs';
+import { buildKassenpruefungPdf } from '../lib/kassenpruefung-pdf.js';
 import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
 import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
 import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
@@ -230,6 +232,9 @@ export default function LedgerPanel({
   );
   const [donationOpen, setDonationOpen] = useState(false);
   const [donationError, setDonationError] = useState('');
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditError, setAuditError] = useState('');
+  const [auditClarification, setAuditClarification] = useState('');
   const [ledgerYear, setLedgerYear] = useState('');
   const ledgerYears = useMemo(
     () =>
@@ -244,6 +249,7 @@ export default function LedgerPanel({
   function openReportDialog() {
     setKstOpen(false);
     setDonationOpen(false);
+    setAuditOpen(false);
     setSelectedYears(reportYears);
     setReportError('');
     setReportPending(false);
@@ -253,6 +259,7 @@ export default function LedgerPanel({
   function openKstDialog() {
     setReportOpen(false);
     setDonationOpen(false);
+    setAuditOpen(false);
     setKstYears(reportYears);
     setKstShown(false);
     setKstOpen(true);
@@ -261,8 +268,18 @@ export default function LedgerPanel({
   function openDonationDialog() {
     setReportOpen(false);
     setKstOpen(false);
+    setAuditOpen(false);
     setDonationError('');
     setDonationOpen(true);
+  }
+
+  function openAuditDialog() {
+    setReportOpen(false);
+    setKstOpen(false);
+    setDonationOpen(false);
+    setAuditError('');
+    setAuditClarification('');
+    setAuditOpen(true);
   }
 
   async function submitDonation(formData) {
@@ -282,6 +299,26 @@ export default function LedgerPanel({
       setDonationError('');
     } catch {
       setDonationError('Die Bescheinigung konnte nicht erstellt werden.');
+    }
+  }
+
+  async function submitAudit(formData) {
+    const result = cashAuditCertificate(Object.fromEntries(formData.entries()));
+    if (result.error) {
+      setAuditError(result.error);
+      return;
+    }
+    try {
+      const bytes = await buildKassenpruefungPdf(result.certificate);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Kassenprüfung.pdf';
+      link.click();
+      URL.revokeObjectURL(url);
+      setAuditError('');
+    } catch {
+      setAuditError('Die Bescheinigung konnte nicht erstellt werden.');
     }
   }
 
@@ -459,6 +496,14 @@ export default function LedgerPanel({
           onClick={openDonationDialog}
         >
           Spendenbescheinigung
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline-primary w-100"
+          style={{ minHeight: '44px' }}
+          onClick={openAuditDialog}
+        >
+          Bescheinigung über die Kassenprüfung
         </button>
       </div>
       {ledgerYears.length > 0 ? (
@@ -873,6 +918,135 @@ export default function LedgerPanel({
                     required
                     style={{ minHeight: '44px' }}
                   />
+                </div>
+                <div className="modal-footer">
+                  <button
+                    className="btn btn-primary w-100"
+                    type="submit"
+                    style={{ minHeight: '44px' }}
+                  >
+                    Bescheinigung herunterladen
+                  </button>
+                </div>
+              </form>
+            </Dialog>,
+            document.body
+          )
+        : null}
+      {auditOpen && mounted
+        ? createPortal(
+            <Dialog
+              onClose={() => setAuditOpen(false)}
+              titleId={titleId}
+              className="modal-dialog modal-dialog-scrollable"
+            >
+              <form
+                className="modal-content"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitAudit(new FormData(event.currentTarget));
+                }}
+              >
+                <div className="modal-header">
+                  <h2 className="modal-title h5" id={titleId}>
+                    Bescheinigung über die Kassenprüfung
+                  </h2>
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label="Schließen"
+                    onClick={() => setAuditOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  <p className="mb-3">
+                    Bescheinigung der Kassenprüfer eines eingetragenen Vereins. Maßstab ist die
+                    Rechenschaft des Vorstands. Die Prüfer unterschreiben nach dem Ausdruck.
+                  </p>
+                  {auditError ? (
+                    <div className="alert alert-warning" role="alert">
+                      {auditError}
+                    </div>
+                  ) : null}
+                  <label className="form-label" htmlFor="audit-date">
+                    Datum der Prüfung
+                  </label>
+                  <input
+                    className="form-control mb-3"
+                    id="audit-date"
+                    name="examinedOn"
+                    type="date"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  <label className="form-label" htmlFor="audit-names">
+                    Kassenprüfer
+                  </label>
+                  <textarea
+                    className="form-control mb-3"
+                    id="audit-names"
+                    name="auditors"
+                    rows={3}
+                    required
+                    placeholder="Ein Name je Zeile"
+                    style={{ minHeight: '88px' }}
+                  />
+                  <fieldset className="mb-0">
+                    <legend className="form-label">Hat die Prüfung Klärungsbedarf ergeben?</legend>
+                    <div className="d-flex flex-column gap-2">
+                      <div
+                        className="form-check d-flex align-items-center gap-2 mb-0"
+                        style={{ minHeight: '44px' }}
+                      >
+                        <input
+                          className="form-check-input mt-0"
+                          type="radio"
+                          name="clarification"
+                          id="audit-no"
+                          value="nein"
+                          checked={auditClarification === 'nein'}
+                          onChange={() => setAuditClarification('nein')}
+                          style={{ width: '1.25rem', height: '1.25rem' }}
+                        />
+                        <label className="form-check-label" htmlFor="audit-no">
+                          Nein
+                        </label>
+                      </div>
+                      <div
+                        className="form-check d-flex align-items-center gap-2 mb-0"
+                        style={{ minHeight: '44px' }}
+                      >
+                        <input
+                          className="form-check-input mt-0"
+                          type="radio"
+                          name="clarification"
+                          id="audit-yes"
+                          value="ja"
+                          checked={auditClarification === 'ja'}
+                          onChange={() => setAuditClarification('ja')}
+                          style={{ width: '1.25rem', height: '1.25rem' }}
+                        />
+                        <label className="form-check-label" htmlFor="audit-yes">
+                          Ja
+                        </label>
+                      </div>
+                    </div>
+                  </fieldset>
+                  {auditClarification === 'ja' ? (
+                    <>
+                      <label className="form-label mt-3" htmlFor="audit-note">
+                        Erläuterung
+                      </label>
+                      <textarea
+                        className="form-control"
+                        id="audit-note"
+                        name="note"
+                        rows={4}
+                        required
+                        style={{ minHeight: '88px' }}
+                      />
+                    </>
+                  ) : null}
                 </div>
                 <div className="modal-footer">
                   <button
