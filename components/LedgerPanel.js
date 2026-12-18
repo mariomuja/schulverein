@@ -10,6 +10,8 @@ import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import {
   defaultBerichtYears,
+  isRetiredLedgerDate,
+  offeredLedgerYears,
   unionBerichtYears,
   yearsWithLedgerBookings,
 } from '../lib/finanzamt-bericht-years.mjs';
@@ -234,7 +236,7 @@ export default function LedgerPanel({
   );
   const accountKey = accounts.join('\n');
   const reportYears = useMemo(
-    () => unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears),
+    () => offeredLedgerYears(unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears)),
     [entries, applicationYears]
   );
   const [account, setAccount] = useState(() => selectedLedgerAccount(accounts, selectedAccount));
@@ -264,9 +266,11 @@ export default function LedgerPanel({
   const [statementPreview, setStatementPreview] = useState(null);
   const ledgerYears = useMemo(
     () =>
-      unionBerichtYears(
-        yearsWithLedgerBookings(entries),
-        (Array.isArray(files) ? files : []).map((file) => statementYearFromName(file?.name))
+      offeredLedgerYears(
+        unionBerichtYears(
+          yearsWithLedgerBookings(entries),
+          (Array.isArray(files) ? files : []).map((file) => statementYearFromName(file?.name))
+        )
       ),
     [entries, files]
   );
@@ -447,6 +451,7 @@ export default function LedgerPanel({
     router.replace(text ? `/einnahmen?${text}` : '/einnahmen', { scroll: false });
   }
   const visible = entries.filter((entry) => {
+    if (isRetiredLedgerDate(entry.bookedOn)) return false;
     if (entry.accountNumber !== account || !ledgerMatches(entry, query)) return false;
     if (!activeLedgerYear) return true;
     return String(entry.bookedOn || '').startsWith(`${activeLedgerYear}-`);

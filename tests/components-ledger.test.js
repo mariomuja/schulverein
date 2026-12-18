@@ -414,6 +414,7 @@ describe('Einnahmen und Ausgaben', () => {
       )
     ).toBeTruthy();
     expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '2022' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     expect(balance('31838740 (Hauptkonto): 10,00 EUR (31.12.2025)')).toBeTruthy();
     expect(
@@ -423,20 +424,6 @@ describe('Einnahmen und Ausgaben', () => {
     ).toBeTruthy();
     expect(screen.queryByText('Termingeld 3 Monate:')).toBeNull();
     expect(screen.queryByText(/SparKonto/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '2022' }));
-    expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
-    expect(
-      screen.queryByText((_, node) => {
-        if (node?.tagName !== 'P') return false;
-        return node.textContent.includes('Hauptkonto');
-      })
-    ).toBeNull();
-    expect(
-      screen.queryByText((_, node) => {
-        if (node?.tagName !== 'P') return false;
-        return node.textContent.includes('26.287,33');
-      })
-    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
     expect(balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)')).toBeTruthy();
   });
@@ -467,9 +454,9 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText(/fehlen Kontobuchungen und Förderanträge/)).toBeNull();
     fireEvent.click(report);
     expect(screen.getByLabelText('2024').checked).toBe(true);
-    expect(screen.getByLabelText('2022').checked).toBe(true);
+    expect(screen.queryByLabelText('2022')).toBeNull();
     expect(screen.getByLabelText('2021').checked).toBe(true);
-    expect(screen.getByLabelText('2020').checked).toBe(false);
+    expect(screen.getByLabelText('2020').checked).toBe(true);
   });
 
   it('behält die Kontonummer nach dem Neuladen', () => {

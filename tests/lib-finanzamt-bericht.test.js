@@ -18,6 +18,8 @@ import {
   defaultBerichtYears,
   parseBerichtYears,
   resolveBerichtYears,
+  isRetiredLedgerDate,
+  offeredLedgerYears,
   unionBerichtYears,
   yearsWithApplications,
   yearsWithLedgerBookings,
@@ -83,6 +85,11 @@ describe('finanzamt bericht years', () => {
     expect(unionBerichtYears([2026, 2024], [2024, 2022], null, ['2020', 1899])).toEqual([
       2026, 2024, 2022, 2020,
     ]);
+    expect(offeredLedgerYears([2026, 2022, 2024])).toEqual([2026, 2024]);
+    expect(offeredLedgerYears(null)).toEqual([]);
+    expect(isRetiredLedgerDate('2022-12-30')).toBe(true);
+    expect(isRetiredLedgerDate('2023-01-01')).toBe(false);
+    expect(isRetiredLedgerDate(null)).toBe(false);
     expect(unionBerichtYears()).toEqual([]);
     const mixedIterable = {
       *[Symbol.iterator]() {
