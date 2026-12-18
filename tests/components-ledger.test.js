@@ -360,16 +360,26 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    expect(screen.getByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
-    expect(screen.getByText('Termingeld 6 Monate: 16.000,00 EUR (07.12.2026)')).toBeTruthy();
-    expect(screen.getByText('Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)')).toBeTruthy();
+    const balance = (text) =>
+      screen.getByText((_, node) => {
+        if (node?.tagName !== 'P') return false;
+        return node.textContent.replace(/\s+/g, ' ').trim() === text;
+      });
+    expect(balance('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(balance('Termingeld 6 Monate: 16.000,00 EUR (07.12.2026)')).toBeTruthy();
+    expect(balance('Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    expect(screen.getByText('Hauptkonto: 10,00 EUR (31.12.2025)')).toBeTruthy();
-    expect(screen.getByText('Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)')).toBeTruthy();
-    expect(screen.getByText('Termingeld 3 Monate:')).toBeTruthy();
-    expect(screen.queryByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeNull();
+    expect(balance('Hauptkonto: 10,00 EUR (31.12.2025)')).toBeTruthy();
+    expect(balance('Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)')).toBeTruthy();
+    expect(balance('Termingeld 3 Monate:')).toBeTruthy();
+    expect(
+      screen.queryByText((_, node) => {
+        if (node?.tagName !== 'P') return false;
+        return node.textContent.includes('26.287,33');
+      })
+    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
-    expect(screen.getByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(balance('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
   });
 
   it('sperrt den Bericht ohne Buchungsjahre', () => {
