@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatEuro } from '../lib/money.js';
 import {
   buildKstAnleitung,
   isKstAccountTransfer,
@@ -6,6 +7,7 @@ import {
   isKstReceipt,
   kstYearFigures,
   kstYearLimitCents,
+  ledgerYearResultLines,
 } from '../lib/kst-anleitung.mjs';
 
 describe('kst anleitung', () => {
@@ -145,5 +147,37 @@ describe('kst anleitung', () => {
     expect(empty.fields.some((field) => field.id === 'gem-9')).toBe(false);
     expect(empty.fields.find((field) => field.id === 'gem-10').value).toContain('45.000,00 EUR');
     expect(empty.fields.some((field) => field.id === 'zinsauszahlung')).toBe(false);
+  });
+
+  it('formuliert Einnahmen, Ausgaben und Überschuss wie der Finanzamt-Bericht', () => {
+    expect(ledgerYearResultLines(null, '')).toEqual([]);
+    expect(ledgerYearResultLines([], 'kein-jahr')).toEqual([]);
+    expect(ledgerYearResultLines([], 2025)).toEqual([
+      'Einnahmen gesamt: 0,00 EUR',
+      'Ausgaben gesamt: 0,00 EUR',
+      'Überschuss / Fehlbetrag: 0,00 EUR',
+    ]);
+    expect(
+      ledgerYearResultLines(
+        [
+          { kind: 'income', bookedOn: '2024-01-01', purpose: 'Alt', amountCents: 999 },
+          { kind: 'income', bookedOn: '2025-01-02', purpose: 'Beitrag', amountCents: 2500 },
+          {
+            kind: 'income',
+            bookedOn: '2025-02-01',
+            purpose: 'Neuanlage von Kto.',
+            amountCents: 100000,
+          },
+          { kind: 'expense', bookedOn: '2025-03-01', purpose: 'Material', amountCents: 4000 },
+          { kind: 'note', bookedOn: '2025-04-01', purpose: 'Hinweis', amountCents: 50 },
+          { kind: 'expense', bookedOn: '2025-06-01', purpose: 'Porto', amountCents: Number.NaN },
+        ],
+        '2025'
+      )
+    ).toEqual([
+      'Einnahmen gesamt: 25,00 EUR',
+      `Ausgaben gesamt: ${formatEuro(4000)} EUR`,
+      `Überschuss / Fehlbetrag: ${formatEuro(2500 - 4000)} EUR`,
+    ]);
   });
 });

@@ -415,6 +415,7 @@ describe('Einnahmen und Ausgaben', () => {
         if (node?.tagName !== 'P') return false;
         return node.textContent.replace(/\s+/g, ' ').trim() === text;
       });
+    expect(screen.queryByText(/Einnahmen gesamt/)).toBeNull();
     const hauptkonto = balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)');
     expect(hauptkonto).toBeTruthy();
     expect(hauptkonto.style.fontSize).toBe('0.8125rem');
@@ -439,8 +440,19 @@ describe('Einnahmen und Ausgaben', () => {
     ).toBeTruthy();
     expect(screen.queryByText('Termingeld 3 Monate:')).toBeNull();
     expect(screen.queryByText(/SparKonto/)).toBeNull();
+    const income = screen.getByText('Einnahmen gesamt: 0,00 EUR');
+    expect(income.style.fontSize).toBe('0.8125rem');
+    expect(
+      balance(
+        '3031838740 (Termingeld 6 Monate), eröffnet am 06.12.2026: 15.000,00 EUR (08.12.2025)'
+      ).compareDocumentPosition(income) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByText('Ausgaben gesamt: 0,00 EUR')).toBeTruthy();
+    expect(screen.getByText('Überschuss / Fehlbetrag: 0,00 EUR')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
     expect(balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(screen.queryByText(/Einnahmen gesamt/)).toBeNull();
+    expect(screen.queryByText(/Überschuss/)).toBeNull();
   });
 
   it('sperrt den Bericht ohne Buchungsjahre', () => {

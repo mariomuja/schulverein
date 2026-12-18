@@ -16,7 +16,7 @@ import {
   unionBerichtYears,
   yearsWithLedgerBookings,
 } from '../lib/finanzamt-bericht-years.mjs';
-import { buildKstAnleitung } from '../lib/kst-anleitung.mjs';
+import { buildKstAnleitung, ledgerYearResultLines } from '../lib/kst-anleitung.mjs';
 import { cashAuditCertificate } from '../lib/kassenpruefung.mjs';
 import { buildKassenpruefungPdf } from '../lib/kassenpruefung-pdf.js';
 import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
@@ -332,6 +332,10 @@ export default function LedgerPanel({
         : summaries,
     [closings, activeLedgerYear, entries, summaries]
   );
+  const yearResultLines = useMemo(
+    () => (activeLedgerYear ? ledgerYearResultLines(entries, activeLedgerYear) : []),
+    [entries, activeLedgerYear]
+  );
 
   function openReportDialog() {
     setKstOpen(false);
@@ -641,6 +645,15 @@ export default function LedgerPanel({
             </p>
           );
         })}
+        {yearResultLines.length > 0 ? (
+          <div className="mt-2">
+            {yearResultLines.map((line) => (
+              <p className="mb-1" key={line} style={{ fontSize: '0.8125rem' }}>
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="mb-3">
         <label className="visually-hidden" htmlFor="ledger-account">
