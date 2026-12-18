@@ -15,6 +15,8 @@ import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
 import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
 import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
 import {
+  closedSparkontoAccount,
+  closedSparkontoNotice,
   compareLedgerAccounts,
   initialLedgerAccount,
   ledgerAccountLabel,
@@ -519,6 +521,11 @@ export default function LedgerPanel({
             </option>
           ))}
         </select>
+        {account === closedSparkontoAccount ? (
+          <div className="alert alert-warning mt-2 mb-0" role="status">
+            {closedSparkontoNotice}
+          </div>
+        ) : null}
       </div>
       <ApplicationFold title="Kontoauszüge">
         <StatementFiles

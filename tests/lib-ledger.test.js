@@ -9,6 +9,7 @@ import {
 } from '../lib/ledger.mjs';
 import { PDFDocument } from 'pdf-lib';
 import {
+  closedSparkontoNotice,
   compareLedgerAccounts,
   initialLedgerAccount,
   ledgerAccountLabel,
@@ -251,6 +252,9 @@ describe('Kontoauszug', () => {
     expect(ledgerAccountLabel('3031838740')).toBe('3031838740 (Termingeld 6 Monate)');
     expect(ledgerAccountLabel('3031838741')).toBe('3031838741 (Termingeld 3 Monate)');
     expect(ledgerAccountLabel('1015453600')).toBe('1015453600 (SparKonto - aufgelöst)');
+    expect(closedSparkontoNotice).toBe(
+      'Diese Konto wurde am 28.04.2024 aufgelöst. Das Guthaben wurde auf Konto 31838740 gutgeschrieben.'
+    );
     expect(
       ['3031838741', '1015453600', '31838740', '3031838740', '10000001'].sort(compareLedgerAccounts)
     ).toEqual(['10000001', '31838740', '3031838740', '3031838741', '1015453600']);
