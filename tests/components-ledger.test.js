@@ -618,4 +618,60 @@ describe('Einnahmen und Ausgaben', () => {
       URL.revokeObjectURL = revokeObjectURL;
     }
   });
+
+  it('lädt die Bescheinigung über die Kassenprüfung herunter', async () => {
+    const clicks = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function mockedClick() {
+      clicks.push(this.download);
+    };
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = () => 'blob:kasse';
+    URL.revokeObjectURL = () => {};
+    try {
+      render(h(LedgerPanel, { entries: [], canWrite: false }));
+      fireEvent.click(screen.getByRole('button', { name: 'Bescheinigung über die Kassenprüfung' }));
+      expect(
+        screen.getByRole('heading', { name: 'Bescheinigung über die Kassenprüfung' })
+      ).toBeTruthy();
+      fireEvent.submit(screen.getByLabelText('Datum der Prüfung').closest('form'));
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Das Datum der Prüfung fehlt oder ist ungültig.'
+      );
+      fireEvent.change(screen.getByLabelText('Datum der Prüfung'), {
+        target: { value: '2026-03-18' },
+      });
+      fireEvent.change(screen.getByLabelText('Kassenprüfer'), {
+        target: { value: 'Erika Beispiel\nMax Beispiel' },
+      });
+      fireEvent.submit(screen.getByLabelText('Datum der Prüfung').closest('form'));
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Bitte angeben, ob die Prüfung Klärungsbedarf ergeben hat.'
+      );
+      fireEvent.click(screen.getByLabelText('Ja'));
+      expect(screen.getByLabelText('Erläuterung')).toBeTruthy();
+      fireEvent.submit(screen.getByLabelText('Datum der Prüfung').closest('form'));
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Der Klärungsbedarf muss näher erläutert werden.'
+      );
+      fireEvent.change(screen.getByLabelText('Erläuterung'), {
+        target: { value: 'Beleg 12 fehlt.' },
+      });
+      fireEvent.submit(screen.getByLabelText('Datum der Prüfung').closest('form'));
+      await waitFor(() => {
+        expect(clicks).toEqual(['Kassenprüfung.pdf']);
+      });
+      fireEvent.click(screen.getByLabelText('Nein'));
+      expect(screen.queryByLabelText('Erläuterung')).toBeNull();
+      fireEvent.submit(screen.getByLabelText('Datum der Prüfung').closest('form'));
+      await waitFor(() => {
+        expect(clicks).toEqual(['Kassenprüfung.pdf', 'Kassenprüfung.pdf']);
+      });
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
+  });
 });
