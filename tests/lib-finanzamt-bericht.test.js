@@ -1016,11 +1016,11 @@ describe('finanzamt bericht pdf', () => {
       expect.objectContaining({
         amountCents: 4426897,
         kind: 'expense',
-        note: 'Interner Übertrag 28.04.2025, 44.268,97 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.',
+        note: 'Interner Übertrag 28.04.25, 44.268,97 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.',
       }),
     ]);
     expect(hauptkonto.transfers[0].note).toBe(
-      'Interner Übertrag 28.04.2025, 44.268,97 EUR. Das ist keine Einnahme und steht nicht in den Gesamteinnahmen.'
+      'Interner Übertrag 28.04.25, 44.268,97 EUR. Das ist keine Einnahme und steht nicht in den Gesamteinnahmen.'
     );
     expect(hauptkonto.income).toHaveLength(0);
     const earlier = model.yearSections[1].chapters.jahresabschluss;
@@ -1078,7 +1078,7 @@ describe('finanzamt bericht pdf', () => {
     expect(text).toContain('Konto 31838740 gutgeschrieben');
     expect(text).toContain('Ausgaben gesamt: 0,00 EUR');
     expect(text).toContain(
-      'Interner Übertrag 28.04.2025, 1,00 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.'
+      'Interner Übertrag 28.04.25, 1,00 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.'
     );
     const boldFont = items.find((item) => item.text.includes('SparKonto - aufgelöst'))?.font;
     const plainFont = items.find((item) => item.text.includes('Anforderung'))?.font;
