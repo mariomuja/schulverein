@@ -1439,7 +1439,7 @@ describe('Protocols', () => {
     expect(screen.getByText('—')).toBeTruthy();
     blank.unmount();
 
-    render(h(Protocols, { files, canChange: true, sort: 'desc' }));
+    const writable = render(h(Protocols, { files, canChange: true, sort: 'desc' }));
     expect(screen.getByLabelText('Protokoll hinzufügen')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'sitzung.pdf entfernen' })).toBeTruthy();
     expect(document.querySelector('input[name=sort]').value).toBe('desc');
@@ -1455,5 +1455,10 @@ describe('Protocols', () => {
     fireEvent.change(date, { target: { value: '2026-04-01' } });
     expect(requestSubmit).toHaveBeenCalled();
     requestSubmit.mockRestore();
+    writable.unmount();
+
+    render(h(Protocols, { files, canChange: true, canAdd: false }));
+    expect(screen.queryByLabelText('Protokoll hinzufügen')).toBeNull();
+    expect(screen.getByRole('button', { name: 'sitzung.pdf entfernen' })).toBeTruthy();
   });
 });
