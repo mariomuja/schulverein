@@ -127,6 +127,10 @@ describe('kst anleitung', () => {
     expect(guide.fields.find((field) => field.id === 'kst-steuernummer').value).toContain(
       '17/443/04365'
     );
+    expect(guide.fields.find((field) => field.id === 'kst-2').value).toBe(
+      'Fritz-Schumacher-Allee, Hausnummer 200'
+    );
+    expect(guide.fields.find((field) => field.id === 'kst-3').value).toBe('22417 Hamburg');
     expect(guide.intro).toContain('Zeile 9');
 
     const empty = buildKstAnleitung(null, null);
