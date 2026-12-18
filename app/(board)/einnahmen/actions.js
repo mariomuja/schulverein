@@ -6,6 +6,7 @@ import { boardUser } from '../../../lib/auth';
 import { query, withTransaction } from '../../../lib/db';
 import { isNavigationError } from '../../../lib/failure';
 import { saveStatementParts } from '../../../lib/ledger-import.mjs';
+import { statementNumberLabel } from '../../../lib/ledger-view.mjs';
 import { fileMatchesSignature, maxStatementFiles } from '../../../lib/receipts';
 import { partsFromStatement, readStatementPdf } from '../../../lib/statement.mjs';
 
@@ -50,7 +51,7 @@ export async function updateStatementNumber(entryId, statementNumber) {
   if (!user || !canWriteLedger(user)) return { error: 'Dafür fehlt die Berechtigung.' };
   const id = Number(entryId);
   if (!Number.isInteger(id) || id <= 0) return { error: 'Die Buchung wurde nicht gefunden.' };
-  const number = String(statementNumber ?? '').trim();
+  const number = statementNumberLabel(statementNumber);
   if (number && !/^\d{1,3}\/\d{4}$/.test(number))
     return { error: 'Auszug Nr hat die Form 1/2025.' };
   const updated = await query(`UPDATE ledger_entries SET statement_number = $1 WHERE id = $2`, [

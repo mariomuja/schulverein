@@ -33,6 +33,7 @@ import {
   ledgerSummaryLinesForYear,
   selectedLedgerAccount,
   sortLedgerEntries,
+  statementNumberLabel,
 } from '../lib/ledger-view.mjs';
 
 const dateWidth = 84;
@@ -104,7 +105,7 @@ function StatementNumberInput({ entry, stored, onSave }) {
 }
 
 function StatementNumberField({ entry, canWrite, onSave, file, onOpen }) {
-  const stored = entry.statementNumber || '';
+  const stored = statementNumberLabel(entry.statementNumber);
   if (file) {
     return (
       <button
