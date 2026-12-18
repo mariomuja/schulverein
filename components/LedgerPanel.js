@@ -9,7 +9,11 @@ import Dialog from './Dialog';
 import StatementFiles from './StatementFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
-import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
+import {
+  defaultBerichtYears,
+  unionBerichtYears,
+  yearsWithLedgerBookings,
+} from '../lib/finanzamt-bericht-years.mjs';
 import { buildKstAnleitung } from '../lib/kst-anleitung.mjs';
 import { cashAuditCertificate } from '../lib/kassenpruefung.mjs';
 import { buildKassenpruefungPdf } from '../lib/kassenpruefung-pdf.js';
@@ -222,9 +226,9 @@ export default function LedgerPanel({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportPending, setReportPending] = useState(false);
   const [reportError, setReportError] = useState('');
-  const [selectedYears, setSelectedYears] = useState(() => reportYears);
+  const [selectedYears, setSelectedYears] = useState(() => defaultBerichtYears(reportYears));
   const [kstOpen, setKstOpen] = useState(false);
-  const [kstYears, setKstYears] = useState(() => reportYears);
+  const [kstYears, setKstYears] = useState(() => defaultBerichtYears(reportYears));
   const [kstShown, setKstShown] = useState(false);
   const kstGuide = useMemo(
     () => (kstShown ? buildKstAnleitung(entries, kstYears) : null),
@@ -250,7 +254,7 @@ export default function LedgerPanel({
     setKstOpen(false);
     setDonationOpen(false);
     setAuditOpen(false);
-    setSelectedYears(reportYears);
+    setSelectedYears(defaultBerichtYears(reportYears));
     setReportError('');
     setReportPending(false);
     setReportOpen(true);
@@ -260,7 +264,7 @@ export default function LedgerPanel({
     setReportOpen(false);
     setDonationOpen(false);
     setAuditOpen(false);
-    setKstYears(reportYears);
+    setKstYears(defaultBerichtYears(reportYears));
     setKstShown(false);
     setKstOpen(true);
   }
