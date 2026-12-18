@@ -196,6 +196,7 @@ export default function LedgerPanel({
   canWrite = false,
   reportHint = '',
   applicationYears = [],
+  statementNotices = [],
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -526,6 +527,13 @@ export default function LedgerPanel({
             {closedSparkontoNotice}
           </div>
         ) : null}
+        {statementNotices
+          .filter((notice) => notice.accountNumber === account)
+          .map((notice) => (
+            <div className="alert alert-warning mt-2 mb-0" role="status" key={notice.text}>
+              {notice.text}
+            </div>
+          ))}
       </div>
       <ApplicationFold title="Kontoauszüge">
         <StatementFiles

@@ -623,6 +623,16 @@ await db.query(`
     imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
 `);
+await db.query(
+  `ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS account_number TEXT NOT NULL DEFAULT ''`
+);
+await db.query(
+  `ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS statement_number TEXT NOT NULL DEFAULT ''`
+);
+await db.query(`ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS opening_cents INTEGER`);
+await db.query(`ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS opening_on DATE`);
+await db.query(`ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS closing_cents INTEGER`);
+await db.query(`ALTER TABLE imported_statements ADD COLUMN IF NOT EXISTS closing_on DATE`);
 await db.query(`
   CREATE TABLE IF NOT EXISTS ledger_account_balances (
     account_number TEXT PRIMARY KEY,
@@ -669,7 +679,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`;
   await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_entries TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`);
-  await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON imported_statements TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON statement_files TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);

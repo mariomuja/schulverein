@@ -4,10 +4,12 @@ import { canReadLedger, canWriteLedger, openBoardPath } from '../../../lib/acces
 import { boardUser } from '../../../lib/auth';
 import {
   listLedgerEntries,
+  listStatementBalanceRows,
   listStatementFiles,
   readLedgerAccountBalances,
 } from '../../../lib/ledger.mjs';
 import { listApprovedApplicationYears } from '../../../lib/finanzamt-bericht.mjs';
+import { statementBalanceNotices } from '../../../lib/statement-gaps.mjs';
 import { ledgerBalanceNotice, ledgerSummaryLines } from '../../../lib/ledger-view.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -21,11 +23,12 @@ export default async function LedgerPage({ searchParams }) {
   const user = await boardUser();
   if (!user || !canReadLedger(user)) redirect(openBoardPath(user) || '/');
   const params = await searchParams;
-  const [entries, files, balances, applicationYears] = await Promise.all([
+  const [entries, files, balances, applicationYears, balanceRows] = await Promise.all([
     listLedgerEntries(),
     listStatementFiles(),
     readLedgerAccountBalances(),
     listApprovedApplicationYears(),
+    listStatementBalanceRows(),
   ]);
   const summaries = ledgerSummaryLines(balances);
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug);
@@ -45,6 +48,7 @@ export default async function LedgerPage({ searchParams }) {
       canWrite={canWriteLedger(user)}
       reportHint={reportHint}
       applicationYears={applicationYears}
+      statementNotices={statementBalanceNotices(balanceRows)}
     />
   );
 }

@@ -397,6 +397,47 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText(notice)).toBeNull();
   });
 
+  it('zeigt unter der Kontenauswahl eine gelbe Notiz zum Kontostand', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          {
+            id: 1,
+            kind: 'income',
+            bookedOn: '2026-01-02',
+            purpose: 'Beitrag',
+            amountCents: 100,
+            accountNumber: '31838740',
+          },
+          {
+            id: 2,
+            kind: 'expense',
+            bookedOn: '2025-04-28',
+            purpose: 'Gebühr',
+            amountCents: 36,
+            accountNumber: '1015453600',
+          },
+        ],
+        statementNotices: [
+          {
+            accountNumber: '31838740',
+            text: 'Zwischen Auszug 2/2025 und Auszug 4/2025 fehlt ein Auszug. Der Kontostand springt um 40,00 EUR.',
+          },
+          {
+            accountNumber: '1015453600',
+            text: 'Auszug 1/2025 ist unvollständig gelesen. Alter Kontostand plus Buchungen ergeben 1,00 EUR, der Auszug nennt 2,00 EUR.',
+          },
+        ],
+      })
+    );
+    const gap = screen.getByText(/springt um 40,00 EUR/);
+    expect(gap.className).toContain('alert-warning');
+    expect(screen.queryByText(/unvollständig gelesen/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '1015453600' } });
+    expect(screen.getByText(/unvollständig gelesen/).className).toContain('alert-warning');
+    expect(screen.queryByText(/springt um 40,00 EUR/)).toBeNull();
+  });
+
   it('wählt das Konto 31838740', () => {
     render(
       h(LedgerPanel, {
