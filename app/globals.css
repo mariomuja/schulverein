@@ -904,8 +904,8 @@ body.is-resizing-columns * {
 
 .document-date {
   box-sizing: content-box;
-  width: calc(12ch + 2.25em);
-  min-width: calc(12ch + 2.25em);
+  width: calc(10ch + 1.25em);
+  min-width: calc(10ch + 1.25em);
   max-width: none;
   height: auto;
   min-height: 0;
