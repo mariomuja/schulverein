@@ -11,6 +11,8 @@ import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
 import { buildKstAnleitung } from '../lib/kst-anleitung.mjs';
+import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
+import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
 import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
@@ -218,6 +220,8 @@ export default function LedgerPanel({
   const [kstOpen, setKstOpen] = useState(false);
   const [kstYears, setKstYears] = useState(() => reportYears);
   const [kstGuide, setKstGuide] = useState(null);
+  const [donationOpen, setDonationOpen] = useState(false);
+  const [donationError, setDonationError] = useState('');
   const [ledgerYear, setLedgerYear] = useState('');
   const ledgerYears = useMemo(
     () =>
@@ -231,6 +235,7 @@ export default function LedgerPanel({
 
   function openReportDialog() {
     setKstOpen(false);
+    setDonationOpen(false);
     setSelectedYears(reportYears);
     setReportError('');
     setReportPending(false);
@@ -239,9 +244,37 @@ export default function LedgerPanel({
 
   function openKstDialog() {
     setReportOpen(false);
+    setDonationOpen(false);
     setKstYears(reportYears);
     setKstGuide(null);
     setKstOpen(true);
+  }
+
+  function openDonationDialog() {
+    setReportOpen(false);
+    setKstOpen(false);
+    setDonationError('');
+    setDonationOpen(true);
+  }
+
+  async function submitDonation(formData) {
+    const result = donationReceipt(Object.fromEntries(formData.entries()));
+    if (result.error) {
+      setDonationError(result.error);
+      return;
+    }
+    try {
+      const bytes = await buildSpendenbescheinigungPdf(result.receipt);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Spendenbescheinigung.pdf';
+      link.click();
+      URL.revokeObjectURL(url);
+      setDonationError('');
+    } catch {
+      setDonationError('Die Bescheinigung konnte nicht erstellt werden.');
+    }
   }
 
   function closeKstDialog() {
@@ -410,6 +443,14 @@ export default function LedgerPanel({
           disabled={reportYears.length === 0}
         >
           Anleitung für die Körperschaftssteuererklärung
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline-primary w-100"
+          style={{ minHeight: '44px' }}
+          onClick={openDonationDialog}
+        >
+          Spendenbescheinigung
         </button>
       </div>
       {ledgerYears.length > 0 ? (
@@ -703,6 +744,126 @@ export default function LedgerPanel({
                   )}
                 </div>
               </div>
+            </Dialog>,
+            document.body
+          )
+        : null}
+      {donationOpen && mounted
+        ? createPortal(
+            <Dialog
+              onClose={() => setDonationOpen(false)}
+              titleId={titleId}
+              className="modal-dialog modal-dialog-scrollable"
+            >
+              <form
+                className="modal-content"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitDonation(new FormData(event.currentTarget));
+                }}
+              >
+                <div className="modal-header">
+                  <h2 className="modal-title h5" id={titleId}>
+                    Spendenbescheinigung
+                  </h2>
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label="Schließen"
+                    onClick={() => setDonationOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  <p className="mb-3">
+                    Muster für eine Geldzuwendung nach § 50 Abs. 1 EStDV. Verein, Anschrift und
+                    Steuernummer sind eingetragen. Der Verzicht auf Erstattung von Aufwendungen ist
+                    mit Nein angekreuzt.
+                  </p>
+                  {donationError ? (
+                    <div className="alert alert-warning" role="alert">
+                      {donationError}
+                    </div>
+                  ) : null}
+                  <label className="form-label" htmlFor="donation-donor">
+                    Name und Anschrift des Spenders
+                  </label>
+                  <textarea
+                    className="form-control mb-3"
+                    id="donation-donor"
+                    name="donor"
+                    rows={4}
+                    required
+                    style={{ minHeight: '88px' }}
+                  />
+                  <label className="form-label" htmlFor="donation-date">
+                    Datum der Zuwendung
+                  </label>
+                  <input
+                    className="form-control mb-3"
+                    id="donation-date"
+                    name="donatedOn"
+                    type="date"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  <label className="form-label" htmlFor="donation-purpose">
+                    Verwendungszweck
+                  </label>
+                  <input
+                    className="form-control mb-3"
+                    id="donation-purpose"
+                    name="purpose"
+                    type="text"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  <label className="form-label" htmlFor="donation-amount">
+                    Betrag
+                  </label>
+                  <input
+                    className="form-control mb-3"
+                    id="donation-amount"
+                    name="amount"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="25,00"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  <label className="form-label" htmlFor="donation-exempt">
+                    Datum des Freistellungsbescheids
+                  </label>
+                  <input
+                    className="form-control mb-3"
+                    id="donation-exempt"
+                    name="exemptOn"
+                    type="date"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  <label className="form-label" htmlFor="donation-period">
+                    Letzter Veranlagungszeitraum
+                  </label>
+                  <input
+                    className="form-control"
+                    id="donation-period"
+                    name="period"
+                    type="text"
+                    placeholder="2024"
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                </div>
+                <div className="modal-footer">
+                  <button
+                    className="btn btn-primary w-100"
+                    type="submit"
+                    style={{ minHeight: '44px' }}
+                  >
+                    Bescheinigung herunterladen
+                  </button>
+                </div>
+              </form>
             </Dialog>,
             document.body
           )

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement as h } from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react', async () => {
@@ -315,6 +315,7 @@ describe('Einnahmen und Ausgaben', () => {
       screen.getByRole('button', { name: 'Anleitung für die Körperschaftssteuererklärung' })
         .disabled
     ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Spendenbescheinigung' }).disabled).toBe(false);
     expect(
       screen.getByText(/Für den Finanzamt-Bericht fehlen Kontobuchungen und Förderanträge/)
     ).toBeTruthy();
@@ -464,5 +465,53 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByRole('button', { name: 'Anleitung anzeigen' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(screen.queryByRole('heading', { name: 'Körperschaftsteuererklärung' })).toBeNull();
+  });
+
+  it('lädt eine ausgefüllte Spendenbescheinigung herunter', async () => {
+    const created = [];
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = (blob) => {
+      created.push(blob.type);
+      return 'blob:spende';
+    };
+    URL.revokeObjectURL = () => {};
+    const clicks = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function mockedClick() {
+      clicks.push(this.download);
+    };
+    try {
+      render(h(LedgerPanel, { entries: [], canWrite: false }));
+      fireEvent.click(screen.getByRole('button', { name: 'Spendenbescheinigung' }));
+      expect(screen.getByRole('heading', { name: 'Spendenbescheinigung' })).toBeTruthy();
+      fireEvent.submit(screen.getByLabelText('Betrag').closest('form'));
+      expect(screen.getByRole('alert').textContent).toBe('Name und Anschrift des Spenders fehlen.');
+      fireEvent.change(screen.getByLabelText('Name und Anschrift des Spenders'), {
+        target: { value: 'Ada Beispiel\nWeg 1' },
+      });
+      fireEvent.change(screen.getByLabelText('Datum der Zuwendung'), {
+        target: { value: '2026-03-01' },
+      });
+      fireEvent.change(screen.getByLabelText('Verwendungszweck'), {
+        target: { value: 'Schulbücher' },
+      });
+      fireEvent.change(screen.getByLabelText('Betrag'), { target: { value: '25,00' } });
+      fireEvent.change(screen.getByLabelText('Datum des Freistellungsbescheids'), {
+        target: { value: '2025-11-02' },
+      });
+      fireEvent.change(screen.getByLabelText('Letzter Veranlagungszeitraum'), {
+        target: { value: '2024' },
+      });
+      fireEvent.submit(screen.getByLabelText('Betrag').closest('form'));
+      await waitFor(() => {
+        expect(clicks).toEqual(['Spendenbescheinigung.pdf']);
+      });
+      expect(created).toEqual(['application/pdf']);
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
   });
 });
