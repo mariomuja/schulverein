@@ -214,6 +214,8 @@ function route(sql, params) {
   }
   if (sql.includes('select voting_closed from applications'))
     return ok(state.votingRow ?? [{ voting_closed: false }]);
+  if (sql.includes('select 1 from applications where id = $1 for update'))
+    return ok([], state.openCount ?? 1);
   if (sql.includes('voting_closed = false') && sql.includes('for update'))
     return ok([], state.openCount ?? 1);
   if (sql.includes('from applications') && sql.includes('for update'))
@@ -824,6 +826,12 @@ describe('receipts and votes', () => {
     await addReceipts(
       withFiles({ applicationId: '3' }, { files: [receipt(), receipt('zweite.png')] })
     );
+    const receiptSql = globalThis.__pg.query.mock.calls.map((call) =>
+      String(call[0]).replace(/\s+/g, ' ').toLowerCase()
+    );
+    expect(
+      receiptSql.find((sql) => sql.includes('select 1 from applications where id = $1 for update'))
+    ).not.toContain('voting_closed');
     expect(globalThis.__next.revalidated).toContain('/');
     expect(clipInvoiceFiles.mock.calls.at(-1)[2]).toEqual({});
     clipInvoiceFiles.mockRejectedValueOnce(new Error('down'));

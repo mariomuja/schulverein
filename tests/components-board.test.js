@@ -876,6 +876,20 @@ describe('ApplicationCards', () => {
     expect(screen.queryByText(/ohne Belege abgeschlossen/)).toBeNull();
     expect(screen.queryByText('Beleg')).toBeNull();
   });
+
+  it('zeigt bei abgeschlossenen Anträgen das Icon zum Nachreichen', () => {
+    render(
+      h(ApplicationCards, {
+        applications: [application({ voting_closed: true, sealed: true, files: [] })],
+        user: boardUser({ can_write: true }),
+        sort: 'desc',
+        filter: '',
+      })
+    );
+    expect(screen.getByLabelText('Beleg hinzufügen')).toBeTruthy();
+    expect(screen.queryByText(/ohne Belege abgeschlossen/)).toBeNull();
+    expect(screen.queryByText('Beleg')).toBeNull();
+  });
 });
 
 function pdfPage(cancelThrow = false) {
@@ -1302,6 +1316,35 @@ describe('Receipts', () => {
       })
     );
     expect(screen.queryByLabelText('Beleg hinzufügen')).toBeNull();
+  });
+
+  it('lässt bei abgeschlossenen Anträgen Belege nachreichen', () => {
+    render(
+      h(Receipts, {
+        application: application({
+          voting_closed: true,
+          sealed: false,
+          files: [{ id: 3, name: 'spaeter.pdf' }],
+        }),
+        user: boardUser({ can_write: true }),
+      })
+    );
+    expect(screen.getByLabelText('Beleg hinzufügen')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'spaeter.pdf entfernen' })).toBeNull();
+
+    cleanup();
+    render(
+      h(Receipts, {
+        application: application({
+          voting_closed: false,
+          sealed: true,
+          files: [{ id: 4, name: 'versiegelt.pdf' }],
+        }),
+        user: boardUser({ can_write: true }),
+      })
+    );
+    expect(screen.getByLabelText('Beleg hinzufügen')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'versiegelt.pdf entfernen' })).toBeNull();
   });
 
   it('moves the loupe only when it exists', async () => {

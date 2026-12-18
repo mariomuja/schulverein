@@ -17,6 +17,8 @@ import VoteControl from './VoteControl';
 export default function ApplicationCards({ applications, user, sort, filter, editId = null }) {
   return applications.map((application) => {
     const editable = user.can_write && !application.sealed && !application.voting_closed;
+    const canAddReceipts = Boolean(user.can_write);
+    const hasFiles = (application.files ?? []).length > 0;
     const openOnLoad = editId === application.id;
     return (
       <details
@@ -51,7 +53,7 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
               </div>
             </div>
           </div>
-          {!application.voting_closed || (application.files ?? []).length > 0 ? (
+          {!application.voting_closed || hasFiles || canAddReceipts ? (
             <div className="mb-3 mt-3">
               {!application.voting_closed ? (
                 <div className="small text-secondary mb-1">Beleg</div>
@@ -59,7 +61,7 @@ export default function ApplicationCards({ applications, user, sort, filter, edi
               <Receipts application={application} user={user} />
             </div>
           ) : null}
-          {application.voting_closed && (application.files ?? []).length === 0 ? (
+          {application.voting_closed && !hasFiles && !canAddReceipts ? (
             <div className="alert alert-warning py-2 mb-3 mt-3" role="status">
               Dieser Antrag wurde ohne Belege abgeschlossen. Es ist keine Überweisung erfolgt. Die
               Unterstützung wurde nicht benötigt.

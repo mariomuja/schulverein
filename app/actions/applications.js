@@ -236,15 +236,7 @@ export async function addReceipts(formData) {
   if (!id || !prepared) await redirectWithFlash('/', 'beleg');
 
   await withTransaction(async (q) => {
-    const open = await q(
-      `SELECT 1
-       FROM applications a
-       WHERE a.id = $1
-         AND a.voting_closed = FALSE
-         AND NOT EXISTS (SELECT 1 FROM vote_records r WHERE r.application_id = a.id)
-       FOR UPDATE`,
-      [id]
-    );
+    const open = await q(`SELECT 1 FROM applications WHERE id = $1 FOR UPDATE`, [id]);
     if (open.rowCount === 0) await redirectWithFlash('/', 'geaendert');
     const count = await q(
       `SELECT count(*)::int AS n FROM application_files WHERE application_id = $1`,
