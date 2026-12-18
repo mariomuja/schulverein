@@ -240,6 +240,16 @@ describe('Kontoauszug', () => {
     ];
     expect(statementFileFor(filesForNumber, '31838740', '4/2026')?.id).toBe(1);
     expect(statementFileFor(filesForNumber, '31838740', '3/2025')?.id).toBe(2);
+    expect(
+      statementFileFor(
+        [
+          { id: 2, name: 'Kto. 31838740 Auszug 03-2025.pdf' },
+          { id: 5, name: '31838740_2025_Nr.003_Kontoauszug_vom_2025.09.29.pdf' },
+        ],
+        '31838740',
+        '3/2025'
+      )?.id
+    ).toBe(5);
     expect(statementFileFor(filesForNumber, '1015453600', '1/2025')?.id).toBe(3);
     expect(statementFileFor(filesForNumber, '31838740', '1/2025')?.id).toBe(3);
     expect(statementFileFor(filesForNumber, '31838740', '1/2026')).toBeNull();
