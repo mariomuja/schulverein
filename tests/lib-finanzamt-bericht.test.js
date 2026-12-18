@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildFinanzamtBerichtModel,
+  latestStatementClosingLabel,
   buildStatutoryProvisions,
   clubHasWirtschaftlicherGeschaeftsbetrieb,
   clubLegalName,
@@ -1010,6 +1011,26 @@ describe('finanzamt bericht pdf', () => {
       ],
       applications: [],
       balances: {},
+      statements: [
+        {
+          accountNumber: '1015453600',
+          statementNumber: '1/2025',
+          closingCents: 0,
+          closingOn: '2025-04-28',
+        },
+        {
+          accountNumber: '31838740',
+          statementNumber: '1/2025',
+          closingCents: 100,
+          closingOn: '2025-03-31',
+        },
+        {
+          accountNumber: '31838740',
+          statementNumber: '2/2025',
+          closingCents: 2628733,
+          closingOn: '2025-11-30',
+        },
+      ],
     });
     const year = model.yearSections[0].chapters.jahresabschluss;
     expect(year.incomeCents).toBe(144);
@@ -1030,12 +1051,138 @@ describe('finanzamt bericht pdf', () => {
       'Interner Übertrag 28.04.25, 44.268,97 EUR. Das ist keine Einnahme und steht nicht in den Gesamteinnahmen.'
     );
     expect(hauptkonto.income).toHaveLength(0);
+    expect(sparkonto.closingLabel).toBe('Kontostand vom 28.04.25: 0,00 EUR (letzter Auszug)');
+    expect(hauptkonto.closingLabel).toBe('Kontostand vom 30.11.25: 26.287,33 EUR (letzter Auszug)');
+    expect(model.yearSections[1].chapters.jahresabschluss.accounts[0].closingLabel).toBe('');
     const earlier = model.yearSections[1].chapters.jahresabschluss;
     expect(earlier.expenseCents).toBe(0);
     expect(earlier.accounts).toHaveLength(1);
     expect(model.yearSections[2].chapters.jahresabschluss.expenseCents).toBe(50);
     const gaps = listFinanzamtBerichtGaps(model).map((gap) => gap.text);
     expect(gaps.some((text) => text.includes('Keine importierten Kontobuchungen'))).toBe(false);
+  });
+
+  it('nimmt den neuen Kontostand vom letzten Auszug des Jahres', () => {
+    const account = '31838740';
+    expect(latestStatementClosingLabel(null, account, 2025)).toBe('');
+    expect(
+      latestStatementClosingLabel(
+        [
+          null,
+          {
+            statementNumber: '1/1899',
+            closingOn: '2025-05-01',
+            closingCents: 30,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '1/2101',
+            closingOn: '2101-01-01',
+            closingCents: 1,
+            accountNumber: account,
+          },
+          { statementNumber: 'nope', closingOn: 'abcd', closingCents: 1, accountNumber: account },
+          { closingOn: '1899-01-01', closingCents: 1, accountNumber: account },
+          {
+            statementNumber: '1/2024',
+            closingOn: '2024-12-31',
+            closingCents: 9,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '1/2025',
+            closingOn: '2025-01-31',
+            closingCents: null,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '1/2025',
+            closingOn: '2025-01-31',
+            closingCents: '',
+            accountNumber: account,
+          },
+          {
+            statementNumber: '1/2025',
+            closingOn: '2025-01-31',
+            closingCents: 1.5,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '1/2025',
+            closingOn: '2025-01-31',
+            closingCents: 10,
+            accountNumber: '3031838740',
+          },
+          { statementNumber: '1/2025', closingOn: '2025-01-31', closingCents: 10 },
+          { statementNumber: '4/2025', closingCents: 40, accountNumber: account },
+          {
+            statementNumber: '2/2025',
+            closingOn: '2025-02-01',
+            closingCents: 10,
+            accountNumber: account,
+          },
+          { statementNumber: '2/2025', closingOn: null, closingCents: 11, accountNumber: account },
+          {
+            statementNumber: '',
+            closingOn: '2025-12-31',
+            closingCents: 99,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '3/2025',
+            closingOn: '2025-06-30',
+            closingCents: 500,
+            accountNumber: account,
+          },
+        ],
+        account,
+        2025
+      )
+    ).toBe('Kontostand vom 30.06.25: 5,00 EUR (letzter Auszug)');
+    expect(
+      latestStatementClosingLabel(
+        [
+          {
+            statementNumber: '2/2025',
+            closingOn: '2025-02-01',
+            closingCents: 10,
+            accountNumber: account,
+          },
+          {
+            statementNumber: '2/2025',
+            closingOn: '2025-08-15',
+            closingCents: 20,
+            accountNumber: account,
+          },
+        ],
+        account,
+        2025
+      )
+    ).toBe('Kontostand vom 15.08.25: 0,20 EUR (letzter Auszug)');
+    expect(
+      latestStatementClosingLabel(
+        [
+          { closingOn: '2025-01-01', closingCents: 5, accountNumber: account },
+          { closingOn: '2025-03-01', closingCents: 7, accountNumber: account },
+        ],
+        undefined,
+        2025
+      )
+    ).toBe('');
+    expect(
+      latestStatementClosingLabel(
+        [{ closingOn: '2025-03-01', closingCents: 7, accountNumber: '' }],
+        undefined,
+        2025
+      )
+    ).toBe('Kontostand vom 01.03.25: 0,07 EUR (letzter Auszug)');
+    expect(
+      latestStatementClosingLabel(
+        [{ statementNumber: '8/2025', closingOn: '', closingCents: 10, accountNumber: account }],
+        account,
+        2025
+      )
+    ).toBe('');
   });
 
   it('nennt das aufgelöste Sparkonto und setzt den Hinweis fett und größer', async () => {
@@ -1053,6 +1200,14 @@ describe('finanzamt bericht pdf', () => {
       ],
       applications: [],
       balances: {},
+      statements: [
+        {
+          accountNumber: '1015453600',
+          statementNumber: '1/2025',
+          closingCents: 0,
+          closingOn: '2025-04-28',
+        },
+      ],
     });
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const task = pdfjs.getDocument({
@@ -1087,6 +1242,7 @@ describe('finanzamt bericht pdf', () => {
     expect(text).toContain(
       'Interner Übertrag 28.04.25, 1,00 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.'
     );
+    expect(text).toContain('Kontostand vom 28.04.25: 0,00 EUR (letzter Auszug)');
     const boldFont = items.find((item) => item.text.includes('SparKonto - aufgelöst'))?.font;
     const plainFont = items.find((item) => item.text.includes('Anforderung'))?.font;
     const notice = items.filter(
