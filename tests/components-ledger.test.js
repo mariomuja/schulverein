@@ -294,7 +294,15 @@ describe('Einnahmen und Ausgaben', () => {
     expect(within(filters).getByRole('button', { name: '2024' })).toBeTruthy();
     expect(screen.getByText('Beitrag Verein')).toBeTruthy();
     expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
-    expect(screen.queryByText('Kontoauszüge')).toBeNull();
+    const statements = screen.getByText('Kontoauszüge').closest('details');
+    expect(within(statements).getByText('2026')).toBeTruthy();
+    expect(within(statements).getByText('2024')).toBeTruthy();
+    expect(
+      within(statements).getByRole('button', { name: 'Kontoauszug 01/2026 anzeigen' })
+    ).toBeTruthy();
+    expect(
+      within(statements).getByRole('button', { name: 'Kontoauszug 02/2024 anzeigen' })
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Auszug 01/2026 anzeigen' }).style.fontSize).toBe(
       'inherit'
     );
@@ -308,6 +316,13 @@ describe('Einnahmen und Ausgaben', () => {
     expect(section('Einnahmen').queryByText('Altjahr Ausgabe')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Auszug 01/2026 anzeigen' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Auszug 02/2024 anzeigen' })).toBeTruthy();
+    expect(
+      within(statements).queryByRole('button', { name: 'Kontoauszug 01/2026 anzeigen' })
+    ).toBeNull();
+    expect(
+      within(statements).getByRole('button', { name: 'Kontoauszug 02/2024 anzeigen' })
+    ).toBeTruthy();
+    expect(within(statements).queryByText('2026')).toBeNull();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -639,13 +654,17 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    expect(screen.queryByText('Kontoauszüge')).toBeNull();
+    expect(screen.getByText('Kontoauszüge')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kontoauszug 04/2026 anzeigen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kontoauszug 01/2026 anzeigen' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Auszug 04/2026 anzeigen' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Auszug 01/2026 anzeigen' })).toBeNull();
     expect(screen.queryByText('notiz.pdf')).toBeNull();
     fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '3031838740' } });
     expect(screen.getByRole('button', { name: 'Auszug 01/2026 anzeigen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kontoauszug 01/2026 anzeigen' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Auszug 04/2026 anzeigen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kontoauszug 04/2026 anzeigen' })).toBeNull();
   });
 
   it('wählt für Bericht und Körperschaftsteuer die letzten drei Jahre', () => {

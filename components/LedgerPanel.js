@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { importStatement, updateStatementNumber } from '../app/(board)/einnahmen/actions';
+import ApplicationFold from './ApplicationFold';
 import Dialog from './Dialog';
 import { FilePreview } from './StoredFiles';
 import { useClientMounted } from './useClientMounted';
@@ -20,7 +21,11 @@ import { cashAuditCertificate } from '../lib/kassenpruefung.mjs';
 import { buildKassenpruefungPdf } from '../lib/kassenpruefung-pdf.js';
 import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
 import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
-import { statementFileFor, statementYearFromName } from '../lib/statement-account.mjs';
+import {
+  statementCatalog,
+  statementFileFor,
+  statementYearFromName,
+} from '../lib/statement-account.mjs';
 import {
   closedSparkontoAccount,
   closedSparkontoNotice,
@@ -129,6 +134,46 @@ function StatementNumberField({ entry, canWrite, onSave, file, onOpen }) {
       stored={stored}
       onSave={onSave}
     />
+  );
+}
+
+function StatementCatalogList({ items, grouped, onOpen }) {
+  if (items.length === 0) {
+    return <p className="text-secondary mb-0">Keine Kontoauszüge.</p>;
+  }
+  const openStatement = (item) =>
+    item.file ? (
+      <button
+        key={item.label}
+        type="button"
+        className="btn btn-link p-0 text-decoration-none text-start"
+        style={{ fontSize: 'inherit', lineHeight: 'inherit', minHeight: '44px' }}
+        aria-label={`Kontoauszug ${item.label} anzeigen`}
+        onClick={() => onOpen(item.file)}
+      >
+        {item.label}
+      </button>
+    ) : (
+      <span key={item.label} className="d-block py-2">
+        {item.label}
+      </span>
+    );
+  if (!grouped) return <div className="d-flex flex-column">{items.map(openStatement)}</div>;
+  const groups = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (!last || last.year !== item.year) groups.push({ year: item.year, items: [item] });
+    else last.items.push(item);
+  }
+  return (
+    <div>
+      {groups.map((group) => (
+        <div key={group.year} className="mb-2">
+          <p className="mb-1 fw-semibold">{group.year}</p>
+          <div className="d-flex flex-column">{group.items.map(openStatement)}</div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -275,6 +320,11 @@ export default function LedgerPanel({
     [entries, files]
   );
   const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
+  const listedStatements = useMemo(() => {
+    const catalog = statementCatalog({ files, closings, entries, accountNumber: account });
+    if (!activeLedgerYear) return catalog;
+    return catalog.filter((item) => item.year === Number(activeLedgerYear));
+  }, [files, closings, entries, account, activeLedgerYear]);
   const shownSummaries = useMemo(
     () =>
       Array.isArray(closings)
@@ -609,6 +659,15 @@ export default function LedgerPanel({
             </option>
           ))}
         </select>
+        <div className="mt-2">
+          <ApplicationFold title="Kontoauszüge">
+            <StatementCatalogList
+              items={listedStatements}
+              grouped={!activeLedgerYear}
+              onOpen={setStatementPreview}
+            />
+          </ApplicationFold>
+        </div>
         {account === closedSparkontoAccount ? (
           <div className="alert alert-warning mt-2 mb-0" role="status">
             {closedSparkontoNotice}

@@ -40,6 +40,7 @@ import {
   resolveAccountNumber,
   splitStatementItems,
   statementYearFromName,
+  statementCatalog,
   statementFileFor,
   statementsForAccount,
 } from '../lib/statement.mjs';
@@ -240,6 +241,20 @@ describe('Kontoauszug', () => {
       { id: 4, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
     ];
     expect(statementFileFor(filesForNumber, '31838740', '4/2026')?.id).toBe(1);
+    expect(
+      statementCatalog({
+        files: [
+          { id: 1, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
+          { id: 2, name: '31838740_2024_Nr.002_Kontoauszug.pdf' },
+          { id: 7, name: '31838740_2022_Nr.008_Kontoauszug.pdf' },
+          { id: 8, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
+        ],
+        closings: [{ accountNumber: '31838740', statementNumber: '5/2025' }],
+        entries: [{ accountNumber: '31838740', statementNumber: '4/2026' }],
+        accountNumber: '31838740',
+      }).map((item) => item.label)
+    ).toEqual(['04/2026', '05/2025', '02/2024']);
+    expect(statementCatalog({ accountNumber: '31838740' })).toEqual([]);
     expect(statementFileFor(filesForNumber, '31838740', '04/2026')?.id).toBe(1);
     expect(statementFileFor(filesForNumber, '31838740', '3/2025')?.id).toBe(2);
     expect(
