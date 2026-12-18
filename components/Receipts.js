@@ -4,10 +4,13 @@ import { addReceipts, removeReceipt } from '../app/actions';
 import StoredFiles from './StoredFiles';
 
 export default function Receipts({ application, user }) {
+  const canWrite = Boolean(user.can_write);
+  const locked = Boolean(application.sealed) || Boolean(application.voting_closed);
   return (
     <StoredFiles
       files={application.files ?? []}
-      canChange={user.can_write && !application.sealed && !application.voting_closed}
+      canAdd={canWrite}
+      canChange={canWrite && !locked}
       addAction={addReceipts}
       removeAction={removeReceipt}
       fields={[{ name: 'applicationId', value: application.id }]}

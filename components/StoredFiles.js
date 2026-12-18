@@ -180,6 +180,7 @@ function rememberFailure(error) {
 export default function StoredFiles({
   files,
   canChange,
+  canAdd = canChange,
   addAction,
   removeAction,
   fields,
@@ -196,7 +197,7 @@ export default function StoredFiles({
 
   return (
     <div className="d-flex flex-column align-items-start gap-1">
-      {canChange ? (
+      {canAdd ? (
         <>
           <label
             className={`btn btn-sm btn-outline-secondary receipt-add${pending ? ' disabled' : ''}`}
