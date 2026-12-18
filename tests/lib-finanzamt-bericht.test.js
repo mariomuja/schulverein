@@ -726,6 +726,7 @@ describe('finanzamt vermoegensverwaltung spheres', () => {
     expect(hauptkonto.expenses).toHaveLength(1);
     expect(hauptkonto.expenses[0].purpose).toMatch(/Material/);
     expect(termingeld.label).toMatch(/Termingeld 6 Monate/);
+    expect(termingeld.openedLabel).toBe('Eröffnet am 06.12.26');
     expect(termingeld.income).toHaveLength(0);
     expect(termingeld.expenses).toHaveLength(1);
     expect(termingeld.expenses[0].amountCents).toBe(4602);

@@ -403,7 +403,11 @@ describe('Einnahmen und Ausgaben', () => {
     const hauptkonto = balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)');
     expect(hauptkonto).toBeTruthy();
     expect(hauptkonto.style.fontSize).toBe('0.8125rem');
-    expect(balance('3031838740 (Termingeld 6 Monate): 16.000,00 EUR (07.12.2026)')).toBeTruthy();
+    expect(
+      balance(
+        '3031838740 (Termingeld 6 Monate), eröffnet am 06.12.2026: 16.000,00 EUR (07.12.2026)'
+      )
+    ).toBeTruthy();
     expect(
       balance(
         '3031838741 (Termingeld 3 Monate), eröffnet am 17.11.2025: 25.000,00 EUR (17.11.2026)'
@@ -412,7 +416,11 @@ describe('Einnahmen und Ausgaben', () => {
     expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     expect(balance('31838740 (Hauptkonto): 10,00 EUR (31.12.2025)')).toBeTruthy();
-    expect(balance('3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)')).toBeTruthy();
+    expect(
+      balance(
+        '3031838740 (Termingeld 6 Monate), eröffnet am 06.12.2026: 15.000,00 EUR (08.12.2025)'
+      )
+    ).toBeTruthy();
     expect(screen.queryByText('Termingeld 3 Monate:')).toBeNull();
     expect(screen.queryByText(/SparKonto/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '2022' }));
