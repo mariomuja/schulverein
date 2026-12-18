@@ -23,8 +23,9 @@ import {
   sortLedgerEntries,
 } from '../lib/ledger-view.mjs';
 
-const dateWidth = 90;
-const amountWidth = 112;
+const dateWidth = 84;
+const statementWidth = 64;
+const amountWidth = 100;
 
 function toggleSort(sort, key) {
   if (sort.key === key) return { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' };
@@ -68,6 +69,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
       >
         <colgroup>
           <col style={{ width: dateWidth }} />
+          <col style={{ width: statementWidth }} />
           <col />
           <col style={{ width: amountWidth }} />
         </colgroup>
@@ -80,6 +82,14 @@ function LedgerTable({ title, rows, sort, onSort }) {
               onSort={onSort}
               edge="date"
               width={dateWidth}
+            />
+            <SortHeading
+              label="Auszug Nr"
+              column="statement"
+              sort={sort}
+              onSort={onSort}
+              edge="statement"
+              width={statementWidth}
             />
             <SortHeading
               label="Verwendungszweck"
@@ -101,7 +111,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
         <tbody>
           {sorted.length === 0 ? (
             <tr>
-              <td colSpan={3} className="text-secondary">
+              <td colSpan={4} className="text-secondary">
                 Keine passenden Buchungen.
               </td>
             </tr>
@@ -109,6 +119,7 @@ function LedgerTable({ title, rows, sort, onSort }) {
             sorted.map((entry) => (
               <tr key={entry.id}>
                 <td className="text-nowrap ledger-date">{ledgerDateLabel(entry.bookedOn)}</td>
+                <td className="text-nowrap ledger-statement">{entry.statementNumber || ''}</td>
                 <td className="text-break ledger-purpose">{ledgerPurposeLabel(entry.purpose)}</td>
                 <td className="text-nowrap text-end ledger-amount">
                   {ledgerAmountLabel(entry.amountCents)}
@@ -394,7 +405,7 @@ export default function LedgerPanel({
           type="search"
           value={query}
           autoComplete="off"
-          placeholder="Datum, Verwendungszweck oder Betrag"
+          placeholder="Datum, Auszug Nr, Zweck, Betrag"
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>

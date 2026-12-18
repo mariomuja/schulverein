@@ -1,362 +1,558 @@
-import { describe, expect, it } from "vitest"
-import { alreadyImportedMessage, planStatementImport } from "../lib/ledger-import.mjs"
-import { buildLedgerPdf, ledgerReportSections } from "../lib/ledger-pdf.js"
-import { listLedgerEntries, listStatementFiles, readLedgerAccountBalances, readLedgerBalanceCents } from "../lib/ledger.mjs"
-import { PDFDocument } from "pdf-lib"
-import { initialLedgerAccount, ledgerAccountLabel, ledgerAmountLabel, ledgerBalanceAfterImport, ledgerBalanceNotice, ledgerDateLabel, ledgerMatches, ledgerSummaryLines, newerStatementBalance, openingLedgerBalanceCents, selectedLedgerAccount, sortLedgerEntries } from "../lib/ledger-view.mjs"
-import { cleanPurpose } from "../lib/purpose.mjs"
-import { accountNumberFromName, assignStatementAccount, parseStatementItems, resolveAccountNumber, statementYearFromName, statementsForAccount } from "../lib/statement.mjs"
-import { useTestState } from "./helpers.js"
+import { describe, expect, it } from 'vitest';
+import { alreadyImportedMessage, planStatementImport } from '../lib/ledger-import.mjs';
+import { buildLedgerPdf, ledgerReportSections } from '../lib/ledger-pdf.js';
+import {
+  listLedgerEntries,
+  listStatementFiles,
+  readLedgerAccountBalances,
+  readLedgerBalanceCents,
+} from '../lib/ledger.mjs';
+import { PDFDocument } from 'pdf-lib';
+import {
+  initialLedgerAccount,
+  ledgerAccountLabel,
+  ledgerAmountLabel,
+  ledgerBalanceAfterImport,
+  ledgerBalanceNotice,
+  ledgerDateLabel,
+  ledgerMatches,
+  ledgerSummaryLines,
+  newerStatementBalance,
+  openingLedgerBalanceCents,
+  selectedLedgerAccount,
+  sortLedgerEntries,
+} from '../lib/ledger-view.mjs';
+import { cleanPurpose } from '../lib/purpose.mjs';
+import {
+  accountNumberFromName,
+  assignStatementAccount,
+  parseStatementItems,
+  resolveAccountNumber,
+  splitStatementItems,
+  statementYearFromName,
+  statementsForAccount,
+} from '../lib/statement.mjs';
+import { useTestState } from './helpers.js';
 
-useTestState()
+useTestState();
 
 function item(page, x, y, str) {
-  return { page, x, y, str }
+  return { page, x, y, str };
 }
 
 function fixture() {
   return [
-    item(1, 430, 740, "Kontonummer"),
-    item(1, 502, 740, "1000000001"),
-    item(1, 335, 732, "VReG-Termingeld"),
-    item(1, 431, 732, "6"),
-    item(1, 443, 732, "Monate"),
-    item(1, 510, 690, "Nr."),
-    item(1, 544, 690, "1/2026"),
-    item(1, 40, 526, "Bu-Tag"),
-    item(1, 90, 526, "Wert"),
-    item(1, 124, 526, "Vorgang"),
-    item(1, 256, 512, "alter"),
-    item(1, 292, 512, "Kontostand"),
-    item(1, 358, 512, "vom"),
-    item(1, 382, 512, "15.12.2025"),
-    item(1, 514, 512, "100,00"),
-    item(1, 574, 512, "H"),
-    item(1, 40, 500, "20.12."),
-    item(1, 82, 500, "20.12."),
-    item(1, 124, 500, "Zins"),
-    item(1, 538, 500, "1,00"),
-    item(1, 574, 500, "H"),
-    item(1, 40, 470, "02.01."),
-    item(1, 82, 470, "02.01."),
-    item(1, 124, 470, "Beitrag"),
-    item(1, 538, 470, "25,00"),
-    item(1, 574, 470, "H"),
-    item(1, 40, 450, "03.01."),
-    item(1, 82, 450, "03.01."),
-    item(1, 124, 450, "Material"),
-    item(1, 180, 450, "Überweisungsauftrag"),
-    item(1, 538, 450, "10,50"),
-    item(1, 574, 450, "S"),
-    item(1, 124, 438, "Farbe"),
-    item(1, 180, 438, "IBAN:"),
-    item(1, 230, 438, "DE00000000000000000000"),
-    item(1, 300, 438, "CRED:"),
-    item(1, 340, 438, "DE00ZZZ00000000000"),
-    item(1, 124, 426, "Werk"),
-    item(1, 420, 426, "scha"),
-    item(1, 124, 414, "tzraum"),
-    item(1, 40, 402, "04.01."),
-    item(1, 82, 402, "04.01."),
-    item(1, 124, 402, "Zinsauszahlung"),
-    item(1, 220, 402, "auf"),
-    item(1, 248, 402, "Kto."),
-    item(1, 290, 402, "/"),
-    item(1, 310, 402, "1"),
-    item(1, 538, 402, "55,22"),
-    item(1, 574, 402, "S"),
-    item(1, 256, 390, "neuer"),
-    item(1, 292, 390, "Kontostand"),
-    item(1, 358, 390, "vom"),
-    item(1, 382, 390, "31.01.2026"),
-    item(1, 514, 390, "115,50"),
-    item(1, 574, 390, "H"),
-    item(1, 256, 376, "neuer"),
-    item(1, 292, 376, "Kontostand"),
-    item(1, 358, 376, "vom"),
-    item(1, 382, 376, "15.01.2026"),
-    item(1, 514, 376, "10,00"),
-    item(1, 574, 376, "H"),
-    item(1, 55, 360, "Sie"),
-    item(1, 90, 360, "haben"),
-    item(1, 140, 360, "eine"),
-    item(1, 180, 360, "Bankmitteilung"),
-  ]
+    item(1, 430, 740, 'Kontonummer'),
+    item(1, 502, 740, '1000000001'),
+    item(1, 335, 732, 'VReG-Termingeld'),
+    item(1, 431, 732, '6'),
+    item(1, 443, 732, 'Monate'),
+    item(1, 510, 690, 'Nr.'),
+    item(1, 544, 690, '1/2026'),
+    item(1, 40, 526, 'Bu-Tag'),
+    item(1, 90, 526, 'Wert'),
+    item(1, 124, 526, 'Vorgang'),
+    item(1, 256, 512, 'alter'),
+    item(1, 292, 512, 'Kontostand'),
+    item(1, 358, 512, 'vom'),
+    item(1, 382, 512, '15.12.2025'),
+    item(1, 514, 512, '100,00'),
+    item(1, 574, 512, 'H'),
+    item(1, 40, 500, '20.12.'),
+    item(1, 82, 500, '20.12.'),
+    item(1, 124, 500, 'Zins'),
+    item(1, 538, 500, '1,00'),
+    item(1, 574, 500, 'H'),
+    item(1, 40, 470, '02.01.'),
+    item(1, 82, 470, '02.01.'),
+    item(1, 124, 470, 'Beitrag'),
+    item(1, 538, 470, '25,00'),
+    item(1, 574, 470, 'H'),
+    item(1, 40, 450, '03.01.'),
+    item(1, 82, 450, '03.01.'),
+    item(1, 124, 450, 'Material'),
+    item(1, 180, 450, 'Überweisungsauftrag'),
+    item(1, 538, 450, '10,50'),
+    item(1, 574, 450, 'S'),
+    item(1, 124, 438, 'Farbe'),
+    item(1, 180, 438, 'IBAN:'),
+    item(1, 230, 438, 'DE00000000000000000000'),
+    item(1, 300, 438, 'CRED:'),
+    item(1, 340, 438, 'DE00ZZZ00000000000'),
+    item(1, 124, 426, 'Werk'),
+    item(1, 420, 426, 'scha'),
+    item(1, 124, 414, 'tzraum'),
+    item(1, 40, 402, '04.01.'),
+    item(1, 82, 402, '04.01.'),
+    item(1, 124, 402, 'Zinsauszahlung'),
+    item(1, 220, 402, 'auf'),
+    item(1, 248, 402, 'Kto.'),
+    item(1, 290, 402, '/'),
+    item(1, 310, 402, '1'),
+    item(1, 538, 402, '55,22'),
+    item(1, 574, 402, 'S'),
+    item(1, 256, 390, 'neuer'),
+    item(1, 292, 390, 'Kontostand'),
+    item(1, 358, 390, 'vom'),
+    item(1, 382, 390, '31.01.2026'),
+    item(1, 514, 390, '115,50'),
+    item(1, 574, 390, 'H'),
+    item(1, 256, 376, 'neuer'),
+    item(1, 292, 376, 'Kontostand'),
+    item(1, 358, 376, 'vom'),
+    item(1, 382, 376, '15.01.2026'),
+    item(1, 514, 376, '10,00'),
+    item(1, 574, 376, 'H'),
+    item(1, 55, 360, 'Sie'),
+    item(1, 90, 360, 'haben'),
+    item(1, 140, 360, 'eine'),
+    item(1, 180, 360, 'Bankmitteilung'),
+  ];
 }
 
-describe("Kontoauszug", () => {
-  it("trennt Einnahmen und Ausgaben und lässt Kontostand und IBAN weg", () => {
-    const parsed = parseStatementItems(fixture())
-    expect(parsed.ok).toBe(true)
-    expect(parsed.entries.map((entry) => [entry.kind, entry.bookedOn, entry.purpose, entry.amountCents])).toEqual([
-      ["income", "2025-12-20", "Zins", 100],
-      ["income", "2026-01-02", "Beitrag", 2500],
-      ["expense", "2026-01-03", "Material Farbe Werk schatzraum", 1050],
-      ["expense", "2026-01-04", "Zinsauszahlung auf Kto. / 1", 5522],
-    ])
-    expect(parsed.accountNumber).toBe("1000000001")
-    expect(resolveAccountNumber("", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
-    expect(resolveAccountNumber("1000000001", "1000000002_2026_Nr.001_Kontoauszug.pdf")).toBe("1000000002")
-    const termingeld6 = assignStatementAccount(parsed, "3031838740_2026_Nr.001_Kontoauszug.pdf")
-    const termingeld3 = assignStatementAccount(parsed, "3031838741_2026_Nr.001_Kontoauszug.pdf")
-    const interest6 = termingeld6.entries.find((entry) => entry.purpose.startsWith("Zinsauszahlung auf Kto."))
-    const interest3 = termingeld3.entries.find((entry) => entry.purpose.startsWith("Zinsauszahlung auf Kto."))
-    expect(interest6.kind).toBe("expense")
-    expect(interest3.kind).toBe("expense")
-    expect(interest6.accountNumber).toBe("3031838740")
-    expect(interest3.accountNumber).toBe("3031838741")
-    const standard = assignStatementAccount(parseStatementItems([
-      item(1, 40, 526, "Bu-Tag"),
-      item(1, 256, 512, "alter"),
-      item(1, 292, 512, "Kontostand"),
-      item(1, 382, 512, "01.11.2026"),
-      item(1, 40, 490, "17.11."),
-      item(1, 124, 490, "Zinsen"),
-      item(1, 538, 490, "46,02"),
-      item(1, 574, 490, "H"),
-    ]), "31838740_2026_Nr.004_Kontoauszug.pdf")
-    const received = standard.entries.find((entry) => entry.purpose === "Zinsen")
-    expect(received.accountNumber).toBe("31838740")
-    expect(received.kind).toBe("income")
-    expect(received.amountCents).toBe(4602)
-    expect(termingeld6.entries.every((entry) => entry.accountNumber === "3031838740")).toBe(true)
-    expect(termingeld3.entries.every((entry) => entry.accountNumber === "3031838741")).toBe(true)
-    expect(interest6.entryKey).not.toBe(interest3.entryKey)
-    expect(termingeld6.statementKey.startsWith("3031838740|")).toBe(true)
-    expect(accountNumberFromName("31838740_2026_Nr.004_Kontoauszug.pdf")).toBe("31838740")
-    expect(accountNumberFromName("3031838740_2026_Nr.001_Kontoauszug.pdf")).toBe("3031838740")
-    expect(accountNumberFromName("3031838741_2026_Nr.002_Kontoauszug.pdf")).toBe("3031838741")
-    expect(accountNumberFromName("Notiz_31838740_Kontoauszug.pdf")).toBe("")
-    expect(accountNumberFromName("notiz.pdf")).toBe("")
-    expect(statementYearFromName("31838740_2024_Nr.003_Kontoauszug.pdf")).toBe("2024")
-    expect(statementYearFromName("3031838741_2026_Nr.002_Kontoauszug.pdf")).toBe("2026")
-    expect(statementYearFromName("notiz.pdf")).toBe("")
-    expect(statementYearFromName("Notiz_31838740_Kontoauszug.pdf")).toBe("")
-    const listed = statementsForAccount([
-      { name: "31838740_2026_Nr.004_Kontoauszug.pdf" },
-      { name: "31838740_2024_Nr.003_Kontoauszug.pdf" },
-      { name: "3031838740_2026_Nr.001_Kontoauszug.pdf" },
-      { name: "notiz.pdf" },
-    ], "31838740")
+describe('Kontoauszug', () => {
+  it('trennt Einnahmen und Ausgaben und lässt Kontostand und IBAN weg', () => {
+    const parsed = parseStatementItems(fixture());
+    expect(parsed.ok).toBe(true);
+    expect(
+      parsed.entries.map((entry) => [entry.kind, entry.bookedOn, entry.purpose, entry.amountCents])
+    ).toEqual([
+      ['income', '2025-12-20', 'Zins', 100],
+      ['income', '2026-01-02', 'Beitrag', 2500],
+      ['expense', '2026-01-03', 'Material Farbe Werk schatzraum', 1050],
+      ['expense', '2026-01-04', 'Zinsauszahlung auf Kto. / 1', 5522],
+    ]);
+    expect(parsed.accountNumber).toBe('1000000001');
+    expect(parsed.statementNumber).toBe('1/2026');
+    expect(parsed.entries[0].statementNumber).toBe('1/2026');
+    expect(resolveAccountNumber('', '1000000002_2026_Nr.001_Kontoauszug.pdf')).toBe('1000000002');
+    expect(resolveAccountNumber('1000000001', '1000000002_2026_Nr.001_Kontoauszug.pdf')).toBe(
+      '1000000001'
+    );
+    const fromPage = assignStatementAccount(parsed, 'auszüge 25.pdf');
+    expect(fromPage.accountNumber).toBe('1000000001');
+    expect(fromPage.statementKey.startsWith('1000000001|')).toBe(true);
+    expect(fromPage.entries.every((entry) => entry.accountNumber === '1000000001')).toBe(true);
+    const withoutPageAccount = { ...parsed, accountNumber: '' };
+    const termingeld6 = assignStatementAccount(
+      withoutPageAccount,
+      '3031838740_2026_Nr.001_Kontoauszug.pdf'
+    );
+    const termingeld3 = assignStatementAccount(
+      withoutPageAccount,
+      '3031838741_2026_Nr.001_Kontoauszug.pdf'
+    );
+    const interest6 = termingeld6.entries.find((entry) =>
+      entry.purpose.startsWith('Zinsauszahlung auf Kto.')
+    );
+    const interest3 = termingeld3.entries.find((entry) =>
+      entry.purpose.startsWith('Zinsauszahlung auf Kto.')
+    );
+    expect(interest6.kind).toBe('expense');
+    expect(interest3.kind).toBe('expense');
+    expect(interest6.accountNumber).toBe('3031838740');
+    expect(interest3.accountNumber).toBe('3031838741');
+    const standard = assignStatementAccount(
+      parseStatementItems([
+        item(1, 40, 526, 'Bu-Tag'),
+        item(1, 256, 512, 'alter'),
+        item(1, 292, 512, 'Kontostand'),
+        item(1, 382, 512, '01.11.2026'),
+        item(1, 40, 490, '17.11.'),
+        item(1, 124, 490, 'Zinsen'),
+        item(1, 538, 490, '46,02'),
+        item(1, 574, 490, 'H'),
+      ]),
+      '31838740_2026_Nr.004_Kontoauszug.pdf'
+    );
+    const received = standard.entries.find((entry) => entry.purpose === 'Zinsen');
+    expect(received.accountNumber).toBe('31838740');
+    expect(received.kind).toBe('income');
+    expect(received.amountCents).toBe(4602);
+    expect(termingeld6.entries.every((entry) => entry.accountNumber === '3031838740')).toBe(true);
+    expect(termingeld3.entries.every((entry) => entry.accountNumber === '3031838741')).toBe(true);
+    expect(interest6.entryKey).not.toBe(interest3.entryKey);
+    expect(termingeld6.statementKey.startsWith('3031838740|')).toBe(true);
+    expect(accountNumberFromName('31838740_2026_Nr.004_Kontoauszug.pdf')).toBe('31838740');
+    expect(accountNumberFromName('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBe('3031838740');
+    expect(accountNumberFromName('3031838741_2026_Nr.002_Kontoauszug.pdf')).toBe('3031838741');
+    expect(accountNumberFromName('Notiz_31838740_Kontoauszug.pdf')).toBe('');
+    expect(accountNumberFromName('notiz.pdf')).toBe('');
+    expect(statementYearFromName('31838740_2024_Nr.003_Kontoauszug.pdf')).toBe('2024');
+    expect(statementYearFromName('3031838741_2026_Nr.002_Kontoauszug.pdf')).toBe('2026');
+    expect(statementYearFromName('notiz.pdf')).toBe('');
+    expect(statementYearFromName('Notiz_31838740_Kontoauszug.pdf')).toBe('');
+    const listed = statementsForAccount(
+      [
+        { name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
+        { name: '31838740_2024_Nr.003_Kontoauszug.pdf' },
+        { name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
+        { name: 'notiz.pdf' },
+      ],
+      '31838740'
+    );
     expect(listed.map((file) => file.name)).toEqual([
-      "31838740_2026_Nr.004_Kontoauszug.pdf",
-      "31838740_2024_Nr.003_Kontoauszug.pdf",
-    ])
-    expect(statementsForAccount(listed, "31838740", 2024).map((file) => file.name)).toEqual([
-      "31838740_2024_Nr.003_Kontoauszug.pdf",
-    ])
-    expect(ledgerAccountLabel("31838740")).toBe("31838740 (Hauptkonto)")
-    expect(ledgerAccountLabel("3031838740")).toBe("3031838740 (Termingeld 6 Monate)")
-    expect(ledgerAccountLabel("3031838741")).toBe("3031838741 (Termingeld 3 Monate)")
-    expect(ledgerAccountLabel("10000001")).toBe("10000001")
-    expect(initialLedgerAccount(["10000001", "31838740", "3031838740"])).toBe("31838740")
-    expect(initialLedgerAccount(["10000001"])).toBe("10000001")
-    expect(selectedLedgerAccount(["10000001", "31838740", "10000002"], "10000002")).toBe("10000002")
-    expect(selectedLedgerAccount(["10000001", "31838740"], "")).toBe("31838740")
-    expect(selectedLedgerAccount(["10000001", "31838740"], "kein-konto")).toBe("31838740")
-    expect(parsed.statementKey).toBe("termingeld-6|1/2026|2026|2026-01-31")
-    expect(parsed.closingBalanceCents).toBe(11550)
-    expect(parsed.closingBalanceOn).toBe("2026-01-31")
-    expect(newerStatementBalance("2026-11-10", "2026-12-07")).toBe(true)
-    expect(newerStatementBalance("2026-12-07", "2026-11-10")).toBe(false)
-    expect(newerStatementBalance("2026-11-17", "2026-11-17")).toBe(false)
-    expect(newerStatementBalance("", "2026-11-17")).toBe(true)
-    const debit = fixture().map((token) => token.y === 390 && token.str === "H" ? { ...token, str: "S" } : token)
-    expect(parseStatementItems(debit).closingBalanceCents).toBe(-11550)
-    expect(parsed.entries.some((entry) => /Überweisungsauftrag|Echtzeitüberweisung/.test(entry.purpose))).toBe(false)
-    expect(parsed.entries.some((entry) => /DE\d|IBAN/i.test(entry.purpose))).toBe(false)
-    expect(parsed.entries.some((entry) => entry.purpose.includes("Bankmitteilung"))).toBe(false)
-    expect(parsed.entries.some((entry) => entry.purpose.includes("Kontostand"))).toBe(false)
-    const again = parseStatementItems(fixture())
-    expect(again.entries.map((entry) => entry.entryKey)).toEqual(parsed.entries.map((entry) => entry.entryKey))
-    expect(again.statementKey).toBe(parsed.statementKey)
-    const first = planStatementImport({ entries: parsed.entries })
-    expect(first.duplicate).toBe(false)
-    expect(first.entries).toHaveLength(4)
-    const second = planStatementImport({ known: true, entries: parsed.entries })
-    expect(second.duplicate).toBe(true)
-    expect(second.entries).toEqual([])
+      '31838740_2026_Nr.004_Kontoauszug.pdf',
+      '31838740_2024_Nr.003_Kontoauszug.pdf',
+    ]);
+    expect(statementsForAccount(listed, '31838740', 2024).map((file) => file.name)).toEqual([
+      '31838740_2024_Nr.003_Kontoauszug.pdf',
+    ]);
+    const bundled = statementsForAccount(
+      [
+        { name: 'auszüge 25.pdf', accountNumbers: '31838740 1015453600', statementYears: '2025' },
+        { name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
+      ],
+      '1015453600',
+      '2025'
+    );
+    expect(bundled.map((file) => file.name)).toEqual(['auszüge 25.pdf']);
+    expect(
+      statementsForAccount(
+        [{ name: 'auszüge 25.pdf', accountNumbers: '31838740 1015453600', statementYears: '2025' }],
+        '1015453600',
+        '2026'
+      )
+    ).toEqual([]);
+    const secondPage = fixture().map((token) => ({ ...token, page: 2 }));
+    const otherAccount = secondPage.map((token) => {
+      if (token.str === '1000000001') return { ...token, str: '1000000002' };
+      if (token.str === '1/2026') return { ...token, str: '2/2026' };
+      return token;
+    });
+    const split = splitStatementItems([...fixture(), ...otherAccount]);
+    expect(split.statements.map((part) => part.accountNumber).sort()).toEqual([
+      '1000000001',
+      '1000000002',
+    ]);
+    expect(split.statements.map((part) => part.statementNumber).sort()).toEqual([
+      '1/2026',
+      '2/2026',
+    ]);
+    expect(split.statements.every((part) => part.entries.length > 0)).toBe(true);
+    expect(ledgerAccountLabel('31838740')).toBe('31838740 (Hauptkonto)');
+    expect(ledgerAccountLabel('3031838740')).toBe('3031838740 (Termingeld 6 Monate)');
+    expect(ledgerAccountLabel('3031838741')).toBe('3031838741 (Termingeld 3 Monate)');
+    expect(ledgerAccountLabel('10000001')).toBe('10000001');
+    expect(initialLedgerAccount(['10000001', '31838740', '3031838740'])).toBe('31838740');
+    expect(initialLedgerAccount(['10000001'])).toBe('10000001');
+    expect(selectedLedgerAccount(['10000001', '31838740', '10000002'], '10000002')).toBe(
+      '10000002'
+    );
+    expect(selectedLedgerAccount(['10000001', '31838740'], '')).toBe('31838740');
+    expect(selectedLedgerAccount(['10000001', '31838740'], 'kein-konto')).toBe('31838740');
+    expect(parsed.statementKey).toBe('termingeld-6|1/2026|2026|2026-01-31');
+    expect(parsed.closingBalanceCents).toBe(11550);
+    expect(parsed.closingBalanceOn).toBe('2026-01-31');
+    expect(newerStatementBalance('2026-11-10', '2026-12-07')).toBe(true);
+    expect(newerStatementBalance('2026-12-07', '2026-11-10')).toBe(false);
+    expect(newerStatementBalance('2026-11-17', '2026-11-17')).toBe(false);
+    expect(newerStatementBalance('', '2026-11-17')).toBe(true);
+    const debit = fixture().map((token) =>
+      token.y === 390 && token.str === 'H' ? { ...token, str: 'S' } : token
+    );
+    expect(parseStatementItems(debit).closingBalanceCents).toBe(-11550);
+    expect(
+      parsed.entries.some((entry) => /Überweisungsauftrag|Echtzeitüberweisung/.test(entry.purpose))
+    ).toBe(false);
+    expect(parsed.entries.some((entry) => /DE\d|IBAN/i.test(entry.purpose))).toBe(false);
+    expect(parsed.entries.some((entry) => entry.purpose.includes('Bankmitteilung'))).toBe(false);
+    expect(parsed.entries.some((entry) => entry.purpose.includes('Kontostand'))).toBe(false);
+    const again = parseStatementItems(fixture());
+    expect(again.entries.map((entry) => entry.entryKey)).toEqual(
+      parsed.entries.map((entry) => entry.entryKey)
+    );
+    expect(again.statementKey).toBe(parsed.statementKey);
+    const first = planStatementImport({ entries: parsed.entries });
+    expect(first.duplicate).toBe(false);
+    expect(first.entries).toHaveLength(4);
+    const second = planStatementImport({ known: true, entries: parsed.entries });
+    expect(second.duplicate).toBe(true);
+    expect(second.entries).toEqual([]);
     const stored = planStatementImport({
       matched: new Set(parsed.entries.map((entry) => entry.entryKey)),
       entries: parsed.entries,
-    })
-    expect(stored.duplicate).toBe(true)
-    expect(stored.entries).toEqual([])
-    expect(alreadyImportedMessage).toBe("Dieser Kontoauszug wurde bereits importiert.")
-    const other = fixture().map((token) => token.str === "1/2026" ? { ...token, str: "2/2026" } : token)
-    const parsedOther = parseStatementItems(other)
-    expect(parsedOther.statementKey).not.toBe(parsed.statementKey)
+    });
+    expect(stored.duplicate).toBe(true);
+    expect(stored.entries).toEqual([]);
+    expect(alreadyImportedMessage).toBe('Dieser Kontoauszug wurde bereits importiert.');
+    const other = fixture().map((token) =>
+      token.str === '1/2026' ? { ...token, str: '2/2026' } : token
+    );
+    const parsedOther = parseStatementItems(other);
+    expect(parsedOther.statementKey).not.toBe(parsed.statementKey);
     const fresh = planStatementImport({
       matched: new Set(parsed.entries.map((entry) => entry.entryKey)),
       entries: parsedOther.entries,
-    })
-    expect(fresh.duplicate).toBe(false)
-    expect(fresh.entries).toHaveLength(parsedOther.entries.length)
-  })
+    });
+    expect(fresh.duplicate).toBe(false);
+    expect(fresh.entries).toHaveLength(parsedOther.entries.length);
+  });
 
-  it("lässt Überweisungsauftrag und Echtzeitüberweisung als ganze Wörter weg", () => {
-    expect(cleanPurpose("Spende Überweisungsauftrag Echtzeitüberweisung.")).toBe("Spende.")
-    expect(cleanPurpose("Echtzeitüberweisung: Material")).toBe("Material")
-    expect(cleanPurpose("Überweisung bleibt")).toBe("Überweisung bleibt")
-    expect(cleanPurpose("echtzeitüberweisung bleibt")).toBe("echtzeitüberweisung bleibt")
-  })
+  it('lässt Überweisungsauftrag und Echtzeitüberweisung als ganze Wörter weg', () => {
+    expect(cleanPurpose('Spende Überweisungsauftrag Echtzeitüberweisung.')).toBe('Spende.');
+    expect(cleanPurpose('Echtzeitüberweisung: Material')).toBe('Material');
+    expect(cleanPurpose('Überweisung bleibt')).toBe('Überweisung bleibt');
+    expect(cleanPurpose('echtzeitüberweisung bleibt')).toBe('echtzeitüberweisung bleibt');
+  });
 
-  it("lehnt ein Dokument ohne Buchungsspalten ab", () => {
-    expect(parseStatementItems([item(1, 40, 100, "01.01."), item(1, 574, 100, "H")]).ok).toBe(false)
-  })
-})
+  it('lehnt ein Dokument ohne Buchungsspalten ab', () => {
+    expect(parseStatementItems([item(1, 40, 100, '01.01.'), item(1, 574, 100, 'H')]).ok).toBe(
+      false
+    );
+  });
+});
 
-describe("Suche und Sortierung", () => {
+describe('Suche und Sortierung', () => {
   const rows = [
-    { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag Verein", amountCents: 2500 },
-    { id: 2, kind: "income", bookedOn: "2026-06-01", purpose: "Zins", amountCents: 100 },
-    { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material Farbe", amountCents: 1050 },
-    { id: 4, kind: "expense", bookedOn: "2025-12-20", purpose: "Zins Vorjahr", amountCents: 100 },
-  ]
+    { id: 1, kind: 'income', bookedOn: '2026-01-02', purpose: 'Beitrag Verein', amountCents: 2500 },
+    { id: 2, kind: 'income', bookedOn: '2026-06-01', purpose: 'Zins', amountCents: 100 },
+    {
+      id: 3,
+      kind: 'expense',
+      bookedOn: '2026-03-04',
+      purpose: 'Material Farbe',
+      amountCents: 1050,
+    },
+    { id: 4, kind: 'expense', bookedOn: '2025-12-20', purpose: 'Zins Vorjahr', amountCents: 100 },
+  ];
 
-  it("findet Datum und Verwendungszweck ohne Großschreibung und zeigt bei leerer Suche alles", () => {
-    expect(rows.filter((row) => ledgerMatches(row, "")).map((row) => row.id)).toEqual([1, 2, 3, 4])
-    expect(rows.filter((row) => ledgerMatches(row, "  ")).map((row) => row.id)).toEqual([1, 2, 3, 4])
-    expect(rows.filter((row) => ledgerMatches(row, "BEITRAG")).map((row) => row.id)).toEqual([1])
-    expect(rows.filter((row) => ledgerMatches(row, "02.01.2026")).map((row) => row.id)).toEqual([1])
-    expect(rows.filter((row) => ledgerMatches(row, "02.01.26")).map((row) => row.id)).toEqual([1])
-    expect(rows.filter((row) => ledgerMatches(row, "20.12.2025")).map((row) => row.id)).toEqual([4])
-    expect(rows.filter((row) => ledgerMatches(row, "25,00")).map((row) => row.id)).toEqual([1])
-    expect(rows.filter((row) => ledgerMatches(row, "material")).map((row) => row.id)).toEqual([3])
-    expect(rows.filter((row) => ledgerMatches(row, "kein-treffer"))).toEqual([])
-    expect(ledgerDateLabel("2026-01-02")).toBe("02.01.26")
-    expect(ledgerDateLabel("2025-12-20")).toBe("20.12.2025")
-    expect(ledgerDateLabel("2027-04-05")).toBe("05.04.2027")
-    expect(ledgerAmountLabel(123456)).toBe("1.234,56 EUR")
-  })
+  it('findet Datum und Verwendungszweck ohne Großschreibung und zeigt bei leerer Suche alles', () => {
+    expect(rows.filter((row) => ledgerMatches(row, '')).map((row) => row.id)).toEqual([1, 2, 3, 4]);
+    expect(rows.filter((row) => ledgerMatches(row, '  ')).map((row) => row.id)).toEqual([
+      1, 2, 3, 4,
+    ]);
+    expect(rows.filter((row) => ledgerMatches(row, 'BEITRAG')).map((row) => row.id)).toEqual([1]);
+    expect(rows.filter((row) => ledgerMatches(row, '02.01.2026')).map((row) => row.id)).toEqual([
+      1,
+    ]);
+    expect(rows.filter((row) => ledgerMatches(row, '02.01.26')).map((row) => row.id)).toEqual([1]);
+    expect(rows.filter((row) => ledgerMatches(row, '20.12.2025')).map((row) => row.id)).toEqual([
+      4,
+    ]);
+    expect(rows.filter((row) => ledgerMatches(row, '25,00')).map((row) => row.id)).toEqual([1]);
+    expect(rows.filter((row) => ledgerMatches(row, 'material')).map((row) => row.id)).toEqual([3]);
+    expect(rows.filter((row) => ledgerMatches(row, 'kein-treffer'))).toEqual([]);
+    expect(
+      rows
+        .filter((row) => ledgerMatches({ ...row, statementNumber: '4/2025' }, '4/2025'))
+        .map((row) => row.id)
+    ).toEqual([1, 2, 3, 4]);
+    expect(ledgerDateLabel('2026-01-02')).toBe('02.01.26');
+    expect(ledgerDateLabel('2025-12-20')).toBe('20.12.2025');
+    expect(ledgerDateLabel('2027-04-05')).toBe('05.04.2027');
+    expect(ledgerAmountLabel(123456)).toBe('1.234,56 EUR');
+  });
 
-  it("sortiert nach Datum und Verwendungszweck", () => {
-    expect(sortLedgerEntries(rows, "date", "desc").map((row) => row.id)).toEqual([2, 3, 1, 4])
-    expect(sortLedgerEntries(rows, "date", "asc").map((row) => row.id)).toEqual([4, 1, 3, 2])
-    expect(sortLedgerEntries(rows, "amount", "asc").map((row) => row.id)).toEqual([4, 2, 3, 1])
-    expect(sortLedgerEntries(rows, "amount", "desc").map((row) => row.id)).toEqual([1, 3, 2, 4])
-    expect(sortLedgerEntries(rows, "purpose", "asc").map((row) => row.purpose)).toEqual([
-      "Beitrag Verein",
-      "Material Farbe",
-      "Zins",
-      "Zins Vorjahr",
-    ])
-    expect(sortLedgerEntries(rows, "purpose", "desc").map((row) => row.purpose)[0]).toBe("Zins Vorjahr")
-  })
+  it('sortiert nach Datum und Verwendungszweck', () => {
+    expect(sortLedgerEntries(rows, 'date', 'desc').map((row) => row.id)).toEqual([2, 3, 1, 4]);
+    expect(sortLedgerEntries(rows, 'date', 'asc').map((row) => row.id)).toEqual([4, 1, 3, 2]);
+    expect(sortLedgerEntries(rows, 'amount', 'asc').map((row) => row.id)).toEqual([4, 2, 3, 1]);
+    expect(sortLedgerEntries(rows, 'amount', 'desc').map((row) => row.id)).toEqual([1, 3, 2, 4]);
+    expect(sortLedgerEntries(rows, 'purpose', 'asc').map((row) => row.purpose)).toEqual([
+      'Beitrag Verein',
+      'Material Farbe',
+      'Zins',
+      'Zins Vorjahr',
+    ]);
+    expect(sortLedgerEntries(rows, 'purpose', 'desc').map((row) => row.purpose)[0]).toBe(
+      'Zins Vorjahr'
+    );
+  });
 
-  it("ändert den Kontostand um importierte Einnahmen und Ausgaben", () => {
+  it('ändert den Kontostand um importierte Einnahmen und Ausgaben', () => {
     const imported = [
-      { kind: "income", amountCents: 2500 },
-      { kind: "expense", amountCents: 1050 },
-    ]
-    const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported)
-    expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050)
+      { kind: 'income', amountCents: 2500 },
+      { kind: 'expense', amountCents: 1050 },
+    ];
+    const next = ledgerBalanceAfterImport(openingLedgerBalanceCents, imported);
+    expect(next).toBe(openingLedgerBalanceCents + 2500 - 1050);
     expect(ledgerSummaryLines({})).toEqual([
-      "Hauptkonto:",
-      "Termingeld 6 Monate:",
-      "Termingeld 3 Monate:",
-    ])
-    expect(ledgerSummaryLines({
-      currentCents: 2628733,
-      currentOn: "2026-11-30",
-      termingeld6Cents: 1500000,
-      termingeld6On: "2026-12-07",
-      termingeld3Cents: 2500000,
-      termingeld3On: "2026-11-17",
-    })).toEqual([
-      "Hauptkonto: 26.287,33 EUR (30.11.2026)",
-      "Termingeld 6 Monate: 15.000,00 EUR (07.12.2026)",
-      "Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)",
-    ])
-    expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents)
-    const parsed = parseStatementItems(fixture())
-    expect(ledgerBalanceNotice(parsed.closingBalanceCents, parsed.closingBalanceCents)).toBe("")
-    const mismatch = ledgerBalanceNotice(openingLedgerBalanceCents, parsed.closingBalanceCents)
-    expect(mismatch).toContain("Hinweis")
-    expect(mismatch).toContain("25.704,55 EUR")
-    expect(mismatch).toContain("115,50 EUR")
-  })
+      'Hauptkonto:',
+      'Termingeld 6 Monate:',
+      'Termingeld 3 Monate:',
+    ]);
+    expect(
+      ledgerSummaryLines({
+        currentCents: 2628733,
+        currentOn: '2026-11-30',
+        termingeld6Cents: 1500000,
+        termingeld6On: '2026-12-07',
+        termingeld3Cents: 2500000,
+        termingeld3On: '2026-11-17',
+      })
+    ).toEqual([
+      'Hauptkonto: 26.287,33 EUR (30.11.2026)',
+      'Termingeld 6 Monate: 15.000,00 EUR (07.12.2026)',
+      'Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)',
+    ]);
+    expect(ledgerBalanceAfterImport(openingLedgerBalanceCents, [])).toBe(openingLedgerBalanceCents);
+    const parsed = parseStatementItems(fixture());
+    expect(ledgerBalanceNotice(parsed.closingBalanceCents, parsed.closingBalanceCents)).toBe('');
+    const mismatch = ledgerBalanceNotice(openingLedgerBalanceCents, parsed.closingBalanceCents);
+    expect(mismatch).toContain('Hinweis');
+    expect(mismatch).toContain('25.704,55 EUR');
+    expect(mismatch).toContain('115,50 EUR');
+  });
 
-  it("fasst den Bericht mit Kurzdatum und Betrag", async () => {
+  it('fasst den Bericht mit Kurzdatum und Betrag', async () => {
     const sections = ledgerReportSections([
-      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag Überweisungsauftrag", amountCents: 123456 },
-      { id: 2, kind: "expense", bookedOn: "2025-12-20", purpose: "Echtzeitüberweisung Material", amountCents: 1050 },
-    ])
+      {
+        id: 1,
+        kind: 'income',
+        bookedOn: '2026-12-12',
+        purpose: 'Beitrag Überweisungsauftrag',
+        amountCents: 123456,
+      },
+      {
+        id: 2,
+        kind: 'expense',
+        bookedOn: '2025-12-20',
+        purpose: 'Echtzeitüberweisung Material',
+        amountCents: 1050,
+      },
+    ]);
     expect(sections.summaries).toEqual([
-      "Hauptkonto:",
-      "Termingeld 6 Monate:",
-      "Termingeld 3 Monate:",
-    ])
-    expect(sections.accounts[0].income).toEqual([{ date: "12.12.26", purpose: "Beitrag", amount: "1.234,56 EUR" }])
-    expect(sections.accounts[0].expenses).toEqual([{ date: "20.12.2025", purpose: "Material", amount: "10,50 EUR" }])
-    expect(JSON.stringify(sections)).not.toMatch(/Überweisungsauftrag|Echtzeitüberweisung/)
-    const selected = "10000001"
+      'Hauptkonto:',
+      'Termingeld 6 Monate:',
+      'Termingeld 3 Monate:',
+    ]);
+    expect(sections.accounts[0].income).toEqual([
+      { date: '12.12.26', statement: '', purpose: 'Beitrag', amount: '1.234,56 EUR' },
+    ]);
+    expect(sections.accounts[0].expenses).toEqual([
+      { date: '20.12.2025', statement: '', purpose: 'Material', amount: '10,50 EUR' },
+    ]);
+    expect(JSON.stringify(sections)).not.toMatch(/Überweisungsauftrag|Echtzeitüberweisung/);
+    const selected = '10000001';
     const mixed = [
-      { id: 1, kind: "income", bookedOn: "2026-01-02", purpose: "Beitrag", amountCents: 2500, accountNumber: "10000001" },
-      { id: 2, kind: "expense", bookedOn: "2026-06-01", purpose: "Zinsauszahlung auf Kto. / 1", amountCents: 5522, accountNumber: "3031838740" },
-      { id: 3, kind: "expense", bookedOn: "2026-03-04", purpose: "Material", amountCents: 1050, accountNumber: "10000002" },
-    ]
-    const onScreen = mixed.filter((entry) => entry.accountNumber === selected)
-    const report = ledgerReportSections(mixed)
-    expect(onScreen).toHaveLength(1)
+      {
+        id: 1,
+        kind: 'income',
+        bookedOn: '2026-01-02',
+        purpose: 'Beitrag',
+        amountCents: 2500,
+        accountNumber: '10000001',
+      },
+      {
+        id: 2,
+        kind: 'expense',
+        bookedOn: '2026-06-01',
+        purpose: 'Zinsauszahlung auf Kto. / 1',
+        amountCents: 5522,
+        accountNumber: '3031838740',
+      },
+      {
+        id: 3,
+        kind: 'expense',
+        bookedOn: '2026-03-04',
+        purpose: 'Material',
+        amountCents: 1050,
+        accountNumber: '10000002',
+      },
+    ];
+    const onScreen = mixed.filter((entry) => entry.accountNumber === selected);
+    const report = ledgerReportSections(mixed);
+    expect(onScreen).toHaveLength(1);
     expect(report.accounts.map((account) => account.label)).toEqual([
-      "10000001",
-      "10000002",
-      "3031838740 (Termingeld 6 Monate)",
-    ])
-    expect(report.accounts[1].expenses).toEqual([{ date: "04.03.26", purpose: "Material", amount: "10,50 EUR" }])
-    expect(report.accounts[2].expenses).toEqual([{ date: "01.06.26", purpose: "Zinsauszahlung auf Kto. / 1", amount: "55,22 EUR" }])
-    expect(report.summaries).toEqual(sections.summaries)
+      '10000001',
+      '10000002',
+      '3031838740 (Termingeld 6 Monate)',
+    ]);
+    expect(report.accounts[1].expenses).toEqual([
+      { date: '04.03.26', statement: '', purpose: 'Material', amount: '10,50 EUR' },
+    ]);
+    expect(report.accounts[2].expenses).toEqual([
+      {
+        date: '01.06.26',
+        statement: '',
+        purpose: 'Zinsauszahlung auf Kto. / 1',
+        amount: '55,22 EUR',
+      },
+    ]);
+    expect(report.summaries).toEqual(sections.summaries);
     const bytes = await buildLedgerPdf([
-      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag", amountCents: 123456 },
-    ])
-    const pdf = Buffer.from(bytes)
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-")
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1)
-    const several = await buildLedgerPdf(mixed)
-    expect((await PDFDocument.load(several)).getPageCount()).toBe(3)
-  })
-})
+      { id: 1, kind: 'income', bookedOn: '2026-12-12', purpose: 'Beitrag', amountCents: 123456 },
+    ]);
+    const pdf = Buffer.from(bytes);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+    const several = await buildLedgerPdf(mixed);
+    expect((await PDFDocument.load(several)).getPageCount()).toBe(3);
+  });
+});
 
-describe("ledger queries", () => {
-  it("liest Dateien, Salden und Buchungen", async () => {
+describe('ledger queries', () => {
+  it('liest Dateien, Salden und Buchungen', async () => {
     globalThis.__pg.query.mockResolvedValueOnce({
-      rows: [{ id: 3, name: "Konto.pdf" }],
-    })
-    expect(await listStatementFiles()).toEqual([{ id: 3, name: "Konto.pdf" }])
+      rows: [{ id: 3, name: 'Konto.pdf' }],
+    });
+    expect(await listStatementFiles()).toEqual([
+      { id: 3, name: 'Konto.pdf', accountNumbers: '', statementYears: '' },
+    ]);
 
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [] })
-    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents)
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: "12" }] })
-    expect(await readLedgerBalanceCents()).toBe(12)
-    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: "nein" }] })
-    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents)
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [] });
+    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents);
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: '12' }] });
+    expect(await readLedgerBalanceCents()).toBe(12);
+    globalThis.__pg.query.mockResolvedValueOnce({ rows: [{ ledger_balance_cents: 'nein' }] });
+    expect(await readLedgerBalanceCents()).toBe(openingLedgerBalanceCents);
 
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [
-        { account_number: "31838740", balance_cents: 100, balance_on: "2026-01-02" },
-        { account_number: "3031838740", balance_cents: 200, balance_on: "2026-02-03" },
-        { account_number: "3031838741", balance_cents: 300, balance_on: "2026-03-04" },
+        { account_number: '31838740', balance_cents: 100, balance_on: '2026-01-02' },
+        { account_number: '3031838740', balance_cents: 200, balance_on: '2026-02-03' },
+        { account_number: '3031838741', balance_cents: 300, balance_on: '2026-03-04' },
       ],
-    })
+    });
     expect(await readLedgerAccountBalances()).toEqual({
       currentCents: 100,
-      currentOn: "2026-01-02",
+      currentOn: '2026-01-02',
       termingeld6Cents: 200,
-      termingeld6On: "2026-02-03",
+      termingeld6On: '2026-02-03',
       termingeld3Cents: 300,
-      termingeld3On: "2026-03-04",
-    })
+      termingeld3On: '2026-03-04',
+    });
 
     globalThis.__pg.query.mockResolvedValueOnce({
       rows: [
-        { id: 1, kind: "income", booked_on: "2026-12-12", purpose: "Beitrag", amount_cents: 2500, account_number: "31838740" },
-        { id: 2, kind: "other", booked_on: "2026-01-01T00:00:00.000Z", purpose: "Material", amount_cents: 1050, account_number: null },
+        {
+          id: 1,
+          kind: 'income',
+          booked_on: '2026-12-12',
+          purpose: 'Beitrag',
+          amount_cents: 2500,
+          account_number: '31838740',
+        },
+        {
+          id: 2,
+          kind: 'other',
+          booked_on: '2026-01-01T00:00:00.000Z',
+          purpose: 'Material',
+          amount_cents: 1050,
+          account_number: null,
+        },
       ],
-    })
+    });
     expect(await listLedgerEntries()).toEqual([
-      { id: 1, kind: "income", bookedOn: "2026-12-12", purpose: "Beitrag", amountCents: 2500, accountNumber: "31838740" },
-      { id: 2, kind: "expense", bookedOn: "2026-01-01", purpose: "Material", amountCents: 1050, accountNumber: "" },
-    ])
-  })
-})
+      {
+        id: 1,
+        kind: 'income',
+        bookedOn: '2026-12-12',
+        purpose: 'Beitrag',
+        amountCents: 2500,
+        accountNumber: '31838740',
+        statementNumber: '',
+      },
+      {
+        id: 2,
+        kind: 'expense',
+        bookedOn: '2026-01-01',
+        purpose: 'Material',
+        amountCents: 1050,
+        accountNumber: '',
+        statementNumber: '',
+      },
+    ]);
+  });
+});

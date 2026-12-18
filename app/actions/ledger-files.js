@@ -6,8 +6,8 @@ import { withTransaction } from '../../lib/db';
 import { appendLog } from '../../lib/seal';
 import { maxStatementFiles } from '../../lib/receipts';
 import { canWriteLedger } from '../../lib/access';
-import { saveParsedLedger } from '../../lib/ledger-import.mjs';
-import { assignStatementAccount, readStatementPdf } from '../../lib/statement.mjs';
+import { saveStatementParts } from '../../lib/ledger-import.mjs';
+import { partsFromStatement, readStatementPdf } from '../../lib/statement.mjs';
 import { boardActor, acceptedUploads, statementRedirect } from './_shared';
 
 export async function addStatementFiles(formData) {
@@ -28,8 +28,22 @@ export async function addStatementFiles(formData) {
       );
       if (file.type === 'application/pdf') {
         const read = await readStatementPdf(file.bytes);
-        const parsed = assignStatementAccount(read, file.name);
-        const saved = await saveParsedLedger(q, parsed);
+        const parts = partsFromStatement(read, file.name);
+        const saved = await saveStatementParts(q, parts);
+        const accounts = [...new Set(parts.map((part) => part.accountNumber).filter(Boolean))].join(
+          ' '
+        );
+        const years = [
+          ...new Set(
+            parts
+              .map((part) => String(part.statementNumber ?? '').split('/')[1] ?? '')
+              .filter((year) => /^\d{4}$/.test(year))
+          ),
+        ].join(' ');
+        await q(
+          `UPDATE statement_files SET account_numbers = $2, statement_years = $3 WHERE file_name = $1`,
+          [file.name, accounts, years]
+        );
         if (!notice && saved?.notice) notice = saved;
       }
       await appendLog(q, {
