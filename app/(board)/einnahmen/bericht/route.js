@@ -3,6 +3,7 @@ import { boardUser } from '../../../../lib/auth';
 import {
   listApprovedApplicationYears,
   listApprovedApplicationsInYears,
+  offeredLedgerYears,
   parseBerichtYears,
   resolveBerichtYears,
   unionBerichtYears,
@@ -26,7 +27,9 @@ export async function GET(request) {
     listLedgerEntries(),
     listApprovedApplicationYears(),
   ]);
-  const available = unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears);
+  const available = offeredLedgerYears(
+    unionBerichtYears(yearsWithLedgerBookings(entries), applicationYears)
+  );
   const url = new URL(request.url);
   const requested = parseBerichtYears(url.searchParams);
   const years = resolveBerichtYears(requested, available);
