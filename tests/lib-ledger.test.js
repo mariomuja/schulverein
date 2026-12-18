@@ -14,7 +14,10 @@ import {
   closedSparkontoNotice,
   compareLedgerAccounts,
   initialLedgerAccount,
+  isInternalAccountShift,
+  isLedgerAccountOpening,
   ledgerAccountLabel,
+  ledgerAccountOpenedOn,
   ledgerAmountLabel,
   ledgerBalanceAfterImport,
   ledgerBalanceNotice,
@@ -496,6 +499,34 @@ describe('Suche und Sortierung', () => {
       '3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)',
       '1015453600 (SparKonto - aufgelöst): 9,99 EUR (28.04.2025)',
     ]);
+    const opened = ledgerSummaryLinesForYear(statements, '', [
+      {
+        kind: 'income',
+        accountNumber: '3031838741',
+        bookedOn: '2025-11-17',
+        purpose: 'Neuanlage von Kto.',
+      },
+      {
+        kind: 'expense',
+        accountNumber: '31838740',
+        bookedOn: '2025-11-17',
+        purpose: 'Neuanlage Termingeld',
+      },
+      {
+        kind: 'income',
+        accountNumber: '3031838741',
+        bookedOn: '2026-01-02',
+        purpose: 'Neuanlage später',
+      },
+    ]);
+    expect(opened[0]).toBe('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)');
+    expect(opened[2]).toBe(
+      '3031838741 (Termingeld 3 Monate), eröffnet am 17.11.2025: 0,00 EUR (17.11.2026)'
+    );
+    expect(ledgerAccountOpenedOn(null, '')).toBe('');
+    expect(ledgerAccountOpenedOn([{ kind: 'expense', purpose: 'Neuanlage' }], '31838740')).toBe('');
+    expect(isLedgerAccountOpening(null)).toBe(false);
+    expect(isInternalAccountShift('Beitrag')).toBe(false);
     expect(ledgerSummaryLinesForYear(statements, '2022')).toEqual([]);
     expect(ledgerSummaryLinesForYear(statements, '2019')).toEqual([]);
     expect(ledgerSummaryLinesForYear(null, 2026)).toEqual([]);

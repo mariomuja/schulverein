@@ -1062,6 +1062,84 @@ describe('finanzamt bericht pdf', () => {
     expect(gaps.some((text) => text.includes('Keine importierten Kontobuchungen'))).toBe(false);
   });
 
+  it('führt die Neuanlage des Termingelds als internen Übertrag und nennt die Eröffnung', async () => {
+    const entries = [
+      {
+        id: 1,
+        kind: 'expense',
+        bookedOn: '2025-11-17',
+        purpose: 'Spar/Fest/Termingeld Neuanlage',
+        amountCents: 2500000,
+        accountNumber: '31838740',
+        statementNumber: '4/2025',
+      },
+      {
+        id: 2,
+        kind: 'income',
+        bookedOn: '2025-11-17',
+        purpose: 'Neuanlage von Kto.',
+        amountCents: 2500000,
+        accountNumber: '3031838741',
+        statementNumber: '1/2025',
+      },
+      {
+        id: 3,
+        kind: 'expense',
+        bookedOn: '2025-12-01',
+        purpose: 'Material',
+        amountCents: 100,
+        accountNumber: '31838740',
+      },
+    ];
+    const model = buildFinanzamtBerichtModel({
+      years: [2025],
+      entries,
+      applications: [],
+      statements: [],
+    });
+    const year = model.yearSections[0].chapters.jahresabschluss;
+    expect(year.expenseCents).toBe(100);
+    expect(year.incomeCents).toBe(0);
+    const term = year.accounts.find((account) => account.accountNumber === '3031838741');
+    const haupt = year.accounts.find((account) => account.accountNumber === '31838740');
+    expect(term.openedLabel).toBe('Eröffnet am 17.11.25');
+    expect(haupt.openedLabel).toBe('');
+    expect(haupt.expenses.map((row) => row.amountCents)).toEqual([100]);
+    expect(term.income).toHaveLength(0);
+    expect(term.transfers).toHaveLength(1);
+    expect(haupt.transfers).toHaveLength(1);
+    const missingInflow = buildFinanzamtBerichtModel({
+      years: [2025],
+      entries: [entries[0], entries[2]],
+      applications: [],
+      statements: [],
+    });
+    expect(missingInflow.yearSections[0].chapters.jahresabschluss.expenseCents).toBe(100);
+    const bytes = await buildFinanzamtBerichtPdf({
+      years: [2025],
+      entries,
+      applications: [],
+      statements: [],
+    });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const task = pdfjs.getDocument({
+      data: Uint8Array.from(bytes),
+      isEvalSupported: false,
+      useSystemFonts: true,
+      useWorkerFetch: false,
+    });
+    const rendered = await task.promise;
+    const parts = [];
+    for (let number = 1; number <= rendered.numPages; number += 1) {
+      const page = await rendered.getPage(number);
+      const content = await page.getTextContent();
+      for (const item of content.items) parts.push(String(item.str ?? ''));
+    }
+    const text = parts.join(' ').replace(/\s+/g, ' ');
+    expect(text).toContain('Eröffnet am 17.11.25');
+    expect(text).toContain('Ausgaben gesamt: 1,00 EUR');
+  });
+
   it('nimmt den neuen Kontostand vom letzten Auszug des Jahres', () => {
     const account = '31838740';
     expect(latestStatementClosingLabel(null, account, 2025)).toBe('');
