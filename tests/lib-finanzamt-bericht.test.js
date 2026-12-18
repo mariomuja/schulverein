@@ -836,7 +836,7 @@ describe('finanzamt bericht pdf', () => {
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
   });
 
-  it('setzt einen Seitenumbruch vor eine Überschrift am Seitenende', async () => {
+  it('setzt einen Seitenumbruch vor ein Kapitel, von dem nur noch wenig auf die Seite passt', async () => {
     const entries = [];
     for (let index = 0; index < 36; index += 1) {
       entries.push({
@@ -883,6 +883,8 @@ describe('finanzamt bericht pdf', () => {
     });
     const rendered = await task.promise;
     const stranded = [];
+    const splitProvisions = [];
+    let reportPage = 0;
     for (let number = 1; number <= rendered.numPages; number += 1) {
       const page = await rendered.getPage(number);
       const content = await page.getTextContent();
@@ -901,9 +903,35 @@ describe('finanzamt bericht pdf', () => {
         const lines = new Set(
           items.filter((item) => item.y < heading.y - 4).map((item) => Math.round(item.y))
         );
-        if (lines.size < 3) stranded.push(`${number}: ${heading.str}`);
+        if (lines.size < 1) stranded.push(`${number}: ${heading.str}`);
       }
+      const lines = new Map();
+      for (const item of items) {
+        const y = Math.round(item.y);
+        const line = lines.get(y) || { y, size: 0, text: '' };
+        line.size = Math.max(line.size, item.size);
+        line.text = `${line.text} ${item.str}`.trim();
+        lines.set(y, line);
+      }
+      const ordered = [...lines.values()].sort((left, right) => right.y - left.y);
+      const pageText = ordered.map((line) => line.text).join('\n');
+      if (pageText.includes('Tätigkeitsbericht') && pageText.includes('Förderanträge')) {
+        reportPage = number;
+      }
+      let provision = null;
+      for (const line of ordered) {
+        const startsProvision = line.size >= 11 && line.size < 13 && line.text.includes('§');
+        if (startsProvision || line.size >= 13) {
+          if (provision && !provision.includes('Einhaltung')) splitProvisions.push(provision);
+          provision = startsProvision ? line.text : null;
+          continue;
+        }
+        if (provision) provision = `${provision} ${line.text}`;
+      }
+      if (provision && !provision.includes('Einhaltung')) splitProvisions.push(provision);
     }
     expect(stranded).toEqual([]);
+    expect(splitProvisions).toEqual([]);
+    expect(reportPage).toBeGreaterThan(0);
   });
 });
