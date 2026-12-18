@@ -9,7 +9,11 @@ import {
   yearsWithLedgerBookings,
 } from '../../../../lib/finanzamt-bericht.mjs';
 import { buildFinanzamtBerichtPdf } from '../../../../lib/finanzamt-bericht-pdf.js';
-import { listLedgerEntries, readLedgerAccountBalances } from '../../../../lib/ledger.mjs';
+import {
+  listLedgerEntries,
+  listStatementClosings,
+  readLedgerAccountBalances,
+} from '../../../../lib/ledger.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,11 +35,18 @@ export async function GET(request) {
     return Response.redirect(new URL('/einnahmen?hinweis=bericht-jahre', request.url));
   }
 
-  const [applications, balances] = await Promise.all([
+  const [applications, balances, statements] = await Promise.all([
     listApprovedApplicationsInYears(years),
     readLedgerAccountBalances(),
+    listStatementClosings(),
   ]);
-  const pdf = await buildFinanzamtBerichtPdf({ years, entries, applications, balances });
+  const pdf = await buildFinanzamtBerichtPdf({
+    years,
+    entries,
+    applications,
+    balances,
+    statements,
+  });
   const stamp = years.join('-');
   return new Response(pdf, {
     headers: {
