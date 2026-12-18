@@ -4,9 +4,8 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { importStatement, updateStatementNumber } from '../app/(board)/einnahmen/actions';
-import ApplicationFold from './ApplicationFold';
 import Dialog from './Dialog';
-import StatementFiles from './StatementFiles';
+import { FilePreview } from './StoredFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import {
@@ -19,7 +18,7 @@ import { cashAuditCertificate } from '../lib/kassenpruefung.mjs';
 import { buildKassenpruefungPdf } from '../lib/kassenpruefung-pdf.js';
 import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
 import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
-import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
+import { statementFileFor, statementYearFromName } from '../lib/statement-account.mjs';
 import {
   closedSparkontoAccount,
   closedSparkontoNotice,
@@ -104,8 +103,21 @@ function StatementNumberInput({ entry, stored, onSave }) {
   );
 }
 
-function StatementNumberField({ entry, canWrite, onSave }) {
+function StatementNumberField({ entry, canWrite, onSave, file, onOpen }) {
   const stored = entry.statementNumber || '';
+  if (file) {
+    return (
+      <button
+        type="button"
+        className="btn btn-link p-0 text-decoration-none"
+        style={{ fontSize: 'inherit', lineHeight: 'inherit', textDecoration: 'none' }}
+        aria-label={`Auszug ${stored} anzeigen`}
+        onClick={() => onOpen(file)}
+      >
+        {stored}
+      </button>
+    );
+  }
   if (!canWrite) return stored;
   return (
     <StatementNumberInput
@@ -117,7 +129,7 @@ function StatementNumberField({ entry, canWrite, onSave }) {
   );
 }
 
-function LedgerTable({ title, rows, sort, onSort, canWrite, onStatement }) {
+function LedgerTable({ title, rows, sort, onSort, canWrite, onStatement, files, onOpenStatement }) {
   const sorted = sortLedgerEntries(rows, sort.key, sort.dir);
   return (
     <section className="mb-4">
@@ -179,7 +191,13 @@ function LedgerTable({ title, rows, sort, onSort, canWrite, onStatement }) {
               <tr key={entry.id}>
                 <td className="text-nowrap ledger-date">{ledgerDateLabel(entry.bookedOn)}</td>
                 <td className="text-nowrap ledger-statement">
-                  <StatementNumberField entry={entry} canWrite={canWrite} onSave={onStatement} />
+                  <StatementNumberField
+                    entry={entry}
+                    canWrite={canWrite}
+                    onSave={onStatement}
+                    file={statementFileFor(files, entry.accountNumber, entry.statementNumber)}
+                    onOpen={onOpenStatement}
+                  />
                 </td>
                 <td className="text-break ledger-purpose">{ledgerPurposeLabel(entry.purpose)}</td>
                 <td className="text-nowrap text-end ledger-amount">
@@ -242,6 +260,7 @@ export default function LedgerPanel({
   const [auditError, setAuditError] = useState('');
   const [auditClarification, setAuditClarification] = useState('');
   const [ledgerYear, setLedgerYear] = useState('');
+  const [statementPreview, setStatementPreview] = useState(null);
   const ledgerYears = useMemo(
     () =>
       unionBerichtYears(
@@ -597,12 +616,6 @@ export default function LedgerPanel({
             </div>
           ))}
       </div>
-      <ApplicationFold title="Kontoauszüge">
-        <StatementFiles
-          files={statementsForAccount(files, account, activeLedgerYear)}
-          canChange={canWrite}
-        />
-      </ApplicationFold>
       <div className="d-flex align-items-center gap-2 mb-3">
         <label className="form-label mb-0 text-nowrap" htmlFor="ledger-search">
           Suche
@@ -635,6 +648,8 @@ export default function LedgerPanel({
         onSort={(column) => setIncomeSort((current) => toggleSort(current, column))}
         canWrite={canWrite}
         onStatement={saveStatementNumber}
+        files={files}
+        onOpenStatement={setStatementPreview}
       />
       <LedgerTable
         title="Ausgaben"
@@ -643,7 +658,17 @@ export default function LedgerPanel({
         onSort={(column) => setExpenseSort((current) => toggleSort(current, column))}
         canWrite={canWrite}
         onStatement={saveStatementNumber}
+        files={files}
+        onOpenStatement={setStatementPreview}
       />
+      {statementPreview ? (
+        <FilePreview
+          file={statementPreview}
+          href={`/kontoauszug/${statementPreview.id}`}
+          loupeHint="Zum Vergrößern mit der Maus über den Kontoauszug fahren."
+          onClose={() => setStatementPreview(null)}
+        />
+      ) : null}
       {reportOpen && mounted
         ? createPortal(
             <Dialog
