@@ -352,6 +352,43 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
   });
 
+  it('setzt das aufgelöste Sparkonto ans Ende der Kontenauswahl', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          {
+            id: 1,
+            kind: 'income',
+            bookedOn: '2026-01-02',
+            purpose: 'Beitrag',
+            amountCents: 100,
+            accountNumber: '1015453600',
+          },
+          {
+            id: 2,
+            kind: 'income',
+            bookedOn: '2026-01-03',
+            purpose: 'Zins',
+            amountCents: 100,
+            accountNumber: '3031838740',
+          },
+          {
+            id: 3,
+            kind: 'income',
+            bookedOn: '2026-01-04',
+            purpose: 'Eingang',
+            amountCents: 100,
+            accountNumber: '31838740',
+          },
+        ],
+        canWrite: false,
+      })
+    );
+    const options = [...screen.getByLabelText('Konto').options].map((option) => option.value);
+    expect(options.at(-1)).toBe('1015453600');
+    expect(options[0]).toBe('31838740');
+  });
+
   it('wählt das Konto 31838740', () => {
     render(
       h(LedgerPanel, {

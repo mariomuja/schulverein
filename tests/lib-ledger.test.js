@@ -9,6 +9,7 @@ import {
 } from '../lib/ledger.mjs';
 import { PDFDocument } from 'pdf-lib';
 import {
+  compareLedgerAccounts,
   initialLedgerAccount,
   ledgerAccountLabel,
   ledgerAmountLabel,
@@ -250,6 +251,9 @@ describe('Kontoauszug', () => {
     expect(ledgerAccountLabel('3031838740')).toBe('3031838740 (Termingeld 6 Monate)');
     expect(ledgerAccountLabel('3031838741')).toBe('3031838741 (Termingeld 3 Monate)');
     expect(ledgerAccountLabel('1015453600')).toBe('1015453600 (SparKonto - aufgelöst)');
+    expect(
+      ['3031838741', '1015453600', '31838740', '3031838740', '10000001'].sort(compareLedgerAccounts)
+    ).toEqual(['10000001', '31838740', '3031838740', '3031838741', '1015453600']);
     expect(ledgerAccountLabel('10000001')).toBe('10000001');
     expect(initialLedgerAccount(['10000001', '31838740', '3031838740'])).toBe('31838740');
     expect(initialLedgerAccount(['10000001'])).toBe('10000001');
