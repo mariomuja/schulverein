@@ -489,22 +489,16 @@ describe('Suche und Sortierung', () => {
       'Hauptkonto: 26.287,33 EUR (30.11.2026)',
       'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
       'Termingeld 3 Monate: 0,00 EUR (17.11.2026)',
+      'SparKonto - aufgelöst: 9,99 EUR (28.04.2025)',
     ]);
     expect(ledgerSummaryLinesForYear(statements, '2025')).toEqual([
       'Hauptkonto: 2,00 EUR (31.12.2025)',
       'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
-      'Termingeld 3 Monate:',
+      'SparKonto - aufgelöst: 9,99 EUR (28.04.2025)',
     ]);
-    expect(ledgerSummaryLinesForYear(statements, '2019')).toEqual([
-      'Hauptkonto:',
-      'Termingeld 6 Monate:',
-      'Termingeld 3 Monate:',
-    ]);
-    expect(ledgerSummaryLinesForYear(null, 2026)).toEqual([
-      'Hauptkonto:',
-      'Termingeld 6 Monate:',
-      'Termingeld 3 Monate:',
-    ]);
+    expect(ledgerSummaryLinesForYear(statements, '2022')).toEqual([]);
+    expect(ledgerSummaryLinesForYear(statements, '2019')).toEqual([]);
+    expect(ledgerSummaryLinesForYear(null, 2026)).toEqual([]);
   });
 
   it('fasst den Bericht mit Kurzdatum und Betrag', async () => {

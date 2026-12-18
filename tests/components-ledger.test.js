@@ -325,6 +325,7 @@ describe('Einnahmen und Ausgaben', () => {
         files: [
           { id: 11, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
           { id: 12, name: '31838740_2025_Nr.005_Kontoauszug.pdf' },
+          { id: 13, name: '1015453600_2022_Nr.008_Kontoauszug.pdf' },
         ],
         closings: [
           {
@@ -357,6 +358,12 @@ describe('Einnahmen und Ausgaben', () => {
             closingCents: 2500000,
             closingOn: '2026-11-17',
           },
+          {
+            accountNumber: '1015453600',
+            statementNumber: '8/2022',
+            closingCents: 5000,
+            closingOn: '2022-12-30',
+          },
         ],
       })
     );
@@ -368,10 +375,20 @@ describe('Einnahmen und Ausgaben', () => {
     expect(balance('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
     expect(balance('Termingeld 6 Monate: 16.000,00 EUR (07.12.2026)')).toBeTruthy();
     expect(balance('Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)')).toBeTruthy();
+    expect(balance('SparKonto - aufgelöst: 50,00 EUR (30.12.2022)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     expect(balance('Hauptkonto: 10,00 EUR (31.12.2025)')).toBeTruthy();
     expect(balance('Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)')).toBeTruthy();
-    expect(balance('Termingeld 3 Monate:')).toBeTruthy();
+    expect(screen.queryByText('Termingeld 3 Monate:')).toBeNull();
+    expect(screen.queryByText(/SparKonto/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '2022' }));
+    expect(balance('SparKonto - aufgelöst: 50,00 EUR (30.12.2022)')).toBeTruthy();
+    expect(
+      screen.queryByText((_, node) => {
+        if (node?.tagName !== 'P') return false;
+        return node.textContent.includes('Hauptkonto');
+      })
+    ).toBeNull();
     expect(
       screen.queryByText((_, node) => {
         if (node?.tagName !== 'P') return false;
