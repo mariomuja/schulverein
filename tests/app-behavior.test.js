@@ -1034,6 +1034,22 @@ describe('seiten und routen', () => {
       byDate.props.children.find((child) => child?.type?.name === 'Protocols').props.files[0].date
     ).toBe('2024-06-01');
 
+    state.protocols = [
+      { id: 9, file_name: 'Protokoll MV.pdf', document_date: '2025-03-01' },
+      { id: 8, file_name: 'protokoll intern.pdf' },
+      { id: 2, file_name: 'Sitzung 10.pdf' },
+    ];
+    const split = await page.default({ searchParams: Promise.resolve({}) });
+    const fold = split.props.children.find((child) => child?.type?.name === 'ApplicationFold');
+    expect(fold.props.title).toBe('Protokolle');
+    expect(fold.props.style.fontSize).toBe('0.8125rem');
+    expect(fold.props.children.props.canAdd).toBe(false);
+    expect(fold.props.children.props.files.map((file) => file.name)).toEqual([
+      'protokoll intern.pdf',
+      'Protokoll MV.pdf',
+    ]);
+    expect(names(split)).toEqual(['2:Sitzung 10.pdf']);
+
     expect(
       (await redirected(() => legacy.default({ searchParams: Promise.resolve({}) }))).url
     ).toBe('/dokumente');

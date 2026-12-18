@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import ApplicationFold from '../../../components/ApplicationFold';
 import Protocols from '../../../components/Protocols';
 import { canReadDocuments, canWriteProtocols, openBoardPath } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
@@ -38,6 +39,14 @@ export default async function DocumentsPage({ searchParams }) {
       date: String(row.document_date ?? '').slice(0, 10),
     }))
     .sort((left, right) => compareDocuments(left, right, sort, column));
+  const protocolFiles = files.filter((file) =>
+    String(file.name ?? '')
+      .trim()
+      .toLowerCase()
+      .startsWith('protokoll')
+  );
+  const otherFiles = files.filter((file) => !protocolFiles.includes(file));
+  const canChange = canWriteProtocols(user);
 
   return (
     <>
@@ -48,7 +57,16 @@ export default async function DocumentsPage({ searchParams }) {
         </div>
       ) : null}
       {files.length === 0 ? <p className="text-secondary">Noch kein Protokoll.</p> : null}
-      <Protocols files={files} sort={sort} column={column} canChange={canWriteProtocols(user)} />
+      <ApplicationFold title="Protokolle" style={{ fontSize: '0.8125rem' }}>
+        <Protocols
+          files={protocolFiles}
+          sort={sort}
+          column={column}
+          canChange={canChange}
+          canAdd={false}
+        />
+      </ApplicationFold>
+      <Protocols files={otherFiles} sort={sort} column={column} canChange={canChange} />
     </>
   );
 }

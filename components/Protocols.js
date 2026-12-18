@@ -3,11 +3,18 @@
 import { addProtocols, removeProtocol, saveProtocolDate } from '../app/actions';
 import StoredFiles from './StoredFiles';
 
-export default function Protocols({ files, canChange = false, sort = 'asc', column = 'name' }) {
+export default function Protocols({
+  files,
+  canChange = false,
+  canAdd = canChange,
+  sort = 'asc',
+  column = 'name',
+}) {
   return (
     <StoredFiles
       files={files}
       canChange={canChange}
+      canAdd={canAdd}
       addAction={addProtocols}
       removeAction={removeProtocol}
       fields={[
