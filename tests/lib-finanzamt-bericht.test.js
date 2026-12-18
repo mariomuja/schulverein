@@ -934,4 +934,61 @@ describe('finanzamt bericht pdf', () => {
     expect(splitProvisions).toEqual([]);
     expect(reportPage).toBeGreaterThan(0);
   });
+
+  it('nennt das aufgelöste Sparkonto und setzt den Hinweis fett und größer', async () => {
+    const bytes = await buildFinanzamtBerichtPdf({
+      years: [2025],
+      entries: [
+        {
+          id: 1,
+          kind: 'expense',
+          bookedOn: '2025-04-28',
+          purpose: 'Übertrag',
+          amountCents: 100,
+          accountNumber: '1015453600',
+        },
+      ],
+      applications: [],
+      balances: {},
+    });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const task = pdfjs.getDocument({
+      data: Uint8Array.from(bytes),
+      isEvalSupported: false,
+      useSystemFonts: true,
+      useWorkerFetch: false,
+    });
+    const rendered = await task.promise;
+    const items = [];
+    for (let number = 1; number <= rendered.numPages; number += 1) {
+      const page = await rendered.getPage(number);
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        const text = String(item.str ?? '').trim();
+        if (!text) continue;
+        items.push({
+          text,
+          size: Math.max(item.height ?? 0, Math.abs(item.transform?.[3] ?? 0)),
+          font: String(item.fontName ?? ''),
+        });
+      }
+    }
+    const text = items
+      .map((item) => item.text)
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(text).toContain('SparKonto - aufgelöst');
+    expect(text).toContain('Diese Konto wurde am 28.04.2024 aufgelöst');
+    expect(text).toContain('Konto 31838740 gutgeschrieben');
+    const boldFont = items.find((item) => item.text.includes('SparKonto - aufgelöst'))?.font;
+    const plainFont = items.find((item) => item.text.includes('Anforderung'))?.font;
+    const notice = items.filter(
+      (item) => item.text.includes('Diese Konto wurde') || item.text.includes('gutgeschrieben')
+    );
+    expect(boldFont).toBeTruthy();
+    expect(plainFont).toBeTruthy();
+    expect(boldFont).not.toBe(plainFont);
+    expect(notice.length).toBeGreaterThan(0);
+    expect(notice.every((item) => item.font === boldFont && item.size > 10)).toBe(true);
+  });
 });
