@@ -835,4 +835,75 @@ describe('finanzamt bericht pdf', () => {
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
   });
+
+  it('setzt einen Seitenumbruch vor eine Überschrift am Seitenende', async () => {
+    const entries = [];
+    for (let index = 0; index < 36; index += 1) {
+      entries.push({
+        id: index + 1,
+        kind: 'income',
+        bookedOn: `2026-03-${String((index % 27) + 1).padStart(2, '0')}`,
+        purpose: `Mitgliedsbeitrag Workshop Material und Ausstattung Nummer ${index} mit einem langen Verwendungszweck`,
+        amountCents: 2500 + index,
+        accountNumber: '31838740',
+        statementNumber: '3/2026',
+      });
+    }
+    entries.push({
+      id: 99,
+      kind: 'expense',
+      bookedOn: '2026-11-02',
+      purpose: 'Bankgebühr',
+      amountCents: 290,
+      accountNumber: '31838740',
+      statementNumber: '5/2026',
+    });
+    const bytes = await buildFinanzamtBerichtPdf({
+      years: [2026],
+      entries,
+      applications: [
+        {
+          id: 1,
+          application_date: '2026-05-01',
+          applicant: 'Ada',
+          purpose:
+            'Förderung der Arbeitsgemeinschaft mit einem längeren Zwecktext für den Tätigkeitsbericht',
+          amountCents: 10000,
+          receiptCount: 1,
+        },
+      ],
+      balances: { currentCents: 12345, currentOn: '2026-11-30' },
+    });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const task = pdfjs.getDocument({
+      data: Uint8Array.from(bytes),
+      isEvalSupported: false,
+      useSystemFonts: true,
+      useWorkerFetch: false,
+    });
+    const rendered = await task.promise;
+    const stranded = [];
+    for (let number = 1; number <= rendered.numPages; number += 1) {
+      const page = await rendered.getPage(number);
+      const content = await page.getTextContent();
+      const items = content.items
+        .filter((item) => String(item.str ?? '').trim())
+        .map((item) => ({
+          str: String(item.str),
+          y: item.transform?.[5] ?? 0,
+          size: Math.max(item.height ?? 0, Math.abs(item.transform?.[3] ?? 0)),
+        }));
+      const seen = new Set();
+      for (const heading of items.filter((item) => item.size >= 11)) {
+        const key = `${heading.y.toFixed(1)}:${heading.str}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const lines = new Set(
+          items.filter((item) => item.y < heading.y - 4).map((item) => Math.round(item.y))
+        );
+        if (lines.size < 3) stranded.push(`${number}: ${heading.str}`);
+      }
+    }
+    expect(stranded).toEqual([]);
+  });
 });
