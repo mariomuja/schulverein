@@ -4,6 +4,7 @@ import { buildLedgerPdf, ledgerReportSections } from '../lib/ledger-pdf.js';
 import {
   listLedgerEntries,
   listStatementBalanceRows,
+  listStatementClosings,
   listStatementFiles,
   readLedgerAccountBalances,
   readLedgerBalanceCents,
@@ -629,6 +630,49 @@ describe('ledger queries', () => {
         closingOn: '',
         incomeCents: 0,
         expenseCents: 0,
+      },
+    ]);
+
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          account_number: '31838740',
+          statement_number: '5/2026',
+          closing_cents: 2628733,
+          closing_on: '2026-11-30',
+        },
+        {
+          account_number: null,
+          statement_number: null,
+          closing_cents: null,
+          closing_on: null,
+        },
+        {
+          account_number: '3031838740',
+          statement_number: '',
+          closing_cents: '',
+          closing_on: '2026-12-07',
+        },
+      ],
+    });
+    expect(await listStatementClosings()).toEqual([
+      {
+        accountNumber: '31838740',
+        statementNumber: '5/2026',
+        closingCents: 2628733,
+        closingOn: '2026-11-30',
+      },
+      {
+        accountNumber: '',
+        statementNumber: '',
+        closingCents: null,
+        closingOn: '',
+      },
+      {
+        accountNumber: '3031838740',
+        statementNumber: '',
+        closingCents: null,
+        closingOn: '2026-12-07',
       },
     ]);
   });
