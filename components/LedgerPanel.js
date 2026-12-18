@@ -483,7 +483,7 @@ export default function LedgerPanel({
         <button
           type="button"
           className="btn btn-outline-primary w-100"
-          style={{ minHeight: '44px' }}
+          style={{ fontSize: '0.875rem', minHeight: '44px' }}
           onClick={openKstDialog}
           disabled={reportYears.length === 0}
         >
@@ -492,7 +492,7 @@ export default function LedgerPanel({
         <button
           type="button"
           className="btn btn-outline-primary w-100"
-          style={{ minHeight: '44px' }}
+          style={{ fontSize: '0.875rem', minHeight: '44px' }}
           onClick={openDonationDialog}
         >
           Spendenbescheinigung
@@ -500,7 +500,7 @@ export default function LedgerPanel({
         <button
           type="button"
           className="btn btn-outline-primary w-100"
-          style={{ minHeight: '44px' }}
+          style={{ fontSize: '0.875rem', minHeight: '44px' }}
           onClick={openAuditDialog}
         >
           Bescheinigung über die Kassenprüfung
@@ -706,6 +706,7 @@ export default function LedgerPanel({
                   <button
                     className="btn btn-primary"
                     type="submit"
+                    style={{ fontSize: '0.875rem', minHeight: '44px' }}
                     disabled={selectedYears.length === 0 || reportPending}
                   >
                     {reportPending ? 'PDF wird erstellt …' : 'PDF herunterladen'}
@@ -793,6 +794,7 @@ export default function LedgerPanel({
                     <button
                       className="btn btn-outline-primary"
                       type="button"
+                      style={{ fontSize: '0.875rem', minHeight: '44px' }}
                       onClick={() => setKstShown(false)}
                     >
                       Andere Jahre
@@ -801,6 +803,7 @@ export default function LedgerPanel({
                     <button
                       className="btn btn-primary"
                       type="button"
+                      style={{ fontSize: '0.875rem', minHeight: '44px' }}
                       disabled={kstYears.length === 0}
                       onClick={() => setKstShown(true)}
                     >
@@ -923,7 +926,7 @@ export default function LedgerPanel({
                   <button
                     className="btn btn-primary w-100"
                     type="submit"
-                    style={{ minHeight: '44px' }}
+                    style={{ fontSize: '0.875rem', minHeight: '44px' }}
                   >
                     Bescheinigung herunterladen
                   </button>
@@ -1052,7 +1055,7 @@ export default function LedgerPanel({
                   <button
                     className="btn btn-primary w-100"
                     type="submit"
-                    style={{ minHeight: '44px' }}
+                    style={{ fontSize: '0.875rem', minHeight: '44px' }}
                   >
                     Bescheinigung herunterladen
                   </button>
