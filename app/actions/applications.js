@@ -235,8 +235,11 @@ export async function addReceipts(formData) {
   const prepared = await acceptedUploads(formData);
   if (!id || !prepared) await redirectWithFlash('/', 'beleg');
 
-  await withTransaction(async (q) => {
-    const open = await q(`SELECT 1 FROM applications WHERE id = $1 FOR UPDATE`, [id]);
+  const saved = await withTransaction(async (q) => {
+    const open = await q(
+      `SELECT voting_closed AS closed FROM applications WHERE id = $1 FOR UPDATE`,
+      [id]
+    );
     if (open.rowCount === 0) await redirectWithFlash('/', 'geaendert');
     const count = await q(
       `SELECT count(*)::int AS n FROM application_files WHERE application_id = $1`,
@@ -256,21 +259,24 @@ export async function addReceipts(formData) {
         detail: file.name,
       });
     }
+    return { closed: Boolean(open.rows[0].closed) };
   });
   let paymentUnread = false;
-  try {
-    await storeClippedPayment(
-      id,
-      user,
-      prepared.map((file) => ({
-        name: file.name,
-        type: file.type,
-        content: file.bytes,
-      }))
-    );
-  } catch {
-    await reportFailure('rechnungsocr', new Error('ocr'));
-    paymentUnread = true;
+  if (!saved.closed) {
+    try {
+      await storeClippedPayment(
+        id,
+        user,
+        prepared.map((file) => ({
+          name: file.name,
+          type: file.type,
+          content: file.bytes,
+        }))
+      );
+    } catch {
+      await reportFailure('rechnungsocr', new Error('ocr'));
+      paymentUnread = true;
+    }
   }
   revalidatePath('/');
   if (paymentUnread) await redirectWithFlash('/', 'ocr');
