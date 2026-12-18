@@ -218,6 +218,8 @@ function answer(sql) {
       },
     ]);
   }
+  if (sql.includes('AS closed FROM applications'))
+    return rows(state.openApplication ? [{ closed: false }] : []);
   if (sql.includes('voting_closed FROM applications'))
     return rows(state.openApplication ? [{ voting_closed: state.voteClosed }] : []);
   if (sql.includes('FROM applications') && sql.includes('purpose') && sql.includes('FOR UPDATE')) {
