@@ -387,6 +387,14 @@ describe('Einnahmen und Ausgaben', () => {
     const options = [...screen.getByLabelText('Konto').options].map((option) => option.value);
     expect(options.at(-1)).toBe('1015453600');
     expect(options[0]).toBe('31838740');
+    const notice =
+      'Diese Konto wurde am 28.04.2024 aufgelöst. Das Guthaben wurde auf Konto 31838740 gutgeschrieben.';
+    expect(screen.queryByText(notice)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '1015453600' } });
+    const shown = screen.getByText(notice);
+    expect(shown.className).toContain('alert-warning');
+    fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '31838740' } });
+    expect(screen.queryByText(notice)).toBeNull();
   });
 
   it('wählt das Konto 31838740', () => {
