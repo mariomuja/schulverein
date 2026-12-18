@@ -1186,6 +1186,7 @@ describe('Receipts', () => {
       await gate.promise;
     });
     expect(screen.queryByText('Wird gespeichert.')).toBeNull();
+    expect(globalThis.__next.router.refresh).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'foto.png' }));
     expect(screen.getByText('Vorschau wird geladen.')).toBeTruthy();
@@ -1410,6 +1411,7 @@ describe('Receipts', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(globalThis.__next.router.refresh).not.toHaveBeenCalled();
   });
 });
 
