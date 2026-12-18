@@ -124,6 +124,9 @@ describe('kst anleitung', () => {
     expect(
       guide.fields.find((field) => field.zeile === '1' && field.form === 'KSt 1').value
     ).toContain('Heidberg');
+    expect(guide.fields.find((field) => field.id === 'kst-steuernummer').value).toContain(
+      '17/443/04365'
+    );
     expect(guide.intro).toContain('Zeile 9');
 
     const empty = buildKstAnleitung(null, null);
