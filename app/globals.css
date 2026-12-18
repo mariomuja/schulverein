@@ -187,6 +187,35 @@ body {
   padding-right: 2.75rem;
 }
 
+.member-mandate {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.member-card-body .member-mandate {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.65rem;
+  z-index: 1;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #6c757d;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+
+.member-card-body:has(.member-mandate) {
+  padding-right: 5rem;
+}
+
+.member-card-body:has(.member-delete) .member-mandate {
+  right: 2.6rem;
+}
+
+.member-card-body:has(.member-delete):has(.member-mandate) {
+  padding-right: 7.4rem;
+}
+
 .member-fields {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

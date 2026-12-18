@@ -47,6 +47,7 @@ function listedMember(member) {
     draft: Boolean(member.draft),
     pending: Boolean(member.pending),
     confirmationNote: member.confirmationNote ?? '',
+    mandateProof: Boolean(member.mandateProof),
   };
 }
 
@@ -194,6 +195,7 @@ export default async function MembersPage({ searchParams }) {
         deletedMembers={deletedMembers}
         letter={letter}
         canEdit={editor}
+        canMandate={exportSepa}
       />
       {editing ? <MemberForm key={editing.id} member={editing} letter={letter} /> : null}
     </>

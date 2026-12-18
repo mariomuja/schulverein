@@ -112,7 +112,7 @@ function compareRows(left, right, sort) {
 }
 
 function openEdit(event, router, href) {
-  if (event.target.closest('.member-delete, .member-unconfirmed-help')) return;
+  if (event.target.closest('.member-delete, .member-unconfirmed-help, .member-mandate')) return;
   if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
   if (event.key === ' ') event.preventDefault();
   router.push(href, { scroll: false });
@@ -146,6 +146,20 @@ function ResendSubmit() {
     <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
       Senden
     </button>
+  );
+}
+
+function MandateLink({ member }) {
+  return (
+    <a
+      className="member-mandate"
+      href={`/mitglieder/mandat/${member.id}`}
+      aria-label="Mandat als PDF herunterladen"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      Mandat
+    </a>
   );
 }
 
@@ -196,7 +210,13 @@ function deletedLabel(member) {
   return person(member) || 'Ohne Namen';
 }
 
-export default function MembersList({ members, deletedMembers = [], letter, canEdit = false }) {
+export default function MembersList({
+  members,
+  deletedMembers = [],
+  letter,
+  canEdit = false,
+  canMandate = false,
+}) {
   const router = useRouter();
   const wrapRef = useRef(null);
   const tableRef = useRef(null);
@@ -401,6 +421,7 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                     >
                       <div className="card-body member-card-body">
                         {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
+                        {canMandate && member.mandateProof ? <MandateLink member={member} /> : null}
                         <h2
                           className={`h6 ${note ? 'mb-1' : 'mb-3'} d-flex align-items-center gap-2 flex-wrap`}
                         >
@@ -525,6 +546,9 @@ export default function MembersList({ members, deletedMembers = [], letter, canE
                         <td className="fw-semibold">
                           <span className="d-inline-flex align-items-center gap-2 flex-wrap">
                             <span>{person(member)}</span>
+                            {canMandate && member.mandateProof ? (
+                              <MandateLink member={member} />
+                            ) : null}
                             {needsFreshLink(member) ? (
                               <span
                                 className="member-unconfirmed-help"

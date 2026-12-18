@@ -35,6 +35,7 @@ import { GET as protocolGet } from "../app/protokoll/[id]/route.js"
 import { GET as statementGet } from "../app/kontoauszug/[id]/route.js"
 import { serveStoredFile } from "../lib/stored-file.js"
 import { GET as sepaGet } from "../app/(board)/mitglieder/sepa/route.js"
+import { GET as mandateGet } from "../app/(board)/mitglieder/mandat/[id]/route.js"
 import { GET as applicationsGet } from "../app/api/antraege/route.js"
 vi.mock("../components/SiteHeader.js", () => ({
   default: function SiteHeader() {
@@ -1318,6 +1319,55 @@ describe("route handlers", () => {
     expect(sepaText).not.toContain("Bea Offen")
     expect(sepaText).not.toContain("Cleo Weg")
     expect(sepaText).not.toContain("Clara Quante")
+  })
+
+  it("lädt den Mandatsnachweis als PDF", async () => {
+    const guest = await mandateGet(requestFor("/mitglieder/mandat/4"), { params: params({ id: "4" }) })
+    expect(guest.status).toBeGreaterThanOrEqual(300)
+    expect(guest.headers.get("location")).toBe("https://example.test/mitglieder")
+
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false, is_treasurer: false })
+    const denied = await mandateGet(requestFor("/mitglieder/mandat/4"), { params: params({ id: "4" }) })
+    expect(denied.status).toBeGreaterThanOrEqual(300)
+
+    login()
+    const missingId = await mandateGet(requestFor("/mitglieder/mandat/0"), { params: params({ id: "0" }) })
+    expect(missingId.status).toBe(404)
+    const badId = await mandateGet(requestFor("/mitglieder/mandat/x"), { params: params({ id: "x" }) })
+    expect(badId.status).toBe(404)
+    const absent = await mandateGet(requestFor("/mitglieder/mandat/4"), { params: params({ id: "4" }) })
+    expect(absent.status).toBe(404)
+
+    state.member = memberRow({ accountHolder: "Ada Beispiel" })
+    const withoutMandate = await mandateGet(requestFor("/mitglieder/mandat/4"), { params: params({ id: "4" }) })
+    expect(withoutMandate.status).toBe(404)
+
+    state.member = memberRow({
+      accountHolder: "Ada Beispiel",
+      givenName: "Ada",
+      familyName: "Beispiel",
+      email: "ada@example.de",
+      memberNumber: "7",
+      joinedOn: "2026-12-18",
+      mandateAcceptedAt: "2026-12-18T15:55:00.000Z",
+      mandateText: "Ich ermächtige den Schulverein, den Beitrag einzuziehen.",
+    })
+    const file = await mandateGet(requestFor("/mitglieder/mandat/4"), { params: params({ id: "4" }) })
+    expect(file.headers.get("Content-Type")).toBe("application/pdf")
+    expect(file.headers.get("Content-Disposition")).toContain('filename="mandat.pdf"')
+    expect(file.headers.get("Cache-Control")).toBe("no-store")
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
+    const doc = await pdfjs.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      isEvalSupported: false,
+      useWorkerFetch: false,
+    }).promise
+    const page = await doc.getPage(1)
+    const content = await page.getTextContent()
+    const text = content.items.map((item) => item.str).join(" ")
+    expect(text).toContain("Ada Beispiel")
+    expect(text).toContain("zahlungspflichtig bestellen")
+    expect(text).toContain("7Schulverein")
   })
 
   it("lists changes without showing an iban", async () => {

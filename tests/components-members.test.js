@@ -286,7 +286,8 @@ describe("MembersList", () => {
     expect(globalThis.__next.router.push).toHaveBeenCalled()
 
     const original = Element.prototype.closest
-    hooks.closest = (node, sel) => (sel === ".member-delete, .member-unconfirmed-help" ? node : undefined)
+    hooks.closest = (node, sel) =>
+      sel === ".member-delete, .member-unconfirmed-help, .member-mandate" ? node : undefined
     fireEvent.click(card)
     fireEvent.keyDown(row, { key: "Enter" })
     hooks.closest = null
@@ -575,5 +576,20 @@ describe("MemberForm", () => {
   it("uses the given name when the holder is empty", () => {
     render(h(MemberForm, { member: member({ accountHolder: "  ", givenName: "Ada", familyName: "", contributionCents: null }), letter: "" }))
     expect(screen.getByLabelText("Kontoinhaber").value).toBe("Ada")
+  })
+
+  it("lädt das Mandat nur für Mitglieder aus dem neuen Beitritt", () => {
+    const confirmed = { ...members[0], mandateProof: true }
+    const view = renderList({ canMandate: true, members: [confirmed, members[1]] })
+    const links = screen.getAllByRole("link", { name: "Mandat als PDF herunterladen" })
+    expect(links).toHaveLength(2)
+    expect(links[0].getAttribute("href")).toBe("/mitglieder/mandat/1")
+    expect(links[0].textContent).toBe("Mandat")
+    expect(links[0].className).toContain("member-mandate")
+    fireEvent.click(links[0])
+    fireEvent.keyDown(links[0], { key: "Enter" })
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
+    view.rerender(h(MembersList, { members: [confirmed], letter: "A", canEdit: false, canMandate: false }))
+    expect(screen.queryByRole("link", { name: "Mandat als PDF herunterladen" })).toBeNull()
   })
 })
