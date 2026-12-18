@@ -372,7 +372,9 @@ describe('Einnahmen und Ausgaben', () => {
         if (node?.tagName !== 'P') return false;
         return node.textContent.replace(/\s+/g, ' ').trim() === text;
       });
-    expect(balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    const hauptkonto = balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)');
+    expect(hauptkonto).toBeTruthy();
+    expect(hauptkonto.style.fontSize).toBe('0.8125rem');
     expect(balance('3031838740 (Termingeld 6 Monate): 16.000,00 EUR (07.12.2026)')).toBeTruthy();
     expect(balance('3031838741 (Termingeld 3 Monate): 25.000,00 EUR (17.11.2026)')).toBeTruthy();
     expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
