@@ -308,6 +308,70 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
   });
 
+  it('zeigt unter dem Jahresfilter den Kontostand des letzten Auszugs', () => {
+    render(
+      h(LedgerPanel, {
+        entries: [
+          {
+            id: 1,
+            kind: 'income',
+            bookedOn: '2026-01-02',
+            purpose: 'Beitrag Verein',
+            amountCents: 2500,
+            accountNumber: '31838740',
+            statementNumber: '4/2026',
+          },
+        ],
+        files: [
+          { id: 11, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
+          { id: 12, name: '31838740_2025_Nr.005_Kontoauszug.pdf' },
+        ],
+        closings: [
+          {
+            accountNumber: '31838740',
+            statementNumber: '5/2025',
+            closingCents: 1000,
+            closingOn: '2025-12-31',
+          },
+          {
+            accountNumber: '31838740',
+            statementNumber: '4/2026',
+            closingCents: 2628733,
+            closingOn: '2026-11-30',
+          },
+          {
+            accountNumber: '3031838740',
+            statementNumber: '1/2025',
+            closingCents: 1500000,
+            closingOn: '2025-12-08',
+          },
+          {
+            accountNumber: '3031838740',
+            statementNumber: '2/2026',
+            closingCents: 1600000,
+            closingOn: '2026-12-07',
+          },
+          {
+            accountNumber: '3031838741',
+            statementNumber: '2/2026',
+            closingCents: 2500000,
+            closingOn: '2026-11-17',
+          },
+        ],
+      })
+    );
+    expect(screen.getByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(screen.getByText('Termingeld 6 Monate: 16.000,00 EUR (07.12.2026)')).toBeTruthy();
+    expect(screen.getByText('Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '2025' }));
+    expect(screen.getByText('Hauptkonto: 10,00 EUR (31.12.2025)')).toBeTruthy();
+    expect(screen.getByText('Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)')).toBeTruthy();
+    expect(screen.getByText('Termingeld 3 Monate:')).toBeTruthy();
+    expect(screen.queryByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
+    expect(screen.getByText('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+  });
+
   it('sperrt den Bericht ohne Buchungsjahre', () => {
     render(h(LedgerPanel, { entries: [], canWrite: false }));
     expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(true);

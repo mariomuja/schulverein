@@ -31,6 +31,7 @@ import {
   ledgerMatches,
   ledgerPurposeLabel,
   ledgerSummaries,
+  ledgerSummaryLinesForYear,
   selectedLedgerAccount,
   sortLedgerEntries,
 } from '../lib/ledger-view.mjs';
@@ -197,6 +198,7 @@ export default function LedgerPanel({
   entries,
   files = [],
   summaries = ledgerSummaries,
+  closings = null,
   initialNotice = '',
   selectedAccount = '',
   canWrite = false,
@@ -249,6 +251,11 @@ export default function LedgerPanel({
     [entries, files]
   );
   const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
+  const shownSummaries = useMemo(
+    () =>
+      Array.isArray(closings) ? ledgerSummaryLinesForYear(closings, activeLedgerYear) : summaries,
+    [closings, activeLedgerYear, summaries]
+  );
 
   function openReportDialog() {
     setKstOpen(false);
@@ -541,7 +548,7 @@ export default function LedgerPanel({
         </div>
       ) : null}
       <div className="mb-3">
-        {summaries.map((line) => {
+        {shownSummaries.map((line) => {
           const splitAt = line.lastIndexOf(' (');
           const head = splitAt >= 0 ? line.slice(0, splitAt) : line;
           const tail = splitAt >= 0 ? line.slice(splitAt + 1) : '';
