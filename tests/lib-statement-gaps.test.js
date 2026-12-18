@@ -79,7 +79,7 @@ describe('statementBalanceNotices', () => {
         accountNumber: '3031838740',
         statementNumber: '3/2025',
         openingOn: '2025-03-01',
-        openingCents: null,
+        openingCents: '',
         closingCents: 5,
       },
       {
