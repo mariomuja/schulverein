@@ -5,12 +5,12 @@ import { boardUser } from '../../../lib/auth';
 import {
   listLedgerEntries,
   listStatementBalanceRows,
+  listStatementClosings,
   listStatementFiles,
-  readLedgerAccountBalances,
 } from '../../../lib/ledger.mjs';
 import { listApprovedApplicationYears } from '../../../lib/finanzamt-bericht.mjs';
 import { statementBalanceNotices } from '../../../lib/statement-gaps.mjs';
-import { ledgerBalanceNotice, ledgerSummaryLines } from '../../../lib/ledger-view.mjs';
+import { ledgerBalanceNotice } from '../../../lib/ledger-view.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -23,14 +23,13 @@ export default async function LedgerPage({ searchParams }) {
   const user = await boardUser();
   if (!user || !canReadLedger(user)) redirect(openBoardPath(user) || '/');
   const params = await searchParams;
-  const [entries, files, balances, applicationYears, balanceRows] = await Promise.all([
+  const [entries, files, applicationYears, balanceRows, closings] = await Promise.all([
     listLedgerEntries(),
     listStatementFiles(),
-    readLedgerAccountBalances(),
     listApprovedApplicationYears(),
     listStatementBalanceRows(),
+    listStatementClosings(),
   ]);
-  const summaries = ledgerSummaryLines(balances);
   const notice = ledgerBalanceNotice(params?.saldoApp, params?.saldoAuszug);
   const requestedAccount = Array.isArray(params?.konto) ? params.konto[0] : params?.konto;
   const hint = Array.isArray(params?.hinweis) ? params.hinweis[0] : params?.hinweis;
@@ -42,7 +41,7 @@ export default async function LedgerPage({ searchParams }) {
     <LedgerPanel
       entries={entries}
       files={files}
-      summaries={summaries}
+      closings={closings}
       initialNotice={notice}
       selectedAccount={requestedAccount ?? ''}
       canWrite={canWriteLedger(user)}

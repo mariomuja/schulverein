@@ -21,6 +21,7 @@ import {
   ledgerDateLabel,
   ledgerMatches,
   ledgerSummaryLines,
+  ledgerSummaryLinesForYear,
   newerStatementBalance,
   openingLedgerBalanceCents,
   selectedLedgerAccount,
@@ -424,6 +425,86 @@ describe('Suche und Sortierung', () => {
     expect(mismatch).toContain('Hinweis');
     expect(mismatch).toContain('25.704,55 EUR');
     expect(mismatch).toContain('115,50 EUR');
+  });
+
+  it('nimmt den Kontostand vom letzten Auszug des gewählten Jahres', () => {
+    const statements = [
+      {
+        accountNumber: '31838740',
+        statementNumber: '12/2023',
+        closingCents: 100,
+        closingOn: '2023-12-29',
+      },
+      {
+        accountNumber: '31838740',
+        statementNumber: '5/2025',
+        closingCents: 200,
+        closingOn: '2025-12-31',
+      },
+      {
+        accountNumber: '31838740',
+        statementNumber: '4/2026',
+        closingCents: 2628733,
+        closingOn: '2026-11-30',
+      },
+      {
+        accountNumber: '31838740',
+        statementNumber: '4/2026',
+        closingCents: 1,
+        closingOn: '2026-01-01',
+      },
+      {
+        accountNumber: '3031838740',
+        statementNumber: '1/2025',
+        closingCents: 1500000,
+        closingOn: '2025-12-08',
+      },
+      {
+        accountNumber: '3031838740',
+        statementNumber: '',
+        closingCents: 9,
+        closingOn: '2025-12-31',
+      },
+      {
+        accountNumber: '3031838741',
+        statementNumber: '2/2026',
+        closingCents: 0,
+        closingOn: '2026-11-17',
+      },
+      {
+        accountNumber: '1015453600',
+        statementNumber: '1/2025',
+        closingCents: 999,
+        closingOn: '2025-04-28',
+      },
+      {
+        accountNumber: '31838740',
+        statementNumber: '9/2026',
+        closingCents: 1.5,
+        closingOn: '2026-12-01',
+      },
+      { accountNumber: '31838740', statementNumber: '8/2026', closingCents: null, closingOn: '' },
+    ];
+    expect(ledgerSummaryLinesForYear(statements, '')).toEqual([
+      'Hauptkonto: 26.287,33 EUR (30.11.2026)',
+      'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
+      'Termingeld 3 Monate: 0,00 EUR (17.11.2026)',
+    ]);
+    expect(ledgerSummaryLinesForYear(statements, '2025')).toEqual([
+      'Hauptkonto: 2,00 EUR (31.12.2025)',
+      'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
+      'Termingeld 3 Monate:',
+    ]);
+    expect(ledgerSummaryLinesForYear(statements, '2019')).toEqual([
+      'Hauptkonto:',
+      'Termingeld 6 Monate:',
+      'Termingeld 3 Monate:',
+    ]);
+    expect(ledgerSummaryLinesForYear(null, 2026)).toEqual([
+      'Hauptkonto:',
+      'Termingeld 6 Monate:',
+      'Termingeld 3 Monate:',
+    ]);
   });
 
   it('fasst den Bericht mit Kurzdatum und Betrag', async () => {
