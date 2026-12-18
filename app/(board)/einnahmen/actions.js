@@ -5,21 +5,43 @@ import { canWriteLedger } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
 import { withTransaction } from '../../../lib/db';
 import { isNavigationError } from '../../../lib/failure';
-import { saveParsedLedger } from '../../../lib/ledger-import.mjs';
+import { saveStatementParts } from '../../../lib/ledger-import.mjs';
 import { fileMatchesSignature, maxStatementFiles } from '../../../lib/receipts';
-import { assignStatementAccount, readStatementPdf } from '../../../lib/statement.mjs';
+import { partsFromStatement, readStatementPdf } from '../../../lib/statement.mjs';
 
 const maxBytes = 8 * 1024 * 1024;
 
-async function storeStatementPdf(run, { name, bytes, userId }) {
+function statementFileFacts(parts) {
+  const accounts = [
+    ...new Set(parts.map((part) => String(part.accountNumber ?? '')).filter(Boolean)),
+  ];
+  const years = [
+    ...new Set(
+      parts
+        .map((part) => String(part.statementNumber ?? '').split('/')[1] ?? '')
+        .filter((year) => /^\d{4}$/.test(year))
+    ),
+  ];
+  return { accounts: accounts.join(' '), years: years.join(' ') };
+}
+
+async function storeStatementPdf(run, { name, bytes, userId, accounts, years }) {
+  const accountNumbers = String(accounts ?? '');
+  const statementYears = String(years ?? '');
   const existing = await run(`SELECT id FROM statement_files WHERE file_name = $1 LIMIT 1`, [name]);
-  if ((existing.rows ?? []).length > 0) return;
+  if ((existing.rows ?? []).length > 0) {
+    await run(
+      `UPDATE statement_files SET account_numbers = $2, statement_years = $3 WHERE file_name = $1`,
+      [name, accountNumbers, statementYears]
+    );
+    return;
+  }
   const count = await run(`SELECT count(*)::int AS n FROM statement_files`);
   if (Number(count.rows?.[0]?.n) >= maxStatementFiles) return;
   await run(
-    `INSERT INTO statement_files (file_name, content_type, content, uploaded_by)
-     VALUES ($1, 'application/pdf', $2, $3)`,
-    [name, bytes, userId ?? null]
+    `INSERT INTO statement_files (file_name, content_type, content, uploaded_by, account_numbers, statement_years)
+     VALUES ($1, 'application/pdf', $2, $3, $4, $5)`,
+    [name, bytes, userId ?? null, accountNumbers, statementYears]
   );
 }
 
@@ -37,21 +59,29 @@ export async function importStatement(formData) {
     return { error: 'Bitte eine PDF-Datei wählen.' };
   }
   const read = await readStatementPdf(bytes);
-  if (!read.ok)
+  const parts = partsFromStatement(read, name);
+  if (!parts.length)
     return { error: 'Die Datei entspricht nicht dem Format der bisherigen Kontoauszüge.' };
-  const parsed = assignStatementAccount(read, name);
+  const facts = statementFileFacts(parts);
   try {
     const result = await withTransaction(async (run) => {
-      const saved = await saveParsedLedger(run, parsed);
-      await storeStatementPdf(run, { name, bytes, userId: user.id });
+      const saved = await saveStatementParts(run, parts);
+      await storeStatementPdf(run, {
+        name,
+        bytes,
+        userId: user.id,
+        accounts: facts.accounts,
+        years: facts.years,
+      });
       return saved;
     });
     revalidatePath('/einnahmen');
-    if (result.duplicate) return { duplicate: true, accountNumber: parsed.accountNumber };
+    if (result.duplicate) return { duplicate: true, accountNumber: result.accountNumber };
     return {
       added: result.added,
       notice: result.notice || '',
-      accountNumber: parsed.accountNumber,
+      accountNumber: result.accountNumber,
+      skippedPages: read.skippedPages ?? [],
     };
   } catch (error) {
     if (isNavigationError(error)) throw error;

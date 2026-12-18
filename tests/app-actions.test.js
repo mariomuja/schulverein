@@ -79,6 +79,7 @@ vi.mock('../lib/statement.mjs', () => ({
     ],
   })),
   assignStatementAccount: vi.fn((parsed) => parsed),
+  partsFromStatement: (read) => (read?.ok ? [read] : []),
 }));
 
 vi.mock('../lib/mail.mjs', () => ({

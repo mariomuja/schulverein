@@ -45,6 +45,7 @@ const entries = [
     purpose: 'Beitrag Verein',
     amountCents: 2500,
     accountNumber: '10000001',
+    statementNumber: '4/2026',
   },
   {
     id: 2,
@@ -179,6 +180,7 @@ describe('Einnahmen und Ausgaben', () => {
         .map((cell) => cell.textContent)
     ).toEqual([
       expect.stringContaining('Datum'),
+      expect.stringContaining('Auszug Nr'),
       expect.stringContaining('Verwendungszweck'),
       expect.stringContaining('Betrag'),
     ]);
@@ -186,6 +188,8 @@ describe('Einnahmen und Ausgaben', () => {
     const income = section('Einnahmen');
     expect(income.getAllByRole('row')[1].textContent).toContain('Zins');
     expect(income.getByText('02.01.26')).toBeTruthy();
+    expect(income.getByText('4/2026')).toBeTruthy();
+    expect(section('Einnahmen').getByRole('table').style.fontSize).toBe('0.8125rem');
     expect(income.getByText('25,00 EUR')).toBeTruthy();
     expect(income.queryByText('02.01.2026')).toBeNull();
     fireEvent.click(income.getByRole('button', { name: /Datum/ }));
@@ -206,6 +210,9 @@ describe('Einnahmen und Ausgaben', () => {
     fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '02.01.2026' } });
     expect(section('Einnahmen').getByText('Beitrag Verein')).toBeTruthy();
     expect(section('Ausgaben').getByText('Keine passenden Buchungen.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '4/2026' } });
+    expect(section('Einnahmen').getByText('Beitrag Verein')).toBeTruthy();
+    expect(section('Einnahmen').queryByText('Zins')).toBeNull();
     expect(screen.queryByText('Spende anderes Konto')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Suche'), { target: { value: '' } });

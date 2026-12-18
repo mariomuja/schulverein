@@ -270,6 +270,15 @@ await db.query(
 await db.query(
   `CREATE INDEX IF NOT EXISTS ledger_entries_account_number ON ledger_entries (account_number)`
 );
+await db.query(
+  `ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS statement_number TEXT NOT NULL DEFAULT ''`
+);
+await db.query(
+  `ALTER TABLE statement_files ADD COLUMN IF NOT EXISTS account_numbers TEXT NOT NULL DEFAULT ''`
+);
+await db.query(
+  `ALTER TABLE statement_files ADD COLUMN IF NOT EXISTS statement_years TEXT NOT NULL DEFAULT ''`
+);
 await db.query(`
   CREATE TABLE IF NOT EXISTS imported_statements (
     statement_key TEXT PRIMARY KEY,
@@ -641,11 +650,11 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_messages_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, DELETE ON chat_mentions TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE chat_mentions_id_seq TO ${role}`);
-  await db.query(`GRANT SELECT, INSERT ON ledger_entries TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_entries TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE ledger_entries_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT ON imported_statements TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE ON ledger_account_balances TO ${role}`);
-  await db.query(`GRANT SELECT, INSERT, DELETE ON statement_files TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON statement_files TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON members TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE members_id_seq TO ${role}`);
