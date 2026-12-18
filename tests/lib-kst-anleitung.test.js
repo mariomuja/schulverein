@@ -21,6 +21,10 @@ describe('kst anleitung', () => {
     expect(isKstAccountTransfer({ purpose: 'Umbuchung' })).toBe(true);
     expect(isKstAccountTransfer({ purpose: 'Gutschrift 1015453600' })).toBe(true);
     expect(isKstAccountTransfer({ purpose: 'Mitgliedsbeitrag' })).toBe(false);
+    expect(isKstAccountTransfer({ kind: 'income', purpose: 'Neuanlage von Kto.' })).toBe(true);
+    expect(isKstAccountTransfer({ kind: 'expense', purpose: 'Termingeld Neuanlage' })).toBe(true);
+    expect(isKstAccountTransfer({ kind: 'income', purpose: 'Zins Neuanlage' })).toBe(false);
+    expect(isKstReceipt({ kind: 'income', purpose: 'Neuanlage von Kto.' })).toBe(false);
     expect(isKstReceipt(null)).toBe(false);
     expect(isKstReceipt({ kind: 'expense', purpose: 'Material' })).toBe(false);
     expect(isKstReceipt({ kind: 'income', purpose: 'Auflösung Konto' })).toBe(false);

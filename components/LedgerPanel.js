@@ -253,8 +253,10 @@ export default function LedgerPanel({
   const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
   const shownSummaries = useMemo(
     () =>
-      Array.isArray(closings) ? ledgerSummaryLinesForYear(closings, activeLedgerYear) : summaries,
-    [closings, activeLedgerYear, summaries]
+      Array.isArray(closings)
+        ? ledgerSummaryLinesForYear(closings, activeLedgerYear, entries)
+        : summaries,
+    [closings, activeLedgerYear, entries, summaries]
   );
 
   function openReportDialog() {
