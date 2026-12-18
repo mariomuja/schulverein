@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { canWriteLedger } from '../../../lib/access';
 import { boardUser } from '../../../lib/auth';
-import { withTransaction } from '../../../lib/db';
+import { query, withTransaction } from '../../../lib/db';
 import { isNavigationError } from '../../../lib/failure';
 import { saveStatementParts } from '../../../lib/ledger-import.mjs';
 import { fileMatchesSignature, maxStatementFiles } from '../../../lib/receipts';
@@ -43,6 +43,23 @@ async function storeStatementPdf(run, { name, bytes, userId, accounts, years }) 
      VALUES ($1, 'application/pdf', $2, $3, $4, $5)`,
     [name, bytes, userId ?? null, accountNumbers, statementYears]
   );
+}
+
+export async function updateStatementNumber(entryId, statementNumber) {
+  const user = await boardUser();
+  if (!user || !canWriteLedger(user)) return { error: 'Dafür fehlt die Berechtigung.' };
+  const id = Number(entryId);
+  if (!Number.isInteger(id) || id <= 0) return { error: 'Die Buchung wurde nicht gefunden.' };
+  const number = String(statementNumber ?? '').trim();
+  if (number && !/^\d{1,3}\/\d{4}$/.test(number))
+    return { error: 'Auszug Nr hat die Form 1/2025.' };
+  const updated = await query(`UPDATE ledger_entries SET statement_number = $1 WHERE id = $2`, [
+    number,
+    id,
+  ]);
+  if ((updated.rowCount ?? 0) === 0) return { error: 'Die Buchung wurde nicht gefunden.' };
+  revalidatePath('/einnahmen');
+  return { ok: true };
 }
 
 export async function importStatement(formData) {

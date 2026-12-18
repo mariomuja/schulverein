@@ -16,8 +16,10 @@ vi.mock('../app/actions', () => ({
 
 vi.mock('../app/(board)/einnahmen/actions', () => ({
   importStatement: vi.fn(async () => ({ added: 1 })),
+  updateStatementNumber: vi.fn(async () => ({ ok: true })),
 }));
 
+import { updateStatementNumber } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from '../components/ApplicationFold.js';
 import LedgerPanel from '../components/LedgerPanel.js';
 import StatementFiles from '../components/StatementFiles.js';
@@ -188,7 +190,20 @@ describe('Einnahmen und Ausgaben', () => {
     const income = section('Einnahmen');
     expect(income.getAllByRole('row')[1].textContent).toContain('Zins');
     expect(income.getByText('02.01.26')).toBeTruthy();
-    expect(income.getByText('4/2026')).toBeTruthy();
+    const statementField = income.getByRole('textbox', {
+      name: 'Auszug Nr 02.01.26 Beitrag Verein',
+    });
+    expect(statementField.value).toBe('4/2026');
+    expect(statementField.style.fontSize).toBe('0.8125rem');
+    expect(statementField.style.border).toBe('none');
+    expect(statementField.style.outline).toBe('none');
+    expect(statementField.style.backgroundColor).toBe('transparent');
+    fireEvent.change(statementField, { target: { value: '5/2026' } });
+    fireEvent.blur(statementField);
+    expect(updateStatementNumber).toHaveBeenCalledWith(1, '5/2026');
+    fireEvent.change(statementField, { target: { value: 'abc' } });
+    fireEvent.blur(statementField);
+    expect(screen.getByText('Auszug Nr hat die Form 1/2025.')).toBeTruthy();
     expect(section('Einnahmen').getByRole('table').style.fontSize).toBe('0.8125rem');
     expect(income.getByText('25,00 EUR')).toBeTruthy();
     expect(income.queryByText('02.01.2026')).toBeNull();
