@@ -935,6 +935,102 @@ describe('finanzamt bericht pdf', () => {
     expect(reportPage).toBeGreaterThan(0);
   });
 
+  it('zählt den Übertrag vom aufgelösten Sparkonto nicht zu den Gesamtausgaben', () => {
+    const model = buildFinanzamtBerichtModel({
+      years: [2025, 2024, 2023],
+      entries: [
+        {
+          id: 1,
+          kind: 'expense',
+          bookedOn: '2025-04-28',
+          purpose: 'Auflösung Sparkonto',
+          amountCents: 4426897,
+          accountNumber: '1015453600',
+          statementNumber: '1/2025',
+        },
+        {
+          id: 2,
+          kind: 'expense',
+          bookedOn: '2025-04-28',
+          purpose: 'Gebühr',
+          amountCents: 36,
+          accountNumber: '1015453600',
+          statementNumber: '1/2025',
+        },
+        {
+          id: 3,
+          kind: 'income',
+          bookedOn: '2025-04-28',
+          purpose: 'Zinsen',
+          amountCents: 144,
+          accountNumber: '1015453600',
+          statementNumber: '1/2025',
+        },
+        {
+          id: 4,
+          kind: 'income',
+          bookedOn: '2025-04-28',
+          purpose: 'Gutschrift Sparkonto 1015453600',
+          amountCents: 4426897,
+          accountNumber: '31838740',
+          statementNumber: '2/2025',
+        },
+        {
+          id: 5,
+          kind: 'expense',
+          bookedOn: '2025-05-02',
+          purpose: 'Material',
+          amountCents: 1000,
+          accountNumber: '31838740',
+          statementNumber: '2/2025',
+        },
+        {
+          id: 6,
+          kind: 'expense',
+          bookedOn: '2024-04-28',
+          purpose: 'Übertrag',
+          amountCents: 100,
+          accountNumber: '1015453600',
+        },
+        {
+          id: 7,
+          kind: 'expense',
+          bookedOn: '2023-06-01',
+          purpose: 'Gebühr',
+          amountCents: 50,
+          accountNumber: '31838740',
+        },
+      ],
+      applications: [],
+      balances: {},
+    });
+    const year = model.yearSections[0].chapters.jahresabschluss;
+    expect(year.incomeCents).toBe(144);
+    expect(year.expenseCents).toBe(1036);
+    expect(year.note).toMatch(/Interne Überträge/);
+    const sparkonto = year.accounts.find((account) => account.accountNumber === '1015453600');
+    const hauptkonto = year.accounts.find((account) => account.accountNumber === '31838740');
+    expect(sparkonto.expenses.map((row) => row.amountCents)).toEqual([36]);
+    expect(sparkonto.income.map((row) => row.amountCents)).toEqual([144]);
+    expect(sparkonto.transfers).toEqual([
+      expect.objectContaining({
+        amountCents: 4426897,
+        kind: 'expense',
+        note: 'Interner Übertrag 28.04.2025, 44.268,97 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.',
+      }),
+    ]);
+    expect(hauptkonto.transfers[0].note).toBe(
+      'Interner Übertrag 28.04.2025, 44.268,97 EUR. Das ist keine Einnahme und steht nicht in den Gesamteinnahmen.'
+    );
+    expect(hauptkonto.income).toHaveLength(0);
+    const earlier = model.yearSections[1].chapters.jahresabschluss;
+    expect(earlier.expenseCents).toBe(0);
+    expect(earlier.accounts).toHaveLength(1);
+    expect(model.yearSections[2].chapters.jahresabschluss.expenseCents).toBe(50);
+    const gaps = listFinanzamtBerichtGaps(model).map((gap) => gap.text);
+    expect(gaps.some((text) => text.includes('Keine importierten Kontobuchungen'))).toBe(false);
+  });
+
   it('nennt das aufgelöste Sparkonto und setzt den Hinweis fett und größer', async () => {
     const bytes = await buildFinanzamtBerichtPdf({
       years: [2025],
@@ -980,6 +1076,10 @@ describe('finanzamt bericht pdf', () => {
     expect(text).toContain('SparKonto - aufgelöst');
     expect(text).toContain('Diese Konto wurde am 28.04.2024 aufgelöst');
     expect(text).toContain('Konto 31838740 gutgeschrieben');
+    expect(text).toContain('Ausgaben gesamt: 0,00 EUR');
+    expect(text).toContain(
+      'Interner Übertrag 28.04.2025, 1,00 EUR. Das ist keine Ausgabe und steht nicht in den Gesamtausgaben.'
+    );
     const boldFont = items.find((item) => item.text.includes('SparKonto - aufgelöst'))?.font;
     const plainFont = items.find((item) => item.text.includes('Anforderung'))?.font;
     const notice = items.filter(
