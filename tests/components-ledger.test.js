@@ -534,6 +534,31 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.queryByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeNull();
   });
 
+  it('wählt für Bericht und Körperschaftsteuer die letzten drei Jahre', () => {
+    const years = [2026, 2025, 2024, 2023].map((year, index) => ({
+      id: index + 1,
+      kind: 'income',
+      bookedOn: `${year}-01-02`,
+      purpose: 'Beitrag',
+      amountCents: 100,
+      accountNumber: '10000001',
+    }));
+    render(h(LedgerPanel, { entries: years, canWrite: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bericht herunterladen' }));
+    expect(screen.getByLabelText('2026').checked).toBe(true);
+    expect(screen.getByLabelText('2025').checked).toBe(true);
+    expect(screen.getByLabelText('2024').checked).toBe(true);
+    expect(screen.getByLabelText('2023').checked).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Anleitung für die Körperschaftssteuererklärung' })
+    );
+    expect(screen.getByLabelText('2026').checked).toBe(true);
+    expect(screen.getByLabelText('2025').checked).toBe(true);
+    expect(screen.getByLabelText('2024').checked).toBe(true);
+    expect(screen.getByLabelText('2023').checked).toBe(false);
+  });
+
   it('erklärt die Felder der Körperschaftsteuererklärung für die gewählten Jahre', () => {
     const view = render(h(LedgerPanel, { entries, canWrite: false }));
     fireEvent.click(
