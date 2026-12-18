@@ -486,15 +486,15 @@ describe('Suche und Sortierung', () => {
       { accountNumber: '31838740', statementNumber: '8/2026', closingCents: null, closingOn: '' },
     ];
     expect(ledgerSummaryLinesForYear(statements, '')).toEqual([
-      'Hauptkonto: 26.287,33 EUR (30.11.2026)',
-      'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
-      'Termingeld 3 Monate: 0,00 EUR (17.11.2026)',
-      'SparKonto - aufgelöst: 9,99 EUR (28.04.2025)',
+      '31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)',
+      '3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)',
+      '3031838741 (Termingeld 3 Monate): 0,00 EUR (17.11.2026)',
+      '1015453600 (SparKonto - aufgelöst): 9,99 EUR (28.04.2025)',
     ]);
     expect(ledgerSummaryLinesForYear(statements, '2025')).toEqual([
-      'Hauptkonto: 2,00 EUR (31.12.2025)',
-      'Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)',
-      'SparKonto - aufgelöst: 9,99 EUR (28.04.2025)',
+      '31838740 (Hauptkonto): 2,00 EUR (31.12.2025)',
+      '3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)',
+      '1015453600 (SparKonto - aufgelöst): 9,99 EUR (28.04.2025)',
     ]);
     expect(ledgerSummaryLinesForYear(statements, '2022')).toEqual([]);
     expect(ledgerSummaryLinesForYear(statements, '2019')).toEqual([]);

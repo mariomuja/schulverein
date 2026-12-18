@@ -372,17 +372,17 @@ describe('Einnahmen und Ausgaben', () => {
         if (node?.tagName !== 'P') return false;
         return node.textContent.replace(/\s+/g, ' ').trim() === text;
       });
-    expect(balance('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
-    expect(balance('Termingeld 6 Monate: 16.000,00 EUR (07.12.2026)')).toBeTruthy();
-    expect(balance('Termingeld 3 Monate: 25.000,00 EUR (17.11.2026)')).toBeTruthy();
-    expect(balance('SparKonto - aufgelöst: 50,00 EUR (30.12.2022)')).toBeTruthy();
+    expect(balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(balance('3031838740 (Termingeld 6 Monate): 16.000,00 EUR (07.12.2026)')).toBeTruthy();
+    expect(balance('3031838741 (Termingeld 3 Monate): 25.000,00 EUR (17.11.2026)')).toBeTruthy();
+    expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    expect(balance('Hauptkonto: 10,00 EUR (31.12.2025)')).toBeTruthy();
-    expect(balance('Termingeld 6 Monate: 15.000,00 EUR (08.12.2025)')).toBeTruthy();
+    expect(balance('31838740 (Hauptkonto): 10,00 EUR (31.12.2025)')).toBeTruthy();
+    expect(balance('3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)')).toBeTruthy();
     expect(screen.queryByText('Termingeld 3 Monate:')).toBeNull();
     expect(screen.queryByText(/SparKonto/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '2022' }));
-    expect(balance('SparKonto - aufgelöst: 50,00 EUR (30.12.2022)')).toBeTruthy();
+    expect(balance('1015453600 (SparKonto - aufgelöst): 50,00 EUR (30.12.2022)')).toBeTruthy();
     expect(
       screen.queryByText((_, node) => {
         if (node?.tagName !== 'P') return false;
@@ -396,7 +396,7 @@ describe('Einnahmen und Ausgaben', () => {
       })
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
-    expect(balance('Hauptkonto: 26.287,33 EUR (30.11.2026)')).toBeTruthy();
+    expect(balance('31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)')).toBeTruthy();
   });
 
   it('sperrt den Bericht ohne Buchungsjahre', () => {
