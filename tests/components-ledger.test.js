@@ -312,6 +312,10 @@ describe('Einnahmen und Ausgaben', () => {
     render(h(LedgerPanel, { entries: [], canWrite: false }));
     expect(screen.getByRole('button', { name: 'Bericht herunterladen' }).disabled).toBe(true);
     expect(
+      screen.getByRole('button', { name: 'Anleitung für die Körperschaftssteuererklärung' })
+        .disabled
+    ).toBe(true);
+    expect(
       screen.getByText(/Für den Finanzamt-Bericht fehlen Kontobuchungen und Förderanträge/)
     ).toBeTruthy();
   });
@@ -441,5 +445,24 @@ describe('Einnahmen und Ausgaben', () => {
     fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '3031838740' } });
     expect(screen.getByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
     expect(screen.queryByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeNull();
+  });
+
+  it('erklärt die Felder der Körperschaftsteuererklärung für die gewählten Jahre', () => {
+    render(h(LedgerPanel, { entries, canWrite: false }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Anleitung für die Körperschaftssteuererklärung' })
+    );
+    expect(screen.getByRole('heading', { name: 'Körperschaftsteuererklärung' })).toBeTruthy();
+    expect(screen.getByLabelText('2026').checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Anleitung anzeigen' }));
+    expect(screen.getByText(/33,00 EUR/)).toBeTruthy();
+    expect(screen.getByText(/Zinsen aus der Vermögensverwaltung von 3,00 EUR/)).toBeTruthy();
+    expect(screen.getByText(/kein eigenes Feld/)).toBeTruthy();
+    expect(screen.getByText(/Nein\. Diese Einnahmen betragen 0,00 EUR/)).toBeTruthy();
+    expect(screen.getByText(/50\.000,00 EUR/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Andere Jahre' }));
+    expect(screen.getByRole('button', { name: 'Anleitung anzeigen' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    expect(screen.queryByRole('heading', { name: 'Körperschaftsteuererklärung' })).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import StatementFiles from './StatementFiles';
 import { useClientMounted } from './useClientMounted';
 import { alreadyImportedMessage } from '../lib/ledger-import.mjs';
 import { unionBerichtYears, yearsWithLedgerBookings } from '../lib/finanzamt-bericht-years.mjs';
+import { buildKstAnleitung } from '../lib/kst-anleitung.mjs';
 import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
 import {
   initialLedgerAccount,
@@ -214,6 +215,9 @@ export default function LedgerPanel({
   const [reportPending, setReportPending] = useState(false);
   const [reportError, setReportError] = useState('');
   const [selectedYears, setSelectedYears] = useState(() => reportYears);
+  const [kstOpen, setKstOpen] = useState(false);
+  const [kstYears, setKstYears] = useState(() => reportYears);
+  const [kstGuide, setKstGuide] = useState(null);
   const [ledgerYear, setLedgerYear] = useState('');
   const ledgerYears = useMemo(
     () =>
@@ -226,10 +230,23 @@ export default function LedgerPanel({
   const activeLedgerYear = ledgerYears.includes(ledgerYear) ? ledgerYear : '';
 
   function openReportDialog() {
+    setKstOpen(false);
     setSelectedYears(reportYears);
     setReportError('');
     setReportPending(false);
     setReportOpen(true);
+  }
+
+  function openKstDialog() {
+    setReportOpen(false);
+    setKstYears(reportYears);
+    setKstGuide(null);
+    setKstOpen(true);
+  }
+
+  function closeKstDialog() {
+    setKstOpen(false);
+    setKstGuide(null);
   }
 
   function closeReportDialog() {
@@ -357,31 +374,42 @@ export default function LedgerPanel({
 
   return (
     <>
-      <div className="d-flex flex-row align-items-stretch gap-2 mb-3">
-        {canWrite ? (
-          <label
-            className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
+      <div className="d-flex flex-column gap-2 mb-3">
+        <div className="d-flex flex-row align-items-stretch gap-2">
+          {canWrite ? (
+            <label
+              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
+              style={{ fontSize: '0.875rem', minHeight: '44px' }}
+            >
+              Kontoauszug importieren
+              <input
+                className="visually-hidden"
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={pending}
+                onChange={onFile}
+              />
+            </label>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
             style={{ fontSize: '0.875rem', minHeight: '44px' }}
+            onClick={openReportDialog}
+            disabled={reportYears.length === 0}
           >
-            Kontoauszug importieren
-            <input
-              className="visually-hidden"
-              type="file"
-              accept="application/pdf,.pdf"
-              disabled={pending}
-              onChange={onFile}
-            />
-          </label>
-        ) : null}
+            <i className="bi bi-download" aria-hidden="true" />
+            Bericht herunterladen
+          </button>
+        </div>
         <button
           type="button"
-          className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-2 flex-fill"
-          style={{ fontSize: '0.875rem', minHeight: '44px' }}
-          onClick={openReportDialog}
+          className="btn btn-outline-primary w-100"
+          style={{ minHeight: '44px' }}
+          onClick={openKstDialog}
           disabled={reportYears.length === 0}
         >
-          <i className="bi bi-download" aria-hidden="true" />
-          Bericht herunterladen
+          Anleitung für die Körperschaftssteuererklärung
         </button>
       </div>
       {ledgerYears.length > 0 ? (
@@ -578,6 +606,103 @@ export default function LedgerPanel({
                   </button>
                 </div>
               </form>
+            </Dialog>,
+            document.body
+          )
+        : null}
+      {kstOpen && mounted
+        ? createPortal(
+            <Dialog
+              onClose={closeKstDialog}
+              titleId={titleId}
+              className="modal-dialog modal-dialog-scrollable"
+            >
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h2 className="modal-title h5" id={titleId}>
+                    Körperschaftsteuererklärung
+                  </h2>
+                  <button
+                    className="btn-close"
+                    type="button"
+                    aria-label="Schließen"
+                    onClick={closeKstDialog}
+                  />
+                </div>
+                <div className="modal-body">
+                  {kstGuide ? (
+                    <>
+                      <p className="mb-3">{kstGuide.intro}</p>
+                      {kstGuide.fields.map((field) => (
+                        <div className="border-bottom py-2" key={field.id}>
+                          <p className="mb-1 fw-semibold">
+                            {field.form}, Zeile {field.zeile}
+                          </p>
+                          <p className="mb-1">{field.label}</p>
+                          <p className="mb-0">{field.value}</p>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <p className="mb-2">
+                        Jahre wie beim Bericht wählen. Die Anleitung nennt die Felder von KSt 1 und
+                        Anlage Gem und die Beträge aus den Buchungen dieser Jahre.
+                      </p>
+                      <fieldset className="mb-0">
+                        <legend className="form-label fs-6">Jahre</legend>
+                        <div className="d-flex flex-column gap-2">
+                          {reportYears.map((year) => {
+                            const id = `kst-jahr-${year}`;
+                            const checked = kstYears.includes(year);
+                            return (
+                              <div className="form-check" key={year}>
+                                <input
+                                  className="form-check-input"
+                                  type="checkbox"
+                                  id={id}
+                                  value={year}
+                                  checked={checked}
+                                  onChange={() => {
+                                    setKstYears((current) =>
+                                      current.includes(year)
+                                        ? current.filter((item) => item !== year)
+                                        : [...current, year].sort((left, right) => right - left)
+                                    );
+                                  }}
+                                />
+                                <label className="form-check-label" htmlFor={id}>
+                                  {year}
+                                </label>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    </>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  {kstGuide ? (
+                    <button
+                      className="btn btn-outline-primary"
+                      type="button"
+                      onClick={() => setKstGuide(null)}
+                    >
+                      Andere Jahre
+                    </button>
+                  ) : (
+                    <button
+                      className="btn btn-primary"
+                      type="button"
+                      disabled={kstYears.length === 0}
+                      onClick={() => setKstGuide(buildKstAnleitung(entries, kstYears))}
+                    >
+                      Anleitung anzeigen
+                    </button>
+                  )}
+                </div>
+              </div>
             </Dialog>,
             document.body
           )
