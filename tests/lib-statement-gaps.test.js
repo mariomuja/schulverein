@@ -126,6 +126,16 @@ describe('statementBalanceNotices', () => {
         openingCents: 'x',
         closingCents: 1,
       },
+      {
+        accountNumber: '99999999',
+        statementNumber: '9/2025',
+        openingOn: '2025-08-01',
+        openingCents: 100,
+        closingOn: '2025-08-31',
+        closingCents: 40,
+        incomeCents: 0,
+        expenseCents: 0,
+      },
     ]);
     expect(notices).toEqual([
       {
@@ -139,6 +149,10 @@ describe('statementBalanceNotices', () => {
       {
         accountNumber: '10000001',
         text: 'Zwischen zwei Auszügen fehlt ein Auszug. Der Kontostand springt um 0,10 EUR.',
+      },
+      {
+        accountNumber: '99999999',
+        text: 'Auszug 9/2025 ist unvollständig gelesen. Alter Kontostand plus Buchungen ergeben 1,00 EUR, der Auszug nennt 0,40 EUR.',
       },
     ]);
   });
