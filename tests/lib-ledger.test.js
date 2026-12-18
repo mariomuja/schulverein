@@ -504,13 +504,13 @@ describe('Suche und Sortierung', () => {
     ];
     expect(ledgerSummaryLinesForYear(statements, '')).toEqual([
       '31838740 (Hauptkonto): 26.287,33 EUR (30.11.2026)',
-      '3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)',
+      '3031838740 (Termingeld 6 Monate), eröffnet am 06.12.2026: 15.000,00 EUR (08.12.2025)',
       '3031838741 (Termingeld 3 Monate): 0,00 EUR (17.11.2026)',
       '1015453600 (SparKonto - aufgelöst): 9,99 EUR (28.04.2025)',
     ]);
     expect(ledgerSummaryLinesForYear(statements, '2025')).toEqual([
       '31838740 (Hauptkonto): 2,00 EUR (31.12.2025)',
-      '3031838740 (Termingeld 6 Monate): 15.000,00 EUR (08.12.2025)',
+      '3031838740 (Termingeld 6 Monate), eröffnet am 06.12.2026: 15.000,00 EUR (08.12.2025)',
       '1015453600 (SparKonto - aufgelöst): 9,99 EUR (28.04.2025)',
     ]);
     const opened = ledgerSummaryLinesForYear(statements, '', [
@@ -537,6 +537,7 @@ describe('Suche und Sortierung', () => {
     expect(opened[2]).toBe(
       '3031838741 (Termingeld 3 Monate), eröffnet am 17.11.2025: 0,00 EUR (17.11.2026)'
     );
+    expect(ledgerAccountOpenedOn([], '3031838740')).toBe('2026-12-06');
     expect(ledgerAccountOpenedOn(null, '')).toBe('');
     expect(ledgerAccountOpenedOn([{ kind: 'expense', purpose: 'Neuanlage' }], '31838740')).toBe('');
     expect(isLedgerAccountOpening(null)).toBe(false);
