@@ -49,6 +49,9 @@ describe('spendenbescheinigung', () => {
     expect(donationReceipt({ ...base, donor: 'x'.repeat(81) }).error).toBe(
       'Die Anschrift des Spenders ist zu lang.'
     );
+    expect(donationReceipt({ ...base, donatedOn: undefined }).error).toBe(
+      'Das Datum der Zuwendung fehlt oder ist ungültig.'
+    );
     expect(donationReceipt({ ...base, donatedOn: '01.03.2026' }).error).toBe(
       'Das Datum der Zuwendung fehlt oder ist ungültig.'
     );
@@ -60,6 +63,9 @@ describe('spendenbescheinigung', () => {
     );
     expect(donationReceipt({ ...base, donatedOn: '2101-01-01' }).error).toBe(
       'Das Datum der Zuwendung fehlt oder ist ungültig.'
+    );
+    expect(donationReceipt({ ...base, purpose: undefined }).error).toBe(
+      'Der Verwendungszweck fehlt.'
     );
     expect(donationReceipt({ ...base, purpose: '  ' }).error).toBe('Der Verwendungszweck fehlt.');
     expect(donationReceipt({ ...base, purpose: 'x'.repeat(141) }).error).toBe(
@@ -73,6 +79,9 @@ describe('spendenbescheinigung', () => {
     );
     expect(donationReceipt({ ...base, exemptOn: 'gestern' }).error).toBe(
       'Das Datum des Freistellungsbescheids fehlt oder ist ungültig.'
+    );
+    expect(donationReceipt({ ...base, period: undefined }).error).toBe(
+      'Der letzte Veranlagungszeitraum fehlt oder ist zu lang.'
     );
     expect(donationReceipt({ ...base, period: ' ' }).error).toBe(
       'Der letzte Veranlagungszeitraum fehlt oder ist zu lang.'
