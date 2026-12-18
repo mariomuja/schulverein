@@ -103,9 +103,9 @@ describe('kst anleitung', () => {
       ],
       [2024, 2026, 2026, 2022, 'nope', 1899, 2200]
     );
-    const zeile9 = guide.fields.find((field) => field.zeile === '9');
-    const zeile9a = guide.fields.find((field) => field.zeile === '9a');
-    const zeile9b = guide.fields.find((field) => field.zeile === '9b');
+    const zeile9 = guide.fields.find((field) => field.id === 'gem-9');
+    const zeile9a = guide.fields.find((field) => field.id === 'gem-9a');
+    const zeile9b = guide.fields.find((field) => field.id === 'gem-9b');
     expect(guide.latest).toBe(2026);
     expect(guide.earliest).toBe(2022);
     expect(zeile9.value).toContain('13,00 EUR');
@@ -114,8 +114,8 @@ describe('kst anleitung', () => {
     expect(zeile9a.value).toContain('nicht ausgewählt');
     expect(zeile9b.value).toContain('4,00 EUR');
     expect(zeile9b.value).toContain('keine Zinseinnahmen');
-    expect(guide.fields.find((field) => field.zeile === '10').value).toContain('50.000,00 EUR');
-    expect(guide.fields.find((field) => field.zeile === '10').value).toContain('Nein');
+    expect(guide.fields.find((field) => field.id === 'gem-10').value).toContain('50.000,00 EUR');
+    expect(guide.fields.find((field) => field.id === 'gem-10').value).toContain('Nein');
     expect(guide.fields.find((field) => field.id === 'zinsauszahlung').value).toContain('3,00 EUR');
     expect(guide.fields.find((field) => field.id === 'alt-2022').value).toContain('7,00 EUR');
     expect(guide.fields.find((field) => field.id === 'alt-2022').value).toContain(
@@ -131,8 +131,8 @@ describe('kst anleitung', () => {
     expect(empty.fields.find((field) => field.id === 'gem-1').value).toBe(
       'Keine Jahre ausgewählt.'
     );
-    expect(empty.fields.some((field) => field.zeile === '9')).toBe(false);
-    expect(empty.fields.find((field) => field.zeile === '10').value).toContain('45.000,00 EUR');
+    expect(empty.fields.some((field) => field.id === 'gem-9')).toBe(false);
+    expect(empty.fields.find((field) => field.id === 'gem-10').value).toContain('45.000,00 EUR');
     expect(empty.fields.some((field) => field.id === 'zinsauszahlung')).toBe(false);
   });
 });
