@@ -26,6 +26,7 @@ import { cleanPurpose } from '../lib/purpose.mjs';
 import {
   accountNumberFromName,
   assignStatementAccount,
+  fillMissingStatementNumbers,
   parseStatementItems,
   resolveAccountNumber,
   splitStatementItems,
@@ -111,6 +112,21 @@ function fixture() {
 }
 
 describe('Kontoauszug', () => {
+  it('übernimmt die Auszug-Nr. von der anderen Seite desselben Kontos', () => {
+    const filled = fillMissingStatementNumbers([
+      { account: '31838740', statementNumber: '3/2025', page: 1 },
+      { account: '31838740', statementNumber: '', page: 2 },
+      { account: '3031838740', statementNumber: '', page: 3 },
+    ]);
+    expect(filled.map((page) => page.statementNumber)).toEqual(['3/2025', '3/2025', '']);
+    const open = fillMissingStatementNumbers([
+      { account: '31838740', statementNumber: '3/2025', page: 1 },
+      { account: '31838740', statementNumber: '4/2025', page: 2 },
+      { account: '31838740', statementNumber: '', page: 3 },
+    ]);
+    expect(open[2].statementNumber).toBe('');
+  });
+
   it('trennt Einnahmen und Ausgaben und lässt Kontostand und IBAN weg', () => {
     const parsed = parseStatementItems(fixture());
     expect(parsed.ok).toBe(true);
