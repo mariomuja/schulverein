@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import DocumentSort from './DocumentSort';
@@ -191,6 +192,7 @@ export default function StoredFiles({
   icon = 'bi-camera',
   dates = null,
 }) {
+  const router = useRouter();
   const [preview, setPreview] = useState(null);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -223,6 +225,7 @@ export default function StoredFiles({
                 startTransition(async () => {
                   try {
                     await addAction(data);
+                    router.refresh();
                   } catch (error) {
                     if (isNavigationError(error)) return;
                     setFailed(true);
