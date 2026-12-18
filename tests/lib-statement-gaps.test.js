@@ -140,7 +140,7 @@ describe('statementBalanceNotices', () => {
     expect(notices).toEqual([
       {
         accountNumber: '31838740',
-        text: 'Zwischen Auszug 2/2025 und Auszug 4/2025 fehlt ein Auszug. Der Kontostand springt um 40,00 EUR.',
+        text: 'Zwischen Auszug 02/2025 und Auszug 04/2025 fehlt ein Auszug. Der Kontostand springt um 40,00 EUR.',
       },
       {
         accountNumber: '1015453600',
@@ -152,7 +152,7 @@ describe('statementBalanceNotices', () => {
       },
       {
         accountNumber: '99999999',
-        text: 'Auszug 9/2025 ist unvollständig gelesen. Alter Kontostand plus Buchungen ergeben 1,00 EUR, der Auszug nennt 0,40 EUR.',
+        text: 'Auszug 09/2025 ist unvollständig gelesen. Alter Kontostand plus Buchungen ergeben 1,00 EUR, der Auszug nennt 0,40 EUR.',
       },
     ]);
   });

@@ -29,6 +29,7 @@ import {
   openingLedgerBalanceCents,
   selectedLedgerAccount,
   sortLedgerEntries,
+  statementNumberLabel,
 } from '../lib/ledger-view.mjs';
 import { cleanPurpose } from '../lib/purpose.mjs';
 import {
@@ -239,6 +240,7 @@ describe('Kontoauszug', () => {
       { id: 4, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
     ];
     expect(statementFileFor(filesForNumber, '31838740', '4/2026')?.id).toBe(1);
+    expect(statementFileFor(filesForNumber, '31838740', '04/2026')?.id).toBe(1);
     expect(statementFileFor(filesForNumber, '31838740', '3/2025')?.id).toBe(2);
     expect(
       statementFileFor(
@@ -417,6 +419,23 @@ describe('Suche und Sortierung', () => {
     expect(sortLedgerEntries(rows, 'purpose', 'desc').map((row) => row.purpose)[0]).toBe(
       'Zins Vorjahr'
     );
+    expect(statementNumberLabel('4/2026')).toBe('04/2026');
+    expect(statementNumberLabel('12/2025')).toBe('12/2025');
+    expect(statementNumberLabel('04/2026')).toBe('04/2026');
+    expect(statementNumberLabel('')).toBe('');
+    expect(statementNumberLabel('nein')).toBe('nein');
+    expect(
+      sortLedgerEntries(
+        [
+          { id: 1, bookedOn: '2026-01-01', statementNumber: '1/2026' },
+          { id: 2, bookedOn: '2025-12-01', statementNumber: '12/2025' },
+          { id: 3, bookedOn: '2025-10-01', statementNumber: '10/2025' },
+          { id: 4, bookedOn: '2025-04-01', statementNumber: '4/2025' },
+        ],
+        'statement',
+        'asc'
+      ).map((row) => row.id)
+    ).toEqual([4, 3, 2, 1]);
   });
 
   it('ändert den Kontostand um importierte Einnahmen und Ausgaben', () => {
