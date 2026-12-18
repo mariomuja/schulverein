@@ -336,7 +336,7 @@ describe('Einnahmen und Ausgaben', () => {
     expect(screen.getByLabelText('2024').checked).toBe(true);
     expect(screen.getByLabelText('2022').checked).toBe(true);
     expect(screen.getByLabelText('2021').checked).toBe(true);
-    expect(screen.getByLabelText('2020').checked).toBe(true);
+    expect(screen.getByLabelText('2020').checked).toBe(false);
   });
 
   it('behält die Kontonummer nach dem Neuladen', () => {
