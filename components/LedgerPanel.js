@@ -15,6 +15,7 @@ import { donationReceipt } from '../lib/spenden-bescheinigung.mjs';
 import { buildSpendenbescheinigungPdf } from '../lib/spenden-bescheinigung-pdf.js';
 import { statementYearFromName, statementsForAccount } from '../lib/statement-account.mjs';
 import {
+  compareLedgerAccounts,
   initialLedgerAccount,
   ledgerAccountLabel,
   ledgerAmountLabel,
@@ -199,7 +200,7 @@ export default function LedgerPanel({
   const titleId = useId();
   const mounted = useClientMounted();
   const accounts = [...new Set(entries.map((entry) => entry.accountNumber).filter(Boolean))].sort(
-    (left, right) => left.localeCompare(right, 'de', { numeric: true })
+    compareLedgerAccounts
   );
   const accountKey = accounts.join('\n');
   const reportYears = useMemo(
