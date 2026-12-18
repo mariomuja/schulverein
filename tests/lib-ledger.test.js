@@ -358,6 +358,7 @@ describe('Suche und Sortierung', () => {
     expect(rows.filter((row) => ledgerMatches(row, '20.12.2025')).map((row) => row.id)).toEqual([
       4,
     ]);
+    expect(rows.filter((row) => ledgerMatches(row, '20.12.25')).map((row) => row.id)).toEqual([4]);
     expect(rows.filter((row) => ledgerMatches(row, '25,00')).map((row) => row.id)).toEqual([1]);
     expect(rows.filter((row) => ledgerMatches(row, 'material')).map((row) => row.id)).toEqual([3]);
     expect(rows.filter((row) => ledgerMatches(row, 'kein-treffer'))).toEqual([]);
@@ -367,8 +368,9 @@ describe('Suche und Sortierung', () => {
         .map((row) => row.id)
     ).toEqual([1, 2, 3, 4]);
     expect(ledgerDateLabel('2026-01-02')).toBe('02.01.26');
-    expect(ledgerDateLabel('2025-12-20')).toBe('20.12.2025');
-    expect(ledgerDateLabel('2027-04-05')).toBe('05.04.2027');
+    expect(ledgerDateLabel('2025-12-20')).toBe('20.12.25');
+    expect(ledgerDateLabel('2027-04-05')).toBe('05.04.27');
+    expect(ledgerDateLabel('1998-04-05')).toBe('05.04.1998');
     expect(ledgerAmountLabel(123456)).toBe('1.234,56 EUR');
   });
 
@@ -449,7 +451,7 @@ describe('Suche und Sortierung', () => {
       { date: '12.12.26', statement: '', purpose: 'Beitrag', amount: '1.234,56 EUR' },
     ]);
     expect(sections.accounts[0].expenses).toEqual([
-      { date: '20.12.2025', statement: '', purpose: 'Material', amount: '10,50 EUR' },
+      { date: '20.12.25', statement: '', purpose: 'Material', amount: '10,50 EUR' },
     ]);
     expect(JSON.stringify(sections)).not.toMatch(/Überweisungsauftrag|Echtzeitüberweisung/);
     const selected = '10000001';
