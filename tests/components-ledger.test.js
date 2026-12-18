@@ -254,6 +254,7 @@ describe('Einnahmen und Ausgaben', () => {
             purpose: 'Beitrag Verein',
             amountCents: 2500,
             accountNumber: '10000001',
+            statementNumber: '1/2026',
           },
           {
             id: 2,
@@ -262,6 +263,7 @@ describe('Einnahmen und Ausgaben', () => {
             purpose: 'Altjahr Ausgabe',
             amountCents: 500,
             accountNumber: '10000001',
+            statementNumber: '2/2024',
           },
           {
             id: 3,
@@ -292,20 +294,37 @@ describe('Einnahmen und Ausgaben', () => {
     expect(within(filters).getByRole('button', { name: '2024' })).toBeTruthy();
     expect(screen.getByText('Beitrag Verein')).toBeTruthy();
     expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
-    fireEvent.click(screen.getByText('Kontoauszüge'));
-    expect(screen.getByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
-    expect(screen.getByText('10000001_2024_Nr.002_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.queryByText('Kontoauszüge')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Auszug 1/2026 anzeigen' }).style.fontSize).toBe(
+      'inherit'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Auszug 1/2026 anzeigen' }).style.textDecoration
+    ).toBe('none');
     fireEvent.click(within(filters).getByRole('button', { name: '2024' }));
     expect(screen.queryByText('Beitrag Verein')).toBeNull();
     expect(section('Einnahmen').getByText('Altjahr Einnahme')).toBeTruthy();
     expect(section('Ausgaben').getByText('Altjahr Ausgabe')).toBeTruthy();
     expect(section('Einnahmen').queryByText('Altjahr Ausgabe')).toBeNull();
-    expect(screen.queryByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
-    expect(screen.getByText('10000001_2024_Nr.002_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Auszug 1/2026 anzeigen' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Auszug 2/2024 anzeigen' })).toBeTruthy();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Auszug 2/2024 anzeigen' }));
+    expect(
+      within(screen.getByRole('dialog'))
+        .getByRole('link', { name: 'Herunterladen' })
+        .getAttribute('href')
+    ).toBe('/kontoauszug/12');
+    vi.unstubAllGlobals();
     fireEvent.click(within(filters).getByRole('button', { name: 'Alle' }));
     expect(screen.getByText('Beitrag Verein')).toBeTruthy();
     expect(screen.getByText('Altjahr Ausgabe')).toBeTruthy();
-    expect(screen.getByText('10000001_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Auszug 1/2026 anzeigen' })).toBeTruthy();
   });
 
   it('zeigt unter dem Jahresfilter den Kontostand des letzten Auszugs', () => {
@@ -604,7 +623,9 @@ describe('Einnahmen und Ausgaben', () => {
     render(
       h(LedgerPanel, {
         entries: [
-          ...entries,
+          ...entries.map((entry) =>
+            entry.accountNumber === '3031838740' ? { ...entry, statementNumber: '1/2026' } : entry
+          ),
           {
             id: 7,
             kind: 'income',
@@ -612,6 +633,7 @@ describe('Einnahmen und Ausgaben', () => {
             purpose: 'Saldo Giro',
             amountCents: 100,
             accountNumber: '31838740',
+            statementNumber: '4/2026',
           },
         ],
         selectedAccount: '31838740',
@@ -622,22 +644,13 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    const accountField = screen.getByLabelText('Konto');
-    const statements = screen.getByText('Kontoauszüge');
-    const search = screen.getByLabelText('Suche');
-    expect(
-      accountField.compareDocumentPosition(statements) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      statements.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    fireEvent.click(statements);
-    expect(screen.getByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeTruthy();
-    expect(screen.queryByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeNull();
+    expect(screen.queryByText('Kontoauszüge')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Auszug 4/2026 anzeigen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Auszug 1/2026 anzeigen' })).toBeNull();
     expect(screen.queryByText('notiz.pdf')).toBeNull();
     fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '3031838740' } });
-    expect(screen.getByText('3031838740_2026_Nr.001_Kontoauszug.pdf')).toBeTruthy();
-    expect(screen.queryByText('31838740_2026_Nr.004_Kontoauszug.pdf')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Auszug 1/2026 anzeigen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Auszug 4/2026 anzeigen' })).toBeNull();
   });
 
   it('wählt für Bericht und Körperschaftsteuer die letzten drei Jahre', () => {

@@ -39,6 +39,7 @@ import {
   resolveAccountNumber,
   splitStatementItems,
   statementYearFromName,
+  statementFileFor,
   statementsForAccount,
 } from '../lib/statement.mjs';
 import { useTestState } from './helpers.js';
@@ -231,6 +232,19 @@ describe('Kontoauszug', () => {
       '2025'
     );
     expect(bundled.map((file) => file.name)).toEqual(['auszüge 25.pdf']);
+    const filesForNumber = [
+      { id: 1, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
+      { id: 2, name: 'Kto. 31838740 Auszug 03-2025.pdf' },
+      { id: 3, name: 'auszüge 25.pdf', accountNumbers: '31838740 1015453600', statementYears: '2025' },
+      { id: 4, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
+    ];
+    expect(statementFileFor(filesForNumber, '31838740', '4/2026')?.id).toBe(1);
+    expect(statementFileFor(filesForNumber, '31838740', '3/2025')?.id).toBe(2);
+    expect(statementFileFor(filesForNumber, '1015453600', '1/2025')?.id).toBe(3);
+    expect(statementFileFor(filesForNumber, '31838740', '1/2025')?.id).toBe(3);
+    expect(statementFileFor(filesForNumber, '31838740', '1/2026')).toBeNull();
+    expect(statementFileFor(filesForNumber, '31838740', 'nein')).toBeNull();
+    expect(statementFileFor(null, '31838740', '4/2026')).toBeNull();
     expect(
       statementsForAccount(
         [{ name: 'auszüge 25.pdf', accountNumbers: '31838740 1015453600', statementYears: '2025' }],
