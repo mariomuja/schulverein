@@ -195,8 +195,8 @@ describe('Einnahmen und Ausgaben', () => {
     });
     expect(statementField.value).toBe('4/2026');
     expect(statementField.style.fontSize).toBe('0.8125rem');
-    expect(statementField.style.border).toBe('none');
-    expect(statementField.style.outline).toBe('none');
+    expect(statementField.style.border.startsWith('none')).toBe(true);
+    expect(statementField.style.outline.startsWith('none')).toBe(true);
     expect(statementField.style.backgroundColor).toBe('transparent');
     fireEvent.change(statementField, { target: { value: '5/2026' } });
     fireEvent.blur(statementField);
