@@ -553,7 +553,7 @@ export default function LedgerPanel({
           const head = splitAt >= 0 ? line.slice(0, splitAt) : line;
           const tail = splitAt >= 0 ? line.slice(splitAt + 1) : '';
           return (
-            <p className="mb-1" key={line}>
+            <p className="mb-1" key={line} style={{ fontSize: '0.8125rem' }}>
               {head}
               {tail ? (
                 <>
