@@ -3,6 +3,7 @@ import { alreadyImportedMessage, planStatementImport } from '../lib/ledger-impor
 import { buildLedgerPdf, ledgerReportSections } from '../lib/ledger-pdf.js';
 import {
   listLedgerEntries,
+  listStatementBalanceRows,
   listStatementFiles,
   readLedgerAccountBalances,
   readLedgerBalanceCents,
@@ -267,6 +268,8 @@ describe('Kontoauszug', () => {
     expect(selectedLedgerAccount(['10000001', '31838740'], '')).toBe('31838740');
     expect(selectedLedgerAccount(['10000001', '31838740'], 'kein-konto')).toBe('31838740');
     expect(parsed.statementKey).toBe('termingeld-6|1/2026|2026|2026-01-31');
+    expect(parsed.openingBalanceCents).toBe(10000);
+    expect(parsed.openingBalanceOn).toBe('2025-12-15');
     expect(parsed.closingBalanceCents).toBe(11550);
     expect(parsed.closingBalanceOn).toBe('2026-01-31');
     expect(newerStatementBalance('2026-11-10', '2026-12-07')).toBe(true);
@@ -577,6 +580,53 @@ describe('ledger queries', () => {
         amountCents: 1050,
         accountNumber: '',
         statementNumber: '',
+      },
+    ]);
+
+    globalThis.__pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          account_number: '31838740',
+          statement_number: '1/2025',
+          opening_cents: 100,
+          opening_on: '2025-01-02',
+          closing_cents: 250,
+          closing_on: '2025-01-31',
+          income_cents: 200,
+          expense_cents: 50,
+        },
+        {
+          account_number: null,
+          statement_number: null,
+          opening_cents: 0,
+          opening_on: null,
+          closing_cents: 0,
+          closing_on: null,
+          income_cents: 0,
+          expense_cents: null,
+        },
+      ],
+    });
+    expect(await listStatementBalanceRows()).toEqual([
+      {
+        accountNumber: '31838740',
+        statementNumber: '1/2025',
+        openingCents: 100,
+        openingOn: '2025-01-02',
+        closingCents: 250,
+        closingOn: '2025-01-31',
+        incomeCents: 200,
+        expenseCents: 50,
+      },
+      {
+        accountNumber: '',
+        statementNumber: '',
+        openingCents: 0,
+        openingOn: '',
+        closingCents: 0,
+        closingOn: '',
+        incomeCents: 0,
+        expenseCents: 0,
       },
     ]);
   });
