@@ -7,6 +7,7 @@ import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { reportJoinFailure, submitJoin } from '../app/actions';
 import { joinMailText } from '../lib/join-i18n.mjs';
+import { sepaOnlyMessage } from '../lib/join-sepa-access.mjs';
 import { ibanEntryState, sepaIbanParts } from '../lib/iban.mjs';
 import { maskEmail, validEmail } from '../lib/patterns.mjs';
 import { readAccountHolder } from '../lib/names';
@@ -59,7 +60,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     mindest: copy.minimum,
     mensch: copy.human,
     abgelehnt: copy.rejected,
-    land: copy.sepaOnly,
+    land: sepaOnlyMessage(copy.sepaOnly, lang),
     pruefung: copy.checking,
   };
   const router = useRouter();

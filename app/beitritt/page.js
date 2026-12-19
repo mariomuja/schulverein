@@ -13,7 +13,7 @@ import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs'
 import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
 import { recordJoinUsage } from '../../lib/join-usage.mjs';
-import { joinAccessAllowed } from '../../lib/join-sepa-access.mjs';
+import { joinAccessAllowed, sepaOnlyMessage } from '../../lib/join-sepa-access.mjs';
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -55,7 +55,7 @@ export async function JoinScreen({ searchParams }) {
           </Suspense>
         </div>
         <div className="alert alert-warning" role="alert">
-          {copy.sepaOnly}
+          {sepaOnlyMessage(copy.sepaOnly, lang)}
         </div>
       </div>
     );

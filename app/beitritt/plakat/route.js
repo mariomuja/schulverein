@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { joinCopy, joinLanguage } from '../../../lib/join-i18n.mjs';
-import { joinAccessAllowed } from '../../../lib/join-sepa-access.mjs';
+import { joinAccessAllowed, sepaOnlyMessage } from '../../../lib/join-sepa-access.mjs';
 import { recordJoinUsage } from '../../../lib/join-usage.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const lang = joinLanguage(new URL(request.url).searchParams.get('sprache'));
   if (!joinAccessAllowed(request.headers)) {
-    return new Response(joinCopy(lang).sepaOnly, {
+    return new Response(sepaOnlyMessage(joinCopy(lang).sepaOnly, lang), {
       status: 403,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
