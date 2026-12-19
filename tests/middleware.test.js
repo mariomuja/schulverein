@@ -158,7 +158,7 @@ describe('middleware', () => {
     expect(counted.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
   });
 
-  it('sperrt Beitrittspfade ausserhalb von SEPA und laesst die Hinweisseite zu', () => {
+  it('sperrt Beitrittspfade ausserhalb von Deutschland und laesst die Hinweisseite zu', () => {
     const blockedFlyer = call({
       pathname: '/Flyer_2026.pdf',
       headers: { 'x-vercel-ip-country': 'US' },
@@ -193,6 +193,13 @@ describe('middleware', () => {
       headers: { 'x-vercel-ip-country': 'DE' },
     });
     expect(allowed.status).toBe(200);
+
+    const austria = call({
+      pathname: '/beitritt/plakat',
+      headers: { 'x-vercel-ip-country': 'AT' },
+    });
+    expect(austria.status).toBe(307);
+    expect(austria.headers.get('location')).toBe('https://example.test/beitritt');
 
     const preview = call({
       pathname: '/beitritt/flyer',

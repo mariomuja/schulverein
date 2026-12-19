@@ -1,7 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { resendWelcomeMail } from '../../actions';
-import { joinCopy } from '../../../lib/join-i18n.mjs';
-import { joinAccessAllowed, sepaOnlyMessage } from '../../../lib/join-sepa-access.mjs';
+import JoinLocationNotice from '../../../components/JoinLocationNotice';
+import { joinAccessAllowed } from '../../../lib/join-sepa-access.mjs';
 import { validEmail } from '../../../lib/patterns.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export default async function JoinDonePage(props) {
         <div className="col-12 col-lg-8 col-xl-7">
           <h1 className="h4 mb-3">Mitgliedschaft</h1>
           <div className="alert alert-warning" role="alert">
-            {sepaOnlyMessage(joinCopy('de').sepaOnly, 'de')}
+            <JoinLocationNotice />
           </div>
         </div>
       </div>
