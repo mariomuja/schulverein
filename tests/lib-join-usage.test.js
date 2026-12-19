@@ -99,14 +99,20 @@ describe('join usage', () => {
         { day: 'kaputt', kind: 'seite', language: 'de', country: 'DE', hits: 1 },
         { day: '2026-12-19', kind: 'seite', language: 'de', country: 'DE', hits: 0 },
         { day: '2026-12-19', kind: 'sonst', language: 'fr', country: 'FR', hits: 2 },
+        { kind: 'seite', language: 'tr', country: 'TR', hits: 1 },
+        { day: '2026-12-19', language: 'tr', country: 'TR', hits: 1 },
+        { day: '2026-12-19', kind: 'seite', language: 'es', country: 'ES', hits: 1 },
+        { day: '2026-12-19', kind: 'seite', language: 'fr', country: 'FR', hits: 1 },
+        { day: '2026-12-19', kind: 'plakat', language: 'es', country: 'ES', hits: 2 },
+        { day: '2026-12-19', kind: 'flyer', language: 'fr', country: 'FR', hits: 2 },
         null,
       ],
       '2026-12-19'
     );
-    expect(summary.periods[0]).toMatchObject({ label: 'Letzte 7 Tage', seite: 5, flyer: 6 });
-    expect(summary.periods[1].seite).toBe(7);
-    expect(summary.periods[2]).toMatchObject({ seite: 7, plakat: 3, flyer: 6 });
-    expect(summary.languages.map((row) => row.id)).toEqual(['de', 'en']);
+    expect(summary.periods[0]).toMatchObject({ label: 'Letzte 7 Tage', seite: 7, flyer: 8 });
+    expect(summary.periods[1].seite).toBe(9);
+    expect(summary.periods[2]).toMatchObject({ seite: 9, plakat: 5, flyer: 8 });
+    expect(summary.languages.map((row) => row.id)).toEqual(['de', 'en', 'es', 'fr']);
     expect(summary.countries.map((row) => row.label)).toEqual(['Deutschland', 'Österreich']);
     expect(summary.downloads[0]).toMatchObject({ id: 'en', flyer: 5 });
     expect(summary.empty).toBe(false);

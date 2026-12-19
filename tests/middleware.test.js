@@ -137,6 +137,13 @@ describe('middleware', () => {
     expect(english.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
     expect(english.headers.get('location')).toBeNull();
     expect(config.matcher).toContain('/Flyer_2026.pdf');
+
+    const counted = call({
+      pathname: '/beitritt/flyer',
+      headers: { 'x-join-flyer-lang': 'en' },
+    });
+    expect(counted.status).toBe(200);
+    expect(counted.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
   });
 
   it('lets a join session read the app version', () => {
