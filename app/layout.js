@@ -14,6 +14,7 @@ import '@fontsource/patrick-hand/latin-ext-400.css';
 import './globals.css';
 
 export const metadata = {
+  metadataBase: new URL('https://schulverein.vercel.app'),
   title: 'Förderanträge · Schulverein Gymnasium Heidberg',
   description: 'Abstimmung über Förderanträge des Schulvereins des Gymnasiums Heidberg e.V.',
   robots: { index: false, follow: false },

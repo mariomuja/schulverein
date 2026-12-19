@@ -716,6 +716,20 @@ describe('seiten und routen', () => {
       JSON.stringify(await join.JoinScreen({ searchParams: params({ sprache: 'en' }) }))
     ).toContain('flyer-card');
     expect((await join.default({ searchParams: params({}) })).type).toBe(join.JoinScreen);
+    expect(
+      JSON.stringify(await join.JoinScreen({ searchParams: params({}) }))
+    ).toContain('application/ld+json');
+    const germanShare = await join.generateMetadata({ searchParams: params({}) });
+    expect(germanShare.title).toBe('Werde Mitglied im Schulverein');
+    expect(germanShare.robots.index).toBe(true);
+    expect(germanShare.alternates.canonical).toBe('https://schulverein.vercel.app/beitritt');
+    const englishShare = await join.generateMetadata({
+      searchParams: params({ sprache: ['en'] }),
+    });
+    expect(englishShare.openGraph.locale).toBe('en_GB');
+    expect(englishShare.alternates.canonical).toBe(
+      'https://schulverein.vercel.app/beitritt?sprache=en'
+    );
 
     const token = 'a'.repeat(24);
     expect(
@@ -730,7 +744,7 @@ describe('seiten und routen', () => {
     state.joinToken = true;
     expect(
       (await tokenPage.generateMetadata({ params: params({ token }) })).title.absolute
-    ).toContain('Neues Mitglied');
+    ).toBe('Werde Mitglied im Schulverein');
     state.user = null;
     state.tokenMatch = false;
     expect(

@@ -5,20 +5,18 @@ import { isJoinAccount, isMembersAdmin } from '../../../lib/access';
 import { getJoinUser, getUser } from '../../../lib/auth';
 import { isJoinLoginToken, tokenMatchesSession, tokenPattern } from '../../../lib/login';
 import { HomeScreen } from '../page';
+import { joinShareMetadata } from '../../../lib/join-share.mjs';
 
 export const dynamic = 'force-dynamic';
-
-const joinTitle = 'Neues Mitglied - Schulverein des Gymnasiums Heidberg e.V.';
-const joinDescription =
-  'Ich möchte Mitglied im Schulverein des Gymnasiums Heidberg e.V. in Hamburg werden.';
 
 export async function generateMetadata({ params }) {
   const { token } = await params;
   if (await isJoinLoginToken(token)) {
+    const share = joinShareMetadata('de');
     return {
-      title: { absolute: joinTitle },
-      description: joinDescription,
-      openGraph: { title: joinTitle, description: joinDescription },
+      ...share,
+      title: { absolute: share.title },
+      robots: { index: false, follow: false },
     };
   }
   return { title: 'Förderanträge · Schulverein Gymnasium Heidberg' };
