@@ -5,7 +5,6 @@ import { logout } from '../app/actions';
 import { canAdministerUsers, isJoinAccount } from '../lib/access';
 import { getBoardChromeUser, getJoinUser } from '../lib/auth';
 import { accountLinks } from '../lib/account-links';
-import { listTokenChanges } from '../lib/changes';
 import BoardChat from './BoardChat';
 import TokenReminder from './TokenReminder';
 import UserAdmin from './UserAdmin';
@@ -37,7 +36,6 @@ export default async function SiteHeader() {
   const visibleAccounts = canAdminister
     ? accounts
     : accounts.filter((account) => account.id === user.id);
-  const tokenChanges = user ? await listTokenChanges(canAdminister ? {} : { name: user.name }) : [];
 
   return (
     <header className="bg-white border-bottom">
@@ -63,7 +61,6 @@ export default async function SiteHeader() {
                 accounts={visibleAccounts}
                 canAdminister={canAdminister}
                 currentUserId={user.id}
-                tokenChanges={tokenChanges}
               />
             </Suspense>
           </div>
