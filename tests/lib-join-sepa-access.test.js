@@ -4,6 +4,8 @@ import {
   joinAccessCountry,
   joinAccessPreview,
   sepaAccessCountries,
+  sepaCountryNames,
+  sepaOnlyMessage,
 } from '../lib/join-sepa-access.mjs';
 
 function headers(values = {}) {
@@ -39,5 +41,11 @@ describe('join sepa access', () => {
         headers({ 'x-vercel-ip-country': 'US', 'user-agent': 'facebookexternalhit/1.1' })
       )
     ).toBe(true);
+    expect(sepaCountryNames()).toContain('Deutschland');
+    expect(sepaCountryNames('')).toContain('Deutschland');
+    expect(sepaCountryNames('en')).toContain('Germany');
+    expect(sepaCountryNames('de')).toEqual([...sepaCountryNames('de')].sort((a, b) => a.localeCompare(b, 'de')));
+    expect(sepaOnlyMessage('Satz.', 'de')).toMatch(/^Satz\. \(.*Deutschland.*\)$/);
+    expect(sepaOnlyMessage('Satz.')).toContain('Deutschland');
   });
 });

@@ -3,7 +3,7 @@ import ConfirmJoinButton from '../../../../components/ConfirmJoinButton';
 import { confirmJoin } from '../../../actions';
 import { mandateHash, readJoinRequest } from '../../../../lib/join';
 import { joinCopy } from '../../../../lib/join-i18n.mjs';
-import { joinAccessAllowed } from '../../../../lib/join-sepa-access.mjs';
+import { joinAccessAllowed, sepaOnlyMessage } from '../../../../lib/join-sepa-access.mjs';
 import { formatEuro } from '../../../../lib/money';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
         <div className="col-12 col-lg-8 col-xl-7">
           <h1 className="h4">Bestätigung</h1>
           <div className="alert alert-warning" role="alert">
-            {joinCopy('de').sepaOnly}
+            {sepaOnlyMessage(joinCopy('de').sepaOnly, 'de')}
           </div>
         </div>
       </div>
