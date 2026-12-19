@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { cookies, headers } from 'next/headers';
 import { logout } from '../app/actions';
 import { canAdministerUsers, isJoinAccount } from '../lib/access';
-import { getJoinUser, getUser } from '../lib/auth';
+import { getBoardChromeUser, getJoinUser } from '../lib/auth';
 import { accountLinks } from '../lib/account-links';
 import { listTokenChanges } from '../lib/changes';
 import BoardChat from './BoardChat';
@@ -29,7 +29,7 @@ export default async function SiteHeader() {
       </header>
     );
   }
-  const user = await getUser();
+  const user = await getBoardChromeUser();
   const jar = await cookies();
   const showTokenHint = jar.get('sv_token_hint')?.value === '1';
   const accounts = user ? await accountLinks() : [];

@@ -979,13 +979,20 @@ describe('seiten und routen', () => {
     ];
     globalThis.__next.cookies.set('sv_token_hint', '1');
     expect(JSON.stringify(await header.default())).toContain('Abmelden');
+    globalThis.__next.headers.set('x-login-token', 'a'.repeat(24));
+    state.tokenMatch = false;
+    expect(JSON.stringify(await header.default())).not.toContain('Benutzerverwaltung');
+    expect(JSON.stringify(await layout.default({ children: 'Inhalt' }))).not.toContain('Abmelden');
+    state.tokenMatch = true;
+    expect(JSON.stringify(await header.default())).toContain('Benutzerverwaltung');
+    globalThis.__next.headers.delete('x-login-token');
     signIn(reader);
     expect(JSON.stringify(await header.default())).toContain('Abmelden');
     state.user = null;
     globalThis.__next.cookies.clear();
     expect(JSON.stringify(await header.default())).toContain('logo');
 
-    expect(JSON.stringify(await tabs.default({ active: 'antraege' }))).toContain('Förderanträge');
+    expect(JSON.stringify(await tabs.default({ active: 'antraege' }))).not.toContain('Förderanträge');
     signIn();
     expect(JSON.stringify(await tabs.default({ active: 'aenderungen' }))).toContain('Änderungen');
     signIn({ ...writer, role_label: '' });

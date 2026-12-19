@@ -54,9 +54,12 @@ beforeEach(() => {
   globalThis.__next.searchParams = new URLSearchParams();
   lastUsedAt = null;
   sentMailCount = 0;
+  tokenMatchRows = [];
   globalThis.__pg.query.mockImplementation(async (text) => {
     const sql = String(text);
     if (sql.includes('FROM sessions')) return { rows: sessionRows, rowCount: sessionRows.length };
+    if (sql.includes('login_token = $2'))
+      return { rows: tokenMatchRows, rowCount: tokenMatchRows.length };
     if (sql.includes('last_used_at FROM')) {
       return {
         rows: lastUsedAt ? [{ last_used_at: lastUsedAt }] : [],
@@ -79,6 +82,7 @@ afterEach(() => {
 let sessionRows = [];
 let userRows = [];
 let tokenRows = [];
+let tokenMatchRows = [];
 let lastUsedAt = null;
 let sentMailCount = 0;
 
@@ -104,14 +108,23 @@ describe('SectionTabs', () => {
     expect(screen.queryByText('Mitglieder')).toBeNull();
     expect(screen.queryByText('eMails')).toBeNull();
     expect(screen.queryByText('Vorlagen')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Dokumente' }).getAttribute('href')).toBe('/dokumente');
-    const notice = document.querySelector("[data-notice='antrag']");
-    const tabList = document.querySelector('.nav-tabs');
-    expect(document.querySelector('.courage-box')).toBeNull();
-    expect(notice.compareDocumentPosition(tabList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Förderanträge' }).className).toContain('active');
+    expect(screen.queryByRole('link', { name: 'Dokumente' })).toBeNull();
+    expect(document.querySelector('.nav-tabs')).toBeNull();
+    expect(document.querySelector("[data-notice='antrag']")).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Förderanträge' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Änderungen' })).toBeNull();
     view.unmount();
+
+    globalThis.__next.cookies.set('sv_session', 'session');
+    sessionRows = [dbUser()];
+    globalThis.__next.headers.set('x-login-token', 'a'.repeat(24));
+    tokenMatchRows = [];
+    view = render(await SectionTabs({ active: 'antraege' }));
+    expect(document.querySelector('.nav-tabs')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Förderanträge' })).toBeNull();
+    view.unmount();
+    globalThis.__next.headers.delete('x-login-token');
+    tokenMatchRows = [];
 
     globalThis.__next.cookies.set('sv_session', 'session');
     sessionRows = [dbUser({ role_label: '', members_access: 'read', can_write: false })];
@@ -257,6 +270,7 @@ describe('SectionTabs', () => {
       ? shell.props.children
       : [shell.props.children];
     expect(guestKids.some((child) => child?.props?.children === 'Gastinhalt')).toBe(true);
+    expect(guestKids.some((child) => child?.type === SectionTabs)).toBe(false);
 
     globalThis.__next.cookies.set('sv_session', 'session');
     sessionRows = [dbUser()];
@@ -306,6 +320,16 @@ describe('SiteHeader', () => {
     expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull();
     expect(document.querySelector('header')).toBeTruthy();
     view.unmount();
+
+    globalThis.__next.cookies.set('sv_session', 'session');
+    sessionRows = [dbUser()];
+    globalThis.__next.headers.set('x-login-token', 'b'.repeat(24));
+    tokenMatchRows = [];
+    view = render(await SiteHeader());
+    expect(screen.queryByRole('button', { name: 'Abmelden' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Benutzerverwaltung' })).toBeNull();
+    view.unmount();
+    globalThis.__next.headers.delete('x-login-token');
 
     globalThis.__next.cookies.set('sv_session', 'session');
     globalThis.__next.cookies.set('sv_token_hint', '1');
