@@ -981,10 +981,10 @@ describe('seiten und routen', () => {
     expect(JSON.stringify(await header.default())).toContain('Abmelden');
     globalThis.__next.headers.set('x-login-token', 'a'.repeat(24));
     state.tokenMatch = false;
-    expect(JSON.stringify(await header.default())).not.toContain('Benutzerverwaltung');
+    expect(JSON.stringify(await header.default())).not.toContain('Abmelden');
     expect(JSON.stringify(await layout.default({ children: 'Inhalt' }))).not.toContain('Abmelden');
     state.tokenMatch = true;
-    expect(JSON.stringify(await header.default())).toContain('Benutzerverwaltung');
+    expect(JSON.stringify(await header.default())).toContain('Abmelden');
     globalThis.__next.headers.delete('x-login-token');
     signIn(reader);
     expect(JSON.stringify(await header.default())).toContain('Abmelden');
