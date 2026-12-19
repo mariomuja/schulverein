@@ -17,7 +17,7 @@ function headers(values = {}) {
 }
 
 describe('join sepa access', () => {
-  it('kennt die SEPA-Länder und lässt unbekannte oder erlaubte Aufrufe zu', () => {
+  it('kennt die SEPA-Länder und sperrt unbekannte Aufrufe', () => {
     expect(sepaAccessCountries.has('DE')).toBe(true);
     expect(sepaAccessCountries.has('GB')).toBe(true);
     expect(sepaAccessCountries.has('YT')).toBe(true);
@@ -30,10 +30,10 @@ describe('join sepa access', () => {
     expect(joinAccessPreview('facebookexternalhit/1.1')).toBe(true);
     expect(joinAccessPreview()).toBe(false);
     expect(joinAccessPreview(null)).toBe(false);
-    expect(joinAccessAllowed()).toBe(true);
-    expect(joinAccessAllowed(null)).toBe(true);
-    expect(joinAccessAllowed({})).toBe(true);
-    expect(joinAccessAllowed(headers())).toBe(true);
+    expect(joinAccessAllowed()).toBe(false);
+    expect(joinAccessAllowed(null)).toBe(false);
+    expect(joinAccessAllowed({})).toBe(false);
+    expect(joinAccessAllowed(headers())).toBe(false);
     expect(joinAccessAllowed(headers({ 'x-vercel-ip-country': 'de' }))).toBe(true);
     expect(joinAccessAllowed(headers({ 'x-vercel-ip-country': 'US' }))).toBe(false);
     expect(
@@ -41,6 +41,7 @@ describe('join sepa access', () => {
         headers({ 'x-vercel-ip-country': 'US', 'user-agent': 'facebookexternalhit/1.1' })
       )
     ).toBe(true);
+    expect(joinAccessAllowed(headers({ 'user-agent': 'facebookexternalhit/1.1' }))).toBe(true);
     expect(sepaCountryNames()).toContain('Deutschland');
     expect(sepaCountryNames('')).toContain('Deutschland');
     expect(sepaCountryNames('en')).toContain('Germany');

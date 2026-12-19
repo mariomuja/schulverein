@@ -326,6 +326,7 @@ beforeEach(async () => {
   globalThis.__pg.query.mockImplementation(async (text) => answer(String(text)));
   globalThis.__next.headers.set('x-forwarded-host', 'schulverein.vercel.app');
   globalThis.__next.headers.set('x-forwarded-proto', 'https');
+  globalThis.__next.headers.set('x-vercel-ip-country', 'DE');
   const mail = await import('../lib/mail.mjs');
   mail.sendPlainMail.mockReset();
   mail.sendPlainMail.mockResolvedValue(true);
@@ -396,9 +397,15 @@ describe('seiten und routen', () => {
       (await call(sepa.GET, 'http://localhost/mitglieder/sepa')).headers.get('content-type')
     ).toContain('windows-1252');
 
-    const german = await poster.GET(new Request('http://localhost/beitritt/plakat'));
+    const german = await poster.GET(
+      new Request('http://localhost/beitritt/plakat', { headers: { 'x-vercel-ip-country': 'DE' } })
+    );
     expect(german.headers.get('content-disposition')).toContain('werde-mitglied.pdf');
-    const english = await poster.GET(new Request('http://localhost/beitritt/plakat?sprache=en'));
+    const english = await poster.GET(
+      new Request('http://localhost/beitritt/plakat?sprache=en', {
+        headers: { 'x-vercel-ip-country': 'DE' },
+      })
+    );
     expect(english.headers.get('content-disposition')).toContain('werde-mitglied-en.pdf');
     expect(proxy(request('/einnahmen', { cookie: 'abc', method: 'HEAD' })).status).toBe(307);
 
