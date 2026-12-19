@@ -76,7 +76,7 @@ export function proxy(request) {
 
   const flyer = flyerLanguage(pathname);
   if (flyer) {
-    const target = request.nextUrl.clone();
+    const target = new URL(request.nextUrl);
     target.pathname = '/beitritt/flyer';
     target.search = '';
     requestHeaders.set('x-join-flyer-lang', flyer);
