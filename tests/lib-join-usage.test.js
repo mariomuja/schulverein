@@ -113,7 +113,12 @@ describe('join usage', () => {
     expect(summary.periods[1].seite).toBe(9);
     expect(summary.periods[2]).toMatchObject({ seite: 9, plakat: 5, flyer: 8 });
     expect(summary.languages.map((row) => row.id)).toEqual(['de', 'en', 'es', 'fr']);
-    expect(summary.countries.map((row) => row.label)).toEqual(['Deutschland', 'Österreich']);
+    expect(summary.countries.map((row) => row.label)).toEqual([
+      'Deutschland',
+      'Frankreich',
+      'Österreich',
+      'Spanien',
+    ]);
     expect(summary.downloads[0]).toMatchObject({ id: 'en', flyer: 5 });
     expect(summary.empty).toBe(false);
     expect(summarizeJoinUsage([], '2026-12-19').empty).toBe(true);
