@@ -30,6 +30,8 @@ describe('join usage', () => {
     expect(joinUsageDay(new Date('2026-12-19T23:30:00Z'))).toBe('2026-12-20');
     expect(joinUsageShift('2026-03-01', -1)).toBe('2026-02-28');
     expect(joinUsageCountry(' de ')).toBe('DE');
+    expect(joinUsageCountry()).toBe('unbekannt');
+    expect(joinUsageCountry(null)).toBe('unbekannt');
     expect(joinUsageCountry('')).toBe('unbekannt');
     expect(joinUsageCountryLabel('DE')).toBe('Deutschland');
     expect(joinUsageCountryLabel('unbekannt')).toBe('Unbekannt');
@@ -37,6 +39,8 @@ describe('join usage', () => {
     expect(joinUsageLanguageLabel('de')).toBe('Deutsch');
     expect(joinUsageLanguageLabel('xx')).toBe('xx');
     expect(joinUsageIgnored('facebookexternalhit/1.1')).toBe(true);
+    expect(joinUsageIgnored()).toBe(false);
+    expect(joinUsageIgnored(null)).toBe(false);
     expect(joinUsageIgnored('Mozilla/5.0')).toBe(false);
 
     expect(
