@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import JoinFeedback from '../../components/JoinFeedback';
 import JoinForm, { JoinResendButton } from '../../components/JoinForm';
 import JoinLanguage from '../../components/JoinLanguage';
@@ -12,6 +12,7 @@ import { joinCopy, joinLanguage, joinLanguages, joinMailText } from '../../lib/j
 import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs';
 import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
+import { recordJoinUsage } from '../../lib/join-usage.mjs';
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -39,6 +40,7 @@ export async function JoinScreen({ searchParams }) {
   const sent = hint === 'gesendet';
   const lang = joinLanguage(params.sprache);
   const copy = joinCopy(lang);
+  await recordJoinUsage({ kind: 'seite', language: lang, headerList: await headers() });
   const jar = await cookies();
   const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
   const sentEmail = sent ? await readJoinResume(handle) : '';

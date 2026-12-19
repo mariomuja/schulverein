@@ -126,6 +126,19 @@ describe('middleware', () => {
     }
   });
 
+  it('rewrites flyer downloads onto the counted route', () => {
+    const german = call({ pathname: '/Flyer_2026.pdf', query: 'v=4' });
+    expect(german.status).toBe(200);
+    expect(german.headers.get('x-middleware-rewrite')).toBe('https://example.test/beitritt/flyer');
+
+    const english = call({ pathname: '/join/flyer-en.pdf', cookie: 'join-session' });
+    expect(english.status).toBe(200);
+    expect(english.headers.get('x-middleware-rewrite')).toContain('/beitritt/flyer');
+    expect(english.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
+    expect(english.headers.get('location')).toBeNull();
+    expect(config.matcher).toContain('/Flyer_2026.pdf');
+  });
+
   it('lets a join session read the app version', () => {
     const response = call({ pathname: '/api/version', cookie: 'join-session' });
     expect(response.status).toBe(200);

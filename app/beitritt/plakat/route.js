@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises';
 import path from 'path';
 import { joinLanguage } from '../../../lib/join-i18n.mjs';
+import { recordJoinUsage } from '../../../lib/join-usage.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export async function GET(request) {
   // Serve committed static posters. Dynamic canvas rendering needs vendored fonts that
   // are easy to drop from the Vercel serverless trace (blank text, QR+URL only).
   const pdf = await readFile(path.join(process.cwd(), 'public', 'join', `poster-${lang}.pdf`));
+  await recordJoinUsage({ kind: 'plakat', language: lang, headerList: request.headers });
   return new Response(pdf, {
     headers: {
       'Content-Type': 'application/pdf',

@@ -21,6 +21,12 @@ const reserved = new Set([
   'beitritt',
 ]);
 
+function flyerLanguage(pathname) {
+  if (pathname === '/Flyer_2026.pdf') return 'de';
+  const match = /^\/join\/flyer-([a-z]{2})\.pdf$/.exec(pathname);
+  return match ? match[1] : '';
+}
+
 function joinPathAllowed(pathname) {
   if (pathname === '/beitritt' || pathname.startsWith('/beitritt/')) return true;
   const parts = pathname.split('/').filter(Boolean);
@@ -43,6 +49,9 @@ export function proxy(request) {
   requestHeaders.delete('x-join-page');
   requestHeaders.delete('x-join-form');
   requestHeaders.delete('x-join-lang');
+  if (!request.nextUrl.pathname.startsWith('/beitritt/flyer')) {
+    requestHeaders.delete('x-join-flyer-lang');
+  }
   // Never trust a client-supplied flash header.
   requestHeaders.delete(BOARD_FLASH_HEADER);
 
@@ -65,6 +74,15 @@ export function proxy(request) {
     return response;
   };
 
+  const flyer = flyerLanguage(pathname);
+  if (flyer) {
+    const target = request.nextUrl.clone();
+    target.pathname = '/beitritt/flyer';
+    target.search = '';
+    requestHeaders.set('x-join-flyer-lang', flyer);
+    return finish(NextResponse.rewrite(target, { request: { headers: requestHeaders } }));
+  }
+
   const forward = () => finish(NextResponse.next({ request: { headers: requestHeaders } }));
   if (pathname === '/api/version') return forward();
   const joinSession = request.cookies.get('sv_join')?.value;
@@ -79,5 +97,16 @@ export function proxy(request) {
 export const config = {
   matcher: [
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|pdf|css|js|map|txt|woff2?)$).*)',
+    '/Flyer_2026.pdf',
+    '/join/flyer-en.pdf',
+    '/join/flyer-hi.pdf',
+    '/join/flyer-es.pdf',
+    '/join/flyer-fr.pdf',
+    '/join/flyer-bn.pdf',
+    '/join/flyer-ar.pdf',
+    '/join/flyer-tr.pdf',
+    '/join/flyer-zh.pdf',
+    '/join/flyer-vi.pdf',
+    '/join/flyer-th.pdf',
   ],
 };
