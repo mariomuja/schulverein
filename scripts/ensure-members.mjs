@@ -184,6 +184,16 @@ await db.query(
   `CREATE INDEX IF NOT EXISTS join_nonces_ip_created ON join_nonces (ip_hash, created_at)`
 );
 await db.query(`
+  CREATE TABLE IF NOT EXISTS join_usage (
+    day DATE NOT NULL,
+    kind TEXT NOT NULL,
+    language TEXT NOT NULL,
+    country TEXT NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, language, country)
+  )
+`);
+await db.query(`
   CREATE OR REPLACE FUNCTION schulverein_protect_join_user()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -294,6 +304,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_requests TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE join_requests_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_usage TO ${role}`);
   await db.query(`GRANT SELECT, INSERT ON mail_log TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_log_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE ON sent_mails TO ${role}`);

@@ -29,6 +29,7 @@ import { resetMailboxTask } from "../lib/mailbox-task.js"
 import { inboxLimit, readInbox } from "../lib/inbox.mjs"
 import { deleteImapMessage, listSentMails, readSentMailbox, sentMailLimit, syncSentMailbox } from "../lib/sent-mail.mjs"
 import { GET as posterGet } from "../app/beitritt/plakat/route.js"
+import { GET as flyerGet } from "../app/beitritt/flyer/route.js"
 import { GET as loginGet } from "../app/anmelden/[token]/route.js"
 import { GET as receiptGet } from "../app/beleg/[id]/route.js"
 import { GET as protocolGet } from "../app/protokoll/[id]/route.js"
@@ -174,6 +175,7 @@ function route(sql) {
   }
   if (sql.includes("confirm_hash") && sql.includes("from members")) return ok(state.draft ? [state.draft] : [])
   if (sql.includes("from join_requests")) return ok(state.joinRequest ? [state.joinRequest] : [])
+  if (sql.includes("from join_usage")) return ok(state.joinUsage ?? [])
   if (sql.includes("vorankuendigung")) return ok(state.debitNotice ? [{ id: 1 }] : [])
   if (sql.includes("count(*)")) return ok([{ count: 0 }])
   return null
@@ -807,6 +809,26 @@ describe("member, statistics, and template pages", () => {
     ]
     await show(await StatisticsPage())
     expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
+    expect(screen.getByText("Noch keine Nutzung gezählt.")).toBeTruthy()
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date())
+    state.joinUsage = [
+      { day: today, kind: "seite", language: "de", country: "DE", hits: 4 },
+      { day: today, kind: "plakat", language: "en", country: "DE", hits: 1 },
+      { day: today, kind: "flyer", language: "de", country: "unbekannt", hits: 2 },
+    ]
+    await show(await StatisticsPage())
+    expect(screen.queryByText("Noch keine Nutzung gezählt.")).toBeNull()
+    expect(screen.getByText("Nutzung der Beitrittsseite")).toBeTruthy()
+    expect(screen.getByText("Aufrufe nach Sprache")).toBeTruthy()
+    expect(screen.getByText("Aufrufe nach Land")).toBeTruthy()
+    expect(screen.getByText("Downloads nach Sprache")).toBeTruthy()
+    expect(screen.getByText("Deutschland")).toBeTruthy()
   })
 
   it("renders mail templates for readers and editors", async () => {
@@ -1210,6 +1232,17 @@ describe("route handlers", () => {
 
     const english = await posterGet(requestFor("/beitritt/plakat", "?sprache=en"))
     expect(english.headers.get("Content-Disposition")).toContain("werde-mitglied-en.pdf")
+    expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
+  })
+
+  it("downloads the German flyer and a translated flyer", async () => {
+    const german = await flyerGet(requestFor("/beitritt/flyer"))
+    expect(german.headers.get("Content-Type")).toBe("application/pdf")
+    expect(german.headers.get("Content-Disposition")).toContain("flyer_2026.pdf")
+    expect((await german.arrayBuffer()).byteLength).toBeGreaterThan(100)
+
+    const english = await flyerGet(new Request("http://localhost/beitritt/flyer", { headers: { "x-join-flyer-lang": "en" } }))
+    expect(english.headers.get("Content-Disposition")).toContain("flyer-en.pdf")
     expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
   })
 

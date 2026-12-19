@@ -71,7 +71,8 @@ describe('maintenance', () => {
       .mockResolvedValueOnce({ rowCount: 4 })
       .mockResolvedValueOnce({ rowCount: 2 })
       .mockResolvedValueOnce({ rowCount: 3 })
-      .mockResolvedValueOnce({ rowCount: 5 });
+      .mockResolvedValueOnce({ rowCount: 5 })
+      .mockResolvedValueOnce({ rowCount: 6 });
     expect(await runMaintenance()).toEqual({
       joinMails: 2,
       stuckMails: 0,
@@ -80,6 +81,7 @@ describe('maintenance', () => {
       auditLogs: 2,
       errorLogs: 3,
       mailLogs: 5,
+      joinUsage: 6,
       joinCleanup: true,
     });
     expect(retryPendingJoinMails).toHaveBeenCalled();
@@ -92,6 +94,7 @@ describe('maintenance', () => {
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 });
     expect(await runMaintenance()).toMatchObject({ joinMails: 0 });
   });
@@ -99,6 +102,7 @@ describe('maintenance', () => {
   it('meldet steckengebliebene Bestätigungsmails', async () => {
     globalThis.__pg.query
       .mockResolvedValueOnce({ rows: [{ n: 2 }] })
+      .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
@@ -118,7 +122,8 @@ describe('maintenance', () => {
       .mockRejectedValueOnce(new Error('rate'))
       .mockRejectedValueOnce(new Error('audit'))
       .mockRejectedValueOnce(new Error('error'))
-      .mockRejectedValueOnce(new Error('mail'));
+      .mockRejectedValueOnce(new Error('mail'))
+      .mockRejectedValueOnce(new Error('usage'));
     expect(await runMaintenance()).toEqual({
       joinMails: -1,
       stuckMails: -1,
@@ -127,6 +132,7 @@ describe('maintenance', () => {
       auditLogs: -1,
       errorLogs: -1,
       mailLogs: -1,
+      joinUsage: -1,
       joinCleanup: false,
     });
     expect(reportFailure).toHaveBeenCalled();

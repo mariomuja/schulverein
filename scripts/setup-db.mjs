@@ -638,6 +638,16 @@ await db.query(
   `CREATE INDEX IF NOT EXISTS join_nonces_ip_created ON join_nonces (ip_hash, created_at)`
 );
 await db.query(`
+  CREATE TABLE IF NOT EXISTS join_usage (
+    day DATE NOT NULL,
+    kind TEXT NOT NULL,
+    language TEXT NOT NULL,
+    country TEXT NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, language, country)
+  )
+`);
+await db.query(`
   CREATE TABLE IF NOT EXISTS bank_codes (
     blz CHAR(8) PRIMARY KEY,
     bic TEXT NOT NULL,
@@ -679,6 +689,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON mail_outbox TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE mail_outbox_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_nonces TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON join_usage TO ${role}`);
   await db.query(`GRANT SELECT ON bank_codes TO ${role}`);
 }
 
