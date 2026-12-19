@@ -52,7 +52,12 @@ describe('middleware', () => {
   it('continues without a join cookie and strips a client join header', () => {
     const response = call({
       pathname: '/mitglieder',
-      headers: { 'x-join-page': '1', 'x-join-form': '1', 'x-join-lang': 'en' },
+      headers: {
+        'x-join-page': '1',
+        'x-join-form': '1',
+        'x-join-lang': 'en',
+        'x-vercel-ip-country': 'DE',
+      },
     });
     expect(response.status).toBe(200);
     expect(joinHeader(response)).toBeNull();
@@ -62,7 +67,11 @@ describe('middleware', () => {
   });
 
   it('treats an empty join cookie as no session', () => {
-    const response = call({ pathname: '/einnahmen', cookie: '' });
+    const response = call({
+      pathname: '/einnahmen',
+      cookie: '',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
   });
@@ -89,28 +98,53 @@ describe('middleware', () => {
   });
 
   it('allows a token-shaped path for a join session', () => {
-    const response = call({ pathname: `/${'a'.repeat(20)}`, cookie: 'join-session' });
+    const response = call({
+      pathname: `/${'a'.repeat(20)}`,
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
     expect(joinHeader(response)).toBeNull();
   });
 
   it('redirects a join session away from reserved and other blocked paths', () => {
-    const reserved = call({ pathname: '/mitglieder', cookie: 'join-session' });
+    const reserved = call({
+      pathname: '/mitglieder',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(reserved.status).toBe(307);
     expect(reserved.headers.get('location')).toBe('https://example.test/beitritt');
 
-    const head = call({ pathname: '/api', method: 'HEAD', cookie: 'join-session' });
+    const head = call({
+      pathname: '/api',
+      method: 'HEAD',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(head.status).toBe(307);
     expect(head.headers.get('location')).toBe('https://example.test/beitritt');
 
-    const root = call({ pathname: '/', cookie: 'join-session' });
+    const root = call({
+      pathname: '/',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(root.status).toBe(307);
 
-    const nested = call({ pathname: '/einnahmen/bericht', cookie: 'join-session' });
+    const nested = call({
+      pathname: '/einnahmen/bericht',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(nested.status).toBe(307);
 
-    const short = call({ pathname: '/beitrittX', cookie: 'join-session' });
+    const short = call({
+      pathname: '/beitrittX',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(short.status).toBe(307);
 
     for (const pathname of [
@@ -126,7 +160,9 @@ describe('middleware', () => {
       '/dokumente',
       '/anmelden',
     ]) {
-      expect(call({ pathname, cookie: 'join-session' }).status).toBe(307);
+      expect(
+        call({ pathname, cookie: 'join-session', headers: { 'x-vercel-ip-country': 'DE' } }).status
+      ).toBe(307);
     }
   });
 
@@ -149,6 +185,7 @@ describe('middleware', () => {
     expect(english.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
     expect(english.headers.get('location')).toBeNull();
     expect(config.matcher).toContain('/Flyer_2026.pdf');
+    expect(config.matcher).toContain('/join/poster-de.pdf');
 
     const counted = call({
       pathname: '/beitritt/flyer',
@@ -158,7 +195,7 @@ describe('middleware', () => {
     expect(counted.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
   });
 
-  it('sperrt Beitrittspfade ausserhalb von Deutschland und laesst die Hinweisseite zu', () => {
+  it('sperrt die App ausserhalb von Deutschland und laesst die Hinweisseite zu', () => {
     const blockedFlyer = call({
       pathname: '/Flyer_2026.pdf',
       headers: { 'x-vercel-ip-country': 'US' },
@@ -216,6 +253,30 @@ describe('middleware', () => {
       headers: { 'user-agent': 'facebookexternalhit/1.1' },
     });
     expect(unknownPreview.status).toBe(200);
+
+    const board = call({ pathname: '/', headers: { 'x-vercel-ip-country': 'US' } });
+    expect(board.status).toBe(307);
+    expect(board.headers.get('location')).toBe('https://example.test/beitritt');
+
+    const homePreview = call({
+      pathname: '/',
+      headers: { 'x-vercel-ip-country': 'US', 'user-agent': 'facebookexternalhit/1.1' },
+    });
+    expect(homePreview.status).toBe(200);
+
+    const version = call({ pathname: '/api/version', headers: { 'x-vercel-ip-country': 'US' } });
+    expect(version.status).toBe(200);
+    const maintenance = call({
+      pathname: '/api/cron/maintenance',
+      headers: { 'x-vercel-ip-country': 'US' },
+    });
+    expect(maintenance.status).toBe(200);
+    const mail = call({ pathname: '/api/mail', headers: { 'x-vercel-ip-country': 'US' } });
+    expect(mail.status).toBe(200);
+    const inbox = call({ pathname: '/api/posteingang', headers: { 'x-vercel-ip-country': 'US' } });
+    expect(inbox.status).toBe(200);
+    const health = call({ pathname: '/api/health', headers: { 'x-vercel-ip-country': 'US' } });
+    expect(health.status).toBe(307);
   });
 
   it('lets a join session read the app version', () => {
@@ -225,11 +286,21 @@ describe('middleware', () => {
   });
 
   it('rejects blocked non-GET requests from a join session', () => {
-    const post = call({ pathname: '/mitglieder', method: 'POST', cookie: 'join-session' });
+    const post = call({
+      pathname: '/mitglieder',
+      method: 'POST',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(post.status).toBe(403);
     expect(post.headers.get('location')).toBeNull();
 
-    const put = call({ pathname: '/', method: 'PUT', cookie: 'join-session' });
+    const put = call({
+      pathname: '/',
+      method: 'PUT',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(put.status).toBe(403);
   });
 
@@ -237,7 +308,7 @@ describe('middleware', () => {
     const response = call({
       pathname: '/vorlagen',
       flash: 'gespeichert',
-      headers: { [BOARD_FLASH_HEADER]: 'spoofed' },
+      headers: { [BOARD_FLASH_HEADER]: 'spoofed', 'x-vercel-ip-country': 'DE' },
     });
     expect(response.status).toBe(200);
     expect(flashHeader(response)).toBe('gespeichert');
@@ -247,7 +318,7 @@ describe('middleware', () => {
   it('ignores a client flash header when no flash cookie is present', () => {
     const response = call({
       pathname: '/vorlagen',
-      headers: { [BOARD_FLASH_HEADER]: 'spoofed' },
+      headers: { [BOARD_FLASH_HEADER]: 'spoofed', 'x-vercel-ip-country': 'DE' },
     });
     expect(response.status).toBe(200);
     expect(flashHeader(response)).toBeNull();

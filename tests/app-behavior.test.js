@@ -288,7 +288,7 @@ function pdf(name = 'beleg.pdf') {
 
 function request(pathname, { cookie = '', method = 'GET' } = {}) {
   return {
-    headers: new Headers(),
+    headers: new Headers({ 'x-vercel-ip-country': 'DE' }),
     nextUrl: new URL(`http://localhost${pathname}`),
     url: `http://localhost${pathname}`,
     method,

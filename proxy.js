@@ -76,17 +76,19 @@ export function proxy(request) {
   };
 
   const flyer = flyerLanguage(pathname);
-  const joinArea = pathname === '/beitritt' || pathname.startsWith('/beitritt/') || Boolean(flyer);
-  if (joinArea && !joinAccessAllowed(request.headers)) {
-    if (pathname !== '/beitritt') {
-      if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return finish(new NextResponse(null, { status: 403 }));
-      }
-      const target = new URL('/beitritt', request.url);
-      const lang = request.nextUrl.searchParams?.get('sprache');
-      if (lang) target.searchParams.set('sprache', lang);
-      return finish(NextResponse.redirect(target));
+  const keyedOpen =
+    pathname === '/api/version' ||
+    pathname === '/api/cron/maintenance' ||
+    pathname === '/api/mail' ||
+    pathname === '/api/posteingang';
+  if (!keyedOpen && !joinAccessAllowed(request.headers) && pathname !== '/beitritt') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return finish(new NextResponse(null, { status: 403 }));
     }
+    const target = new URL('/beitritt', request.url);
+    const lang = request.nextUrl.searchParams?.get('sprache');
+    if (lang) target.searchParams.set('sprache', lang);
+    return finish(NextResponse.redirect(target));
   }
 
   if (flyer) {
@@ -122,5 +124,16 @@ export const config = {
     '/join/flyer-zh.pdf',
     '/join/flyer-vi.pdf',
     '/join/flyer-th.pdf',
+    '/join/poster-de.pdf',
+    '/join/poster-en.pdf',
+    '/join/poster-hi.pdf',
+    '/join/poster-es.pdf',
+    '/join/poster-fr.pdf',
+    '/join/poster-bn.pdf',
+    '/join/poster-ar.pdf',
+    '/join/poster-tr.pdf',
+    '/join/poster-zh.pdf',
+    '/join/poster-vi.pdf',
+    '/join/poster-th.pdf',
   ],
 };
