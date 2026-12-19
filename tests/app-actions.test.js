@@ -1177,6 +1177,7 @@ describe('users', () => {
     );
     assertHttps(created.loginUrl);
     expect(created.name).toBe('Bea');
+    expect(state.seen.some((sql) => sql.includes('insert into audit_log'))).toBe(true);
     expect(state.lastUserInsert[1]).toBe('Beisitzer im Vorstand');
     expect(state.lastUserInsert[8]).toBe('read');
     expect(state.lastUserInsert[9]).toBe(false);

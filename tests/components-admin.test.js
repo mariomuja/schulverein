@@ -65,6 +65,7 @@ beforeEach(() => {
     }
     if (sql.includes('FROM sent_mails')) return { rows: [{ count: sentMailCount }], rowCount: 1 };
     if (sql.includes('FROM users')) return { rows: userRows, rowCount: userRows.length };
+    if (sql.includes('tokenaenderungen')) return { rows: tokenRows, rowCount: tokenRows.length };
     return { rows: [], rowCount: 0 };
   });
 });
@@ -77,6 +78,7 @@ afterEach(() => {
 
 let sessionRows = [];
 let userRows = [];
+let tokenRows = [];
 let lastUsedAt = null;
 let sentMailCount = 0;
 
@@ -333,7 +335,33 @@ describe('SiteHeader', () => {
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
     expect(screen.getByText('Ida Beispiel')).toBeTruthy();
+    fireEvent.click(screen.getByText('Tokenänderungen'));
+    expect(screen.getByText('Bisher sind keine Tokenänderungen verzeichnet.')).toBeTruthy();
     view.unmount();
+
+    tokenRows = [
+      {
+        id: 8,
+        occurred_at: '2026-11-20T09:32:23.889Z',
+        actor_name: 'Max Mustermann',
+        action: 'token_erneuert',
+        detail: 'Neues Anmeldetoken für Max Mustermann erstellt.',
+      },
+      {
+        id: 7,
+        occurred_at: '2026-11-17T09:48:07.941Z',
+        actor_name: 'Max Mustermann',
+        action: 'token_deaktiviert',
+        detail: 'Anmeldetoken für Ida Beispiel deaktiviert.',
+      },
+    ];
+    view = render(await SiteHeader());
+    fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
+    fireEvent.click(screen.getByText('Tokenänderungen'));
+    expect(screen.getByText('Max Mustermann: Neues Anmeldetoken für Max Mustermann erstellt.')).toBeTruthy();
+    expect(screen.getByText('Max Mustermann: Anmeldetoken für Ida Beispiel deaktiviert.')).toBeTruthy();
+    view.unmount();
+    tokenRows = [];
 
     sessionRows = [dbUser({ role_label: 'Beisitzer', members_access: 'read' })];
     userRows = [
@@ -346,7 +374,33 @@ describe('SiteHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
     expect(screen.queryByText('Ida Beispiel')).toBeNull();
     expect(screen.getByText('Max Mustermann')).toBeTruthy();
+    fireEvent.click(screen.getByText('Tokenänderungen'));
+    expect(screen.getByText('Bisher sind keine Tokenänderungen verzeichnet.')).toBeTruthy();
     view.unmount();
+
+    tokenRows = [
+      {
+        id: 8,
+        occurred_at: '2026-11-20T09:32:23.889Z',
+        actor_name: 'Max Mustermann',
+        action: 'token_erneuert',
+        detail: 'Neues Anmeldetoken für Max Mustermann erstellt.',
+      },
+      {
+        id: 7,
+        occurred_at: '2026-11-17T09:48:07.941Z',
+        actor_name: 'Max Mustermann',
+        action: 'token_deaktiviert',
+        detail: 'Anmeldetoken für Ida Beispiel deaktiviert.',
+      },
+    ];
+    view = render(await SiteHeader());
+    fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
+    fireEvent.click(screen.getByText('Tokenänderungen'));
+    expect(screen.getByText('Max Mustermann: Neues Anmeldetoken für Max Mustermann erstellt.')).toBeTruthy();
+    expect(screen.queryByText('Max Mustermann: Anmeldetoken für Ida Beispiel deaktiviert.')).toBeNull();
+    view.unmount();
+    tokenRows = [];
   });
 });
 
@@ -647,6 +701,7 @@ function renderAdmin(props = {}) {
       accounts: props.accounts || [account()],
       canAdminister: props.canAdminister ?? true,
       currentUserId: props.currentUserId ?? 3,
+      tokenChanges: props.tokenChanges,
     })
   );
 }
