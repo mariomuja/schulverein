@@ -17,22 +17,21 @@ import {
   canReadSentMails,
   canReadStats,
 } from '../lib/access';
-import { getUser } from '../lib/auth';
+import { getBoardChromeUser } from '../lib/auth';
 import { givenName } from '../lib/names';
 
 export default async function SectionTabs({ active }) {
-  const user = await getUser();
+  const user = await getBoardChromeUser();
+  if (!user) return null;
   const onJoinPage = (await headers()).get('x-join-page') === '1';
   let freshMails = 0;
-  if (user) {
-    const arrived = await noteAppUse(user.id);
-    if (!onJoinPage && canReadSentMails(user)) freshMails = arrived;
-  }
+  const arrived = await noteAppUse(user.id);
+  if (!onJoinPage && canReadSentMails(user)) freshMails = arrived;
 
   return (
     <>
       {onJoinPage ? null : <div id="sv-chat-message-notice" />}
-      {user ? <ChatGreeting name={givenName(user.name)} /> : null}
+      <ChatGreeting name={givenName(user.name)} />
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
@@ -40,8 +39,8 @@ export default async function SectionTabs({ active }) {
         active={active}
         tabs={sectionTabs.filter((tab) => {
           if (tab.id === 'mitglieder') return canReadMembers(user);
-          if (tab.id === 'antraege') return !user || canReadApplications(user);
-          if (tab.id === 'dokumente') return !user || canReadDocuments(user);
+          if (tab.id === 'antraege') return canReadApplications(user);
+          if (tab.id === 'dokumente') return canReadDocuments(user);
           if (tab.id === 'vorlagen') return canReadMails(user);
           if (tab.id === 'emails') return canReadSentMails(user);
           if (tab.id === 'aenderungen') return canReadChanges(user);

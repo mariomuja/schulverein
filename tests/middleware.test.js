@@ -58,7 +58,24 @@ describe('middleware', () => {
     expect(joinHeader(response)).toBeNull();
     expect(response.headers.get('x-middleware-request-x-join-form')).toBeNull();
     expect(response.headers.get('x-middleware-request-x-join-lang')).toBeNull();
+    expect(response.headers.get('x-middleware-request-x-login-token')).toBeNull();
     expect(response.headers.get('location')).toBeNull();
+  });
+
+  it('marks a login token path and strips a client login header', () => {
+    const token = 'a'.repeat(24);
+    const marked = call({
+      pathname: `/${token}`,
+      headers: { 'x-login-token': 'spoofed-token-value-xxxx' },
+    });
+    expect(marked.status).toBe(200);
+    expect(marked.headers.get('x-middleware-request-x-login-token')).toBe(token);
+
+    const board = call({
+      pathname: '/mitglieder',
+      headers: { 'x-login-token': token },
+    });
+    expect(board.headers.get('x-middleware-request-x-login-token')).toBeNull();
   });
 
   it('treats an empty join cookie as no session', () => {

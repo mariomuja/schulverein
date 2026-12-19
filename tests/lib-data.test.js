@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { accountLinks, requestOrigin } from "../lib/account-links.js"
-import { getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
+import { getBoardChromeUser, getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
 import { findBankByBlz, findBankByIban, findBicsByIbans } from "../lib/banks.mjs"
 import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/board.js"
 import { query, withTransaction } from "../lib/db.js"
@@ -172,6 +172,39 @@ describe("sessions", () => {
       { backupColumn: true }
     )
     expect(await getUser()).toMatchObject({ id: 4, backup_access: "write" })
+    expect(
+      globalThis.__pg.query.mock.calls.some((call) =>
+        String(call[0]).includes("login_token IS NOT NULL")
+      )
+    ).toBe(true)
+
+    globalThis.__next.cookies.set("sv_session", "legacy")
+    sessions({ [hashSecret("legacy")]: { id: 1, join_link: false, name: "Ada" } })
+    expect(await getBoardChromeUser()).toMatchObject({ id: 1 })
+    globalThis.__next.headers.set("x-login-token", "a".repeat(20))
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text)
+      if (sql.includes("column_name = 'backup_access'")) return { rows: [], rowCount: 0 }
+      if (sql.includes("FROM sessions")) {
+        return { rows: [{ id: 1, join_link: false, name: "Ada" }] }
+      }
+      if (sql.includes("login_token = $2")) return { rows: [] }
+      return { rows: [] }
+    })
+    expect(await getBoardChromeUser()).toBeNull()
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      const sql = String(text)
+      if (sql.includes("column_name = 'backup_access'")) return { rows: [], rowCount: 0 }
+      if (sql.includes("FROM sessions")) {
+        return { rows: [{ id: 1, join_link: false, name: "Ada" }] }
+      }
+      if (sql.includes("login_token = $2")) return { rows: [{ id: 1 }] }
+      return { rows: [] }
+    })
+    expect(await getBoardChromeUser()).toMatchObject({ id: 1 })
+    globalThis.__next.headers.delete("x-login-token")
+    globalThis.__next.cookies.delete("sv_session")
+    expect(await getBoardChromeUser()).toBeNull()
 
     globalThis.__pg.query.mockResolvedValue({ rows: [] })
     expect(await joinRecorder()).toBeNull()

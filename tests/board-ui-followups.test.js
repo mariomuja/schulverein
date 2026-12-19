@@ -13,6 +13,7 @@ vi.mock('../lib/auth', async (importOriginal) => {
   return {
     ...actual,
     getUser: vi.fn(async () => null),
+    getBoardChromeUser: vi.fn(async () => null),
     boardUser: vi.fn(async () => null),
   };
 });
@@ -33,7 +34,7 @@ import {
 } from '../lib/board-flash';
 import { listErrorLogs, listMailLogs } from '../lib/board-logs';
 import BoardLayout from '../app/(board)/layout.js';
-import { boardUser, getUser } from '../lib/auth';
+import { boardUser, getBoardChromeUser, getUser } from '../lib/auth';
 
 useTestState();
 
@@ -41,6 +42,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   getUser.mockResolvedValue(null);
+  getBoardChromeUser.mockResolvedValue(null);
   boardUser.mockResolvedValue(null);
 });
 
@@ -138,7 +140,7 @@ describe('board logs helpers', () => {
 
 describe('board layout toast', () => {
   it('renders flash toast for signed-in users without a language switcher', async () => {
-    getUser.mockResolvedValue({
+    getBoardChromeUser.mockResolvedValue({
       id: 1,
       name: 'Mario',
       role_label: 'Vorsitzender',
@@ -155,7 +157,7 @@ describe('board layout toast', () => {
   });
 
   it('skips chrome when signed out', async () => {
-    getUser.mockResolvedValue(null);
+    getBoardChromeUser.mockResolvedValue(null);
     const tree = await BoardLayout({ children: h('div', null, 'Gast') });
     const view = render(tree);
     expect(view.container.textContent).toContain('Gast');

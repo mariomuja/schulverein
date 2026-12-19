@@ -5,7 +5,7 @@ import ComposeMailProvider from '../components/ComposeMailProvider';
 import MailboxProvider from '../components/MailboxProvider';
 import SiteHeader from '../components/SiteHeader';
 import { canReadSentMails } from '../lib/access';
-import { getUser } from '../lib/auth';
+import { getBoardChromeUser } from '../lib/auth';
 import { joinCopy, joinLanguage } from '../lib/join-i18n.mjs';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }) {
   const joinForm = headerList.get('x-join-form') === '1';
   const lang = joinLanguage(onJoinPage ? headerList.get('x-join-lang') : 'de');
   const copy = joinCopy(lang);
-  const user = onJoinPage ? null : await getUser();
+  const user = onJoinPage ? null : await getBoardChromeUser();
   const emails = Boolean(user && canReadSentMails(user));
 
   return (

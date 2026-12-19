@@ -28,11 +28,15 @@ function flyerLanguage(pathname) {
   return match ? match[1] : '';
 }
 
+function loginTokenFromPath(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 1 || reserved.has(parts[0])) return '';
+  return /^[A-Za-z0-9_-]{20,128}$/.test(parts[0]) ? parts[0] : '';
+}
+
 function joinPathAllowed(pathname) {
   if (pathname === '/beitritt' || pathname.startsWith('/beitritt/')) return true;
-  const parts = pathname.split('/').filter(Boolean);
-  if (parts.length !== 1 || reserved.has(parts[0])) return false;
-  return /^[A-Za-z0-9_-]{20,128}$/.test(parts[0]);
+  return Boolean(loginTokenFromPath(pathname));
 }
 
 function clearBoardFlashCookie(response) {
@@ -50,6 +54,7 @@ export function proxy(request) {
   requestHeaders.delete('x-join-page');
   requestHeaders.delete('x-join-form');
   requestHeaders.delete('x-join-lang');
+  requestHeaders.delete('x-login-token');
   if (!request.nextUrl.pathname.startsWith('/beitritt/flyer')) {
     requestHeaders.delete('x-join-flyer-lang');
   }
@@ -69,6 +74,8 @@ export function proxy(request) {
   if (pathname === '/beitritt') {
     requestHeaders.set('x-join-form', '1');
   }
+  const loginToken = loginTokenFromPath(pathname);
+  if (loginToken) requestHeaders.set('x-login-token', loginToken);
 
   const finish = (response) => {
     if (flash) clearBoardFlashCookie(response);
