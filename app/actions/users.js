@@ -108,6 +108,11 @@ export async function addUser(formData) {
         action: 'benutzer_angelegt',
         detail: `${name}, ${roleLabel}, Förderanträge ${applicationLabel(applicationsAccess)}, Mitglieder ${membersAccess}, ${areaSentence(areas)}.`,
       });
+      await appendLog(q, {
+        user,
+        action: 'token_angelegt',
+        detail: `Anmeldetoken für ${name} erstellt.`,
+      });
       return inserted.rows[0];
     });
   } catch (error) {

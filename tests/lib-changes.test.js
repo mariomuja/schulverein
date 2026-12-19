@@ -11,6 +11,8 @@ import {
   hideIbans,
   legacyMailConfirmation,
   listChanges,
+  listTokenChanges,
+  tokenChangeForName,
   mailConfirmationText,
   memberAtConfirmation,
   memberFieldChanges,
@@ -145,6 +147,54 @@ describe("changeLimit", () => {
     expect(changeLimit(25)).toBe(25)
     expect(changeLimit(1000)).toBe(1000)
     expect(changeLimit(1001)).toBe(1000)
+  })
+})
+
+describe("listTokenChanges", () => {
+  it("zeigt tokenaenderungen und filtert auf einen namen", async () => {
+    expect(tokenChangeForName("Neues Anmeldetoken für Mario erstellt.", "Mario")).toBe(true)
+    expect(tokenChangeForName("Anmeldetoken für Ida deaktiviert.", "Mario")).toBe(false)
+    expect(tokenChangeForName("Anmeldetoken für Mario erstellt.", "")).toBe(true)
+    expect(tokenChangeForName(null, "Mario")).toBe(false)
+    globalThis.__pg.query.mockImplementation(async (text) => {
+      if (String(text).includes("tokenaenderungen")) {
+        return {
+          rows: [
+            {
+              id: 2,
+              occurred_at: "2026-11-20T09:32:23.889Z",
+              actor_name: "Mario",
+              action: "token_erneuert",
+              detail: "Neues Anmeldetoken für Mario erstellt.",
+            },
+            {
+              id: 1,
+              occurred_at: "2026-11-17T09:48:07.941Z",
+              actor_name: "Mario",
+              action: "token_deaktiviert",
+              detail: "Anmeldetoken für Tokentest deaktiviert.",
+            },
+            {
+              id: 3,
+              occurred_at: "2026-11-16T09:00:00.000Z",
+              actor_name: "Mario",
+              action: "token_angelegt",
+              detail: "",
+            },
+          ],
+          rowCount: 3,
+        }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    const all = await listTokenChanges()
+    expect(all.map((row) => row.text)).toEqual([
+      "Mario: Neues Anmeldetoken für Mario erstellt.",
+      "Mario: Anmeldetoken für Tokentest deaktiviert.",
+    ])
+    const own = await listTokenChanges({ name: "Mario" })
+    expect(own).toHaveLength(1)
+    expect(own[0].text).toContain("für Mario")
   })
 })
 

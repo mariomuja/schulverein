@@ -249,7 +249,12 @@ function AccessForm({ account }) {
   );
 }
 
-export default function UserAdmin({ accounts, canAdminister = false, currentUserId }) {
+export default function UserAdmin({
+  accounts,
+  canAdminister = false,
+  currentUserId,
+  tokenChanges = [],
+}) {
   const params = useSearchParams();
   const hint = params.get('hinweis');
   const message = hints[hint] ?? '';
@@ -513,6 +518,21 @@ export default function UserAdmin({ accounts, canAdminister = false, currentUser
                     );
                   })}
                 </div>
+                <details className="join-disclosure border rounded bg-white small mt-3 p-3">
+                  <summary className="fw-semibold">Tokenänderungen</summary>
+                  {tokenChanges.length ? (
+                    <ul className="list-unstyled mb-0 mt-2">
+                      {tokenChanges.map((change) => (
+                        <li className="mb-2" key={change.id}>
+                          <div className="text-secondary">{change.when}</div>
+                          <div>{change.text}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mb-0 mt-2">Bisher sind keine Tokenänderungen verzeichnet.</p>
+                  )}
+                </details>
               </div>
             </div>
           </Dialog>
