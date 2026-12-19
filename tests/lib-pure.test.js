@@ -962,6 +962,7 @@ describe("languages", () => {
       expect(copy.resendFail).toBeTruthy()
       expect(copy.resendRate).toBeTruthy()
       expect(copy.resendNone).toBeTruthy()
+      expect(copy.sepaOnly).toBeTruthy()
       expect(copy.feedbackTitle).toBe(feedbackTitles[language.id])
       expect(copy.accountHolderHint).toBeTruthy()
       expect(copy.accountHolderHint).not.toContain("Nicht der Name der Bank")

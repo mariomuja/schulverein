@@ -59,6 +59,7 @@ export default function JoinForm({ ticket, challenge = null, copy, lang = 'de' }
     mindest: copy.minimum,
     mensch: copy.human,
     abgelehnt: copy.rejected,
+    land: copy.sepaOnly,
     pruefung: copy.checking,
   };
   const router = useRouter();

@@ -1,6 +1,9 @@
+import { headers } from 'next/headers';
 import ConfirmJoinButton from '../../../../components/ConfirmJoinButton';
 import { confirmJoin } from '../../../actions';
 import { mandateHash, readJoinRequest } from '../../../../lib/join';
+import { joinCopy } from '../../../../lib/join-i18n.mjs';
+import { joinAccessAllowed } from '../../../../lib/join-sepa-access.mjs';
 import { formatEuro } from '../../../../lib/money';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +17,18 @@ export default async function ConfirmJoinPage({ params, searchParams }) {
   const { token } = await params;
   const query = await searchParams;
   const hint = Array.isArray(query.hinweis) ? query.hinweis[0] : query.hinweis;
+  if (!joinAccessAllowed(await headers())) {
+    return (
+      <div className="row justify-content-center">
+        <div className="col-12 col-lg-8 col-xl-7">
+          <h1 className="h4">Bestätigung</h1>
+          <div className="alert alert-warning" role="alert">
+            {joinCopy('de').sepaOnly}
+          </div>
+        </div>
+      </div>
+    );
+  }
   const request = await readJoinRequest(token);
   if (!request) {
     return (
