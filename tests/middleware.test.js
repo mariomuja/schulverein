@@ -78,7 +78,11 @@ describe('middleware', () => {
     expect(exact.headers.get('x-middleware-request-x-join-form')).toBe('1');
     expect(exact.headers.get('x-middleware-request-x-join-lang')).toBe('en');
 
-    const nested = call({ pathname: '/beitritt/bestaetigt', cookie: 'join-session' });
+    const nested = call({
+      pathname: '/beitritt/bestaetigt',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(nested.status).toBe(200);
     expect(joinHeader(nested)).toBe('1');
     expect(nested.headers.get('x-middleware-request-x-join-form')).toBeNull();
