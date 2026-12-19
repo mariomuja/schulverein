@@ -20,11 +20,13 @@ export default async function StatisticsPage() {
 
   return (
     <>
+      <p className="mb-1">Aufrufe der Beitrittsseite seit 19.12.2026</p>
+      <p className="mb-2">
+        Die Beitrittsseite kann nur in Deutschland verwendet werden. Nutzer aus anderen Ländern
+        erhalten eine entsprechende Meldung.
+      </p>
       <div className="table-responsive mb-3">
         <table className="table table-sm table-striped bg-white mb-0">
-          <caption className="caption-top text-body fw-normal">
-            Aufrufe der Beitrittsseite seit 19.12.2026
-          </caption>
           <thead>
             <tr>
               <th>Zeitraum</th>

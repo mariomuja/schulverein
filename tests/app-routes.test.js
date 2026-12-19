@@ -840,6 +840,7 @@ describe("member, statistics, and template pages", () => {
     await show(await StatisticsPage())
     expect(screen.queryByText(/kein verwendbares Eintrittsdatum/)).toBeNull()
     expect(screen.getByText("Aufrufe der Beitrittsseite seit 19.12.2026")).toBeTruthy()
+    expect(screen.getByText("Die Beitrittsseite kann nur in Deutschland verwendet werden. Nutzer aus anderen Ländern erhalten eine entsprechende Meldung.")).toBeTruthy()
     expect(screen.queryByText("Nutzung der Beitrittsseite")).toBeNull()
     expect(screen.queryByText("Noch keine Nutzung gezählt.")).toBeNull()
     expect(screen.queryByText(/Gezählt werden Aufrufe der Beitrittsseite/)).toBeNull()
@@ -857,6 +858,8 @@ describe("member, statistics, and template pages", () => {
     ]
     await show(await StatisticsPage())
     expect(screen.getByText("Aufrufe der Beitrittsseite seit 19.12.2026")).toBeTruthy()
+    const usageNote = screen.getByText("Die Beitrittsseite kann nur in Deutschland verwendet werden. Nutzer aus anderen Ländern erhalten eine entsprechende Meldung.")
+    expect(screen.getByText("Aufrufe der Beitrittsseite seit 19.12.2026").compareDocumentPosition(usageNote) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByText("Nutzung der Beitrittsseite")).toBeNull()
     expect(screen.queryByText("Noch keine Nutzung gezählt.")).toBeNull()
     expect(screen.getByText("Aufrufe nach Sprache")).toBeTruthy()
