@@ -47,7 +47,7 @@ beforeEach(() => {
 
 function request(pathname, { cookie = "", method = "GET", headers = {} } = {}) {
   return {
-    headers: new Headers(headers),
+    headers: new Headers({ 'x-vercel-ip-country': 'DE', ...headers }),
     nextUrl: new URL(`http://localhost${pathname}`),
     url: `http://localhost${pathname}`,
     method,
