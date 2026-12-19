@@ -744,7 +744,7 @@ describe('seiten und routen', () => {
     state.joinToken = true;
     expect(
       (await tokenPage.generateMetadata({ params: params({ token }) })).title.absolute
-    ).toContain('Neues Mitglied');
+    ).toBe('Werde Mitglied im Schulverein');
     state.user = null;
     state.tokenMatch = false;
     expect(
