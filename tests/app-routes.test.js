@@ -537,6 +537,13 @@ describe("join pages", () => {
     expect(screen.getByText("Download PDF")).toBeTruthy()
     expect(document.querySelector("a[href='/join/flyer-en.pdf']")).toBeTruthy()
     expect(screen.queryByText("What does the Schulverein pay for?")).toBeNull()
+
+    globalThis.__next.headers.set("x-vercel-ip-country", "US")
+    await show(await JoinScreen({ searchParams: params({}) }))
+    expect(screen.getByText("Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird.")).toBeTruthy()
+    expect(document.querySelector("a[href='/beitritt/plakat']")).toBeNull()
+    expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+    globalThis.__next.headers.delete("x-vercel-ip-country")
   })
 
   it("confirms a mandate and shows an invalid link", async () => {
@@ -576,6 +583,11 @@ describe("join pages", () => {
     expect(screen.queryByText("Name")).toBeNull()
     await open({}, { hinweis: "sonst" })
     expect(screen.queryByText(/Mandatstext wurde aktualisiert/)).toBeNull()
+    globalThis.__next.headers.set("x-vercel-ip-country", "US")
+    await show(await ConfirmJoinPage({ params: params({ token }), searchParams: params({}) }))
+    expect(screen.getByText("Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird.")).toBeTruthy()
+    expect(screen.queryByText("Name")).toBeNull()
+    globalThis.__next.headers.delete("x-vercel-ip-country")
   })
 
   it("shows the confirmation result only with the done cookie", async () => {
@@ -601,6 +613,10 @@ describe("join pages", () => {
     expect(screen.getByText("Die Begrüßungsmail konnte nicht gesendet werden.")).toBeTruthy()
     await show(await JoinDonePage({ searchParams: params({ hinweis: "erneut" }) }))
     expect(screen.queryByText(/erneut an/)).toBeNull()
+    globalThis.__next.headers.set("x-vercel-ip-country", "US")
+    await show(await JoinDonePage())
+    expect(screen.getByText("Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird.")).toBeTruthy()
+    globalThis.__next.headers.delete("x-vercel-ip-country")
   })
 })
 
@@ -1237,6 +1253,10 @@ describe("route handlers", () => {
     const english = await posterGet(requestFor("/beitritt/plakat", "?sprache=en"))
     expect(english.headers.get("Content-Disposition")).toContain("werde-mitglied-en.pdf")
     expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
+
+    const blocked = await posterGet(new Request("https://example.test/beitritt/plakat", { headers: { "x-vercel-ip-country": "US" } }))
+    expect(blocked.status).toBe(403)
+    expect(await blocked.text()).toContain("SEPA-Land")
   })
 
   it("downloads the German flyer and a translated flyer", async () => {
@@ -1248,6 +1268,10 @@ describe("route handlers", () => {
     const english = await flyerGet(new Request("http://localhost/beitritt/flyer", { headers: { "x-join-flyer-lang": "en" } }))
     expect(english.headers.get("Content-Disposition")).toContain("flyer-en.pdf")
     expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
+
+    const blocked = await flyerGet(new Request("http://localhost/beitritt/flyer", { headers: { "x-vercel-ip-country": "US" } }))
+    expect(blocked.status).toBe(403)
+    expect(await blocked.text()).toContain("SEPA-Land")
   })
 
   it("serves a receipt to a board user and hides it otherwise", async () => {

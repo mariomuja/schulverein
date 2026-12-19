@@ -13,6 +13,7 @@ import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs'
 import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
 import { recordJoinUsage } from '../../lib/join-usage.mjs';
+import { joinAccessAllowed } from '../../lib/join-sepa-access.mjs';
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -40,7 +41,26 @@ export async function JoinScreen({ searchParams }) {
   const sent = hint === 'gesendet';
   const lang = joinLanguage(params.sprache);
   const copy = joinCopy(lang);
-  await recordJoinUsage({ kind: 'seite', language: lang, headerList: await headers() });
+  const headerList = await headers();
+  if (!joinAccessAllowed(headerList)) {
+    return (
+      <div lang={lang} dir={copy.dir} translate="no">
+        <JoinScope />
+        <div className="join-title-row mb-3">
+          <h1 className="h4 mb-0" dir={copy.dir}>
+            {copy.title}
+          </h1>
+          <Suspense fallback={null}>
+            <JoinLanguage label={copy.languageLabel} languages={joinLanguages} />
+          </Suspense>
+        </div>
+        <div className="alert alert-warning" role="alert">
+          {copy.sepaOnly}
+        </div>
+      </div>
+    );
+  }
+  await recordJoinUsage({ kind: 'seite', language: lang, headerList });
   const jar = await cookies();
   const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
   const sentEmail = sent ? await readJoinResume(handle) : '';

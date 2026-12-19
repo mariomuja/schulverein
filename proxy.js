@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { joinAccessAllowed } from './lib/join-sepa-access.mjs';
 
 // Keep in sync with lib/board-flash.ts (do not import that module here — Edge must stay free of next/headers).
 const BOARD_FLASH_COOKIE = 'sv_flash';
@@ -75,6 +76,19 @@ export function proxy(request) {
   };
 
   const flyer = flyerLanguage(pathname);
+  const joinArea = pathname === '/beitritt' || pathname.startsWith('/beitritt/') || Boolean(flyer);
+  if (joinArea && !joinAccessAllowed(request.headers)) {
+    if (pathname !== '/beitritt') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return finish(new NextResponse(null, { status: 403 }));
+      }
+      const target = new URL('/beitritt', request.url);
+      const lang = request.nextUrl.searchParams?.get('sprache');
+      if (lang) target.searchParams.set('sprache', lang);
+      return finish(NextResponse.redirect(target));
+    }
+  }
+
   if (flyer) {
     const target = new URL(request.nextUrl);
     target.pathname = '/beitritt/flyer';

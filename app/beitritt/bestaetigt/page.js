@@ -1,5 +1,7 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { resendWelcomeMail } from '../../actions';
+import { joinCopy } from '../../../lib/join-i18n.mjs';
+import { joinAccessAllowed } from '../../../lib/join-sepa-access.mjs';
 import { validEmail } from '../../../lib/patterns.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +18,18 @@ function firstParam(value) {
 export default async function JoinDonePage(props) {
   const params = props?.searchParams ? await props.searchParams : {};
   const hint = firstParam(params.hinweis);
+  if (!joinAccessAllowed(await headers())) {
+    return (
+      <div className="row justify-content-center">
+        <div className="col-12 col-lg-8 col-xl-7">
+          <h1 className="h4 mb-3">Mitgliedschaft</h1>
+          <div className="alert alert-warning" role="alert">
+            {joinCopy('de').sepaOnly}
+          </div>
+        </div>
+      </div>
+    );
+  }
   const jar = await cookies();
   const done = jar.get('sv_join_done')?.value === '1';
   const storedMail = String(jar.get('sv_welcome_mail')?.value ?? '').trim();

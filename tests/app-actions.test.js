@@ -2029,6 +2029,14 @@ describe('session, bank, and join actions', () => {
   });
 
   it('submits a join request', async () => {
+    globalThis.__next.headers.set('x-vercel-ip-country', 'US');
+    expect(await submitJoin(formData({}))).toEqual({ error: 'land' });
+    expect(await submitJoinFeedback(formData({ feedback: 'Danke' }))).toEqual({ error: 'land' });
+    expect(await reportJoinFailure(formData({ failureCode: 'abgelehnt' }))).toEqual({ ok: false });
+    await expectGo(() => resendJoinMail(formData({})), '/beitritt');
+    await expectGo(() => confirmJoin(formData({ token: 'a'.repeat(24) })), '/beitritt');
+    await expectGo(() => resendWelcomeMail(), '/beitritt');
+    globalThis.__next.headers.delete('x-vercel-ip-country');
     expect(await submitJoin(formData({}))).toEqual({ error: 'angaben' });
     const rejected = await submitJoin(formData({ client: '1' }));
     expect(rejected.error).toBeTruthy();

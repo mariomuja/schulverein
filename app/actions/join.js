@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { joinAccessAllowed } from '../../lib/join-sepa-access.mjs';
 import { redirect } from 'next/navigation';
 import { joinRecorder } from '../../lib/auth';
 import { reportFailure } from '../../lib/failure';
@@ -20,12 +21,17 @@ import { splitEmails } from '../../lib/members';
 import { findBankByBlz } from '../../lib/banks.mjs';
 import { cookieOptions, sentReturnPath } from './_shared';
 
+async function joinCountryBlocked() {
+  return !joinAccessAllowed(await headers());
+}
+
 export async function lookupBank(blz) {
   return findBankByBlz(blz);
 }
 
 export async function submitJoinFeedback(formData) {
   // Public Beitritt must not depend on Benutzerverwaltung / join_link rights.
+  if (await joinCountryBlocked()) return { error: 'land' };
   const user = await joinRecorder();
   try {
     return await sendJoinFeedback(user, formData.get('feedback'), formData.get('email'));
@@ -36,6 +42,7 @@ export async function submitJoinFeedback(formData) {
 }
 
 export async function reportJoinFailure(formData) {
+  if (await joinCountryBlocked()) return { ok: false };
   const user = await joinRecorder();
   await recordJoinFailure(user, formData, formData.get('failureCode'));
   return { ok: true };
@@ -43,6 +50,7 @@ export async function reportJoinFailure(formData) {
 
 export async function submitJoin(formData) {
   // Optional audit actor only — never block public submit on user-admin setup.
+  if (await joinCountryBlocked()) return { error: 'land' };
   const user = await joinRecorder();
   const result = await submitJoinRequest(user, formData);
   if (result?.ok) {
@@ -58,6 +66,7 @@ export async function submitJoin(formData) {
 }
 
 export async function resendJoinMail(formData) {
+  if (await joinCountryBlocked()) redirect('/beitritt');
   const jar = await cookies();
   const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
   if (!/^[A-Za-z0-9_-]{20,128}$/.test(handle)) redirect(sentReturnPath(formData, 'nein'));
@@ -73,6 +82,7 @@ export async function resendJoinMail(formData) {
 }
 
 export async function confirmJoin(formData) {
+  if (await joinCountryBlocked()) redirect('/beitritt');
   const token = String(formData.get('token') ?? '');
   const result = await confirmJoinRequest(token, String(formData.get('mandateHash') ?? ''));
   if (result?.ok) {
@@ -118,6 +128,7 @@ export async function confirmJoin(formData) {
 }
 
 export async function resendWelcomeMail() {
+  if (await joinCountryBlocked()) redirect('/beitritt');
   const jar = await cookies();
   const email = String(jar.get('sv_welcome_mail')?.value ?? '').trim();
   const memberId = Number(jar.get('sv_welcome_member')?.value);

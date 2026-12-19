@@ -146,6 +146,49 @@ describe('middleware', () => {
     expect(counted.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
   });
 
+  it('sperrt Beitrittspfade ausserhalb von SEPA und laesst die Hinweisseite zu', () => {
+    const blockedFlyer = call({
+      pathname: '/Flyer_2026.pdf',
+      headers: { 'x-vercel-ip-country': 'US' },
+    });
+    expect(blockedFlyer.status).toBe(307);
+    expect(blockedFlyer.headers.get('location')).toBe('https://example.test/beitritt');
+
+    const blockedConfirm = call({
+      pathname: '/beitritt/bestaetigen/abc',
+      query: 'sprache=en',
+      headers: { 'x-vercel-ip-country': 'TR' },
+    });
+    expect(blockedConfirm.status).toBe(307);
+    expect(blockedConfirm.headers.get('location')).toBe('https://example.test/beitritt?sprache=en');
+
+    const blockedPost = call({
+      pathname: '/beitritt/plakat',
+      method: 'POST',
+      headers: { 'x-vercel-ip-country': 'US' },
+    });
+    expect(blockedPost.status).toBe(403);
+
+    const page = call({
+      pathname: '/beitritt',
+      headers: { 'x-vercel-ip-country': 'US' },
+    });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('location')).toBeNull();
+
+    const allowed = call({
+      pathname: '/beitritt/plakat',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
+    expect(allowed.status).toBe(200);
+
+    const preview = call({
+      pathname: '/beitritt/flyer',
+      headers: { 'x-vercel-ip-country': 'US', 'user-agent': 'facebookexternalhit/1.1' },
+    });
+    expect(preview.status).toBe(200);
+  });
+
   it('lets a join session read the app version', () => {
     const response = call({ pathname: '/api/version', cookie: 'join-session' });
     expect(response.status).toBe(200);
