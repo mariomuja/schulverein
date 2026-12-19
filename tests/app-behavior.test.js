@@ -687,7 +687,7 @@ describe('seiten und routen', () => {
     expect(
       JSON.stringify(await join.JoinScreen({ searchParams: params({ hinweis: 'gesendet' }) }))
     ).toContain('alert');
-    state.nonceCount = 80;
+    state.nonceCount = 30;
     expect(
       JSON.stringify(await join.JoinScreen({ searchParams: params({ hinweis: ['warten'] }) }))
     ).toContain('alert');
