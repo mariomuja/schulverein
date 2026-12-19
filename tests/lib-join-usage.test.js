@@ -12,6 +12,12 @@ import {
   recordJoinUsage,
   summarizeJoinUsage,
 } from '../lib/join-usage.mjs';
+import {
+  joinUsagePageKey,
+  joinUsagePrefetch,
+  joinUsageShouldCountPage,
+  joinUsageViewCookieOptions,
+} from '../lib/join-usage-view.mjs';
 
 beforeEach(() => {
   resetAppState();
@@ -127,5 +133,36 @@ describe('join usage', () => {
     expect(summary.empty).toBe(false);
     expect(summarizeJoinUsage([], '2026-12-19').empty).toBe(true);
     expect(summarizeJoinUsage(null, '2026-12-19').empty).toBe(true);
+
+    expect(joinUsagePageKey()).toBe('/beitritt');
+    expect(joinUsagePageKey('?')).toBe('/beitritt');
+    expect(joinUsagePageKey('sprache=de')).toBe('/beitritt?sprache=de');
+    expect(joinUsagePageKey('?sprache=en&hinweis=gesendet')).toBe(
+      '/beitritt?hinweis=gesendet&sprache=en'
+    );
+    expect(joinUsagePageKey('?a=z&a=a')).toBe('/beitritt?a=a&a=z');
+    expect(joinUsagePrefetch(headers({ 'next-router-prefetch': '1' }))).toBe(true);
+    expect(joinUsagePrefetch(headers({ 'next-router-segment-prefetch': '1' }))).toBe(true);
+    expect(joinUsagePrefetch(headers({}))).toBe(false);
+    expect(joinUsagePrefetch()).toBe(false);
+    expect(joinUsagePrefetch({})).toBe(false);
+    expect(joinUsagePrefetch({ get() {} })).toBe(false);
+    expect(joinUsageShouldCountPage(headers({}), '', '/beitritt')).toBe(true);
+    expect(joinUsageShouldCountPage()).toBe(true);
+    expect(joinUsageShouldCountPage(headers({ rsc: '1' }))).toBe(false);
+    expect(joinUsageShouldCountPage(headers({ rsc: '1' }), '/beitritt', '/beitritt')).toBe(false);
+    expect(joinUsageShouldCountPage(headers({ rsc: '1' }), '/beitritt', '/beitritt?sprache=en')).toBe(
+      true
+    );
+    expect(
+      joinUsageShouldCountPage(headers({ rsc: '1', 'next-router-prefetch': '1' }), '', '/beitritt')
+    ).toBe(false);
+    expect(joinUsageViewCookieOptions().path).toBe('/beitritt');
+    expect(joinUsageViewCookieOptions().maxAge).toBe(30);
+    expect(joinUsageViewCookieOptions().secure).toBe(false);
+    const previousEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    expect(joinUsageViewCookieOptions().secure).toBe(true);
+    process.env.NODE_ENV = previousEnv;
   });
 });
