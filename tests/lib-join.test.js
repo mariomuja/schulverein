@@ -292,7 +292,7 @@ describe("join helpers", () => {
   })
 
   it("begrenzt das Formular und liest die Adresse", async () => {
-    installQuery(fresh({ counts: [80, 0] }))
+    installQuery(fresh({ counts: [30, 0] }))
     expect(await issueJoinForm()).toEqual({ limited: true })
     installQuery(fresh({ counts: [1, 500] }))
     expect(await issueJoinForm()).toEqual({ limited: true })
@@ -587,7 +587,7 @@ describe("submit join", () => {
     expect((await submitJoinRequest(user, joinForm({ contribution: "10" }))).error).toBe("angaben")
     installQuery(fresh({ bank: [{ bic: "NEIN", name: "Ohne" }] }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("bank")
-    installQuery(fresh({ counts: [40, 0, 0] }))
+    installQuery(fresh({ counts: [5, 0, 0] }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("rate")
     installQuery(fresh({ counts: [0, 150, 0] }))
     expect((await submitJoinRequest(user, joinForm())).error).toBe("rate")

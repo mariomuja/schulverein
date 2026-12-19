@@ -519,7 +519,7 @@ describe("join pages", () => {
     expect(screen.getByRole("button", { name: "Send the email again" })).toBeTruthy()
     expect(document.querySelector("input[name='sprache']").value).toBe("en")
 
-    state.ownLoads = 80
+    state.ownLoads = 30
     await show(await JoinScreen({ searchParams: params({ hinweis: ["sonst"] }) }))
     expect(screen.getByText(/zu viele Anfragen/)).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat']")).toBeTruthy()
