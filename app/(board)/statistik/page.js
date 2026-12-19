@@ -20,16 +20,9 @@ export default async function StatisticsPage() {
 
   return (
     <>
-      <h2 className="h5">Nutzung der Beitrittsseite</h2>
-      <p className="mb-3">
-        Gezählt werden Aufrufe der Beitrittsseite und Downloads von Plakat und Flyer. Die gewählte
-        Sprache und das Land der Verbindung werden mitgezählt. IP-Adressen werden dafür nicht
-        gespeichert. Die Zahlen bleiben zwölf Monate.
-      </p>
-      {usage.empty ? <p className="mb-3">Noch keine Nutzung gezählt.</p> : null}
       <div className="table-responsive mb-3">
         <table className="table table-sm table-striped bg-white mb-0">
-          <caption className="caption-top text-body">Aufrufe und Downloads</caption>
+          <caption className="caption-top text-body fw-normal">Aufrufe der Beitrittsseite</caption>
           <thead>
             <tr>
               <th>Zeitraum</th>
