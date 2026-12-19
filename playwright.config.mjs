@@ -32,6 +32,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL,
+    extraHTTPHeaders: { 'x-vercel-ip-country': 'DE' },
     trace: 'retain-on-failure',
   },
   webServer: {

@@ -224,6 +224,7 @@ beforeEach(() => {
   })
   globalThis.__next.headers.set("host", "example.test")
   globalThis.__next.headers.set("x-forwarded-proto", "https")
+  globalThis.__next.headers.set("x-vercel-ip-country", "DE")
 })
 
 afterEach(() => {
@@ -351,7 +352,9 @@ function memberRow(overrides = {}, row = {}) {
 }
 
 function requestFor(path, query = "") {
-  return new Request(`https://example.test${path}${query}`)
+  return new Request(`https://example.test${path}${query}`, {
+    headers: { "x-vercel-ip-country": "DE" },
+  })
 }
 
 describe("layout and home", () => {
@@ -543,7 +546,11 @@ describe("join pages", () => {
     expect(screen.getByText(/Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird\. \(.*Deutschland/)).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat']")).toBeNull()
     expect(screen.queryByLabelText("E-Mail-Adresse")).toBeNull()
+    globalThis.__next.headers.set("x-vercel-ip-country", "DE")
     globalThis.__next.headers.delete("x-vercel-ip-country")
+    await show(await JoinScreen({ searchParams: params({}) }))
+    expect(screen.getByText(/Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird\. \(.*Deutschland/)).toBeTruthy()
+    globalThis.__next.headers.set("x-vercel-ip-country", "DE")
   })
 
   it("confirms a mandate and shows an invalid link", async () => {
@@ -587,7 +594,7 @@ describe("join pages", () => {
     await show(await ConfirmJoinPage({ params: params({ token }), searchParams: params({}) }))
     expect(screen.getByText(/Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird\. \(.*Deutschland/)).toBeTruthy()
     expect(screen.queryByText("Name")).toBeNull()
-    globalThis.__next.headers.delete("x-vercel-ip-country")
+    globalThis.__next.headers.set("x-vercel-ip-country", "DE")
   })
 
   it("shows the confirmation result only with the done cookie", async () => {
@@ -616,7 +623,7 @@ describe("join pages", () => {
     globalThis.__next.headers.set("x-vercel-ip-country", "US")
     await show(await JoinDonePage())
     expect(screen.getByText(/Der Beitritt zum Schulverein ist nur möglich, wenn die Seite aus einem SEPA-Land aufgerufen wird\. \(.*Deutschland/)).toBeTruthy()
-    globalThis.__next.headers.delete("x-vercel-ip-country")
+    globalThis.__next.headers.set("x-vercel-ip-country", "DE")
   })
 })
 
@@ -1267,7 +1274,7 @@ describe("route handlers", () => {
     expect(german.headers.get("Content-Disposition")).toContain("flyer_2026.pdf")
     expect((await german.arrayBuffer()).byteLength).toBeGreaterThan(100)
 
-    const english = await flyerGet(new Request("http://localhost/beitritt/flyer", { headers: { "x-join-flyer-lang": "en" } }))
+    const english = await flyerGet(new Request("http://localhost/beitritt/flyer", { headers: { "x-join-flyer-lang": "en", "x-vercel-ip-country": "DE" } }))
     expect(english.headers.get("Content-Disposition")).toContain("flyer-en.pdf")
     expect((await english.arrayBuffer()).byteLength).toBeGreaterThan(100)
 

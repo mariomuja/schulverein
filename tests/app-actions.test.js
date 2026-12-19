@@ -505,6 +505,7 @@ beforeEach(() => {
   sendComposedMail.mockResolvedValue(true);
   globalThis.__next.headers.set('host', 'example.test');
   globalThis.__next.headers.set('x-forwarded-proto', 'https');
+  globalThis.__next.headers.set('x-vercel-ip-country', 'DE');
 });
 
 describe('board actor and audit date', () => {
@@ -2037,6 +2038,8 @@ describe('session, bank, and join actions', () => {
     await expectGo(() => confirmJoin(formData({ token: 'a'.repeat(24) })), '/beitritt');
     await expectGo(() => resendWelcomeMail(), '/beitritt');
     globalThis.__next.headers.delete('x-vercel-ip-country');
+    expect(await submitJoin(formData({}))).toEqual({ error: 'land' });
+    globalThis.__next.headers.set('x-vercel-ip-country', 'DE');
     expect(await submitJoin(formData({}))).toEqual({ error: 'angaben' });
     const rejected = await submitJoin(formData({ client: '1' }));
     expect(rejected.error).toBeTruthy();

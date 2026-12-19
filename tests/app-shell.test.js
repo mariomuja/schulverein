@@ -58,7 +58,7 @@ function request(pathname, { cookie = "", method = "GET", headers = {} } = {}) {
 describe("middleware and config", () => {
   it("laesst den Vorstand durch und haelt die Beitrittssitzung auf der Seite", () => {
     expect(proxy(request("/mitglieder")).headers.get("x-middleware-request-x-join-page")).toBeNull()
-    const join = proxy(request("/beitritt/plakat", { headers: { "x-join-page": "0" } }))
+    const join = proxy(request("/beitritt/plakat", { headers: { "x-join-page": "0", "x-vercel-ip-country": "DE" } }))
     expect(join.headers.get("x-middleware-request-x-join-page")).toBe("1")
     expect(proxy(request("/einnahmen", { cookie: "abc" })).headers.get("location")).toContain("/beitritt")
     expect(proxy(request("/einnahmen", { cookie: "abc", method: "HEAD" })).headers.get("location")).toContain("/beitritt")
@@ -100,9 +100,9 @@ describe("routes", () => {
     expect(redirected.headers.get("location")).toContain("/abc")
 
     const { GET: poster } = await import("../app/beitritt/plakat/route.js")
-    const german = await poster(new Request("http://localhost/beitritt/plakat"))
+    const german = await poster(new Request("http://localhost/beitritt/plakat", { headers: { "x-vercel-ip-country": "DE" } }))
     expect(german.headers.get("content-type")).toContain("pdf")
-    const english = await poster(new Request("http://localhost/beitritt/plakat?sprache=en"))
+    const english = await poster(new Request("http://localhost/beitritt/plakat?sprache=en", { headers: { "x-vercel-ip-country": "DE" } }))
     expect(english.headers.get("content-disposition")).toContain("werde-mitglied-en.pdf")
 
     const { GET: ids } = await import("../app/api/antraege/route.js")

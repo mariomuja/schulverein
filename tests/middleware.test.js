@@ -78,7 +78,11 @@ describe('middleware', () => {
     expect(exact.headers.get('x-middleware-request-x-join-form')).toBe('1');
     expect(exact.headers.get('x-middleware-request-x-join-lang')).toBe('en');
 
-    const nested = call({ pathname: '/beitritt/bestaetigt', cookie: 'join-session' });
+    const nested = call({
+      pathname: '/beitritt/bestaetigt',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(nested.status).toBe(200);
     expect(joinHeader(nested)).toBe('1');
     expect(nested.headers.get('x-middleware-request-x-join-form')).toBeNull();
@@ -127,11 +131,19 @@ describe('middleware', () => {
   });
 
   it('rewrites flyer downloads onto the counted route', () => {
-    const german = call({ pathname: '/Flyer_2026.pdf', query: 'v=4' });
+    const german = call({
+      pathname: '/Flyer_2026.pdf',
+      query: 'v=4',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(german.status).toBe(200);
     expect(german.headers.get('x-middleware-rewrite')).toBe('https://example.test/beitritt/flyer');
 
-    const english = call({ pathname: '/join/flyer-en.pdf', cookie: 'join-session' });
+    const english = call({
+      pathname: '/join/flyer-en.pdf',
+      cookie: 'join-session',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
     expect(english.status).toBe(200);
     expect(english.headers.get('x-middleware-rewrite')).toContain('/beitritt/flyer');
     expect(english.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
@@ -140,7 +152,7 @@ describe('middleware', () => {
 
     const counted = call({
       pathname: '/beitritt/flyer',
-      headers: { 'x-join-flyer-lang': 'en' },
+      headers: { 'x-join-flyer-lang': 'en', 'x-vercel-ip-country': 'DE' },
     });
     expect(counted.status).toBe(200);
     expect(counted.headers.get('x-middleware-request-x-join-flyer-lang')).toBe('en');
@@ -187,6 +199,16 @@ describe('middleware', () => {
       headers: { 'x-vercel-ip-country': 'US', 'user-agent': 'facebookexternalhit/1.1' },
     });
     expect(preview.status).toBe(200);
+
+    const unknownFlyer = call({ pathname: '/Flyer_2026.pdf' });
+    expect(unknownFlyer.status).toBe(307);
+    expect(unknownFlyer.headers.get('location')).toBe('https://example.test/beitritt');
+
+    const unknownPreview = call({
+      pathname: '/beitritt/flyer',
+      headers: { 'user-agent': 'facebookexternalhit/1.1' },
+    });
+    expect(unknownPreview.status).toBe(200);
   });
 
   it('lets a join session read the app version', () => {
