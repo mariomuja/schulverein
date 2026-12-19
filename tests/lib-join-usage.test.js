@@ -15,6 +15,7 @@ import {
 import {
   joinUsagePageKey,
   joinUsagePrefetch,
+  joinUsageSeenKey,
   joinUsageShouldCountPage,
   joinUsageViewCookieOptions,
 } from '../lib/join-usage-view.mjs';
@@ -135,7 +136,10 @@ describe('join usage', () => {
     expect(summarizeJoinUsage(null, '2026-12-19').empty).toBe(true);
 
     expect(joinUsagePageKey()).toBe('/beitritt');
+    expect(joinUsagePageKey(null)).toBe('/beitritt');
     expect(joinUsagePageKey('?')).toBe('/beitritt');
+    expect(joinUsagePageKey('?_rsc=abc')).toBe('/beitritt');
+    expect(joinUsagePageKey('?sprache=en&_rsc=abc')).toBe('/beitritt?sprache=en');
     expect(joinUsagePageKey('sprache=de')).toBe('/beitritt?sprache=de');
     expect(joinUsagePageKey('?sprache=en&hinweis=gesendet')).toBe(
       '/beitritt?hinweis=gesendet&sprache=en'
@@ -157,6 +161,10 @@ describe('join usage', () => {
     expect(
       joinUsageShouldCountPage(headers({ rsc: '1', 'next-router-prefetch': '1' }), '', '/beitritt')
     ).toBe(false);
+    expect(joinUsageSeenKey('%2Fbeitritt')).toBe('/beitritt');
+    expect(joinUsageSeenKey('/beitritt')).toBe('/beitritt');
+    expect(joinUsageSeenKey('%')).toBe('%');
+    expect(joinUsageSeenKey()).toBe('');
     expect(joinUsageViewCookieOptions().path).toBe('/beitritt');
     expect(joinUsageViewCookieOptions().maxAge).toBe(30);
     expect(joinUsageViewCookieOptions().secure).toBe(false);

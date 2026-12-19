@@ -15,6 +15,7 @@ import { createJoinChallenge } from '../../lib/altcha';
 import { recordJoinUsage } from '../../lib/join-usage.mjs';
 import {
   joinUsagePageKey,
+  joinUsageSeenKey,
   joinUsageShouldCountPage,
   joinUsageViewCookie,
 } from '../../lib/join-usage-view.mjs';
@@ -75,7 +76,7 @@ export async function JoinScreen({ searchParams }) {
   if (
     joinUsageShouldCountPage(
       headerList,
-      jar.get(joinUsageViewCookie)?.value,
+      joinUsageSeenKey(jar.get(joinUsageViewCookie)?.value),
       joinUsagePageKey(pageSearch.toString())
     )
   ) {
