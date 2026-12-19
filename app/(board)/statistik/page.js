@@ -22,7 +22,9 @@ export default async function StatisticsPage() {
     <>
       <div className="table-responsive mb-3">
         <table className="table table-sm table-striped bg-white mb-0">
-          <caption className="caption-top text-body fw-normal">Aufrufe der Beitrittsseite</caption>
+          <caption className="caption-top text-body fw-normal">
+            Aufrufe der Beitrittsseite seit 19.12.2026
+          </caption>
           <thead>
             <tr>
               <th>Zeitraum</th>
