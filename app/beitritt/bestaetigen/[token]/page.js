@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Mandat bestätigen · Schulverein Gymnasium Heidberg',
+  robots: { index: false, follow: false },
 };
 
 export default async function ConfirmJoinPage({ params, searchParams }) {

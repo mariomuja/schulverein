@@ -9,6 +9,7 @@ import { resendJoinMail } from '../actions';
 import { listRecentApprovedApplications } from '../../lib/board';
 import { joinFormQrSvg } from '../../lib/form-qr';
 import { joinCopy, joinLanguage, joinLanguages, joinMailText } from '../../lib/join-i18n.mjs';
+import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs';
 import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
 
@@ -26,12 +27,10 @@ function fullDate(isoDate) {
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Mitglied werden · Schulverein Gymnasium Heidberg',
-  other: {
-    google: 'notranslate',
-  },
-};
+export async function generateMetadata({ searchParams }) {
+  const params = await searchParams;
+  return joinShareMetadata(firstParam(params.sprache));
+}
 
 export async function JoinScreen({ searchParams }) {
   const params = await searchParams;
@@ -56,6 +55,10 @@ export async function JoinScreen({ searchParams }) {
 
   return (
     <div lang={lang} dir={copy.dir} translate="no">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(joinOrganizationLd()) }}
+      />
       <JoinScope />
       <div className="join-title-row mb-3">
         <h1 className="h4 mb-0" dir={copy.dir}>

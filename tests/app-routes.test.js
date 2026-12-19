@@ -613,8 +613,10 @@ describe("token page", () => {
     )
     state.loginLookup = { join_link: true }
     const metadata = await generateMetadata({ params: params({ token }) })
-    expect(metadata.title.absolute).toContain("Neues Mitglied")
+    expect(metadata.title.absolute).toBe("Werde Mitglied im Schulverein")
     expect(metadata.openGraph.description.length).toBeGreaterThan(0)
+    expect(metadata.openGraph.images[0].url).toContain("/join/og-beitritt.jpg")
+    expect(metadata.robots.index).toBe(false)
   })
 
   it("rejects a malformed token and opens the matching screen", async () => {

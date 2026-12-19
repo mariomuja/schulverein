@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Mitgliedschaft bestätigt · Schulverein Gymnasium Heidberg',
+  robots: { index: false, follow: false },
 };
 
 function firstParam(value) {
