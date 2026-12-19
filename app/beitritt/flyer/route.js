@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises';
 import path from 'path';
-import { joinCopy, joinLanguage } from '../../../lib/join-i18n.mjs';
-import { joinAccessAllowed, sepaOnlyMessage } from '../../../lib/join-sepa-access.mjs';
+import { joinLanguage } from '../../../lib/join-i18n.mjs';
+import { joinAccessAllowed, joinLocationNoticeText } from '../../../lib/join-sepa-access.mjs';
 import { recordJoinUsage } from '../../../lib/join-usage.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export async function GET(request) {
     request.headers.get('x-join-flyer-lang') || new URL(request.url).searchParams.get('sprache')
   );
   if (!joinAccessAllowed(request.headers)) {
-    return new Response(sepaOnlyMessage(joinCopy(lang).sepaOnly, lang), {
+    return new Response(joinLocationNoticeText(), {
       status: 403,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',

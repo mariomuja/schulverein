@@ -20,6 +20,7 @@ import {
   installBrowser,
 } from './components-support.js';
 import JoinFeedback from '../components/JoinFeedback.js';
+import JoinLocationNotice from '../components/JoinLocationNotice.js';
 import JoinForm, { JoinResendButton } from '../components/JoinForm.js';
 import JoinImpressum from '../components/JoinImpressum.js';
 import JoinLanguage from '../components/JoinLanguage.js';
@@ -544,6 +545,14 @@ describe('AltchaCheck', () => {
       )
     );
     expect(next).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('JoinLocationNotice', () => {
+  it('zeigt den Hinweis auf Deutsch und Englisch', () => {
+    render(h(JoinLocationNotice));
+    expect(screen.getByText('Diese Seite ist für deinen Aufenthaltsort leider nicht verfügbar.')).toBeTruthy();
+    expect(screen.getByText('This page is unfortunately not available for your location.')).toBeTruthy();
   });
 });
 
