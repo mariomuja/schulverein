@@ -95,6 +95,56 @@ describe('middleware', () => {
     expect(exact.headers.get('x-middleware-request-x-join-form')).toBe('1');
     expect(exact.headers.get('x-middleware-request-x-join-lang')).toBe('en');
 
+    const counted = call({
+      pathname: '/beitritt',
+      query: 'sprache=en',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
+    expect(counted.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))).toBe(
+      true
+    );
+    const headed = call({
+      pathname: '/beitritt',
+      method: 'HEAD',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
+    expect(headed.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))).toBe(
+      true
+    );
+    const prefetch = call({
+      pathname: '/beitritt',
+      headers: { rsc: '1', 'next-router-prefetch': '1', 'x-vercel-ip-country': 'DE' },
+    });
+    expect(
+      prefetch.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))
+    ).toBe(false);
+    const segmentPrefetch = call({
+      pathname: '/beitritt',
+      headers: {
+        rsc: '1',
+        'next-router-segment-prefetch': '/beitritt',
+        'x-vercel-ip-country': 'DE',
+      },
+    });
+    expect(
+      segmentPrefetch.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))
+    ).toBe(false);
+    const posted = call({
+      pathname: '/beitritt',
+      method: 'POST',
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
+    expect(posted.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))).toBe(
+      false
+    );
+    const blocked = call({
+      pathname: '/beitritt',
+      headers: { 'x-vercel-ip-country': 'US' },
+    });
+    expect(blocked.headers.getSetCookie?.().some((value) => value.startsWith('sv_join_view='))).toBe(
+      false
+    );
+
     const nested = call({
       pathname: '/beitritt/bestaetigt',
       cookie: 'join-session',

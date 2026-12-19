@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { joinAccessAllowed } from './lib/join-sepa-access.mjs';
+import {
+  joinUsagePageKey,
+  joinUsagePrefetch,
+  joinUsageViewCookie,
+  joinUsageViewCookieOptions,
+} from './lib/join-usage-view.mjs';
 
 // Keep in sync with lib/board-flash.ts (do not import that module here — Edge must stay free of next/headers).
 const BOARD_FLASH_COOKIE = 'sv_flash';
@@ -77,8 +83,20 @@ export function proxy(request) {
   const loginToken = loginTokenFromPath(pathname);
   if (loginToken) requestHeaders.set('x-login-token', loginToken);
 
+  const rememberJoinView =
+    pathname === '/beitritt' &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    joinAccessAllowed(request.headers) &&
+    !joinUsagePrefetch(request.headers);
   const finish = (response) => {
     if (flash) clearBoardFlashCookie(response);
+    if (rememberJoinView) {
+      response.cookies.set(
+        joinUsageViewCookie,
+        joinUsagePageKey(request.nextUrl.search),
+        joinUsageViewCookieOptions()
+      );
+    }
     return response;
   };
 

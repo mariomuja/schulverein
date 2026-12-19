@@ -13,6 +13,12 @@ import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs'
 import { issueJoinForm, readJoinResume } from '../../lib/join';
 import { createJoinChallenge } from '../../lib/altcha';
 import { recordJoinUsage } from '../../lib/join-usage.mjs';
+import {
+  joinUsagePageKey,
+  joinUsageSeenKey,
+  joinUsageShouldCountPage,
+  joinUsageViewCookie,
+} from '../../lib/join-usage-view.mjs';
 import JoinLocationNotice from '../../components/JoinLocationNotice';
 import { joinAccessAllowed } from '../../lib/join-sepa-access.mjs';
 
@@ -61,8 +67,21 @@ export async function JoinScreen({ searchParams }) {
       </div>
     );
   }
-  await recordJoinUsage({ kind: 'seite', language: lang, headerList });
   const jar = await cookies();
+  const pageSearch = new URLSearchParams();
+  for (const [name, value] of Object.entries(params ?? {})) {
+    const first = firstParam(value);
+    if (first != null && first !== '') pageSearch.set(name, String(first));
+  }
+  if (
+    joinUsageShouldCountPage(
+      headerList,
+      joinUsageSeenKey(jar.get(joinUsageViewCookie)?.value),
+      joinUsagePageKey(pageSearch.toString())
+    )
+  ) {
+    await recordJoinUsage({ kind: 'seite', language: lang, headerList });
+  }
   const handle = String(jar.get('sv_join_handle')?.value ?? '').trim();
   const sentEmail = sent ? await readJoinResume(handle) : '';
   const legalBasis = [copy.legal1, copy.legal2, copy.legal3];
