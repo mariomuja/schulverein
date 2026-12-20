@@ -262,6 +262,9 @@ function route(sql, params) {
   if (sql.includes('ip_hash') && sql.includes('from join_requests'))
     return ok(state.ipJoinRows ?? []);
   if (sql.includes('from join_requests j')) return ok(state.joinRequest ? [state.joinRequest] : []);
+  if (sql.includes('for update') && sql.includes('confirmed_at is not null')) {
+    return ok(state.memberRow ? [{ id: state.memberRow.id }] : []);
+  }
   if (
     sql.includes('confirmed_at is not null') &&
     sql.includes('deleted_at is null') &&

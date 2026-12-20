@@ -647,12 +647,13 @@ describe("MemberForm", () => {
     expect(screen.queryByLabelText("Foto der Beitrittserklärung")).toBeNull()
     fireEvent.keyDown(screen.getAllByRole("button", { name: "Mandat fehlt" })[0], { key: "Enter" })
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
 
     view.rerender(
       h(MembersList, {
         members: [
           { ...members[1], mandateProof: false },
-          { ...members[4], mandateProof: false },
+          { ...members[5], mandateProof: false },
           { id: "antrag-3", pending: true, draft: false, accountHolder: "Clara Quante" },
         ],
         letter: "A",
@@ -660,8 +661,8 @@ describe("MemberForm", () => {
         canMandate: true,
       })
     )
-    expect(screen.queryByRole("button", { name: "Beitrittserklärung anfügen" })).toBeNull()
-    expect(screen.queryByRole("link", { name: "Mandat als PDF herunterladen" })).toBeNull()
+    expect(screen.queryAllByRole("button", { name: "Beitrittserklärung anfügen" })).toHaveLength(0)
+    expect(screen.queryAllByRole("link", { name: "Mandat als PDF herunterladen" })).toHaveLength(0)
 
     view.rerender(
       h(MembersList, {
@@ -681,7 +682,7 @@ describe("MemberForm", () => {
     )
     fireEvent.click(screen.getAllByRole("button", { name: "Mandat ansehen" })[0])
     expect(await screen.findByAltText("Beitrittserklärung")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    fireEvent.click(screen.getAllByRole("button", { name: "Schließen" })[0])
     vi.unstubAllGlobals()
   })
 })
