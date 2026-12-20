@@ -19,6 +19,7 @@ import {
   memberDirectory,
   withoutBankData,
 } from '../../../lib/members';
+import { mandatePhotoNames } from '../../../lib/member-mandate.mjs';
 import { countInvitationRecipients } from '../../../lib/invitation';
 import { clubName, renderMail } from '../../../lib/mail-templates.mjs';
 import { listMailTemplates } from '../../../lib/outgoing-mail';
@@ -32,7 +33,7 @@ export const metadata = {
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-function listedMember(member) {
+function listedMember(member, photos) {
   return {
     id: member.id,
     memberNumber: member.memberNumber ?? '',
@@ -48,6 +49,8 @@ function listedMember(member) {
     pending: Boolean(member.pending),
     confirmationNote: member.confirmationNote ?? '',
     mandateProof: Boolean(member.mandateProof),
+    mandatePhoto: photos.has(member.id),
+    mandatePhotoName: photos.get(member.id) ?? '',
   };
 }
 
@@ -66,10 +69,11 @@ export default async function MembersPage({ searchParams }) {
   const editId = Number(
     Array.isArray(params.bearbeiten) ? params.bearbeiten[0] : params.bearbeiten
   );
-  const [directory, templates, editingRow] = await Promise.all([
+  const [directory, templates, editingRow, photos] = await Promise.all([
     memberDirectory({ deleted: editor }),
     listMailTemplates(),
     editor && Number.isInteger(editId) && editId > 0 ? getMember(editId) : null,
+    exportSepa ? mandatePhotoNames() : Promise.resolve(new Map()),
   ]);
   const members = directory.members;
   const deletedMembers = editor ? directory.deleted : [];
@@ -95,6 +99,12 @@ export default async function MembersPage({ searchParams }) {
 
   return (
     <>
+      {hinweis === 'mandat' ? (
+        <div className="alert alert-warning" role="status">
+          Die Beitrittserklärung konnte nicht gespeichert werden. Bitte ein Foto der Erklärung
+          wählen.
+        </div>
+      ) : null}
       {hinweis === 'mitglied' ? (
         <div className="alert alert-warning" role="status">
           Das Mitglied konnte nicht gespeichert werden. Bitte Kontoinhaber und Beitrag prüfen.
@@ -191,7 +201,7 @@ export default async function MembersPage({ searchParams }) {
         )}
       </nav>
       <MembersList
-        members={shown.map(listedMember)}
+        members={shown.map((member) => listedMember(member, photos))}
         deletedMembers={deletedMembers}
         letter={letter}
         canEdit={editor}

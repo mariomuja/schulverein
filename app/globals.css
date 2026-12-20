@@ -193,6 +193,14 @@ body {
   text-decoration: none;
 }
 
+button.member-mandate {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 .member-card-body .member-mandate {
   position: absolute;
   top: 0.55rem;
@@ -201,6 +209,12 @@ body {
   padding: 0.15rem 0.4rem;
   border: 1px solid #6c757d;
   border-radius: 0.25rem;
+  background: #fff;
+}
+
+.member-card-body button.member-mandate {
+  border: 1px solid #6c757d;
+  padding: 0.15rem 0.4rem;
   background: #fff;
 }
 

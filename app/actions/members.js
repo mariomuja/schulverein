@@ -14,6 +14,11 @@ import {
   memberName,
 } from '../../lib/changes';
 import { canEditMembers } from '../../lib/access';
+import {
+  acceptMandatePhoto,
+  hasDigitalMandate,
+  saveMandatePhoto,
+} from '../../lib/member-mandate.mjs';
 import { deliverConfirmation, resendJoinConfirmationById } from '../../lib/join';
 import { confirmationJob, enqueueMail } from '../../lib/mail-outbox';
 import { validEmail } from '../../lib/patterns.mjs';
@@ -260,6 +265,34 @@ export async function deleteMember(formData) {
   revalidatePath('/mitglieder');
   revalidatePath('/statistik');
   await redirectWithFlash(memberRedirect(letter, null), notice);
+}
+
+export async function attachMandatePhoto(formData) {
+  const user = await boardActor();
+  const letter = String(formData.get('letter') ?? '');
+  const id = Number(formData.get('memberId'));
+  if (!canEditMembers(user) || !Number.isInteger(id) || id <= 0) redirect('/mitglieder');
+  const existing = await getMember(id);
+  if (!existing || existing.unreadable || existing.draft || hasDigitalMandate(existing)) {
+    await redirectWithFlash(memberRedirect(letter), 'mandat');
+  }
+  const upload = formData.get('photo');
+  if (!upload || typeof upload.arrayBuffer !== 'function' || upload.size <= 0) {
+    await redirectWithFlash(memberRedirect(letter), 'mandat');
+  }
+  const bytes = Buffer.from(await upload.arrayBuffer());
+  const accepted = acceptMandatePhoto(upload, bytes);
+  if (!accepted) await redirectWithFlash(memberRedirect(letter), 'mandat');
+  const saved = await saveMandatePhoto(id, { ...accepted, bytes }, user.id);
+  if (!saved) await redirectWithFlash(memberRedirect(letter), 'mandat');
+  await logMemberEvent(query, {
+    user,
+    id,
+    action: 'mitglied_geaendert',
+    detail: 'Beitrittserklärung als Mandatsnachweis angefügt.',
+  });
+  revalidatePath('/mitglieder');
+  redirect(memberRedirect(letter));
 }
 
 export async function restoreMember(formData) {

@@ -25,6 +25,7 @@ import {
   addReceipts,
   addStatementFiles,
   addUser,
+  attachMandatePhoto,
   castVote,
   confirmJoin,
   deactivateUserToken,
@@ -293,6 +294,8 @@ function route(sql, params) {
     if (state.memberUpdate === 'boom') throw new Error('key');
     return ok([], state.updateMemberCount ?? 1);
   }
+  if (sql.includes('from member_mandate_files')) return ok(state.mandatePhotoExists ? [{}] : []);
+  if (sql.includes('insert into member_mandate_files')) return ok();
   if (sql.includes('where id = $1') && sql.includes('from members'))
     return ok(state.memberRow ? [state.memberRow] : []);
   if (sql.includes('select id, payload from members')) return ok(state.numberRows ?? []);
@@ -1490,6 +1493,72 @@ describe('members', () => {
       () => resendMandateLink(formData({ memberId: '4' })),
       '/mitglieder?hinweis=link'
     );
+  });
+
+  it('fügt das Foto der Beitrittserklärung als Mandatsnachweis an', async () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+    const photo = new File([jpeg], 'erklaerung.jpg', { type: 'image/jpeg' });
+    await expectGo(() => attachMandatePhoto(formData({ memberId: '4' })), '/mitglieder');
+    login({ ...writer, members_access: 'read' });
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', letter: 'Q' })),
+      '/mitglieder'
+    );
+    login();
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: 'x', letter: 'Q' })),
+      '/mitglieder'
+    );
+    await expectGo(() => attachMandatePhoto(formData({ memberId: '0' })), '/mitglieder');
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', letter: 'Q' })),
+      '/mitglieder?buchstabe=Q&hinweis=mandat'
+    );
+    state.memberRow = storedMember({}, { confirmed_at: null });
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4' })),
+      '/mitglieder?hinweis=mandat'
+    );
+    state.memberRow = storedMember(
+      { mandateAcceptedAt: '2026-01-01', mandateText: 'Mandat' },
+      { confirmed_at: '2024-01-01' }
+    );
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', photo })),
+      '/mitglieder?hinweis=mandat'
+    );
+    state.memberRow = storedMember({}, { confirmed_at: '2024-01-01' });
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4' })),
+      '/mitglieder?hinweis=mandat'
+    );
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', photo: 'kein-foto' })),
+      '/mitglieder?hinweis=mandat'
+    );
+    await expectGo(
+      () =>
+        attachMandatePhoto(
+          formData({ memberId: '4', photo: new File([], 'leer.jpg', { type: 'image/jpeg' }) })
+        ),
+      '/mitglieder?hinweis=mandat'
+    );
+    const pdf = new File([Buffer.from('%PDF-1.4')], 'erklaerung.pdf', { type: 'application/pdf' });
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', photo: pdf })),
+      '/mitglieder?hinweis=mandat'
+    );
+    state.mandatePhotoExists = true;
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', photo, letter: 'Q' })),
+      '/mitglieder?buchstabe=Q&hinweis=mandat'
+    );
+    state.mandatePhotoExists = false;
+    await expectGo(
+      () => attachMandatePhoto(formData({ memberId: '4', photo, letter: 'Q' })),
+      '/mitglieder?buchstabe=Q'
+    );
+    expect(state.seen.some((sql) => sql.includes('insert into member_mandate_files'))).toBe(true);
   });
 
   it('resends a draft confirmation', async () => {

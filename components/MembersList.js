@@ -6,8 +6,9 @@ import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import MailAddressLink from './MailAddressLink';
-import { deleteMember, resendMandateLink, restoreMember } from '../app/actions';
+import { attachMandatePhoto, deleteMember, resendMandateLink, restoreMember } from '../app/actions';
 import FieldHelp from './FieldHelp';
+import { FilePreview } from './StoredFiles';
 import { formatEuro } from '../lib/money';
 import { filingName, listedAccountHolder } from '../lib/names';
 
@@ -163,6 +164,38 @@ function MandateLink({ member }) {
   );
 }
 
+function MandateButton({ member, onAsk, label }) {
+  return (
+    <button
+      type="button"
+      className="member-mandate"
+      aria-label={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onAsk(member);
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      Mandat
+    </button>
+  );
+}
+
+function MandateControl({ member, canEdit, onAttach, onPreview }) {
+  if (member.pending || member.draft || member.unreadable) return null;
+  if (member.mandateProof) return <MandateLink member={member} />;
+  if (member.mandatePhoto) {
+    return <MandateButton member={member} onAsk={onPreview} label="Mandat ansehen" />;
+  }
+  return (
+    <MandateButton
+      member={member}
+      onAsk={onAttach}
+      label={canEdit ? 'Beitrittserklärung anfügen' : 'Mandat fehlt'}
+    />
+  );
+}
+
 function DeleteButton({ member, onAsk }) {
   return (
     <button
@@ -230,7 +263,11 @@ export default function MembersList({
   const [selectedDeleted, setSelectedDeleted] = useState('');
   const [pendingRestore, setPendingRestore] = useState(null);
   const [pendingResend, setPendingResend] = useState(null);
+  const [pendingAttach, setPendingAttach] = useState(null);
+  const [pendingPreview, setPendingPreview] = useState(null);
   const resendTitleId = useId();
+  const attachTitleId = useId();
+  const photoFieldId = useId();
   const widthCount = columns.length + (canEdit ? 1 : 0);
   const widthKey = canEdit ? storageKey : `${storageKey}-read`;
 
@@ -421,7 +458,14 @@ export default function MembersList({
                     >
                       <div className="card-body member-card-body">
                         {canEdit ? <DeleteButton member={member} onAsk={setPendingDelete} /> : null}
-                        {canMandate && member.mandateProof ? <MandateLink member={member} /> : null}
+                        {canMandate ? (
+                          <MandateControl
+                            member={member}
+                            canEdit={canEdit}
+                            onAttach={setPendingAttach}
+                            onPreview={setPendingPreview}
+                          />
+                        ) : null}
                         <h2
                           className={`h6 ${note ? 'mb-1' : 'mb-3'} d-flex align-items-center gap-2 flex-wrap`}
                         >
@@ -546,8 +590,13 @@ export default function MembersList({
                         <td className="fw-semibold">
                           <span className="d-inline-flex align-items-center gap-2 flex-wrap">
                             <span>{person(member)}</span>
-                            {canMandate && member.mandateProof ? (
-                              <MandateLink member={member} />
+                            {canMandate ? (
+                              <MandateControl
+                                member={member}
+                                canEdit={canEdit}
+                                onAttach={setPendingAttach}
+                                onPreview={setPendingPreview}
+                              />
                             ) : null}
                             {needsFreshLink(member) ? (
                               <span
@@ -728,6 +777,80 @@ export default function MembersList({
             document.body
           )
         : null}
+      {pendingAttach
+        ? createPortal(
+            <>
+              <Dialog
+                onClose={() => setPendingAttach(null)}
+                titleId={attachTitleId}
+                className="modal-dialog modal-dialog-centered"
+              >
+                <form action={attachMandatePhoto} className="modal-content">
+                  <input type="hidden" name="memberId" value={pendingAttach.id} />
+                  <input type="hidden" name="letter" value={letter || ''} />
+                  <div className="modal-header">
+                    <h2 className="modal-title h5" id={attachTitleId}>
+                      Beitrittserklärung anfügen
+                    </h2>
+                    <button
+                      className="btn-close"
+                      type="button"
+                      aria-label="Schließen"
+                      onClick={() => setPendingAttach(null)}
+                    />
+                  </div>
+                  <div className="modal-body">
+                    <p>
+                      Wähle das Foto der Beitrittserklärung für dieses Mitglied als Nachweis des
+                      zugehörigen Lastschriftmandats. Auf Verlangen kann der Nachweis vorgezeigt
+                      werden.
+                    </p>
+                    {canEdit ? (
+                      <>
+                        <label className="form-label" htmlFor={photoFieldId}>
+                          Foto der Beitrittserklärung
+                        </label>
+                        <input
+                          id={photoFieldId}
+                          className="form-control"
+                          type="file"
+                          name="photo"
+                          accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
+                          required
+                        />
+                      </>
+                    ) : (
+                      <p className="mb-0">Für dieses Mitglied ist noch kein Mandat hinterlegt.</p>
+                    )}
+                  </div>
+                  <div className="modal-footer">
+                    <button
+                      className="btn btn-outline-secondary"
+                      type="button"
+                      onClick={() => setPendingAttach(null)}
+                    >
+                      Abbrechen
+                    </button>
+                    {canEdit ? (
+                      <button className="btn btn-primary" type="submit">
+                        Anfügen
+                      </button>
+                    ) : null}
+                  </div>
+                </form>
+              </Dialog>
+            </>,
+            document.body
+          )
+        : null}
+      {pendingPreview ? (
+        <FilePreview
+          file={{ name: pendingPreview.mandatePhotoName || 'Beitrittserklärung' }}
+          href={`/mitglieder/mandat/${pendingPreview.id}/foto`}
+          loupeHint="Zum Vergrößern über das Foto fahren."
+          onClose={() => setPendingPreview(null)}
+        />
+      ) : null}
       {pendingResend
         ? createPortal(
             <>

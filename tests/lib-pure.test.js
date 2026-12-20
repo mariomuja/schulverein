@@ -21,8 +21,10 @@ import { mandateReference, mandateText } from "../lib/mandate.mjs"
 import {
   decryptIban,
   decryptMember,
+  decryptSecretBytes,
   encryptIban,
   encryptMember,
+  encryptSecretBytes,
   isVersionedIbanSecret,
   isVersionedMemberSecret,
 } from "../lib/member-secret.js"
@@ -762,6 +764,23 @@ describe("secrets and join seal", () => {
     expect(decryptIban(rotatedIban)).toBe("DE41500105170123456789")
     process.env.MEMBER_DATA_KEY_PREVIOUS = "zu-kurz"
     expect(() => decryptMember(rotated)).toThrow(/PREVIOUS/)
+    delete process.env.MEMBER_DATA_KEY_PREVIOUS
+    process.env.MEMBER_DATA_KEY = saved
+    const hiddenBytes = encryptSecretBytes(Buffer.from([1, 2, 3]))
+    expect(hiddenBytes.startsWith("m1.")).toBe(true)
+    expect(Buffer.from(decryptSecretBytes(hiddenBytes))).toEqual(Buffer.from([1, 2, 3]))
+    expect(Buffer.from(decryptSecretBytes(hiddenBytes.slice(3)))).toEqual(Buffer.from([1, 2, 3]))
+    expect(Buffer.from(decryptSecretBytes(encryptSecretBytes([4, 5])))).toEqual(Buffer.from([4, 5]))
+    expect(Buffer.from(decryptSecretBytes(encryptSecretBytes()))).toEqual(Buffer.from([]))
+    expect(() => decryptSecretBytes("kurz")).toThrow(/bytes/)
+    expect(() => decryptSecretBytes()).toThrow(/bytes/)
+    const rotatedBytes = encryptSecretBytes(Buffer.from([9]))
+    process.env.MEMBER_DATA_KEY_PREVIOUS = process.env.MEMBER_DATA_KEY
+    process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 9).toString("base64")
+    expect(Buffer.from(decryptSecretBytes(rotatedBytes))).toEqual(Buffer.from([9]))
+    process.env.MEMBER_DATA_KEY = Buffer.alloc(32, 8).toString("base64")
+    process.env.MEMBER_DATA_KEY_PREVIOUS = Buffer.alloc(32, 7).toString("base64")
+    expect(() => decryptSecretBytes(rotatedBytes)).toThrow()
     delete process.env.MEMBER_DATA_KEY_PREVIOUS
     process.env.MEMBER_DATA_KEY = saved
   })
