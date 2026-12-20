@@ -262,6 +262,16 @@ await db.query(
   `ALTER TABLE settings ADD COLUMN IF NOT EXISTS member_lookup_ready BOOLEAN NOT NULL DEFAULT FALSE`
 );
 await db.query(`
+  CREATE TABLE IF NOT EXISTS member_mandate_files (
+    member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    content TEXT NOT NULL,
+    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`);
+await db.query(`
   CREATE TABLE IF NOT EXISTS member_numbers (
     number INTEGER PRIMARY KEY CHECK (number > 0),
     member_id INTEGER UNIQUE REFERENCES members(id) ON DELETE CASCADE,
@@ -297,6 +307,7 @@ await db.query(
 
 if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`;
+  await db.query(`GRANT SELECT, INSERT ON member_mandate_files TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON member_numbers TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON member_lookup TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON mail_outbox TO ${role}`);

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { cloneElement, createElement, isValidElement, useContext } from "react"
 import { redirected, useTestState } from "./helpers.js"
-import { encryptMember } from "../lib/member-secret.js"
+import { encryptMember, encryptSecretBytes } from "../lib/member-secret.js"
 import { canEditMembers, canReadMembers } from "../lib/access.js"
 import { listMembers } from "../lib/members.js"
 import { issueJoinForm } from "../lib/join.js"
@@ -37,6 +37,7 @@ import { GET as statementGet } from "../app/kontoauszug/[id]/route.js"
 import { serveStoredFile } from "../lib/stored-file.js"
 import { GET as sepaGet } from "../app/(board)/mitglieder/sepa/route.js"
 import { GET as mandateGet } from "../app/(board)/mitglieder/mandat/[id]/route.js"
+import { GET as mandatePhotoGet } from "../app/(board)/mitglieder/mandat/[id]/foto/route.js"
 import { GET as applicationsGet } from "../app/api/antraege/route.js"
 vi.mock("../components/SiteHeader.js", () => ({
   default: function SiteHeader() {
@@ -166,6 +167,13 @@ function route(sql) {
   if (sql.includes("confirmed_at is not null")) return ok(state.events ?? [])
   if (sql.includes("deleted_at is null") && sql.includes("from members")) return ok(state.members ?? [])
   if (sql.includes("select id, payload from members")) return ok(state.numberRows ?? [])
+  if (sql.includes("from member_mandate_files") && sql.includes("content")) {
+    return ok(state.mandatePhoto ? [state.mandatePhoto] : [])
+  }
+  if (sql.includes("from member_mandate_files")) {
+    if (!state.mandatePhoto) return ok()
+    return ok([{ member_id: state.mandatePhoto.member_id ?? 4, file_name: state.mandatePhoto.file_name }])
+  }
   if (sql.includes("file_name, content_type, content")) return ok(state.file ? [state.file] : [])
   if (sql.includes("select id from applications")) return ok(state.ids ?? [])
   if (sql.includes("from mail_templates")) return ok([])
@@ -738,6 +746,7 @@ describe("member, statistics, and template pages", () => {
       ["bestaetigung", /nicht erneut verschickt/],
       ["rate", /schon mehrmals verschickt/],
       ["vorankuendigung", /Vorankündigung in diesem Jahr/],
+      ["mandat", /Beitrittserklärung konnte nicht gespeichert/],
     ]
     for (const [hinweis, pattern] of notices) {
       await show(await MembersPage({ searchParams: params({ hinweis, bearbeiten: "0" }) }))
@@ -1452,6 +1461,47 @@ describe("route handlers", () => {
     expect(text).toContain("Ada Beispiel")
     expect(text).toContain("zahlungspflichtig bestellen")
     expect(text).toContain("7Schulverein")
+  })
+
+  it("zeigt das Foto der Beitrittserklärung", async () => {
+    const guest = await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })
+    expect(guest.status).toBeGreaterThanOrEqual(300)
+    expect(guest.headers.get("location")).toBe("https://example.test/mitglieder")
+
+    login({ ...writer, members_access: "read", role_label: "Beisitz", can_write: false, is_treasurer: false })
+    const denied = await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })
+    expect(denied.status).toBeGreaterThanOrEqual(300)
+
+    login()
+    expect((await mandatePhotoGet(requestFor("/mitglieder/mandat/0/foto"), { params: params({ id: "0" }) })).status).toBe(404)
+    expect((await mandatePhotoGet(requestFor("/mitglieder/mandat/x/foto"), { params: params({ id: "x" }) })).status).toBe(404)
+    expect((await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })).status).toBe(404)
+
+    state.mandatePhoto = {
+      file_name: "erklaerung.jpg",
+      content_type: "image/jpeg",
+      content: "kaputt",
+    }
+    expect((await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })).status).toBe(404)
+
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00])
+    state.mandatePhoto = {
+      file_name: "erklaerung.jpg",
+      content_type: "image/jpeg",
+      content: encryptSecretBytes(jpeg),
+    }
+    const photo = await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })
+    expect(photo.headers.get("Content-Type")).toBe("image/jpeg")
+    expect(photo.headers.get("Content-Disposition")).toContain("inline")
+    expect(Buffer.from(await photo.arrayBuffer())).toEqual(jpeg)
+
+    state.mandatePhoto = {
+      file_name: "erklaerung.jpg",
+      content_type: "",
+      content: encryptSecretBytes(jpeg),
+    }
+    const unnamed = await mandatePhotoGet(requestFor("/mitglieder/mandat/4/foto"), { params: params({ id: "4" }) })
+    expect(unnamed.headers.get("Content-Type")).toBe("application/octet-stream")
   })
 
   it("lists changes without showing an iban", async () => {

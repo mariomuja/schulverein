@@ -86,7 +86,6 @@ export async function PATCH(request, context) {
     if (!existing || existing.unreadable) return apiNotFound('member');
     const data = patchFields(body, existing);
     if (!data) return apiBadRequest('member');
-    data.mandateId = existing.mandateId ?? '';
     const saved = await updateMember(id, data);
     if (!saved) return apiNotFound('member');
     const member = await getMember(id);

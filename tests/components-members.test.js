@@ -30,6 +30,7 @@ const actions = vi.hoisted(() => ({
   updateMember: vi.fn(),
   resendMemberConfirmation: vi.fn(),
   resendMandateLink: vi.fn(),
+  attachMandatePhoto: vi.fn(),
   lookupBank: vi.fn(),
 }))
 
@@ -591,5 +592,135 @@ describe("MemberForm", () => {
     expect(globalThis.__next.router.push).not.toHaveBeenCalled()
     view.rerender(h(MembersList, { members: [confirmed], letter: "A", canEdit: false, canMandate: false }))
     expect(screen.queryByRole("link", { name: "Mandat als PDF herunterladen" })).toBeNull()
+  })
+
+  it("fügt bei fehlendem Mandat eine Beitrittserklärung an und zeigt das Foto", async () => {
+    const open = { ...members[0], mandateProof: false, mandatePhoto: false }
+    const view = renderList({ canMandate: true, members: [open, members[1]] })
+    const attachButtons = screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })
+    expect(attachButtons).toHaveLength(2)
+    fireEvent.click(attachButtons[0])
+    expect(screen.getByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeTruthy()
+    expect(
+      screen.getByText(
+        "Wähle das Foto der Beitrittserklärung für dieses Mitglied als Nachweis des zugehörigen Lastschriftmandats. Auf Verlangen kann der Nachweis vorgezeigt werden."
+      )
+    ).toBeTruthy()
+    expect(screen.getByLabelText("Foto der Beitrittserklärung")).toBeTruthy()
+    const camera = screen.getByLabelText("Foto aufnehmen")
+    expect(camera.getAttribute("capture")).toBe("environment")
+    expect(camera.getAttribute("accept")).toBe("image/*")
+    expect(screen.getByLabelText("Vorhandenes Foto wählen").hasAttribute("capture")).toBe(false)
+    await submitForm(camera.form)
+    expect(screen.getByText("Bitte ein Foto aufnehmen oder auswählen.")).toBeTruthy()
+    expect(actions.attachMandatePhoto).not.toHaveBeenCalled()
+    const shot = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "kamera.jpg", { type: "image/jpeg" })
+    Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
+    fireEvent.change(camera)
+    expect(screen.getByText("Ausgewählt: kamera.jpg")).toBeTruthy()
+    expect(screen.queryByText("Bitte ein Foto aufnehmen oder auswählen.")).toBeNull()
+    const library = screen.getByLabelText("Vorhandenes Foto wählen")
+    const chosen = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "galerie.jpg", { type: "image/jpeg" })
+    Object.defineProperty(library, "files", { configurable: true, value: [chosen] })
+    fireEvent.change(library)
+    expect(screen.getByText("Ausgewählt: galerie.jpg")).toBeTruthy()
+    Object.defineProperty(library, "files", { configurable: true, value: [] })
+    fireEvent.change(library)
+    expect(screen.queryByText(/Ausgewählt:/)).toBeNull()
+    Object.defineProperty(library, "files", { configurable: true, value: [chosen] })
+    fireEvent.change(library)
+    await submitForm(library.form)
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+    view.rerender(
+      h(MembersList, {
+        members: [open, members[1]],
+        letter: "",
+        canEdit: true,
+        canMandate: true,
+      })
+    )
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    expect(document.querySelector('input[name="letter"]').value).toBe("")
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+
+    view.rerender(
+      h(MembersList, {
+        members: [{ ...open, mandatePhoto: true, mandatePhotoName: "erklaerung.jpg" }],
+        letter: "A",
+        canEdit: true,
+        canMandate: true,
+      })
+    )
+    const previewButtons = screen.getAllByRole("button", { name: "Mandat ansehen" })
+    expect(previewButtons).toHaveLength(2)
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      headers: { get: () => "image/jpeg" },
+      arrayBuffer: async () => Uint8Array.from([0xff, 0xd8, 0xff]).buffer,
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+    fireEvent.click(previewButtons[0])
+    expect(await screen.findByAltText("erklaerung.jpg")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
+    vi.unstubAllGlobals()
+
+    view.rerender(
+      h(MembersList, {
+        members: [open],
+        letter: "A",
+        canEdit: false,
+        canMandate: true,
+      })
+    )
+    fireEvent.click(screen.getAllByRole("button", { name: "Mandat fehlt" })[0])
+    expect(screen.getByText("Für dieses Mitglied ist noch kein Mandat hinterlegt.")).toBeTruthy()
+    expect(screen.queryByLabelText("Foto der Beitrittserklärung")).toBeNull()
+    expect(screen.queryByLabelText("Foto aufnehmen")).toBeNull()
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Mandat fehlt" })[0], { key: "Enter" })
+    expect(globalThis.__next.router.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+
+    view.rerender(
+      h(MembersList, {
+        members: [
+          { ...members[1], mandateProof: false },
+          { ...members[5], mandateProof: false },
+          { id: "antrag-3", pending: true, draft: false, accountHolder: "Clara Quante" },
+        ],
+        letter: "A",
+        canEdit: true,
+        canMandate: true,
+      })
+    )
+    expect(screen.queryAllByRole("button", { name: "Beitrittserklärung anfügen" })).toHaveLength(0)
+    expect(screen.queryAllByRole("link", { name: "Mandat als PDF herunterladen" })).toHaveLength(0)
+
+    view.rerender(
+      h(MembersList, {
+        members: [{ ...open, mandatePhoto: true, mandatePhotoName: "" }],
+        letter: "A",
+        canEdit: true,
+        canMandate: true,
+      })
+    )
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        headers: { get: () => "image/jpeg" },
+        arrayBuffer: async () => Uint8Array.from([0xff, 0xd8, 0xff]).buffer,
+      }))
+    )
+    fireEvent.click(screen.getAllByRole("button", { name: "Mandat ansehen" })[0])
+    expect(await screen.findByAltText("Beitrittserklärung")).toBeTruthy()
+    fireEvent.click(screen.getAllByRole("button", { name: "Schließen" })[0])
+    vi.unstubAllGlobals()
   })
 })
