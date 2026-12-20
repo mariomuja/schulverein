@@ -35,7 +35,7 @@ async function readJson(request) {
 }
 
 function folderOf(value) {
-  const folder = String(value ?? '')
+  const folder = String(value)
     .trim()
     .toLowerCase();
   if (folder === 'inbox' || folder === 'posteingang') return 'inbox';
