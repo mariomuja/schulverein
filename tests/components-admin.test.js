@@ -28,6 +28,12 @@ const actions = vi.hoisted(() => ({
 
 vi.mock('../app/actions', () => actions);
 
+const chatActions = vi.hoisted(() => ({
+  deleteChatMessage: vi.fn(),
+}));
+
+vi.mock('../app/actions/chat.js', () => chatActions);
+
 useTestState();
 
 let restoreBrowser = () => {};
@@ -592,23 +598,20 @@ describe('BoardChat', () => {
   });
 
   it('asks before a chat message is deleted', async () => {
-    globalThis.fetch = vi.fn(async (_url, options) => {
-      if (options?.method === 'DELETE') {
-        return {
-          ok: true,
-          json: async () => ({ messages: [{ id: 2, name: 'Ida', at: '10:00', text: '😀' }] }),
-        };
-      }
-      return {
-        ok: true,
-        json: async () => ({
-          selfId: 7,
-          messages: [
-            { id: 1, userId: 7, name: 'Max', at: '', text: 'Hallo' },
-            { id: 2, userId: 8, name: 'Ida', at: '10:00', text: '😀' },
-          ],
-        }),
-      };
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        selfId: 7,
+        messages: [
+          { id: 1, userId: 7, name: 'Max', at: '', text: 'Hallo' },
+          { id: 2, userId: 8, name: 'Ida', at: '10:00', text: '😀' },
+        ],
+      }),
+    }));
+    chatActions.deleteChatMessage.mockResolvedValueOnce({ ok: false });
+    chatActions.deleteChatMessage.mockResolvedValueOnce({
+      ok: true,
+      snapshot: { messages: [{ id: 2, name: 'Ida', at: '10:00', text: '😀' }] },
     });
     const view = render(h(BoardChat));
     await act(async () => {});
@@ -621,10 +624,13 @@ describe('BoardChat', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nachricht von Max löschen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
     await act(async () => {});
+    expect(screen.getByText('Die Nachricht konnte nicht gelöscht werden.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
+    await act(async () => {});
     expect(screen.queryByText('Hallo')).toBeNull();
     expect(screen.getByText('10:00')).toBeTruthy();
-    const sent = globalThis.fetch.mock.calls.find((call) => call[1]?.method === 'DELETE');
-    expect(JSON.parse(sent[1].body)).toEqual({ id: 1 });
+    expect(chatActions.deleteChatMessage).toHaveBeenCalledWith(1);
+    expect(globalThis.fetch.mock.calls.some((call) => call[1]?.method === 'DELETE')).toBe(false);
     view.unmount();
   });
 

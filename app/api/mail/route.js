@@ -4,10 +4,7 @@ import { inboxLimit, readInbox } from '../../../lib/inbox.mjs';
 import { sendComposedMail } from '../../../lib/mail.mjs';
 import { parseMailAddresses } from '../../../lib/mail-compose.mjs';
 import {
-  deleteImapMessage,
   findSentSubjectsMatching,
-  purgeSentMailsBySubject,
-  purgeSentMailsMatching,
   readSentMailbox,
   sentMailLimit,
 } from '../../../lib/sent-mail.mjs';
@@ -105,42 +102,8 @@ export async function POST(request) {
   }
 }
 
-export async function DELETE(request) {
-  if (!(await mailApiAuthorized(request.headers.get('authorization')))) return missing();
-  const body = await readJson(request);
-  if (!body || typeof body !== 'object') return json({ ok: false, error: 'angaben' }, 400);
-
-  const match = String(body.match ?? '')
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 200);
-  const subject = String(body.subject ?? '')
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 200);
-  try {
-    if (match) {
-      const result = await purgeSentMailsMatching(match);
-      if (result.error) return json({ ok: false, ...result }, 502);
-      return json({ ok: true, ...result });
-    }
-    if (subject) {
-      const result = await purgeSentMailsBySubject(subject);
-      if (result.error) return json({ ok: false, ...result }, 502);
-      return json({ ok: true, ...result });
-    }
-    const folder = folderOf(body.folder);
-    const uid = Number(body.uid ?? body.id);
-    if (!folder || !Number.isInteger(uid) || uid < 1) {
-      return json({ ok: false, error: 'angaben' }, 400);
-    }
-    const result = await deleteImapMessage(folder, uid);
-    if (!result.ok) return json({ ok: false, ...result }, 502);
-    return json({ ok: true, ...result });
-  } catch (error) {
-    await reportFailure('mail api loeschen', error);
-    return json({ ok: false, error: 'loeschen' }, 500);
-  }
+export function DELETE() {
+  return missing();
 }
 
 export function HEAD() {

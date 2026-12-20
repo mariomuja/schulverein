@@ -223,8 +223,7 @@ curl -fsS -H "Authorization: Bearer $MAIL_API_TOKEN" \
 curl -fsS -X POST -H "Authorization: Bearer $MAIL_API_TOKEN" -H "Content-Type: application/json" \
   -d '{"to":"mitglied@example.test","subject":"Hallo","text":"Text"}' \
   "$APP_URL/api/mail"
-
-# Löschen: UID, exakter Betreff oder Teilstring-Match im Gesendet-Ordner
-curl -fsS -X DELETE -H "Authorization: Bearer $MAIL_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"match":"Weihnach"}' "$APP_URL/api/mail"
 ```
+
+Die Mail-API kann Mails lesen und senden. Löschen über die API ist nicht möglich.
+
