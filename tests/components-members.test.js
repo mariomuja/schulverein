@@ -612,6 +612,20 @@ describe("MemberForm", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }))
     expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+    view.rerender(
+      h(MembersList, {
+        members: [open, members[1]],
+        letter: "",
+        canEdit: true,
+        canMandate: true,
+      })
+    )
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    expect(document.querySelector('input[name="letter"]').value).toBe("")
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
 
     view.rerender(
       h(MembersList, {
