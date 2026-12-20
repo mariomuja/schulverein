@@ -1558,6 +1558,17 @@ describe('members', () => {
     );
     state.mandatePhotoExists = false;
     await expectGo(
+      () =>
+        attachMandatePhoto(
+          formData({
+            memberId: '4',
+            photo: [new File([], 'leer.jpg', { type: 'image/jpeg' }), photo],
+            letter: 'Q',
+          })
+        ),
+      '/mitglieder?buchstabe=Q'
+    );
+    await expectGo(
       () => attachMandatePhoto(formData({ memberId: '4', photo, letter: 'Q' })),
       '/mitglieder?buchstabe=Q'
     );

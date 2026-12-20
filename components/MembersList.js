@@ -268,6 +268,35 @@ export default function MembersList({
   const resendTitleId = useId();
   const attachTitleId = useId();
   const photoFieldId = useId();
+  const cameraFieldId = useId();
+  const libraryFieldId = useId();
+  const [photoName, setPhotoName] = useState('');
+  const [photoMissing, setPhotoMissing] = useState(false);
+
+  function closeAttach() {
+    setPendingAttach(null);
+    setPhotoName('');
+    setPhotoMissing(false);
+  }
+
+  function pickPhoto(event) {
+    const input = event.currentTarget;
+    for (const other of input.form.querySelectorAll('input[name="photo"]')) {
+      if (other !== input) other.value = '';
+    }
+    const file = input.files?.[0];
+    setPhotoName(file?.name ?? '');
+    if (file) setPhotoMissing(false);
+  }
+
+  function submitAttach(event) {
+    const ready = [...event.currentTarget.querySelectorAll('input[name="photo"]')].some(
+      (input) => input.files && input.files.length > 0
+    );
+    if (ready) return;
+    event.preventDefault();
+    setPhotoMissing(true);
+  }
   const widthCount = columns.length + (canEdit ? 1 : 0);
   const widthKey = canEdit ? storageKey : `${storageKey}-read`;
 
@@ -781,11 +810,11 @@ export default function MembersList({
         ? createPortal(
             <>
               <Dialog
-                onClose={() => setPendingAttach(null)}
+                onClose={closeAttach}
                 titleId={attachTitleId}
                 className="modal-dialog modal-dialog-centered"
               >
-                <form action={attachMandatePhoto} className="modal-content">
+                <form action={attachMandatePhoto} className="modal-content" onSubmit={submitAttach}>
                   <input type="hidden" name="memberId" value={pendingAttach.id} />
                   <input type="hidden" name="letter" value={letter || ''} />
                   <div className="modal-header">
@@ -796,7 +825,7 @@ export default function MembersList({
                       className="btn-close"
                       type="button"
                       aria-label="Schließen"
-                      onClick={() => setPendingAttach(null)}
+                      onClick={closeAttach}
                     />
                   </div>
                   <div className="modal-body">
@@ -807,17 +836,58 @@ export default function MembersList({
                     </p>
                     {canEdit ? (
                       <>
-                        <label className="form-label" htmlFor={photoFieldId}>
-                          Foto der Beitrittserklärung
-                        </label>
-                        <input
-                          id={photoFieldId}
-                          className="form-control"
-                          type="file"
-                          name="photo"
-                          accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
-                          required
-                        />
+                        <div className="d-grid gap-2 d-xl-none">
+                          <label
+                            className="btn btn-primary btn-lg position-relative overflow-hidden mb-0"
+                            htmlFor={cameraFieldId}
+                          >
+                            Foto aufnehmen
+                            <input
+                              id={cameraFieldId}
+                              className="position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                              type="file"
+                              name="photo"
+                              accept="image/*"
+                              capture="environment"
+                              onChange={pickPhoto}
+                            />
+                          </label>
+                          <label
+                            className="btn btn-outline-primary btn-lg position-relative overflow-hidden mb-0"
+                            htmlFor={libraryFieldId}
+                          >
+                            Vorhandenes Foto wählen
+                            <input
+                              id={libraryFieldId}
+                              className="position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                              type="file"
+                              name="photo"
+                              accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
+                              onChange={pickPhoto}
+                            />
+                          </label>
+                        </div>
+                        <div className="d-none d-xl-block">
+                          <label className="form-label" htmlFor={photoFieldId}>
+                            Foto der Beitrittserklärung
+                          </label>
+                          <input
+                            id={photoFieldId}
+                            className="form-control"
+                            type="file"
+                            name="photo"
+                            accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
+                            onChange={pickPhoto}
+                          />
+                        </div>
+                        {photoName ? (
+                          <p className="small mb-0 mt-2 text-break">Ausgewählt: {photoName}</p>
+                        ) : null}
+                        {photoMissing ? (
+                          <div className="alert alert-warning mt-3 mb-0" role="status">
+                            Bitte ein Foto aufnehmen oder auswählen.
+                          </div>
+                        ) : null}
                       </>
                     ) : (
                       <p className="mb-0">Für dieses Mitglied ist noch kein Mandat hinterlegt.</p>
@@ -827,7 +897,7 @@ export default function MembersList({
                     <button
                       className="btn btn-outline-secondary"
                       type="button"
-                      onClick={() => setPendingAttach(null)}
+                      onClick={closeAttach}
                     >
                       Abbrechen
                     </button>

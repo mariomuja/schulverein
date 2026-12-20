@@ -267,6 +267,15 @@ export async function deleteMember(formData) {
   await redirectWithFlash(memberRedirect(letter, null), notice);
 }
 
+function mandateUpload(formData) {
+  const files = formData.getAll('photo');
+  for (let index = files.length - 1; index >= 0; index -= 1) {
+    const file = files[index];
+    if (file && typeof file.arrayBuffer === 'function' && file.size > 0) return file;
+  }
+  return files[0];
+}
+
 export async function attachMandatePhoto(formData) {
   const user = await boardActor();
   const letter = String(formData.get('letter') ?? '');
@@ -276,7 +285,7 @@ export async function attachMandatePhoto(formData) {
   if (!existing || existing.unreadable || existing.draft || hasDigitalMandate(existing)) {
     await redirectWithFlash(memberRedirect(letter), 'mandat');
   }
-  const upload = formData.get('photo');
+  const upload = mandateUpload(formData);
   if (!upload || typeof upload.arrayBuffer !== 'function' || upload.size <= 0) {
     await redirectWithFlash(memberRedirect(letter), 'mandat');
   }
