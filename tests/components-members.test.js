@@ -743,7 +743,7 @@ describe("MemberForm", () => {
     })
     const first = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => first.promise)
-    Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
+    Object.defineProperty(camera, "files", { configurable: true, writable: true, value: [shot] })
     fireEvent.change(camera)
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
     const pending = submitForm(camera.form)
@@ -759,10 +759,14 @@ describe("MemberForm", () => {
     const stale = deferred()
     const fresh = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "neu.jpg", { type: "image/jpeg" })
     crop.cropMandatePhotoFile.mockImplementationOnce(() => stale.promise)
-    Object.defineProperty(library, "files", { configurable: true, value: [chosenFile("alt.jpg")] })
+    Object.defineProperty(library, "files", {
+      configurable: true,
+      writable: true,
+      value: [chosenFile("alt.jpg")],
+    })
     fireEvent.change(library)
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
-    Object.defineProperty(library, "files", { configurable: true, value: [fresh] })
+    Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fresh] })
     fireEvent.change(library)
     stale.resolve(chosenFile("alt.jpg"))
     expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
@@ -770,7 +774,7 @@ describe("MemberForm", () => {
 
     const late = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => late.promise)
-    Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
+    Object.defineProperty(camera, "files", { configurable: true, writable: true, value: [shot] })
     fireEvent.change(camera)
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
     late.resolve(cropped)

@@ -289,7 +289,11 @@ export default function MembersList({
   function assignPhoto(input, file) {
     const transfer = new DataTransfer();
     transfer.items.add(file);
-    input.files = transfer.files;
+    try {
+      input.files = transfer.files;
+    } catch {
+      Object.defineProperty(input, 'files', { configurable: true, value: transfer.files });
+    }
   }
 
   function pickPhoto(event) {
