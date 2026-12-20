@@ -107,6 +107,9 @@ describe('api-v1 helpers', () => {
       bic: '',
       mandateId: '',
     });
+    expect(
+      publicMember({ id: 3, memberNumber: '7', mandateId: 'M-1' }, { bank: true }).mandateId
+    ).toBe('7Schulverein');
 
     const hidden = encryptIban('DE41500105170123456789');
     const application = publicApplication(

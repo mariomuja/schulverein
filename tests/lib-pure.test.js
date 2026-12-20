@@ -17,7 +17,7 @@ import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
 import { arrivedNames, chatMentionParts, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
 import { renderMail, templateDefaults, templatePlaceholderNotes } from "../lib/mail-templates.mjs"
-import { mandateText } from "../lib/mandate.mjs"
+import { mandateReference, mandateText } from "../lib/mandate.mjs"
 import {
   decryptIban,
   decryptMember,
@@ -443,6 +443,10 @@ describe("list query, mandate, mail text", () => {
     expect(mandateText({ amount: "25 EUR", accountHolder: "Ada", memberNumber: "7" })).toMatch(/Mandatsreferenz lautet 7Schulverein/)
     expect(mandateText({})).toMatch(/Kontoinhaber ist \./)
     expect(mandateText({})).not.toMatch(/Mandatsreferenz/)
+    expect(mandateReference("7")).toBe("7Schulverein")
+    expect(mandateReference(" 2485 ")).toBe("2485Schulverein")
+    expect(mandateReference("")).toBe("")
+    expect(mandateReference(null)).toBe("")
     expect(renderMail("Hallo {Vorname}\n{Unbekannt}", { Vorname: "Ada\nLovelace", Unbekannt: "x" })).toBe("Hallo Ada Lovelace\n{Unbekannt}")
     expect(renderMail(null, {})).toBe("")
     expect(renderMail("{Name}", {})).toBe("")
