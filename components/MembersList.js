@@ -10,6 +10,7 @@ import { attachMandatePhoto, deleteMember, resendMandateLink, restoreMember } fr
 import FieldHelp from './FieldHelp';
 import { FilePreview } from './StoredFiles';
 import { formatEuro } from '../lib/money';
+import { cropMandatePhotoFile } from '../lib/mandate-photo-crop.mjs';
 import { filingName, listedAccountHolder } from '../lib/names';
 
 const unconfirmedHelp =
@@ -272,11 +273,23 @@ export default function MembersList({
   const libraryFieldId = useId();
   const [photoName, setPhotoName] = useState('');
   const [photoMissing, setPhotoMissing] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const cropJob = useRef(Promise.resolve(null));
+  const cropReady = useRef(true);
 
   function closeAttach() {
+    cropJob.current = Promise.resolve(null);
+    cropReady.current = true;
     setPendingAttach(null);
     setPhotoName('');
     setPhotoMissing(false);
+    setPhotoBusy(false);
+  }
+
+  function assignPhoto(input, file) {
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
   }
 
   function pickPhoto(event) {
@@ -286,16 +299,41 @@ export default function MembersList({
     }
     const file = input.files?.[0];
     setPhotoName(file?.name ?? '');
-    if (file) setPhotoMissing(false);
+    if (!file) {
+      cropJob.current = Promise.resolve(null);
+      cropReady.current = true;
+      setPhotoBusy(false);
+      return;
+    }
+    setPhotoMissing(false);
+    setPhotoBusy(true);
+    cropReady.current = false;
+    const job = cropMandatePhotoFile(file).then((cropped) => {
+      if (cropJob.current !== job || !input.isConnected) return cropped;
+      assignPhoto(input, cropped);
+      setPhotoName(cropped.name);
+      setPhotoBusy(false);
+      cropReady.current = true;
+      return cropped;
+    });
+    cropJob.current = job;
   }
 
-  function submitAttach(event) {
-    const ready = [...event.currentTarget.querySelectorAll('input[name="photo"]')].some(
+  async function submitAttach(event) {
+    const form = event.currentTarget;
+    const ready = [...form.querySelectorAll('input[name="photo"]')].some(
       (input) => input.files && input.files.length > 0
     );
-    if (ready) return;
+    if (!ready) {
+      event.preventDefault();
+      setPhotoMissing(true);
+      return;
+    }
+    if (cropReady.current) return;
     event.preventDefault();
-    setPhotoMissing(true);
+    await cropJob.current;
+    cropReady.current = true;
+    form.requestSubmit();
   }
   const widthCount = columns.length + (canEdit ? 1 : 0);
   const widthKey = canEdit ? storageKey : `${storageKey}-read`;
@@ -880,7 +918,11 @@ export default function MembersList({
                             onChange={pickPhoto}
                           />
                         </div>
-                        {photoName ? (
+                        {photoBusy ? (
+                          <p className="small mb-0 mt-2">
+                            Das Foto wird auf die A4-Seite zugeschnitten.
+                          </p>
+                        ) : photoName ? (
                           <p className="small mb-0 mt-2 text-break">Ausgewählt: {photoName}</p>
                         ) : null}
                         {photoMissing ? (

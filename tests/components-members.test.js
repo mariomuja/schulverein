@@ -34,7 +34,12 @@ const actions = vi.hoisted(() => ({
   lookupBank: vi.fn(),
 }))
 
+const crop = vi.hoisted(() => ({
+  cropMandatePhotoFile: vi.fn(async (file) => file),
+}))
+
 vi.mock("../app/actions", () => actions)
+vi.mock("../lib/mandate-photo-crop.mjs", () => crop)
 
 useTestState()
 
@@ -111,6 +116,8 @@ const members = [
 beforeEach(() => {
   restoreBrowser = installBrowser()
   for (const fn of Object.values(actions)) fn.mockReset()
+  crop.cropMandatePhotoFile.mockReset()
+  crop.cropMandatePhotoFile.mockImplementation(async (file) => file)
   actions.deleteMember.mockResolvedValue(undefined)
   actions.restoreMember.mockResolvedValue(undefined)
   actions.updateMember.mockResolvedValue(undefined)
@@ -617,18 +624,19 @@ describe("MemberForm", () => {
     const shot = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "kamera.jpg", { type: "image/jpeg" })
     Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
     fireEvent.change(camera)
-    expect(screen.getByText("Ausgewählt: kamera.jpg")).toBeTruthy()
+    expect(await screen.findByText("Ausgewählt: kamera.jpg")).toBeTruthy()
     expect(screen.queryByText("Bitte ein Foto aufnehmen oder auswählen.")).toBeNull()
     const library = screen.getByLabelText("Vorhandenes Foto wählen")
     const chosen = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "galerie.jpg", { type: "image/jpeg" })
     Object.defineProperty(library, "files", { configurable: true, value: [chosen] })
     fireEvent.change(library)
-    expect(screen.getByText("Ausgewählt: galerie.jpg")).toBeTruthy()
+    expect(await screen.findByText("Ausgewählt: galerie.jpg")).toBeTruthy()
     Object.defineProperty(library, "files", { configurable: true, value: [] })
     fireEvent.change(library)
     expect(screen.queryByText(/Ausgewählt:/)).toBeNull()
     Object.defineProperty(library, "files", { configurable: true, value: [chosen] })
     fireEvent.change(library)
+    expect(await screen.findByText("Ausgewählt: galerie.jpg")).toBeTruthy()
     await submitForm(library.form)
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
     expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
@@ -723,4 +731,54 @@ describe("MemberForm", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Schließen" })[0])
     vi.unstubAllGlobals()
   })
+
+  it("schneidet das Mandatsfoto vor dem Anfügen auf die A4-Seite zu", async () => {
+    const open = { ...members[0], mandateProof: false, mandatePhoto: false }
+    renderList({ canMandate: true, members: [open] })
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    const camera = screen.getByLabelText("Foto aufnehmen")
+    const shot = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "kamera.jpg", { type: "image/jpeg" })
+    const cropped = new File([Uint8Array.from([0xff, 0xd8, 0xff, 0x00])], "kamera.jpg", {
+      type: "image/jpeg",
+    })
+    const first = deferred()
+    crop.cropMandatePhotoFile.mockImplementationOnce(() => first.promise)
+    Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
+    fireEvent.change(camera)
+    expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
+    const pending = submitForm(camera.form)
+    await act(async () => {
+      first.resolve(cropped)
+    })
+    await pending
+    expect(crop.cropMandatePhotoFile).toHaveBeenCalledWith(shot)
+    expect(camera.files[0]).toBe(cropped)
+    expect(await screen.findByText("Ausgewählt: kamera.jpg")).toBeTruthy()
+
+    const library = screen.getByLabelText("Vorhandenes Foto wählen")
+    const stale = deferred()
+    const fresh = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "neu.jpg", { type: "image/jpeg" })
+    crop.cropMandatePhotoFile.mockImplementationOnce(() => stale.promise)
+    Object.defineProperty(library, "files", { configurable: true, value: [chosenFile("alt.jpg")] })
+    fireEvent.change(library)
+    crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
+    Object.defineProperty(library, "files", { configurable: true, value: [fresh] })
+    fireEvent.change(library)
+    stale.resolve(chosenFile("alt.jpg"))
+    expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
+    expect(library.files[0].name).toBe("neu.jpg")
+
+    const late = deferred()
+    crop.cropMandatePhotoFile.mockImplementationOnce(() => late.promise)
+    Object.defineProperty(camera, "files", { configurable: true, value: [shot] })
+    fireEvent.change(camera)
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
+    late.resolve(cropped)
+    await act(async () => {})
+    expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+  })
 })
+
+function chosenFile(name) {
+  return new File([Uint8Array.from([0xff, 0xd8, 0xff])], name, { type: "image/jpeg" })
+}
