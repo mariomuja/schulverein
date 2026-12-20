@@ -223,11 +223,11 @@ button.member-mandate {
 }
 
 .member-card-body:has(.member-delete) .member-mandate {
-  right: 2.6rem;
+  right: 3.5rem;
 }
 
 .member-card-body:has(.member-delete):has(.member-mandate) {
-  padding-right: 7.4rem;
+  padding-right: 8.3rem;
 }
 
 .member-fields {
