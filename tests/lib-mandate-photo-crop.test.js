@@ -169,10 +169,10 @@ describe('mandate photo crop', () => {
     expect(warped.width).toBeGreaterThan(32);
     expect(
       warpPaperQuad(image, [
-        { x: 20, y: 20 },
-        { x: 180, y: 20 },
-        { x: 180, y: 260 },
-        { x: 20, y: 20 },
+        { x: 0, y: 40 },
+        { x: 80, y: 40 },
+        { x: 160, y: 40 },
+        { x: 230, y: 40 },
       ])
     ).toBeNull();
     expect(
