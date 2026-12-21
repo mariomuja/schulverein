@@ -612,7 +612,15 @@ describe("MemberForm", () => {
     const camera = screen.getByLabelText("Foto aufnehmen")
     expect(camera.getAttribute("capture")).toBe("environment")
     expect(camera.getAttribute("accept")).toBe("image/*")
+    expect(camera.closest("label").className).toContain("btn btn-primary")
+    expect(camera.closest("label").className).not.toContain("btn-lg")
     expect(screen.getByLabelText("Vorhandenes Foto wählen").hasAttribute("capture")).toBe(false)
+    expect(screen.getByLabelText("Vorhandenes Foto wählen").closest("label").className).toContain(
+      "btn btn-outline-primary"
+    )
+    expect(screen.getByLabelText("Vorhandenes Foto wählen").closest("label").className).not.toContain(
+      "btn-lg"
+    )
     await submitForm(camera.form)
     expect(screen.getByText("Bitte ein Foto aufnehmen oder auswählen.")).toBeTruthy()
     expect(actions.attachMandatePhoto).not.toHaveBeenCalled()

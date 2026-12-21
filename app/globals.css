@@ -304,6 +304,21 @@ button.member-mail-link:focus-visible {
   z-index: 1065;
 }
 
+.modal .modal-content {
+  font-size: 1rem;
+}
+
+.modal .modal-title {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.modal .btn:not(.btn-sm):not(.btn-link) {
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 2.5rem;
+}
+
 .member-row {
   cursor: pointer;
 }
@@ -1050,7 +1065,7 @@ body.is-resizing-columns * {
 .user-add-modal .form-check-label,
 .user-add-modal .form-control,
 .user-add-modal .form-select,
-.user-add-modal .btn {
+.user-add-modal .btn:not(.btn-sm):not(.btn-link) {
   font-size: 0.875rem;
 }
 
