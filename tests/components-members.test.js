@@ -762,11 +762,9 @@ describe("MemberForm", () => {
     crop.cropMandatePhotoFile.mockImplementationOnce(() => first.promise)
     const camera = choosePhoto("Foto aufnehmen", shot)
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
-    const pending = submitForm(camera.form)
     await act(async () => {
       first.resolve(cropped)
     })
-    await pending
     expect(crop.cropMandatePhotoFile).toHaveBeenCalledWith(shot)
     expect(screen.getByLabelText("Foto aufnehmen").files[0]).toBe(cropped)
     expect(await screen.findByText("Ausgewählt: kamera.jpg")).toBeTruthy()
@@ -776,8 +774,10 @@ describe("MemberForm", () => {
     crop.cropMandatePhotoFile.mockImplementationOnce(() => stale.promise)
     choosePhoto("Vorhandenes Foto wählen", chosenFile("alt.jpg"))
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
+    const callsBeforeFresh = crop.cropMandatePhotoFile.mock.calls.length
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
     choosePhoto("Vorhandenes Foto wählen", fresh)
+    expect(crop.cropMandatePhotoFile.mock.calls.length).toBe(callsBeforeFresh + 1)
     expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
     await act(async () => {
       stale.resolve(chosenFile("alt.jpg"))
@@ -808,6 +808,17 @@ describe("MemberForm", () => {
     late.resolve(cropped)
     await act(async () => {})
     expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    const duringSubmit = deferred()
+    crop.cropMandatePhotoFile.mockImplementationOnce(() => duringSubmit.promise)
+    const submitCamera = choosePhoto("Foto aufnehmen", shot)
+    const pending = submitForm(submitCamera.form)
+    await act(async () => {
+      duringSubmit.resolve(cropped)
+    })
+    await pending
+    expect(actions.attachMandatePhoto).toHaveBeenCalled()
   })
 })
 
