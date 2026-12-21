@@ -869,6 +869,12 @@ describe('receipts and votes', () => {
     await expectGo(() => removeReceipt(formData({ fileId: '4' })), '/?hinweis=geaendert');
     state.removedReceipt = null;
     await removeReceipt(formData({ fileId: '4' }));
+    const removeSql = globalThis.__pg.query.mock.calls
+      .map((call) => String(call[0]).replace(/\s+/g, ' ').toLowerCase())
+      .find((sql) => sql.includes('delete from application_files'));
+    expect(removeSql).toBeTruthy();
+    expect(removeSql).toContain('voting_closed = true');
+    expect(removeSql).not.toContain('voting_closed = false');
   });
 
   it('stores a statement for every reader and appends parsed bookings', async () => {

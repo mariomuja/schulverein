@@ -889,6 +889,19 @@ describe('ApplicationCards', () => {
     expect(screen.getByLabelText('Beleg hinzufügen')).toBeTruthy();
     expect(screen.queryByText(/ohne Belege abgeschlossen/)).toBeNull();
     expect(screen.queryByText('Beleg')).toBeNull();
+
+    cleanup();
+    render(
+      h(ApplicationCards, {
+        applications: [
+          application({ voting_closed: true, sealed: true, files: [{ id: 1, name: 'b.pdf' }] }),
+        ],
+        user: boardUser({ can_write: true }),
+        sort: 'desc',
+        filter: '',
+      })
+    );
+    expect(screen.getByRole('button', { name: 'b.pdf entfernen' })).toBeTruthy();
   });
 });
 
@@ -1319,19 +1332,19 @@ describe('Receipts', () => {
     expect(screen.queryByLabelText('Beleg hinzufügen')).toBeNull();
   });
 
-  it('lässt bei abgeschlossenen Anträgen Belege nachreichen', () => {
+  it('lässt bei abgeschlossenen Anträgen Belege nachreichen und entfernen', () => {
     render(
       h(Receipts, {
         application: application({
           voting_closed: true,
-          sealed: false,
+          sealed: true,
           files: [{ id: 3, name: 'spaeter.pdf' }],
         }),
         user: boardUser({ can_write: true }),
       })
     );
     expect(screen.getByLabelText('Beleg hinzufügen')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'spaeter.pdf entfernen' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'spaeter.pdf entfernen' })).toBeTruthy();
 
     cleanup();
     render(

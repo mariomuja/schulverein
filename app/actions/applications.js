@@ -295,8 +295,10 @@ export async function removeReceipt(formData) {
        USING applications a
        WHERE f.id = $1
          AND f.application_id = a.id
-         AND a.voting_closed = FALSE
-         AND NOT EXISTS (SELECT 1 FROM vote_records r WHERE r.application_id = a.id)
+         AND (
+           a.voting_closed = TRUE
+           OR NOT EXISTS (SELECT 1 FROM vote_records r WHERE r.application_id = a.id)
+         )
        RETURNING f.application_id, f.file_name`,
       [id]
     );
