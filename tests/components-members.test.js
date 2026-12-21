@@ -748,15 +748,19 @@ describe("MemberForm", () => {
     const open = { ...members[0], mandateProof: false, mandatePhoto: false }
     renderList({ canMandate: true, members: [open] })
     fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
-    const camera = screen.getByLabelText("Foto aufnehmen")
     const shot = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "kamera.jpg", { type: "image/jpeg" })
     const cropped = new File([Uint8Array.from([0xff, 0xd8, 0xff, 0x00])], "kamera.jpg", {
       type: "image/jpeg",
     })
+    const choosePhoto = (label, file) => {
+      const input = screen.getByLabelText(label)
+      Object.defineProperty(input, "files", { configurable: true, writable: true, value: [file] })
+      fireEvent.change(input)
+      return input
+    }
     const first = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => first.promise)
-    Object.defineProperty(camera, "files", { configurable: true, writable: true, value: [shot] })
-    fireEvent.change(camera)
+    const camera = choosePhoto("Foto aufnehmen", shot)
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
     const pending = submitForm(camera.form)
     await act(async () => {
@@ -764,52 +768,42 @@ describe("MemberForm", () => {
     })
     await pending
     expect(crop.cropMandatePhotoFile).toHaveBeenCalledWith(shot)
-    expect(camera.files[0]).toBe(cropped)
+    expect(screen.getByLabelText("Foto aufnehmen").files[0]).toBe(cropped)
     expect(await screen.findByText("Ausgewählt: kamera.jpg")).toBeTruthy()
 
-    const library = screen.getByLabelText("Vorhandenes Foto wählen")
     const stale = deferred()
     const fresh = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "neu.jpg", { type: "image/jpeg" })
     crop.cropMandatePhotoFile.mockImplementationOnce(() => stale.promise)
-    Object.defineProperty(library, "files", {
-      configurable: true,
-      writable: true,
-      value: [chosenFile("alt.jpg")],
-    })
-    fireEvent.change(library)
+    choosePhoto("Vorhandenes Foto wählen", chosenFile("alt.jpg"))
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
-    Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fresh] })
-    fireEvent.change(library)
+    choosePhoto("Vorhandenes Foto wählen", fresh)
     expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
     await act(async () => {
       stale.resolve(chosenFile("alt.jpg"))
     })
     expect(screen.getByText("Ausgewählt: neu.jpg")).toBeTruthy()
-    expect(library.files[0].name).toBe("neu.jpg")
+    expect(screen.getByLabelText("Vorhandenes Foto wählen").files[0].name).toBe("neu.jpg")
 
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => {
       throw new Error("crop")
     })
-    const fallback = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "roh.jpg", { type: "image/jpeg" })
-    Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fallback] })
-    fireEvent.change(library)
+    choosePhoto(
+      "Vorhandenes Foto wählen",
+      new File([Uint8Array.from([0xff, 0xd8, 0xff])], "roh.jpg", { type: "image/jpeg" })
+    )
     expect(await screen.findByText("Ausgewählt: roh.jpg")).toBeTruthy()
 
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => null)
-    const emptyCrop = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "leer.jpg", { type: "image/jpeg" })
-    Object.defineProperty(library, "files", {
-      configurable: true,
-      writable: true,
-      value: [emptyCrop],
-    })
-    fireEvent.change(library)
+    choosePhoto(
+      "Vorhandenes Foto wählen",
+      new File([Uint8Array.from([0xff, 0xd8, 0xff])], "leer.jpg", { type: "image/jpeg" })
+    )
     expect(await screen.findByText("Ausgewählt: leer.jpg")).toBeTruthy()
 
     const late = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => late.promise)
-    Object.defineProperty(camera, "files", { configurable: true, writable: true, value: [shot] })
-    fireEvent.change(camera)
+    choosePhoto("Foto aufnehmen", shot)
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }))
     late.resolve(cropped)
     await act(async () => {})
