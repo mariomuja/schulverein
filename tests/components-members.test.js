@@ -817,10 +817,11 @@ describe("MemberForm", () => {
     expect(screen.queryByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeNull()
 
     fireEvent.click(screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })[0])
+    actions.attachMandatePhoto.mockResolvedValue(undefined)
     const duringSubmit = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => duringSubmit.promise)
-    const submitCamera = choosePhoto("Foto aufnehmen", shot)
-    const pending = submitForm(submitCamera.form)
+    choosePhoto("Foto aufnehmen", shot)
+    const pending = submitForm(screen.getByLabelText("Foto aufnehmen").form)
     await act(async () => {
       duringSubmit.resolve(cropped)
     })
