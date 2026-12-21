@@ -167,6 +167,30 @@ describe('mandate photo crop', () => {
       { x: 6, y: 320 },
     ]);
     expect(warped.width).toBeGreaterThan(32);
+    expect(
+      warpPaperQuad(image, [
+        { x: 20, y: 20 },
+        { x: 180, y: 20 },
+        { x: 180, y: 260 },
+        { x: 20, y: 20 },
+      ])
+    ).toBeNull();
+    expect(
+      warpPaperQuad(image, [
+        { x: 10, y: 10 },
+        { x: 50, y: 10 },
+        { x: 50, y: 30 },
+        { x: 10, y: 30 },
+      ])
+    ).toBeNull();
+    expect(
+      warpPaperQuad(image, [
+        { x: 8, y: 12 },
+        { x: 228, y: 4 },
+        { x: 210, y: 332 },
+        { x: 18, y: 318 },
+      ]).width
+    ).toBeGreaterThan(32);
   });
 
   it('liefert die zugeschnittene Datei und sonst das Original', async () => {
@@ -204,6 +228,15 @@ describe('mandate photo crop', () => {
     expect(
       (await cropMandatePhotoFile(new File([Uint8Array.from([0xff, 0xd8, 0xff])], '.png'))).name
     ).toBe('beitrittserklaerung.jpg');
+    expect(
+      (
+        await cropMandatePhotoFile({
+          size: 4,
+          type: 'image/png',
+          arrayBuffer: async () => Uint8Array.from([0xff, 0xd8, 0xff]).buffer,
+        })
+      ).name
+    ).toBe('beitrittserklaerung.jpg');
     expect(cropped.type).toBe('image/jpeg');
     expect(close).toHaveBeenCalled();
 
@@ -231,6 +264,22 @@ describe('mandate photo crop', () => {
       'createImageBitmap',
       vi.fn(async () => ({ width: 80, height: 80, close }))
     );
+    expect(await cropMandatePhotoFile(file)).toBe(file);
+
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 80, height: 16, close }))
+    );
+    canvas.getContext = () => ({
+      drawImage() {},
+      getImageData: () => blank(80, 16),
+      createImageData: (width, height) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+        width,
+        height,
+      }),
+      putImageData() {},
+    });
     expect(await cropMandatePhotoFile(file)).toBe(file);
 
     vi.stubGlobal(
