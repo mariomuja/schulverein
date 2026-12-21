@@ -777,13 +777,15 @@ describe("MemberForm", () => {
       value: [chosenFile("alt.jpg")],
     })
     fireEvent.change(library)
+    expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
     Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fresh] })
     fireEvent.change(library)
+    expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
     await act(async () => {
       stale.resolve(chosenFile("alt.jpg"))
     })
-    expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
+    expect(screen.getByText("Ausgewählt: neu.jpg")).toBeTruthy()
     expect(library.files[0].name).toBe("neu.jpg")
 
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => {

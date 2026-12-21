@@ -276,8 +276,10 @@ export default function MembersList({
   const [photoBusy, setPhotoBusy] = useState(false);
   const cropJob = useRef(Promise.resolve(null));
   const cropReady = useRef(true);
+  const cropGeneration = useRef(0);
 
   function closeAttach() {
+    cropGeneration.current += 1;
     cropJob.current = Promise.resolve(null);
     cropReady.current = true;
     setPendingAttach(null);
@@ -296,8 +298,8 @@ export default function MembersList({
     }
   }
 
-  function applyCroppedPhoto(job, input, file) {
-    if (cropJob.current !== job || !input.isConnected) return file;
+  function applyCroppedPhoto(generation, input, file) {
+    if (cropGeneration.current !== generation || !input.isConnected) return file;
     assignPhoto(input, file);
     setPhotoName(file.name);
     setPhotoBusy(false);
@@ -313,20 +315,22 @@ export default function MembersList({
     const file = input.files?.[0];
     setPhotoName(file?.name ?? '');
     if (!file) {
+      cropGeneration.current += 1;
       cropJob.current = Promise.resolve(null);
       cropReady.current = true;
       setPhotoBusy(false);
       return;
     }
+    const generation = cropGeneration.current + 1;
+    cropGeneration.current = generation;
     setPhotoMissing(false);
     setPhotoBusy(true);
     cropReady.current = false;
-    let job;
-    job = Promise.resolve()
+    const job = Promise.resolve()
       .then(() => cropMandatePhotoFile(file))
       .then(
-        (cropped) => applyCroppedPhoto(job, input, cropped || file),
-        () => applyCroppedPhoto(job, input, file)
+        (cropped) => applyCroppedPhoto(generation, input, cropped || file),
+        () => applyCroppedPhoto(generation, input, file)
       );
     cropJob.current = job;
   }
