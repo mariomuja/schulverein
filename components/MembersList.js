@@ -880,7 +880,7 @@ export default function MembersList({
                       <>
                         <div className="d-grid gap-2 d-xl-none">
                           <label
-                            className="btn btn-primary btn-lg position-relative overflow-hidden mb-0"
+                            className="btn btn-primary position-relative overflow-hidden mb-0"
                             htmlFor={cameraFieldId}
                           >
                             Foto aufnehmen
@@ -895,7 +895,7 @@ export default function MembersList({
                             />
                           </label>
                           <label
-                            className="btn btn-outline-primary btn-lg position-relative overflow-hidden mb-0"
+                            className="btn btn-outline-primary position-relative overflow-hidden mb-0"
                             htmlFor={libraryFieldId}
                           >
                             Vorhandenes Foto wählen
