@@ -5,7 +5,7 @@ import StoredFiles from './StoredFiles';
 
 export default function Receipts({ application, user }) {
   const canWrite = Boolean(user.can_write);
-  const locked = Boolean(application.sealed) || Boolean(application.voting_closed);
+  const locked = Boolean(application.sealed) && !application.voting_closed;
   return (
     <StoredFiles
       files={application.files ?? []}
