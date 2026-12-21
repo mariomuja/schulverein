@@ -3,13 +3,7 @@ import { DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT } from '../app/api/mail/ro
 import { mailApiAuthorized } from '../lib/mail-api-auth.mjs';
 import { readInbox } from '../lib/inbox.mjs';
 import { sendComposedMail } from '../lib/mail.mjs';
-import {
-  deleteImapMessage,
-  findSentSubjectsMatching,
-  purgeSentMailsBySubject,
-  purgeSentMailsMatching,
-  readSentMailbox,
-} from '../lib/sent-mail.mjs';
+import { findSentSubjectsMatching, readSentMailbox } from '../lib/sent-mail.mjs';
 import { reportFailure } from '../lib/failure.js';
 
 vi.mock('../lib/mail-api-auth.mjs', () => ({
@@ -34,9 +28,6 @@ vi.mock('../lib/sent-mail.mjs', async (importOriginal) => {
     ...actual,
     readSentMailbox: vi.fn(async () => ({ mails: [], more: false, error: '' })),
     findSentSubjectsMatching: vi.fn(async () => ({ subjects: [], error: '' })),
-    purgeSentMailsBySubject: vi.fn(async () => ({ deleted: 0, error: '' })),
-    purgeSentMailsMatching: vi.fn(async () => ({ deleted: 0, subjects: [], error: '' })),
-    deleteImapMessage: vi.fn(async () => ({ ok: true, error: '' })),
   };
 });
 
@@ -72,12 +63,6 @@ afterEach(() => {
   readSentMailbox.mockResolvedValue({ mails: [], more: false, error: '' });
   findSentSubjectsMatching.mockReset();
   findSentSubjectsMatching.mockResolvedValue({ subjects: [], error: '' });
-  purgeSentMailsBySubject.mockReset();
-  purgeSentMailsBySubject.mockResolvedValue({ deleted: 0, error: '' });
-  purgeSentMailsMatching.mockReset();
-  purgeSentMailsMatching.mockResolvedValue({ deleted: 0, subjects: [], error: '' });
-  deleteImapMessage.mockReset();
-  deleteImapMessage.mockResolvedValue({ ok: true, error: '' });
   reportFailure.mockClear();
 });
 
@@ -90,6 +75,18 @@ describe('mail api route', () => {
     expect((await GET(request('/api/mail'))).status).toBe(404);
     expect((await POST(request('/api/mail', { method: 'POST', body: {} }))).status).toBe(404);
     expect((await DELETE(request('/api/mail', { method: 'DELETE', body: {} }))).status).toBe(404);
+    mailApiAuthorized.mockResolvedValue(true);
+    expect(
+      (
+        await DELETE(
+          request('/api/mail', {
+            method: 'DELETE',
+            authorization: `Bearer ${secret}`,
+            body: { match: 'Weihnach' },
+          })
+        )
+      ).status
+    ).toBe(404);
   });
 
   it('lists inbox and sent mail', async () => {
@@ -200,96 +197,6 @@ describe('mail api route', () => {
     expect(sendComposedMail).toHaveBeenCalledWith(
       expect.objectContaining({ purpose: 'mail-api', subject: 'Hallo' })
     );
-  });
-
-  it('deletes by uid, subject and match', async () => {
-    mailApiAuthorized.mockResolvedValue(true);
-    const badJson = await DELETE(
-      new Request('https://example.test/api/mail', {
-        method: 'DELETE',
-        headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
-        body: '{',
-      })
-    );
-    expect(badJson.status).toBe(400);
-
-    const bad = await DELETE(
-      request('/api/mail', { method: 'DELETE', authorization: `Bearer ${secret}`, body: {} })
-    );
-    expect(bad.status).toBe(400);
-
-    deleteImapMessage.mockResolvedValueOnce({ ok: false, error: 'loeschen' });
-    const failedUid = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { folder: 'sent', uid: 9 },
-      })
-    );
-    expect(failedUid.status).toBe(502);
-
-    const byUid = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { folder: 'inbox', id: 4 },
-      })
-    );
-    expect(await byUid.json()).toEqual({ ok: true, error: '' });
-
-    purgeSentMailsBySubject.mockResolvedValueOnce({ deleted: 0, error: 'loeschen' });
-    const failedSubject = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { subject: 'Weihnachtsgrüße' },
-      })
-    );
-    expect(failedSubject.status).toBe(502);
-
-    purgeSentMailsBySubject.mockResolvedValueOnce({ deleted: 3, error: '' });
-    const bySubject = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { subject: 'Weihnachtsgrüße' },
-      })
-    );
-    expect(await bySubject.json()).toEqual({ ok: true, deleted: 3, error: '' });
-
-    purgeSentMailsMatching.mockResolvedValueOnce({ deleted: 0, subjects: [], error: 'abruf' });
-    const failedMatch = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { match: 'Weihnach' },
-      })
-    );
-    expect(failedMatch.status).toBe(502);
-
-    purgeSentMailsMatching.mockResolvedValueOnce({
-      deleted: 2,
-      subjects: [{ subject: 'Weihnachtsgrüße', deleted: 2, error: '' }],
-      error: '',
-    });
-    const byMatch = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { match: 'Weihnach' },
-      })
-    );
-    expect(await byMatch.json()).toMatchObject({ ok: true, deleted: 2 });
-
-    purgeSentMailsMatching.mockRejectedValueOnce(new Error('kaputt'));
-    const crashed = await DELETE(
-      request('/api/mail', {
-        method: 'DELETE',
-        authorization: `Bearer ${secret}`,
-        body: { match: 'Weihnach' },
-      })
-    );
-    expect(crashed.status).toBe(500);
   });
 
   it('reports list failures', async () => {

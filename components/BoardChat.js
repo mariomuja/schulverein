@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { deleteChatMessage } from '../app/actions/chat.js';
 import { watchChat } from '../lib/chat-poll';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
@@ -408,16 +409,12 @@ export default function BoardChat() {
     setDeleting(true);
     setDeleteError('');
     try {
-      const response = await fetch('/api/chat', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: pendingDelete.id }),
-      });
-      if (!response.ok) {
+      const result = await deleteChatMessage(pendingDelete.id);
+      if (!result?.ok) {
         setDeleteError('Die Nachricht konnte nicht gelöscht werden.');
         return;
       }
-      const next = applyChat(await response.json());
+      const next = applyChat(result.snapshot);
       setNotice(next.notice);
       setSelfName(next.self);
       setOnline(next.online);
