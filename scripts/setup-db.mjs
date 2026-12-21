@@ -648,6 +648,16 @@ await db.query(`
   )
 `);
 await db.query(`
+  CREATE TABLE IF NOT EXISTS member_mandate_files (
+    member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    content TEXT NOT NULL,
+    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`);
+await db.query(`
   CREATE TABLE IF NOT EXISTS bank_codes (
     blz CHAR(8) PRIMARY KEY,
     bic TEXT NOT NULL,
@@ -683,6 +693,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON statement_files TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE statement_files_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON members TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT ON member_mandate_files TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE members_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON member_numbers TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON member_lookup TO ${role}`);
@@ -702,6 +713,32 @@ if (!boardAreas.rows[0]?.board_areas_seeded) {
     WHERE role_label ILIKE '%vorsitz%'
   `);
   await db.query(`UPDATE settings SET board_areas_seeded = TRUE WHERE id = 1`);
+}
+
+if (process.env.MEMBER_DATA_KEY) {
+  const { decryptMember, encryptMember } = await import('../lib/member-secret.js');
+  const stored = await db.query(`SELECT id, payload FROM members`);
+  let stripped = 0;
+  for (const row of stored.rows) {
+    let data;
+    try {
+      data = decryptMember(row.payload);
+    } catch {
+      continue;
+    }
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !Object.prototype.hasOwnProperty.call(data, 'mandateId')
+    ) {
+      continue;
+    }
+    const copy = { ...data };
+    delete copy.mandateId;
+    await db.query(`UPDATE members SET payload = $2 WHERE id = $1`, [row.id, encryptMember(copy)]);
+    stripped += 1;
+  }
+  console.log(`Mandatsreferenz entfernt: ${stripped}`);
 }
 
 await db.end();

@@ -7,7 +7,7 @@ import { query, withTransaction } from "../lib/db.js"
 import { resetBackupAccessColumnCache, resetEmailColumnCache } from "../lib/user-columns.mjs"
 import { joinFormQrSvg } from "../lib/form-qr.js"
 import { createLoginSession, isJoinLoginToken, tokenMatchesSession } from "../lib/login.js"
-import { encryptIban, encryptMember } from "../lib/member-secret.js"
+import { decryptMember, encryptIban, encryptMember } from "../lib/member-secret.js"
 import {
   countMembers,
   ensureMemberNumber,
@@ -32,7 +32,9 @@ import {
   preserveBankData,
   replaceDraftConfirmation,
   restoreMember,
+  sealMember,
   splitEmails,
+  storedMemberData,
   updateMember,
   withoutBankData,
 } from "../lib/members.js"
@@ -643,6 +645,8 @@ describe("members and board", () => {
   it("verwaltet Mitgliedsdaten", async () => {
     expect(withoutBankData(null)).toBeNull()
     expect(withoutBankData({ iban: "DE", mandateText: "x", name: "Ada" })).toEqual({ name: "Ada" })
+    expect(storedMemberData(null)).toBeNull()
+    expect(storedMemberData({ memberNumber: "7", mandateId: "M-1" })).toEqual({ memberNumber: "7" })
     expect(preserveBankData({ name: "Ada" }, null)).toMatchObject({ bic: "", mandateText: "" })
     expect(preserveBankData({ name: "Ada" }, { iban: germanIban, mandateAcceptedAt: "2026-01-01" }).iban).toBe(germanIban)
     expect(compareMembers({ givenName: "Ada" }, {})).toBeGreaterThan(0)
@@ -767,7 +771,10 @@ describe("members and board", () => {
     })
     expect(await insertMember(1, created, { draft: true, confirmHash: "h", note: "" })).toBe(8)
     expect(await insertMember(1, created, { note: "Hinweis" })).toBe(8)
-    expect(await insertMember(1, created)).toBe(8)
+    expect(await insertMember(1, { ...created, mandateId: "M-1" })).toBe(8)
+    const sealed = sealMember({ ...created, memberNumber: "7", mandateId: "M-1" })
+    expect(decryptMember(sealed.payload).mandateId).toBeUndefined()
+    expect(decryptMember(sealed.payload).memberNumber).toBe("7")
     expect(await replaceDraftConfirmation(8, created, "h", "")).toBe(true)
     globalThis.__pg.query.mockResolvedValue({ rowCount: 0 })
     expect(await updateMember(8, created)).toBe(false)
@@ -790,7 +797,7 @@ describe("members and board", () => {
   })
 
   it("listet Mitglieder und Antraege", async () => {
-    const ada = payload({ memberNumber: "2", givenName: "Bea", familyName: "Ahl", email: "b@e.de", accountHolder: "Bea Ahl", bic: "HASPDEHH", iban: germanIban, joinedOn: "2024-05-01" })
+    const ada = payload({ memberNumber: "2", givenName: "Bea", familyName: "Ahl", email: "b@e.de", accountHolder: "Bea Ahl", bic: "HASPDEHH", iban: germanIban, joinedOn: "2024-05-01", mandateId: "M-1" })
     const cleo = payload({ memberNumber: "1", givenName: "Ada", familyName: "Ahl", email: "", accountHolder: "Zed", joinedOn: "" })
     globalThis.__pg.query.mockImplementation(async (text) => {
       const sql = String(text)
@@ -824,9 +831,11 @@ describe("members and board", () => {
     expect(visible.find((member) => member.id === 1).draft).toBe(true)
     expect(visible.find((member) => member.id === 2).draft).toBe(false)
     expect(visible.find((member) => member.id === 11).letter).toBe("Q")
+    expect(visible.find((member) => member.id === 1).mandateId).toBe("2Schulverein")
     const full = await listMemberRecords()
     expect(full).toHaveLength(1)
     expect(full[0].iban).toBe(germanIban)
+    expect(full[0].mandateId).toBe("2Schulverein")
     const deleted = await listDeletedMembers()
     expect(deleted.some((member) => member.unreadable)).toBe(true)
     const events = await listMembershipEvents()
@@ -845,6 +854,7 @@ describe("members and board", () => {
       return { rows: [] }
     })
     expect((await getMember(1)).accountHolder).toBe("Bea Ahl")
+    expect((await getMember(1)).mandateId).toBe("2Schulverein")
 
     const openJoin = payload({
       accountHolder: "Dr. Esther Maria Quante",

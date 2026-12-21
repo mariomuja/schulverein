@@ -242,6 +242,7 @@ describe('api/v1 routes', () => {
       iban: 'DE41500105170123456789',
       bic: 'INGDDEFFXXX',
       bankName: 'ING',
+      memberNumber: '7',
       mandateId: 'M-1',
     });
     const detail = await (
@@ -250,6 +251,7 @@ describe('api/v1 routes', () => {
       })
     ).json();
     expect(detail.member.iban).toBe('DE41500105170123456789');
+    expect(detail.member.mandateId).toBe('7Schulverein');
 
     loadMember.mockRejectedValueOnce(new Error('read'));
     expect(

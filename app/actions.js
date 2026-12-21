@@ -32,6 +32,7 @@ export {
 } from './actions/users';
 
 export {
+  attachMandatePhoto,
   resendMandateLink,
   resendMemberConfirmation,
   updateMember,

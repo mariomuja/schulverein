@@ -193,6 +193,23 @@ body {
   text-decoration: none;
 }
 
+button.member-mandate {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--bs-link-color);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  appearance: none;
+  cursor: pointer;
+}
+
+button.member-mandate:hover,
+button.member-mandate:focus-visible {
+  color: var(--bs-link-hover-color);
+}
+
 .member-card-body .member-mandate {
   position: absolute;
   top: 0.55rem;
@@ -204,16 +221,22 @@ body {
   background: #fff;
 }
 
+.member-card-body button.member-mandate {
+  border: 1px solid #6c757d;
+  padding: 0.15rem 0.4rem;
+  background: #fff;
+}
+
 .member-card-body:has(.member-mandate) {
   padding-right: 5rem;
 }
 
 .member-card-body:has(.member-delete) .member-mandate {
-  right: 2.6rem;
+  right: 3.5rem;
 }
 
 .member-card-body:has(.member-delete):has(.member-mandate) {
-  padding-right: 7.4rem;
+  padding-right: 8.3rem;
 }
 
 .member-fields {
@@ -279,6 +302,21 @@ button.member-mail-link:focus-visible {
 
 .member-delete-modal {
   z-index: 1065;
+}
+
+.modal .modal-content {
+  font-size: 1rem;
+}
+
+.modal .modal-title {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.modal .btn:not(.btn-sm):not(.btn-link) {
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 2.5rem;
 }
 
 .member-row {
@@ -1027,7 +1065,7 @@ body.is-resizing-columns * {
 .user-add-modal .form-check-label,
 .user-add-modal .form-control,
 .user-add-modal .form-select,
-.user-add-modal .btn {
+.user-add-modal .btn:not(.btn-sm):not(.btn-link) {
   font-size: 0.875rem;
 }
 
