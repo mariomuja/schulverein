@@ -94,6 +94,14 @@ describe('mandate photo crop', () => {
     const center =
       (Math.floor(cropped.height / 2) * cropped.width + Math.floor(cropped.width / 2)) * 4;
     expect(cropped.data[center]).toBeGreaterThan(200);
+
+    const laterSpeck = portraitPhoto();
+    paint(laterSpeck, 220, 320, 228, 328);
+    expect(detectPaperQuad(laterSpeck)).toHaveLength(4);
+
+    const edgePaper = blank(80, 100, [246, 246, 246]);
+    paint(edgePaper, 24, 28, 56, 72, [20, 20, 20]);
+    detectPaperQuad(edgePaper);
   });
 
   it('erkennt ein quer fotografiertes A4-Blatt', () => {
