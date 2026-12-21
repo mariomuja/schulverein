@@ -4,6 +4,7 @@ import {
   cropMandatePhotoFile,
   cropPaperImage,
   detectPaperQuad,
+  largestComponent,
   warpPaperQuad,
 } from '../lib/mandate-photo-crop.mjs';
 
@@ -102,6 +103,10 @@ describe('mandate photo crop', () => {
     const edgePaper = blank(80, 100, [246, 246, 246]);
     paint(edgePaper, 24, 28, 56, 72, [20, 20, 20]);
     detectPaperQuad(edgePaper);
+
+    const edgeMask = new Uint8Array(16);
+    edgeMask.fill(1);
+    expect(largestComponent(edgeMask, 4, 4).count).toBe(16);
   });
 
   it('erkennt ein quer fotografiertes A4-Blatt', () => {
