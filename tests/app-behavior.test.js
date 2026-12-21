@@ -555,22 +555,16 @@ describe('seiten und routen', () => {
     expect(woke.mentions).toEqual(['Ida']);
     const again = await (await chat.GET(new Request('http://localhost/api/chat?hinweis=1'))).json();
     expect(again.mentions).toEqual([]);
-    const dropChat = (body, json = true) =>
-      chat.DELETE(
-        new Request('http://localhost/api/chat', {
-          method: 'DELETE',
-          headers: json ? { 'content-type': 'application/json' } : {},
-          body,
-        })
-      );
+    expect(chat.DELETE).toBeUndefined();
+    const { deleteChatMessage } = await import('../app/actions/chat.js');
     state.user = null;
     globalThis.__next.cookies.clear();
-    expect((await dropChat(JSON.stringify({ id: 2 }))).status).toBe(401);
+    expect(await deleteChatMessage(2)).toEqual({ ok: false });
     signIn();
-    expect((await dropChat('kein json', false)).status).toBe(400);
-    expect((await dropChat(JSON.stringify({ id: 0 }))).status).toBe(400);
-    const dropped = await (await dropChat(JSON.stringify({ id: 2 }))).json();
-    expect(dropped.messages.map((message) => message.text)).toEqual(['Hallo', 'Später']);
+    expect(await deleteChatMessage(0)).toEqual({ ok: false });
+    const dropped = await deleteChatMessage(2);
+    expect(dropped.ok).toBe(true);
+    expect(dropped.snapshot.messages.map((message) => message.text)).toEqual(['Hallo', 'Später']);
     expect(
       globalThis.__pg.query.mock.calls.some(
         (call) => String(call[0]).includes('DELETE FROM chat_messages') && call[1]?.[0] === 2
@@ -581,7 +575,7 @@ describe('seiten und routen', () => {
     ).length;
     signIn(reader);
     state.chatOwner = 99;
-    await dropChat(JSON.stringify({ id: 2 }));
+    await deleteChatMessage(2);
     expect(
       globalThis.__pg.query.mock.calls.filter((call) =>
         String(call[0]).includes('DELETE FROM chat_messages')
