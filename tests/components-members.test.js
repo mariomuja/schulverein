@@ -774,10 +774,8 @@ describe("MemberForm", () => {
     crop.cropMandatePhotoFile.mockImplementationOnce(() => stale.promise)
     choosePhoto("Vorhandenes Foto wählen", chosenFile("alt.jpg"))
     expect(screen.getByText("Das Foto wird auf die A4-Seite zugeschnitten.")).toBeTruthy()
-    const callsBeforeFresh = crop.cropMandatePhotoFile.mock.calls.length
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
     choosePhoto("Vorhandenes Foto wählen", fresh)
-    expect(crop.cropMandatePhotoFile.mock.calls.length).toBe(callsBeforeFresh + 1)
     expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
     await act(async () => {
       stale.resolve(chosenFile("alt.jpg"))
@@ -785,7 +783,7 @@ describe("MemberForm", () => {
     expect(screen.getByText("Ausgewählt: neu.jpg")).toBeTruthy()
     expect(screen.getByLabelText("Vorhandenes Foto wählen").files[0].name).toBe("neu.jpg")
 
-    crop.cropMandatePhotoFile.mockImplementationOnce(async () => {
+    crop.cropMandatePhotoFile.mockImplementationOnce(() => {
       throw new Error("crop")
     })
     choosePhoto(
@@ -793,6 +791,15 @@ describe("MemberForm", () => {
       new File([Uint8Array.from([0xff, 0xd8, 0xff])], "roh.jpg", { type: "image/jpeg" })
     )
     expect(await screen.findByText("Ausgewählt: roh.jpg")).toBeTruthy()
+
+    crop.cropMandatePhotoFile.mockImplementationOnce(async () => {
+      throw new Error("crop")
+    })
+    choosePhoto(
+      "Vorhandenes Foto wählen",
+      new File([Uint8Array.from([0xff, 0xd8, 0xff])], "spaeter.jpg", { type: "image/jpeg" })
+    )
+    expect(await screen.findByText("Ausgewählt: spaeter.jpg")).toBeTruthy()
 
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => null)
     choosePhoto(

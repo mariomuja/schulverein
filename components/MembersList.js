@@ -326,12 +326,16 @@ export default function MembersList({
     setPhotoMissing(false);
     setPhotoBusy(true);
     cropReady.current = false;
-    const job = Promise.resolve()
-      .then(() => cropMandatePhotoFile(file))
-      .then(
-        (cropped) => applyCroppedPhoto(generation, input, cropped || file),
-        () => applyCroppedPhoto(generation, input, file)
-      );
+    let pending;
+    try {
+      pending = Promise.resolve(cropMandatePhotoFile(file));
+    } catch {
+      pending = Promise.resolve(file);
+    }
+    const job = pending.then(
+      (cropped) => applyCroppedPhoto(generation, input, cropped || file),
+      () => applyCroppedPhoto(generation, input, file)
+    );
     cropJob.current = job;
   }
 
