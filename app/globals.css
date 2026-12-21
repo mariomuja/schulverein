@@ -197,8 +197,17 @@ button.member-mandate {
   border: 0;
   padding: 0;
   background: transparent;
-  color: inherit;
-  font: inherit;
+  color: var(--bs-link-color);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  appearance: none;
+  cursor: pointer;
+}
+
+button.member-mandate:hover,
+button.member-mandate:focus-visible {
+  color: var(--bs-link-hover-color);
 }
 
 .member-card-body .member-mandate {

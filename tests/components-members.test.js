@@ -599,6 +599,8 @@ describe("MemberForm", () => {
     const view = renderList({ canMandate: true, members: [open, members[1]] })
     const attachButtons = screen.getAllByRole("button", { name: "Beitrittserklärung anfügen" })
     expect(attachButtons).toHaveLength(2)
+    expect(attachButtons[0].className).toContain("member-mandate")
+    expect(attachButtons[0].textContent).toBe("Mandat")
     fireEvent.click(attachButtons[0])
     expect(screen.getByRole("heading", { name: "Beitrittserklärung anfügen" })).toBeTruthy()
     expect(
@@ -660,6 +662,8 @@ describe("MemberForm", () => {
     )
     const previewButtons = screen.getAllByRole("button", { name: "Mandat ansehen" })
     expect(previewButtons).toHaveLength(2)
+    expect(previewButtons[0].className).toContain("member-mandate")
+    expect(previewButtons[0].textContent).toBe("Mandat")
     const fetchMock = vi.fn(async () => ({
       ok: true,
       headers: { get: () => "image/jpeg" },
