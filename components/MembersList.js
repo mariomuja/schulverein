@@ -296,6 +296,15 @@ export default function MembersList({
     }
   }
 
+  function applyCroppedPhoto(job, input, file) {
+    if (cropJob.current !== job || !input.isConnected) return file;
+    assignPhoto(input, file);
+    setPhotoName(file.name);
+    setPhotoBusy(false);
+    cropReady.current = true;
+    return file;
+  }
+
   function pickPhoto(event) {
     const input = event.currentTarget;
     for (const other of input.form.querySelectorAll('input[name="photo"]')) {
@@ -312,14 +321,13 @@ export default function MembersList({
     setPhotoMissing(false);
     setPhotoBusy(true);
     cropReady.current = false;
-    const job = cropMandatePhotoFile(file).then((cropped) => {
-      if (cropJob.current !== job || !input.isConnected) return cropped;
-      assignPhoto(input, cropped);
-      setPhotoName(cropped.name);
-      setPhotoBusy(false);
-      cropReady.current = true;
-      return cropped;
-    });
+    let job;
+    job = Promise.resolve()
+      .then(() => cropMandatePhotoFile(file))
+      .then(
+        (cropped) => applyCroppedPhoto(job, input, cropped || file),
+        () => applyCroppedPhoto(job, input, file)
+      );
     cropJob.current = job;
   }
 

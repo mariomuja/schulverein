@@ -780,9 +780,29 @@ describe("MemberForm", () => {
     crop.cropMandatePhotoFile.mockImplementationOnce(async () => fresh)
     Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fresh] })
     fireEvent.change(library)
-    stale.resolve(chosenFile("alt.jpg"))
+    await act(async () => {
+      stale.resolve(chosenFile("alt.jpg"))
+    })
     expect(await screen.findByText("Ausgewählt: neu.jpg")).toBeTruthy()
     expect(library.files[0].name).toBe("neu.jpg")
+
+    crop.cropMandatePhotoFile.mockImplementationOnce(async () => {
+      throw new Error("crop")
+    })
+    const fallback = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "roh.jpg", { type: "image/jpeg" })
+    Object.defineProperty(library, "files", { configurable: true, writable: true, value: [fallback] })
+    fireEvent.change(library)
+    expect(await screen.findByText("Ausgewählt: roh.jpg")).toBeTruthy()
+
+    crop.cropMandatePhotoFile.mockImplementationOnce(async () => null)
+    const emptyCrop = new File([Uint8Array.from([0xff, 0xd8, 0xff])], "leer.jpg", { type: "image/jpeg" })
+    Object.defineProperty(library, "files", {
+      configurable: true,
+      writable: true,
+      value: [emptyCrop],
+    })
+    fireEvent.change(library)
+    expect(await screen.findByText("Ausgewählt: leer.jpg")).toBeTruthy()
 
     const late = deferred()
     crop.cropMandatePhotoFile.mockImplementationOnce(() => late.promise)
