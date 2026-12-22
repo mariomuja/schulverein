@@ -110,7 +110,32 @@ export async function JoinScreen({ searchParams }) {
           <JoinLanguage label={copy.languageLabel} languages={joinLanguages} />
         </Suspense>
       </div>
-      <p className="join-intro">{copy.intro1}</p>
+      <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
+        <summary className="h6 mb-0">{copy.membershipTitle}</summary>
+        <p className="mb-0 mt-3">{copy.membershipBody}</p>
+      </details>
+      {recent.length > 0 ? (
+        <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
+          <summary className="h6 mb-0">{copy.fundingTitle}</summary>
+          <table className="table table-sm table-borderless join-funding mb-0 mt-3">
+            <caption className="visually-hidden">{copy.fundingCaption}</caption>
+            <thead className="visually-hidden">
+              <tr>
+                <th scope="col">{copy.date}</th>
+                <th scope="col">{copy.purpose}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map((entry) => (
+                <tr key={entry.id}>
+                  <td className="text-nowrap align-top ps-0">{fullDate(entry.application_date)}</td>
+                  <td className="purpose align-top">{entry.purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      ) : null}
       <p className="join-intro join-offline">
         {copy.offlineBefore}
         <a href="/join/beitrittserklaerung.pdf" download="beitrittserklaerung.pdf">
@@ -145,34 +170,6 @@ export async function JoinScreen({ searchParams }) {
           </div>
           <div className="col-12 col-xl-5 join-side-col" dir={copy.dir}>
             <JoinFeedback copy={copy}>
-              <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
-                <summary className="h6 mb-0">{copy.membershipTitle}</summary>
-                <p className="mb-0 mt-3">{copy.membershipBody}</p>
-              </details>
-              {recent.length > 0 ? (
-                <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
-                  <summary className="h6 mb-0">{copy.fundingTitle}</summary>
-                  <table className="table table-sm table-borderless join-funding mb-0 mt-3">
-                    <caption className="visually-hidden">{copy.fundingCaption}</caption>
-                    <thead className="visually-hidden">
-                      <tr>
-                        <th scope="col">{copy.date}</th>
-                        <th scope="col">{copy.purpose}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recent.map((entry) => (
-                        <tr key={entry.id}>
-                          <td className="text-nowrap align-top ps-0">
-                            {fullDate(entry.application_date)}
-                          </td>
-                          <td className="purpose align-top">{entry.purpose}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              ) : null}
               <details className="join-disclosure legal-basis alert alert-warning mb-0 w-100">
                 <summary className="h6 mb-0">{copy.legalTitle}</summary>
                 <div className="mt-3">
