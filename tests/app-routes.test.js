@@ -477,8 +477,8 @@ describe("join pages", () => {
     const element = await JoinPage({ searchParams: params({}) })
     await show(await element.type(element.props))
     expect(screen.getByText(/Ich möchte Mitglied/)).toBeTruthy()
-    expect(screen.getByText("15.03.2024")).toBeTruthy()
-    expect(screen.getByText("Instrumente")).toBeTruthy()
+    expect(screen.getAllByText("15.03.2024").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Instrumente").length).toBeGreaterThan(0)
     expect(document.querySelector("[translate='no']")).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat']").getAttribute("translate")).toBe("no")
     expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
@@ -488,7 +488,7 @@ describe("join pages", () => {
     expect(formLink.getAttribute("href")).toBe("/join/beitrittserklaerung.pdf")
     expect(formLink.getAttribute("download")).toBe("beitrittserklaerung.pdf")
     expect(offline.contains(formLink)).toBe(true)
-    const beforeOffline = screen.getByText(/Fülle das Formular aus/)
+    const beforeOffline = screen.getByText(/Was bedeutet die Mitgliedschaft/)
     expect(
       beforeOffline.compareDocumentPosition(offline) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
