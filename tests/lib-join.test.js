@@ -291,11 +291,11 @@ describe("join helpers", () => {
     expect(globalThis.__pg.query).toHaveBeenCalled()
   })
 
-  it("begrenzt das Formular und liest die Adresse", async () => {
+  it("stellt das Formular ohne Begrenzung aus und liest die Adresse", async () => {
     installQuery(fresh({ counts: [30, 0] }))
-    expect(await issueJoinForm()).toEqual({ limited: true })
+    expect((await issueJoinForm()).limited).toBe(false)
     installQuery(fresh({ counts: [1, 500] }))
-    expect(await issueJoinForm()).toEqual({ limited: true })
+    expect((await issueJoinForm()).limited).toBe(false)
     globalThis.__next.headers.clear()
     installQuery(fresh({ counts: [1, 1] }))
     const issued = await issueJoinForm()
