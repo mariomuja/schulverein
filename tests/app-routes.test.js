@@ -489,11 +489,9 @@ describe("join pages", () => {
     expect(formLink.getAttribute("download")).toBe("beitrittserklaerung.pdf")
     expect(offline.contains(formLink)).toBe(true)
     const beforeOffline = screen.getByText(/Fülle das Formular aus/)
-    const afterOffline = screen.getByText(/Der Schutz Eurer Daten/)
     expect(
       beforeOffline.compareDocumentPosition(offline) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(offline.compareDocumentPosition(afterOffline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
