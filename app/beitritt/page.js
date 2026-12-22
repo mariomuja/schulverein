@@ -118,7 +118,6 @@ export async function JoinScreen({ searchParams }) {
         </a>
         {copy.offlineAfter}
       </p>
-      <p className="join-intro">{copy.intro2}</p>
       {sent ? (
         <div className="alert alert-success" role="status">
           <p className="mb-2">{joinMailText(copy.sent, copy.sentAddress, sentEmail)}</p>
