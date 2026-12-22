@@ -977,6 +977,9 @@ describe("languages", () => {
     for (const language of joinLanguages) {
       const copy = joinCopy(language.id)
       expect(copy.title).toBeTruthy()
+      expect(copy.offlineBefore).toBeTruthy()
+      expect(copy.offlineLink).toBeTruthy()
+      expect(copy.offlineAfter).toBeTruthy()
       expect(copy.privacy1).toMatch(/schulverein@gymnasium-heidberg.de/)
       expect(copy.sent).toContain("{email}")
       expect(copy.resent).toContain("{email}")
@@ -1006,6 +1009,12 @@ describe("languages", () => {
       expect(copy.rejected).not.toContain("บันทึกข้อมูลไม่ได้")
     }
     expect(joinCopy("de").rejected).toBe("Die Mail-Adresse / IBAN / Kontoinhaber ist bereits als Mitglied eingetragen. Wenn Sie den Mitgliedsbeitrag erhöhen oder verringern möchten, schreiben Sie uns bitte eine kurze Mail an schulverein@gymnasium-heidberg.de. Dann ändern wir die Lastschrift in Ihrer Mitgliedschaft entsprechend. Vielen Dank für Ihr Verständnis! Hinterlassen Sie uns gerne unten ein Feedback. Dann melden wir uns nochmal bei Ihnen.")
+    const germanOffline = joinCopy("de")
+    expect(
+      `${germanOffline.offlineBefore}${germanOffline.offlineLink}${germanOffline.offlineAfter}`,
+    ).toBe(
+      "Wenn Sie dieses online-Verfahren nicht nutzen möchten, können Sie uns weiterhin unser Beitrittsformular ausfüllen und im Schulsekretariat hinterlegen. Das online-Verfahren spart uns etwas Arbeit. Danke für Ihre Unterstützung!",
+    )
     expect(joinCopy("en").rejected).not.toContain("with us")
     expect(joinCopy("fr").rejected).not.toContain("chez nous")
     expect(joinCopy("de").rejected).not.toContain("bei uns")

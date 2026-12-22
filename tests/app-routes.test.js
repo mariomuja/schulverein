@@ -482,6 +482,18 @@ describe("join pages", () => {
     expect(document.querySelector("[translate='no']")).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat']").getAttribute("translate")).toBe("no")
     expect(document.querySelector("a[href='/Flyer_2026.pdf?v=4']")).toBeTruthy()
+    const offline = screen.getByText(/Wenn Sie dieses online-Verfahren nicht nutzen möchten/)
+    expect(offline.className).toContain("join-offline")
+    const formLink = screen.getByRole("link", { name: "Beitrittsformular" })
+    expect(formLink.getAttribute("href")).toBe("/join/beitrittserklaerung.pdf")
+    expect(formLink.getAttribute("download")).toBe("beitrittserklaerung.pdf")
+    expect(offline.contains(formLink)).toBe(true)
+    const beforeOffline = screen.getByText(/Fülle das Formular aus/)
+    const afterOffline = screen.getByText(/Der Schutz Eurer Daten/)
+    expect(
+      beforeOffline.compareDocumentPosition(offline) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(offline.compareDocumentPosition(afterOffline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     await show(await JoinScreen({ searchParams: params({ hinweis: "gesendet" }) }))
     expect(screen.getByText(/die angegebene Adresse/)).toBeTruthy()
@@ -542,6 +554,9 @@ describe("join pages", () => {
     await show(await JoinScreen({ searchParams: params({ sprache: "en" }) }))
     expect(screen.getByText(/I would like/)).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat?sprache=en']")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "membership form" }).getAttribute("href")).toBe(
+      "/join/beitrittserklaerung.pdf",
+    )
 
     state.recent = []
     await show(await JoinScreen({ searchParams: params({ sprache: ["en"] }) }))

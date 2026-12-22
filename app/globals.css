@@ -1552,6 +1552,15 @@ table.join-funding {
   }
 }
 
+.join-offline {
+  color: #0a3d7a;
+}
+
+.join-offline a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 @media (min-width: 1200px) {
   .join-intro {
     width: calc((100% - 1.5rem) * 7 / 12);
