@@ -111,6 +111,13 @@ export async function JoinScreen({ searchParams }) {
         </Suspense>
       </div>
       <p className="join-intro">{copy.intro1}</p>
+      <p className="join-intro join-offline">
+        {copy.offlineBefore}
+        <a href="/join/beitrittserklaerung.pdf" download="beitrittserklaerung.pdf">
+          {copy.offlineLink}
+        </a>
+        {copy.offlineAfter}
+      </p>
       <p className="join-intro">{copy.intro2}</p>
       {sent ? (
         <div className="alert alert-success" role="status">
