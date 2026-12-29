@@ -19,7 +19,7 @@ vi.mock('../app/(board)/einnahmen/actions', () => ({
   updateStatementNumber: vi.fn(async () => ({ ok: true })),
 }));
 
-import { updateStatementNumber } from '../app/(board)/einnahmen/actions';
+import { importStatement, updateStatementNumber } from '../app/(board)/einnahmen/actions';
 import ApplicationFold from '../components/ApplicationFold.js';
 import LedgerPanel from '../components/LedgerPanel.js';
 import StatementFiles from '../components/StatementFiles.js';
@@ -843,5 +843,38 @@ describe('Einnahmen und Ausgaben', () => {
       URL.createObjectURL = createObjectURL;
       URL.revokeObjectURL = revokeObjectURL;
     }
+  });
+
+  it('zeigt beim Import den Fortschritt und Formatfehler', async () => {
+    let finish;
+    importStatement.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    render(h(LedgerPanel, { entries, canWrite: true }));
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF'], '31838740_06_2022.pdf', { type: 'application/pdf' })] },
+    });
+    expect(await screen.findByText('Kontoauszug wird gelesen …')).toBeTruthy();
+    expect(screen.getByText('Der Kontoauszug wird gelesen.')).toBeTruthy();
+    expect(input.disabled).toBe(true);
+    finish({
+      error: 'Die Datei entspricht nicht dem Format der bisherigen Kontoauszüge.',
+    });
+    expect(
+      await screen.findByText('Die Datei entspricht nicht dem Format der bisherigen Kontoauszüge.')
+    ).toBeTruthy();
+    expect(screen.getByText('Kontoauszug importieren')).toBeTruthy();
+
+    importStatement.mockResolvedValueOnce({ added: 2, skippedPages: [2] });
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF'], '31838740_07_2022.pdf', { type: 'application/pdf' })] },
+    });
+    expect(
+      await screen.findByText('2 Buchungen ergänzt. Seite 2 konnte nicht gelesen werden.')
+    ).toBeTruthy();
   });
 });

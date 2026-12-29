@@ -35,6 +35,7 @@ import { cleanPurpose } from '../lib/purpose.mjs';
 import {
   accountNumberFromName,
   assignStatementAccount,
+  continueStatementPages,
   fillMissingStatementNumbers,
   parseStatementItems,
   resolveAccountNumber,
@@ -135,7 +136,14 @@ describe('Kontoauszug', () => {
       { account: '31838740', statementNumber: '4/2025', page: 2 },
       { account: '31838740', statementNumber: '', page: 3 },
     ]);
-    expect(open[2].statementNumber).toBe('');
+    expect(open[2].statementNumber).toBe('4/2025');
+    expect(
+      continueStatementPages([
+        { account: '31838740', statementNumber: '6/2022', page: 1 },
+        { account: '31838740', statementNumber: '', page: 2 },
+        { account: '31838740', statementNumber: '7/2022', page: 3 },
+      ]).map((page) => page.statementNumber)
+    ).toEqual(['6/2022', '6/2022', '7/2022']);
   });
 
   it('trennt Einnahmen und Ausgaben und lässt Kontostand und IBAN weg', () => {
@@ -237,7 +245,12 @@ describe('Kontoauszug', () => {
     const filesForNumber = [
       { id: 1, name: '31838740_2026_Nr.004_Kontoauszug.pdf' },
       { id: 2, name: 'Kto. 31838740 Auszug 03-2025.pdf' },
-      { id: 3, name: 'auszüge 25.pdf', accountNumbers: '31838740 1015453600', statementYears: '2025' },
+      {
+        id: 3,
+        name: 'auszüge 25.pdf',
+        accountNumbers: '31838740 1015453600',
+        statementYears: '2025',
+      },
       { id: 4, name: '3031838740_2026_Nr.001_Kontoauszug.pdf' },
     ];
     expect(statementFileFor(filesForNumber, '31838740', '4/2026')?.id).toBe(1);
@@ -374,6 +387,86 @@ describe('Kontoauszug', () => {
     expect(parseStatementItems([item(1, 40, 100, '01.01.'), item(1, 574, 100, 'H')]).ok).toBe(
       false
     );
+  });
+
+  it('liest das ältere Format mit Auszug und setzt Folgeseiten fort', () => {
+    const first = [
+      item(1, 430, 740, 'Kontonummer'),
+      item(1, 502, 740, '31838740'),
+      item(1, 500, 690, 'Auszug'),
+      item(1, 544, 690, '6/2022'),
+      item(1, 40, 526, 'Bu-Tag'),
+      item(1, 256, 512, 'alter'),
+      item(1, 292, 512, 'Kontostand'),
+      item(1, 358, 512, 'vom'),
+      item(1, 382, 512, '16.08.2022'),
+      item(1, 514, 512, '100,00'),
+      item(1, 574, 512, 'H'),
+      item(1, 40, 490, '23.08.'),
+      item(1, 124, 490, 'Beitrag'),
+      item(1, 538, 490, '25,00'),
+      item(1, 574, 490, 'H'),
+    ];
+    const second = [
+      item(2, 430, 740, 'Kontonummer'),
+      item(2, 502, 740, '31838740'),
+      item(2, 40, 526, 'Bu-Tag'),
+      item(2, 40, 500, '04.10.'),
+      item(2, 124, 500, 'Material'),
+      item(2, 180, 500, 'Überweisungsauftrag'),
+      item(2, 538, 500, '10,50'),
+      item(2, 574, 500, 'S'),
+      item(2, 256, 390, 'neuer'),
+      item(2, 292, 390, 'Kontostand'),
+      item(2, 358, 390, 'vom'),
+      item(2, 382, 390, '04.10.2022'),
+      item(2, 500, 390, '114,50'),
+      item(2, 574, 390, 'H'),
+    ];
+    const parsed = parseStatementItems([...first, ...second]);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.accountNumber).toBe('31838740');
+    expect(parsed.statementNumber).toBe('6/2022');
+    expect(parsed.closingBalanceOn).toBe('2022-10-04');
+    expect(parsed.closingBalanceCents).toBe(11450);
+    expect(
+      parsed.entries.map((entry) => [entry.kind, entry.bookedOn, entry.statementNumber])
+    ).toEqual([
+      ['income', '2022-08-23', '6/2022'],
+      ['expense', '2022-10-04', '6/2022'],
+    ]);
+    const third = [
+      item(3, 430, 740, 'Kontonummer'),
+      item(3, 502, 740, '31838740'),
+      item(3, 500, 690, 'Auszug'),
+      item(3, 544, 690, '7/2022'),
+      item(3, 40, 526, 'Bu-Tag'),
+      item(3, 256, 512, 'alter'),
+      item(3, 292, 512, 'Kontostand'),
+      item(3, 382, 512, '04.10.2022'),
+      item(3, 514, 512, '114,50'),
+      item(3, 574, 512, 'H'),
+      item(3, 40, 490, '01.11.'),
+      item(3, 124, 490, 'Spende'),
+      item(3, 538, 490, '5,00'),
+      item(3, 574, 490, 'H'),
+      item(3, 256, 390, 'neuer'),
+      item(3, 292, 390, 'Kontostand'),
+      item(3, 382, 390, '15.11.2022'),
+      item(3, 500, 390, '119,50'),
+      item(3, 574, 390, 'H'),
+    ];
+    const split = splitStatementItems([...first, ...second, ...third]);
+    expect(split.statements.map((part) => part.statementNumber)).toEqual(['6/2022', '7/2022']);
+    expect(split.statements[0].closingBalanceCents).toBe(11450);
+    expect(split.statements[0].entries).toHaveLength(2);
+    expect(split.statements[1].closingBalanceOn).toBe('2022-11-15');
+    expect(split.statements[1].entries[0].statementNumber).toBe('7/2022');
+    expect(split.skippedPages).toEqual([]);
+    const debit = [...first, ...second].map((token) =>
+      token.page === 2 && token.y === 390 && token.str === 'H' ? { ...token, str: 'S' } : token
+    );
+    expect(parseStatementItems(debit).closingBalanceCents).toBe(-11450);
   });
 });
 
