@@ -15,7 +15,7 @@ import {
 import { joinCopy, joinFont, joinLanguage, joinLanguages, joinMailText } from "../lib/join-i18n.mjs"
 import { assessJoinSeal, issueJoinSeal } from "../lib/join-seal.mjs"
 import { boardHref, cleanFilter, closedLimit, compareDocuments, documentColumn, documentDay, documentSort, documentsHref, limitClosed } from "../lib/list-query.js"
-import { arrivedNames, chatMentionParts, chatTime, cleanChatText, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
+import { arrivedNames, chatCreatedAt, chatMentionParts, chatTime, cleanChatText, freshChatMessages, freshChatNotices, mentionRecipients, onlineNotice, onlineRoster, typingLine } from "../lib/chat.js"
 import { renderMail, templateDefaults, templatePlaceholderNotes } from "../lib/mail-templates.mjs"
 import { mandateReference, mandateText } from "../lib/mandate.mjs"
 import {
@@ -581,6 +581,20 @@ describe("list query, mandate, mail text", () => {
     expect(chatTime("")).toBe("")
     expect(chatTime("kein")).toBe("")
     expect(chatTime("2026-12-05T09:00:00Z")).toBe("10:00")
+    expect(chatCreatedAt("kein")).toBe("")
+    expect(chatCreatedAt("2026-12-05T09:00:00Z")).toBe("2026-12-05T09:00:00.000Z")
+    const now = Date.parse("2026-12-29T12:00:00Z")
+    expect(freshChatMessages(null, now)).toEqual([])
+    expect(
+      freshChatMessages(
+        [
+          { id: 1, createdAt: "2026-12-29T11:54:00Z" },
+          { id: 2, createdAt: "2026-12-29T11:56:00Z" },
+          { id: 3 },
+        ],
+        now
+      ).map((message) => message.id)
+    ).toEqual([2, 3])
   })
 })
 

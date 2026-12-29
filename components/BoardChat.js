@@ -5,7 +5,7 @@ import { deleteChatMessage } from '../app/actions/chat.js';
 import { watchChat } from '../lib/chat-poll';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
-import { chatMentionParts, onlineRoster, typingLine } from '../lib/chat-text';
+import { chatMentionParts, freshChatMessages, onlineRoster, typingLine } from '../lib/chat-text';
 import { useClientMounted } from './useClientMounted';
 
 const chatPollClosedMs = 30000;
@@ -197,7 +197,7 @@ function androidChat() {
 function applyChat(data) {
   return {
     notice: typeof data?.notice === 'string' ? data.notice : '',
-    messages: Array.isArray(data?.messages) ? data.messages : [],
+    messages: freshChatMessages(Array.isArray(data?.messages) ? data.messages : []),
     self: typeof data?.self === 'string' ? data.self : '',
     selfId: Number(data?.selfId) > 0 ? Number(data.selfId) : 0,
     canModerate: data?.canModerate === true,
@@ -310,6 +310,14 @@ export default function BoardChat() {
       stopped = true;
       unwatch();
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = window.setInterval(() => {
+      setMessages((current) => freshChatMessages(current));
+    }, 10000);
+    return () => window.clearInterval(timer);
   }, [open]);
 
   function onGripPointerDown(event) {
@@ -500,6 +508,9 @@ export default function BoardChat() {
                     />
                   </div>
                   <div className="modal-body">
+                    <p className="board-chat-ttl">
+                      Neue Nachrichten werden nach 5 Min. automatisch gelöscht.
+                    </p>
                     {typingLine(typing) ? (
                       <p className="board-chat-typing" role="status">
                         {typingLine(typing)}

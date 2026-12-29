@@ -567,18 +567,19 @@ describe('seiten und routen', () => {
     expect(dropped.snapshot.messages.map((message) => message.text)).toEqual(['Hallo', 'Später']);
     expect(
       globalThis.__pg.query.mock.calls.some(
-        (call) => String(call[0]).includes('DELETE FROM chat_messages') && call[1]?.[0] === 2
+        (call) =>
+          String(call[0]).includes('DELETE FROM chat_messages WHERE id') && call[1]?.[0] === 2
       )
     ).toBe(true);
     const deleted = globalThis.__pg.query.mock.calls.filter((call) =>
-      String(call[0]).includes('DELETE FROM chat_messages')
+      String(call[0]).includes('DELETE FROM chat_messages WHERE id')
     ).length;
     signIn(reader);
     state.chatOwner = 99;
     await deleteChatMessage(2);
     expect(
       globalThis.__pg.query.mock.calls.filter((call) =>
-        String(call[0]).includes('DELETE FROM chat_messages')
+        String(call[0]).includes('DELETE FROM chat_messages WHERE id')
       ).length
     ).toBe(deleted);
     signIn();

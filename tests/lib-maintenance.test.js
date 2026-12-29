@@ -72,7 +72,8 @@ describe('maintenance', () => {
       .mockResolvedValueOnce({ rowCount: 2 })
       .mockResolvedValueOnce({ rowCount: 3 })
       .mockResolvedValueOnce({ rowCount: 5 })
-      .mockResolvedValueOnce({ rowCount: 6 });
+      .mockResolvedValueOnce({ rowCount: 6 })
+      .mockResolvedValueOnce({ rowCount: 7 });
     expect(await runMaintenance()).toEqual({
       joinMails: 2,
       stuckMails: 0,
@@ -82,6 +83,7 @@ describe('maintenance', () => {
       errorLogs: 3,
       mailLogs: 5,
       joinUsage: 6,
+      chatMessages: 7,
       joinCleanup: true,
     });
     expect(retryPendingJoinMails).toHaveBeenCalled();
@@ -90,6 +92,7 @@ describe('maintenance', () => {
     retryPendingJoinMails.mockResolvedValueOnce(null);
     globalThis.__pg.query
       .mockResolvedValueOnce({ rows: [{ n: 0 }] })
+      .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
@@ -107,10 +110,14 @@ describe('maintenance', () => {
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({ rowCount: 0 });
     const result = await runMaintenance();
     expect(result.stuckMails).toBe(2);
-    expect(reportFailure).toHaveBeenCalledWith('wartung outbox steckengeblieben', expect.any(Error));
+    expect(reportFailure).toHaveBeenCalledWith(
+      'wartung outbox steckengeblieben',
+      expect.any(Error)
+    );
   });
 
   it('records failures per step without aborting', async () => {
@@ -123,7 +130,8 @@ describe('maintenance', () => {
       .mockRejectedValueOnce(new Error('audit'))
       .mockRejectedValueOnce(new Error('error'))
       .mockRejectedValueOnce(new Error('mail'))
-      .mockRejectedValueOnce(new Error('usage'));
+      .mockRejectedValueOnce(new Error('usage'))
+      .mockRejectedValueOnce(new Error('chat'));
     expect(await runMaintenance()).toEqual({
       joinMails: -1,
       stuckMails: -1,
@@ -133,6 +141,7 @@ describe('maintenance', () => {
       errorLogs: -1,
       mailLogs: -1,
       joinUsage: -1,
+      chatMessages: -1,
       joinCleanup: false,
     });
     expect(reportFailure).toHaveBeenCalled();
