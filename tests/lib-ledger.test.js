@@ -38,6 +38,7 @@ import {
   continueStatementPages,
   fillMissingStatementNumbers,
   parseStatementItems,
+  parseUmsatzlisteItems,
   resolveAccountNumber,
   splitStatementItems,
   statementYearFromName,
@@ -467,6 +468,61 @@ describe('Kontoauszug', () => {
       token.page === 2 && token.y === 390 && token.str === 'H' ? { ...token, str: 'S' } : token
     );
     expect(parseStatementItems(debit).closingBalanceCents).toBe(-11450);
+  });
+
+  it('liest die Umsatzliste mit AUZ und mehreren Auszügen', () => {
+    const items = [
+      item(1, 51, 790, 'Umsatzliste Übersicht'),
+      item(1, 362, 791, 'Kontonummer:'),
+      item(1, 506, 791, '31838740'),
+      item(1, 51, 638, 'Budat'),
+      item(1, 115, 638, 'Valuta'),
+      item(1, 207, 638, 'AUZ'),
+      item(1, 250, 638, 'Buchungstexte'),
+      item(1, 519, 638, 'Betrag'),
+      item(1, 51, 629, '31.08.2026'),
+      item(1, 115, 629, '31.08.2026'),
+      item(1, 187, 629, '905'),
+      item(1, 207, 629, '3'),
+      item(1, 249, 629, 'Abschluss'),
+      item(1, 520, 629, '-2,90'),
+      item(1, 79, 620, 'Abschluss per 31.08.2026'),
+      item(1, 51, 599, '17.08.2026'),
+      item(1, 115, 599, '17.08.2026'),
+      item(1, 187, 599, '947'),
+      item(1, 207, 599, '3'),
+      item(1, 249, 599, 'Zinsen'),
+      item(1, 520, 599, '36,81'),
+      item(2, 51, 638, 'Budat'),
+      item(2, 207, 638, 'AUZ'),
+      item(2, 51, 257, '16.03.2026'),
+      item(2, 115, 257, '16.03.2026'),
+      item(2, 187, 257, '8020'),
+      item(2, 207, 257, '1'),
+      item(2, 249, 257, 'Echtzeitüberweisung'),
+      item(2, 520, 257, '-25,00'),
+      item(2, 79, 246, 'Material SecureGo plus'),
+    ];
+    const split = splitStatementItems(items);
+    expect(split.statements.map((part) => part.statementNumber)).toEqual(['1/2026', '3/2026']);
+    expect(split.statements[0].accountNumber).toBe('31838740');
+    expect(split.statements[0].entries).toEqual([
+      expect.objectContaining({
+        kind: 'expense',
+        bookedOn: '2026-03-16',
+        amountCents: 2500,
+        statementNumber: '1/2026',
+        purpose: 'Material',
+      }),
+    ]);
+    expect(split.statements[1].entries.map((entry) => [entry.kind, entry.amountCents])).toEqual([
+      ['income', 3681],
+      ['expense', 290],
+    ]);
+    expect(split.statements[1].closingBalanceOn).toBe('2026-08-31');
+    expect(split.statements[1].closingBalanceCents).toBeNull();
+    expect(parseUmsatzlisteItems(items).statements).toHaveLength(2);
+    expect(splitStatementItems(fixture()).statements[0].statementNumber).toBe('1/2026');
   });
 });
 
