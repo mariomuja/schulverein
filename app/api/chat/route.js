@@ -6,7 +6,7 @@ import { isSameOrigin } from '../../../lib/same-origin';
 
 export const dynamic = 'force-dynamic';
 
-const empty = { online: [], notice: '', messages: [], revision: '0-0', delta: false };
+const empty = { online: [], notice: '', messages: [], revision: '0-0-0', delta: false };
 const quiet = { headers: { 'Cache-Control': 'no-store' } };
 
 function etagHeaders(revision) {
@@ -17,7 +17,7 @@ function etagHeaders(revision) {
 }
 
 function payload(snapshot) {
-  return Response.json(snapshot, { headers: etagHeaders(snapshot.revision || '0-0') });
+  return Response.json(snapshot, { headers: etagHeaders(snapshot.revision || '0-0-0') });
 }
 
 export async function GET(request) {

@@ -458,6 +458,11 @@ describe('BoardChat', () => {
     expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
     expect(screen.getByText('Neue Nachricht:')).toBeTruthy();
     expect(screen.getByText('Noch keine Nachricht.')).toBeTruthy();
+    const ttl = screen.getByText('Neue Nachrichten werden nach 5 Min. automatisch gelöscht.');
+    expect(
+      ttl.compareDocumentPosition(document.querySelector('.board-chat-log')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     const typing = screen.getByText('Ida und Bea schreiben...');
     expect(typing.className).toContain('board-chat-typing');
     expect(

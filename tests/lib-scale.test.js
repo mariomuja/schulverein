@@ -189,7 +189,12 @@ describe('chat poll', () => {
     const seen = [];
     globalThis.fetch = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        headers: { get: () => null },
+        json: async () => ({}),
+      })
       .mockRejectedValueOnce(new Error('netz'))
       .mockResolvedValueOnce({
         ok: true,
@@ -283,11 +288,46 @@ describe('chat poll', () => {
     expect(globalThis.fetch.mock.calls[1][1].headers['If-None-Match']).toBe('"1-1"');
     await vi.advanceTimersByTimeAsync(1000);
     expect(String(globalThis.fetch.mock.calls[2][0])).toContain('after=1');
-    expect(seen.at(-1).messages.map((item) => item.id).filter(Boolean).sort()).toEqual([1, 2]);
+    expect(
+      seen
+        .at(-1)
+        .messages.map((item) => item.id)
+        .filter(Boolean)
+        .sort()
+    ).toEqual([1, 2]);
     await vi.advanceTimersByTimeAsync(1000);
     expect(globalThis.fetch.mock.calls[3][1].headers['If-None-Match']).toBe('"2-2"');
     expect(seen.at(-1).revision).toBe('3-3');
     expect(seen.at(-1).messages).toHaveLength(3);
+    stop();
+  });
+
+  it('drops chat messages after five minutes', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-29T12:00:00Z'));
+    const seen = [];
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => ({
+        online: ['Ada'],
+        messages: [
+          { id: 1, text: 'Alt', createdAt: '2026-12-29T11:54:00Z' },
+          { id: 2, text: 'Neu', createdAt: '2026-12-29T11:56:00Z' },
+        ],
+        revision: '2-2-1',
+      }),
+    });
+    const stop = watchChat({
+      ms: 1000,
+      hint: false,
+      onData(data) {
+        seen.push(data);
+      },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen.at(-1).messages.map((item) => item.id)).toEqual([2]);
     stop();
   });
 });
