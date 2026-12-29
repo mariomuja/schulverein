@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { alreadyImportedMessage, datedCents, planStatementImport } from '../lib/ledger-import.mjs';
+import {
+  alreadyImportedMessage,
+  datedCents,
+  planStatementImport,
+  saveStatementParts,
+} from '../lib/ledger-import.mjs';
 import { buildLedgerPdf, ledgerReportSections } from '../lib/ledger-pdf.js';
 import {
   listLedgerEntries,
@@ -528,6 +533,107 @@ describe('Kontoauszug', () => {
   it('speichert einen fehlenden Kontostand nicht als Null', () => {
     expect(datedCents(null, '2026-08-31')).toEqual({ cents: null, on: null });
     expect(datedCents(0, '2026-08-31')).toEqual({ cents: 0, on: '2026-08-31' });
+  });
+
+  it('leitet fehlende Kontostände aus dem vorherigen Saldo und den Buchungen ab', async () => {
+    const updates = [];
+    globalThis.__pg.query.mockImplementation(async (text, params) => {
+      const sql = String(text);
+      if (sql.includes('FROM imported_statements WHERE statement_key')) return { rows: [] };
+      if (sql.includes('INSERT INTO ledger_entries')) return { rows: [], rowCount: 1 };
+      if (sql.includes('SELECT ledger_balance_cents FROM settings'))
+        return { rows: [{ ledger_balance_cents: 3517040 }] };
+      if (sql.includes('UPDATE settings SET ledger_balance_cents'))
+        return { rows: [], rowCount: 1 };
+      if (sql.includes('INSERT INTO imported_statements')) return { rows: [], rowCount: 1 };
+      if (sql.includes('FROM imported_statements') && sql.includes('WHERE account_number')) {
+        return {
+          rows: [
+            {
+              statement_number: '11/2024',
+              opening_cents: 3491615,
+              opening_on: '2024-10-31',
+              closing_cents: 3517040,
+              closing_on: '2024-11-29',
+            },
+            {
+              statement_number: '12/2024',
+              opening_cents: null,
+              opening_on: null,
+              closing_cents: null,
+              closing_on: '2024-12-30',
+            },
+            {
+              statement_number: '01/2025',
+              opening_cents: null,
+              opening_on: null,
+              closing_cents: null,
+              closing_on: '2025-02-28',
+            },
+            {
+              statement_number: '03/2025',
+              opening_cents: 5848826,
+              opening_on: '2025-06-18',
+              closing_cents: 5279133,
+              closing_on: '2025-09-29',
+            },
+          ],
+        };
+      }
+      if (sql.includes('FROM ledger_entries') && sql.includes('GROUP BY statement_number')) {
+        return {
+          rows: [
+            {
+              statement_number: '12/2024',
+              income_cents: 5000,
+              expense_cents: 575,
+              first_on: '2024-12-30',
+              last_on: '2024-12-30',
+            },
+            {
+              statement_number: '01/2025',
+              income_cents: 100,
+              expense_cents: 40,
+              first_on: '2025-01-08',
+              last_on: '2025-02-28',
+            },
+          ],
+        };
+      }
+      if (sql.includes('UPDATE imported_statements') && sql.includes('opening_cents = $3')) {
+        updates.push(params);
+        return { rows: [], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await saveStatementParts(globalThis.__pg.query, [
+      {
+        ok: true,
+        accountNumber: '31838740',
+        statementKey: 'umsatz|12/2024|2024-12-30',
+        statementNumber: '12/2024',
+        openingBalanceCents: null,
+        openingBalanceOn: null,
+        closingBalanceCents: null,
+        closingBalanceOn: '2024-12-30',
+        entries: [
+          {
+            kind: 'income',
+            bookedOn: '2024-12-30',
+            purpose: 'Spende',
+            amountCents: 5000,
+            entryKey: 'umsatz-1',
+            statementNumber: '12/2024',
+          },
+        ],
+      },
+    ]);
+
+    expect(updates).toEqual([
+      ['31838740', '12/2024', 3517040, '2024-11-29', 3521465, '2024-12-30'],
+      ['31838740', '01/2025', 3521465, '2024-12-30', 3521525, '2025-02-28'],
+    ]);
   });
 });
 
