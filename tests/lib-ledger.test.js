@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alreadyImportedMessage, planStatementImport } from '../lib/ledger-import.mjs';
+import { alreadyImportedMessage, datedCents, planStatementImport } from '../lib/ledger-import.mjs';
 import { buildLedgerPdf, ledgerReportSections } from '../lib/ledger-pdf.js';
 import {
   listLedgerEntries,
@@ -523,6 +523,11 @@ describe('Kontoauszug', () => {
     expect(split.statements[1].closingBalanceCents).toBeNull();
     expect(parseUmsatzlisteItems(items).statements).toHaveLength(2);
     expect(splitStatementItems(fixture()).statements[0].statementNumber).toBe('1/2026');
+  });
+
+  it('speichert einen fehlenden Kontostand nicht als Null', () => {
+    expect(datedCents(null, '2026-08-31')).toEqual({ cents: null, on: null });
+    expect(datedCents(0, '2026-08-31')).toEqual({ cents: 0, on: '2026-08-31' });
   });
 });
 
