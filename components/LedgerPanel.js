@@ -720,9 +720,11 @@ export default function LedgerPanel({
               <div>{notice.text}</div>
               {Array.isArray(notice.statements) && notice.statements.length > 0 ? (
                 <div className="mt-2">
-                  {notice.statements.map((row) => {
+                  {notice.statements.map((row, index) => {
                     const openingDate = ledgerBalanceDateLabel(row.openingOn);
                     const closingDate = ledgerBalanceDateLabel(row.closingOn);
+                    const opening = ledgerAmountLabel(row.openingCents);
+                    const closing = ledgerAmountLabel(row.closingCents);
                     return (
                       <div
                         className="mt-2"
@@ -730,11 +732,16 @@ export default function LedgerPanel({
                       >
                         <div>Auszug {row.statementNumber || 'ohne Nummer'}</div>
                         <div>
-                          Anfang {ledgerAmountLabel(row.openingCents)}
+                          Anfang {index > 0 ? <strong>{opening}</strong> : opening}
                           {openingDate ? ` (${openingDate})` : ''}
                         </div>
                         <div>
-                          Ende {ledgerAmountLabel(row.closingCents)}
+                          Ende{' '}
+                          {index < notice.statements.length - 1 ? (
+                            <strong>{closing}</strong>
+                          ) : (
+                            closing
+                          )}
                           {closingDate ? ` (${closingDate})` : ''}
                         </div>
                       </div>
