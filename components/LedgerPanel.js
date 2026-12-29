@@ -534,6 +534,19 @@ export default function LedgerPanel({
       else setMessage('Keine neuen Buchungen.');
       if (!result?.duplicate && !result?.error) setNotice(result?.notice || '');
       if (result?.accountNumber) rememberAccount(result.accountNumber);
+      if (
+        !result?.duplicate &&
+        !result?.error &&
+        Array.isArray(result?.skippedPages) &&
+        result.skippedPages.length > 0
+      ) {
+        const pages = result.skippedPages.join(', ');
+        setMessage(
+          result?.added
+            ? `${result.added === 1 ? '1 Buchung ergänzt' : `${result.added} Buchungen ergänzt`}. Seite ${pages} konnte nicht gelesen werden.`
+            : `Seite ${pages} konnte nicht gelesen werden.`
+        );
+      }
       router.refresh();
     } catch {
       setMessage('Der Kontoauszug konnte nicht gespeichert werden.');
@@ -548,10 +561,23 @@ export default function LedgerPanel({
         <div className="d-flex flex-row align-items-stretch gap-2">
           {canWrite ? (
             <label
-              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill"
+              className={`btn btn-outline-primary d-inline-flex align-items-center justify-content-center px-2 mb-0 flex-fill${pending ? ' disabled' : ''}`}
               style={{ fontSize: '0.875rem', minHeight: '44px' }}
+              aria-disabled={pending}
+              aria-busy={pending}
             >
-              Kontoauszug importieren
+              {pending ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                  />
+                  Kontoauszug wird gelesen …
+                </>
+              ) : (
+                'Kontoauszug importieren'
+              )}
               <input
                 className="visually-hidden"
                 type="file"
