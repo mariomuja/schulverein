@@ -33,6 +33,7 @@ import {
   initialLedgerAccount,
   ledgerAccountLabel,
   ledgerAmountLabel,
+  ledgerBalanceDateLabel,
   ledgerDateLabel,
   ledgerMatches,
   ledgerPurposeLabel,
@@ -716,7 +717,31 @@ export default function LedgerPanel({
           .filter((notice) => notice.accountNumber === account)
           .map((notice) => (
             <div className="alert alert-warning mt-2 mb-0" role="status" key={notice.text}>
-              {notice.text}
+              <div>{notice.text}</div>
+              {Array.isArray(notice.statements) && notice.statements.length > 0 ? (
+                <div className="mt-2">
+                  {notice.statements.map((row) => {
+                    const openingDate = ledgerBalanceDateLabel(row.openingOn);
+                    const closingDate = ledgerBalanceDateLabel(row.closingOn);
+                    return (
+                      <div
+                        className="mt-2"
+                        key={`${row.statementNumber}-${row.openingOn}-${row.closingOn}`}
+                      >
+                        <div>Auszug {row.statementNumber || 'ohne Nummer'}</div>
+                        <div>
+                          Anfang {ledgerAmountLabel(row.openingCents)}
+                          {openingDate ? ` (${openingDate})` : ''}
+                        </div>
+                        <div>
+                          Ende {ledgerAmountLabel(row.closingCents)}
+                          {closingDate ? ` (${closingDate})` : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           ))}
       </div>

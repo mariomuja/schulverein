@@ -568,7 +568,23 @@ describe('Einnahmen und Ausgaben', () => {
         statementNotices: [
           {
             accountNumber: '31838740',
-            text: 'Zwischen Auszug 02/2025 und Auszug 04/2025 fehlt ein Auszug. Der Kontostand springt um 40,00 EUR.',
+            text: 'Die Auszüge 02/2025 und 03/2025 folgen aufeinander. In Auszug 02/2025 und/oder Auszug 03/2025 fehlt etwas. Der Kontostand springt um 14.207,99 EUR.',
+            statements: [
+              {
+                statementNumber: '02/2025',
+                openingCents: 2583467,
+                openingOn: '2025-02-28',
+                closingCents: 7269625,
+                closingOn: '2025-05-30',
+              },
+              {
+                statementNumber: '03/2025',
+                openingCents: 5848826,
+                openingOn: '2025-06-18',
+                closingCents: 5279133,
+                closingOn: '2025-09-29',
+              },
+            ],
           },
           {
             accountNumber: '1015453600',
@@ -577,12 +593,16 @@ describe('Einnahmen und Ausgaben', () => {
         ],
       })
     );
-    const gap = screen.getByText(/springt um 40,00 EUR/);
-    expect(gap.className).toContain('alert-warning');
+    const gap = screen.getByText(/folgen aufeinander/);
+    expect(gap.closest('.alert-warning')).toBeTruthy();
+    expect(screen.getByText('Auszug 02/2025')).toBeTruthy();
+    expect(screen.getByText('Anfang 25.834,67 EUR (28.02.2025)')).toBeTruthy();
+    expect(screen.getByText('Ende 72.696,25 EUR (30.05.2025)')).toBeTruthy();
+    expect(screen.getByText('Anfang 58.488,26 EUR (18.06.2025)')).toBeTruthy();
     expect(screen.queryByText(/unvollständig gelesen/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '1015453600' } });
-    expect(screen.getByText(/unvollständig gelesen/).className).toContain('alert-warning');
-    expect(screen.queryByText(/springt um 40,00 EUR/)).toBeNull();
+    expect(screen.getByText(/unvollständig gelesen/).closest('.alert-warning')).toBeTruthy();
+    expect(screen.queryByText(/folgen aufeinander/)).toBeNull();
   });
 
   it('wählt das Konto 31838740', () => {
