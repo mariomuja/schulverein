@@ -594,15 +594,26 @@ describe('Einnahmen und Ausgaben', () => {
       })
     );
     const gap = screen.getByText(/folgen aufeinander/);
-    expect(gap.closest('.alert-warning')).toBeTruthy();
-    expect(screen.getByText('Auszug 02/2025')).toBeTruthy();
-    expect(screen.getByText('Anfang 25.834,67 EUR (28.02.2025)')).toBeTruthy();
-    expect(screen.getByText('Ende 72.696,25 EUR (30.05.2025)')).toBeTruthy();
-    expect(screen.getByText('Anfang 58.488,26 EUR (18.06.2025)')).toBeTruthy();
+    const notice = gap.closest('.alert-warning');
+    expect(notice).toBeTruthy();
+    expect(notice.textContent).toContain('Auszug 02/2025');
+    expect(notice.textContent).toContain('Anfang 25.834,67 EUR (28.02.2025)');
+    expect(notice.textContent).toContain('Ende 72.696,25 EUR (30.05.2025)');
+    expect(notice.textContent).toContain('Anfang 58.488,26 EUR (18.06.2025)');
     expect(screen.getByText('72.696,25 EUR').tagName).toBe('STRONG');
     expect(screen.getByText('58.488,26 EUR').tagName).toBe('STRONG');
-    expect(screen.getByText('25.834,67 EUR').tagName).not.toBe('STRONG');
-    expect(screen.getByText('52.791,33 EUR').tagName).not.toBe('STRONG');
+    expect(
+      [...notice.querySelectorAll('div')].some(
+        (node) =>
+          node.textContent === 'Anfang 25.834,67 EUR (28.02.2025)' && !node.querySelector('strong')
+      )
+    ).toBe(true);
+    expect(
+      [...notice.querySelectorAll('div')].some(
+        (node) =>
+          node.textContent === 'Ende 52.791,33 EUR (29.09.2025)' && !node.querySelector('strong')
+      )
+    ).toBe(true);
     expect(screen.queryByText(/unvollständig gelesen/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Konto'), { target: { value: '1015453600' } });
     expect(screen.getByText(/unvollständig gelesen/).closest('.alert-warning')).toBeTruthy();
