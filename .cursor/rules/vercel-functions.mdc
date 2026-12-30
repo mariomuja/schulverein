@@ -1,0 +1,28 @@
+---
+description: Vercel-Functions-Limit (Hobby: 12 pro Deployment) im Blick behalten und Änderungen melden
+alwaysApply: true
+---
+
+# Vercel Functions-Limit im Blick behalten
+
+- Plan: Vercel **Hobby** → max. **12 Functions pro Deployment**.
+  Next.js bündelt dynamische Routen (Seiten, Route-Handler, Server Actions) zu
+  möglichst wenigen Functions. Stand 22.12.2026: **5 Node.js-Functions** bei
+  ~40 dynamischen Routen plus Proxy/Middleware.
+- Stand nur lesend prüfen:
+  - `vercel api /v9/projects/schulverein` → `targets.production.meta.lambdaRuntimeStats`
+  - oder `vercel api /v13/deployments/<deployment-id>` → `meta.lambdaRuntimeStats`
+    (z. B. `{"nodejs":5}`).
+- Die Zahl kann vor allem steigen durch:
+  - Routen/Route-Handler mit eigener Funktions-Konfiguration
+    (`export const runtime = 'edge'`, `maxDuration`, `regions`/`preferredRegion`,
+    `memory`),
+  - `functions`-Einträge in `vercel.json`,
+  - eigenständige Serverless-Functions außerhalb von Next.js.
+  Neue Next.js-Seiten/API-Routen mit Standard-Node-Runtime werden normalerweise
+  mitgebündelt und erhöhen die Zahl nicht.
+- Wenn die Zahl auf **10 oder mehr** steigt oder eine Änderung sie erhöht: dem
+  Nutzer die Änderung nennen und eine Konsolidierung vorschlagen (Konfiguration
+  vereinheitlichen, Routen zusammenlegen, Funktionen zusammenführen).
+- Keine neuen Runtime-/Region-/`maxDuration`-Overrides pro Route ohne Hinweis an
+  den Nutzer einführen.

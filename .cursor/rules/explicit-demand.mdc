@@ -1,0 +1,12 @@
+---
+description: Test, Commit, Push, PR-Checks und Merge nach der Auto-Release-Regel
+alwaysApply: true
+---
+
+# Test, Commit, Push, Merge
+
+`npm test`, Commit, Push, Warten auf PR-Checks und Merge folgen `.cursor/rules/auto-release.mdc`.
+
+Sie laufen einmal, wenn alle übermittelten Aufgaben fertig sind. Solange der Nutzer parallel weitere Aufgaben eingestellt hat, diese zuerst erledigen und die Ausrollschritte noch nicht starten.
+
+Eine Fehlermeldung, ein fehlgeschlagener PR oder ein einzelner Zwischenschritt ist kein Anlass, den Ausrolllauf vorzuziehen oder zu wiederholen.

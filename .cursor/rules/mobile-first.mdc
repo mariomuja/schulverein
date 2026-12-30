@@ -1,0 +1,14 @@
+---
+description: Die mobile Darstellung ist die primäre Ansicht der App
+alwaysApply: true
+---
+
+# Mobile Darstellung zuerst
+
+Die mobile Darstellung ist die primäre Ansicht dieser App. Jede Änderung an Oberfläche, Layout, Abständen oder Bedienung wird zuerst für eine schmale Ansicht entworfen und geprüft, etwa 390 Pixel Breite.
+
+- Inhalte untereinander anordnen. Eine Zeile nur verwenden, wenn sie auf dem schmalen Bildschirm ohne seitliches Scrollen und ohne gequetschte Ziele lesbar bleibt.
+- Bootstrap-Klassen ohne Breakpoint sind die Grundlage. `sm`, `md` und `lg` nur ergänzen, um die bestehende mobile Anordnung auf breiteren Fenstern zu erweitern.
+- Schaltflächen, Links und Eingabefelder groß genug für den Finger lassen. Texte nicht abschneiden, wenn sie umbrechen können.
+- Tabellen auf die Spalten begrenzen, die auf dem schmalen Bildschirm nötig sind. Ein seitlicher Scrollbalken ist die Ausnahme.
+- Vor dem Abschluss einer sichtbaren Änderung die betroffene Ansicht in der schmalen Breite prüfen. Die breite Ansicht danach nur auf Überlauf und zu große Leerräume.

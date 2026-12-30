@@ -1,0 +1,68 @@
+---
+description: Vor riskanten Datenbank-Änderungen automatisch einen Neon-Snapshot anlegen
+alwaysApply: true
+---
+
+# Neon-Snapshot vor riskanten Änderungen
+
+Vor riskanten Änderungen an der Produktionsdatenbank (Neon-Projekt `schulverein`,
+Branch `production`) automatisch einen Snapshot anlegen – ohne vorher zu fragen.
+**Nicht vor jeder Änderung:** nur wenn die Änderung Datenbestände der Produktion
+löschen, überschreiben oder umbauen kann.
+
+## Wann ein Snapshot Pflicht ist
+
+- Daten verändernde Migrationen auf Produktion (`scripts/migrations/*.sql`,
+  `scripts/setup-db.mjs`-Änderungen mit Datenumbau): vor dem Merge/Deploy des
+  PRs, der sie mitbringt.
+- Massenlöschungen oder Massenänderungen an Mitgliedern, Anträgen, Belegen,
+  Einnahmen/Kontoauszügen, Vorlagen oder Benutzern (Aufräum-/Purge-Skripte,
+  Aktionen mit Wirkung auf viele Datensätze).
+- Importe, Backfills, Restores und Verschlüsselungs-/Key-Migrationen
+  (`MEMBER_DATA_KEY`, Key-Rotation, Envelope-Umstellung).
+- Manuelle schreibende SQL-Aufrufe auf Produktion (`UPDATE`, `DELETE`, `ALTER`,
+  `TRUNCATE`), auch über das Neon-MCP.
+- Einmalige Skripte mit Schreibzugriff auf Produktionsdaten.
+
+## Wann kein Snapshot nötig ist
+
+- Reine Code-, UI-, Text-, CSS-, Doku- oder Teständerungen ohne DB-Wirkung.
+- Additive, idempotente Schema-Änderungen (neue Tabellen/Spalten mit Default,
+  neue Indizes, `CREATE ... IF NOT EXISTS`), die nichts löschen oder überschreiben.
+- Reine Leseabfragen und Diagnose (`SELECT`, `inspect_database`, Schema-Vergleich).
+- Tests und Builds gegen Wegwerf-Postgres (CI, lokale Unit-Tests, E2E).
+- Arbeit auf Preview-Branches; dort wird kein Prod-Snapshot angelegt.
+- Einzelne Datensätze über die bestehende UI bearbeiten (dort schützen
+  Transaktionen und `audit_log`).
+
+## Durchführung
+
+1. Snapshot **vor** der Änderung über das Neon-MCP anlegen (`create_snapshot`),
+   Branch `production` (`br-twilight-violet-b9xfuugd`), Name
+   `vor-<anlass>-<YYYYMMDD-HHMM>` (z. B. `vor-migration-014-20261222-2015`).
+2. Im Ergebnis prüfen, dass der Snapshot angelegt wurde; dem Nutzer Name/ID kurz
+   nennen.
+3. Erst danach die eigentliche Änderung ausführen.
+
+### Free-Plan-Grenzen
+
+- Es gibt **nur 1 manuellen Snapshot**. Ist der Slot belegt, kurz fragen, ob der
+  alte manuelle Snapshot durch den neuen ersetzt werden darf; erst nach
+  Zustimmung löschen und neu anlegen.
+- Automatisierte Snapshot-Schedules gibt es nur in bezahlten Plänen.
+- Es gibt **10 Branches** (aktuell ausgeschöpft: `production`, `vercel-dev` und
+  acht `preview/cursor/*`-Branches). Alte Preview-Branches aufräumen schafft Platz
+  für Snapshot-Restores und Migrations-Probeläufe.
+- Ist das Neon-MCP nicht verfügbar: nicht ohne Absicherung weitermachen, sondern
+  den Nutzer bitten, in der Neon-Konsole einen Snapshot anzulegen, oder
+  ausdrücklich bestätigen lassen, dass die Änderung ohne Snapshot laufen darf.
+
+Der Snapshot ersetzt weder die ausdrückliche Zustimmung zu destruktiven Schritten
+(siehe `.cursor/rules/explicit-demand.mdc`) noch den Probelauf einer Migration auf
+einer Branch-Kopie (`prepare_database_migration`).
+
+## Aufbewahrung und Restore
+
+- Bestehende Snapshots nicht ohne Rückfrage löschen.
+- Restore/PITR nur auf ausdrückliche Ansage (`restore_snapshot` bzw. `create_branch`
+  mit `parent_timestamp`). Das PITR-Fenster liegt im Free-Plan bei 6 Stunden.
