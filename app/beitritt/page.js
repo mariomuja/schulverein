@@ -6,7 +6,7 @@ import JoinForm, { JoinResendButton } from '../../components/JoinForm';
 import JoinLanguage from '../../components/JoinLanguage';
 import JoinScope from '../../components/JoinScope';
 import { resendJoinMail } from '../actions';
-import { listRecentApprovedApplications } from '../../lib/board';
+import { listApplicationPurposes } from '../../lib/board';
 import { joinFormQrSvg } from '../../lib/form-qr';
 import { joinCopy, joinLanguage, joinLanguages, joinMailText } from '../../lib/join-i18n.mjs';
 import { joinOrganizationLd, joinShareMetadata } from '../../lib/join-share.mjs';
@@ -24,14 +24,6 @@ import { joinAccessAllowed } from '../../lib/join-sepa-access.mjs';
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function fullDate(isoDate) {
-  const [year, month, day] = String(isoDate ?? '')
-    .split('T')[0]
-    .split('-');
-  if (!year || !month || !day) return '';
-  return `${day}.${month}.${year}`;
 }
 
 export const dynamic = 'force-dynamic';
@@ -89,7 +81,7 @@ export async function JoinScreen({ searchParams }) {
 
   const showForm = !sent && ticket && !ticket.limited;
   const challenge = showForm ? await createJoinChallenge(ticket.nonce) : null;
-  const recent = showForm ? await listRecentApprovedApplications(10) : [];
+  const purposes = showForm ? await listApplicationPurposes() : [];
   const formQr = await joinFormQrSvg();
   const posterHref = lang === 'de' ? '/beitritt/plakat' : `/beitritt/plakat?sprache=${lang}`;
   const flyerHref = lang === 'de' ? '/Flyer_2026.pdf?v=4' : `/join/flyer-${lang}.pdf`;
@@ -114,26 +106,14 @@ export async function JoinScreen({ searchParams }) {
         <summary className="h6 mb-0">{copy.membershipTitle}</summary>
         <p className="mb-0 mt-3">{copy.membershipBody}</p>
       </details>
-      {recent.length > 0 ? (
+      {purposes.length > 0 ? (
         <details className="join-disclosure border rounded bg-white p-3 mb-3 w-100">
           <summary className="h6 mb-0">{copy.fundingTitle}</summary>
-          <table className="table table-sm table-borderless join-funding mb-0 mt-3">
-            <caption className="visually-hidden">{copy.fundingCaption}</caption>
-            <thead className="visually-hidden">
-              <tr>
-                <th scope="col">{copy.date}</th>
-                <th scope="col">{copy.purpose}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="text-nowrap align-top ps-0">{fullDate(entry.application_date)}</td>
-                  <td className="purpose align-top">{entry.purpose}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="join-purpose-list mb-0 mt-3" aria-label={copy.fundingCaption}>
+            {purposes.map((entry) => (
+              <li key={entry.id}>{entry.purpose}</li>
+            ))}
+          </ul>
         </details>
       ) : null}
       <p className="join-intro join-offline">

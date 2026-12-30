@@ -21,7 +21,7 @@ function signIn(next = user) {
     const sql = String(text)
     if (sql.includes("FROM sessions")) return { rows: next ? [next] : [] }
     if (sql.includes("COUNT(*)")) return { rows: [{ count: 0 }], rowCount: 1 }
-    if (sql.includes("FROM applications a")) {
+    if (sql.includes("FROM applications")) {
       return {
         rows: [
           { id: 1, application_date: "2024-01-02", purpose: "Werkstatt", sealed: false, yes_count: 1, writers: 1 },

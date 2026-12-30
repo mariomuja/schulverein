@@ -192,7 +192,7 @@ function answer(sql) {
   }
   if (sql.includes('WHERE id = $1 AND deleted_at IS NULL')) return rows(state.oneMember);
   if (sql.includes('FROM members')) return rows(state.memberRows);
-  if (sql.includes('vr.approved') || sql.includes('sealed_approved')) return rows(state.recent);
+  if (sql.includes('btrim(COALESCE(purpose')) return rows(state.recent);
   if (sql.includes('payment_snippet FROM applications')) {
     return rows(state.paymentSnippet ? [{ payment_snippet: state.paymentSnippet }] : []);
   }
@@ -717,6 +717,13 @@ describe('seiten und routen', () => {
     expect(
       JSON.stringify(await join.JoinScreen({ searchParams: params({ sprache: 'en' }) }))
     ).toContain('flyer-card');
+    expect(
+      JSON.stringify(await join.JoinScreen({ searchParams: params({}) }))
+    ).toContain('join-purpose-list');
+    expect(JSON.stringify(await join.JoinScreen({ searchParams: params({}) }))).toContain(
+      'Werkstatt'
+    );
+    expect(JSON.stringify(await join.JoinScreen({ searchParams: params({}) }))).toContain('Buecher');
     expect((await join.default({ searchParams: params({}) })).type).toBe(join.JoinScreen);
     expect(
       JSON.stringify(await join.JoinScreen({ searchParams: params({}) }))

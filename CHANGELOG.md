@@ -15,6 +15,7 @@
 ### Added
 
 - Dokumente: einmaliger gelber Hinweis über den Tabs für 10 Sekunden, wenn nach dem Einstellen ein neues Dokument vorliegt; der Dateiname öffnet die Vorschau
+- Beitrittsseite: unter „Was finanziert der Schulverein?“ eine scrollbare Liste aller Verwendungszwecke, neueste zuerst
 
 - Förderanträge als aufklappbare Karten (Datum, Antragsteller, Zweck in der Zusammenfassung; Details darunter)
 - Legacy Volksbank-Auftragsbestätigungen: Import abgeschlossener/genehmigter Förderanträge ohne aktuelle Stimmen (`legacy-external-v1`), Jahr-Filter-Schalter über der Suche, gelbe Hinweisnotiz unter Abstimmung
