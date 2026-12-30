@@ -1,6 +1,6 @@
 'use client';
 
-import { setVotingClosed } from '../app/actions';
+import { setVotingClosed } from '../app/actions/applications';
 import { canCloseVoting } from '../lib/access';
 
 const closeNote = '(weitere Überweisungen nicht mehr möglich)';

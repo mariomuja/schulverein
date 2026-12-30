@@ -16,16 +16,36 @@ import { maxReceipts } from '../../lib/receipts';
 import { canCloseVoting, canManageApplications } from '../../lib/access';
 import { validEmail } from '../../lib/patterns.mjs';
 import { encryptIban } from '../../lib/member-secret';
+import { clipInvoiceFiles } from '../../lib/payment-snippet';
 import { cleanIban, ibanEntryState } from '../../lib/iban.mjs';
 import { applicationVoterEmails, sendComposedTemplateMail } from '../../lib/outgoing-mail';
 import { redirectWithFlash } from '../../lib/board-flash';
-import {
-  boardActor,
-  applicationId,
-  acceptedUploads,
-  storeClippedPayment,
-  cleanName,
-} from './_shared';
+import { boardActor, applicationId, acceptedUploads, cleanName } from './_shared';
+
+async function storeClippedPayment(id, user, files, options = {}) {
+  const found = await clipInvoiceFiles(files, undefined, options);
+  if (!found?.iban) return null;
+  const stored = await withTransaction(async (q) => {
+    const result = await q(
+      `UPDATE applications
+       SET payment_target = 'account',
+           payment_holder = $2,
+           payment_iban = $3,
+           payment_snippet = COALESCE($4, payment_snippet)
+       WHERE id = $1`,
+      [id, found.holder ?? '', encryptIban(found.iban), found.png ?? null]
+    );
+    if (result.rowCount === 0) return null;
+    await appendLog(q, {
+      user,
+      action: 'zahlung',
+      applicationId: id,
+      detail: 'Bankverbindung aus dem Beleg gelesen.',
+    });
+    return found;
+  });
+  return stored;
+}
 
 export async function addApplication(formData) {
   const user = await boardActor();

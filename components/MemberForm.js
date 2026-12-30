@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { updateMember, resendMemberConfirmation } from '../app/actions';
+import { updateMember, resendMemberConfirmation } from '../app/actions/members';
 import { ibanEntryState } from '../lib/iban.mjs';
 import { formatEuro } from '../lib/money';
 import { joinAccountState, joinContributionState, joinIbanState } from '../lib/join-form.mjs';

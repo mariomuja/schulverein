@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { saveAuditDate } from '../app/actions';
+import { saveAuditDate } from '../app/actions/settings';
 
 export default function AuditDateForm({ canWrite, defaultValue, min = '' }) {
   const formRef = useRef(null);

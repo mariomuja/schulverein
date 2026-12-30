@@ -9,7 +9,7 @@ vi.mock('react', async () => {
   return applyReactFlags(actual);
 });
 
-vi.mock('../app/actions', () => ({
+vi.mock('../app/actions/ledger-files', () => ({
   addStatementFiles: vi.fn(),
   removeStatementFile: vi.fn(),
 }));

@@ -11,7 +11,7 @@ import {
   renewUserToken,
   updateUserAccess,
   updateUserEmail,
-} from '../app/actions';
+} from '../app/actions/users';
 import { boardAreas, boardAreasForRole, boardRoles, roleLabelFromIds } from '../lib/access';
 import { givenName } from '../lib/names';
 import ApplicationFold from './ApplicationFold';

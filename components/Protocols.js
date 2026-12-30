@@ -1,6 +1,6 @@
 'use client';
 
-import { addProtocols, removeProtocol, saveProtocolDate } from '../app/actions';
+import { addProtocols, removeProtocol, saveProtocolDate } from '../app/actions/documents';
 import StoredFiles from './StoredFiles';
 
 export default function Protocols({

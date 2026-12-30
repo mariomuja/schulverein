@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { readInvoicePayment, saveApplicationPayment } from '../app/actions';
+import { readInvoicePayment, saveApplicationPayment } from '../app/actions/applications';
 import { cleanIban, ibanEntryState } from '../lib/iban.mjs';
 import useJoinBankLookup from './useJoinBankLookup';
 import { FilePreview } from './StoredFiles';

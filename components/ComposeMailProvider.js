@@ -13,7 +13,7 @@ import {
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
-import { sendBoardMail } from '../app/actions';
+import { sendBoardMail } from '../app/actions/mail';
 import { storeComposeRequest, takeComposeRequest } from '../lib/compose-mail-storage';
 import { composeTextGap, maxComposeAttachments } from '../lib/mail-compose.mjs';
 import { maxReceiptBytes } from '../lib/receipts';

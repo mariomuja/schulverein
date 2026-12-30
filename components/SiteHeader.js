@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
 import { cookies, headers } from 'next/headers';
-import { logout } from '../app/actions';
+import { logout } from '../app/actions/session';
 import { canAdministerUsers, isJoinAccount } from '../lib/access';
 import { getBoardChromeUser, getJoinUser } from '../lib/auth';
 import { accountLinks } from '../lib/account-links';

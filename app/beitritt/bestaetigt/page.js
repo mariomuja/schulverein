@@ -1,5 +1,5 @@
 import { cookies, headers } from 'next/headers';
-import { resendWelcomeMail } from '../../actions';
+import { resendWelcomeMail } from '../../actions/join';
 import JoinLocationNotice from '../../../components/JoinLocationNotice';
 import { joinAccessAllowed } from '../../../lib/join-sepa-access.mjs';
 import { validEmail } from '../../../lib/patterns.mjs';

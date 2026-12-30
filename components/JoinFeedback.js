@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { submitJoinFeedback } from '../app/actions';
+import { submitJoinFeedback } from '../app/actions/join';
 import { validEmail } from '../lib/patterns.mjs';
 
 const feedbackAddressError =

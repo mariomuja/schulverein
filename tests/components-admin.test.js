@@ -26,7 +26,8 @@ const actions = vi.hoisted(() => ({
   updateUserEmail: vi.fn(),
 }));
 
-vi.mock('../app/actions', () => actions);
+vi.mock('../app/actions/session', () => actions);
+vi.mock('../app/actions/users', () => actions);
 
 const chatActions = vi.hoisted(() => ({
   deleteChatMessage: vi.fn(),

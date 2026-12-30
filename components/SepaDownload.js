@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import Dialog from './Dialog';
-import { sendDebitNotice } from '../app/actions';
+import { sendDebitNotice } from '../app/actions/mail';
 
 export default function SepaDownload({
   subject = '',
