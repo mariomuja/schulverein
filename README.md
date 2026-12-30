@@ -19,7 +19,7 @@ Die Seiten sind nicht für Suchmaschinen bestimmt. Ohne persönlichen Zugangslin
 - Belege an offenen Anträgen hinterlegen (JPEG, PNG, WebP, GIF, HEIC, HEIF, PDF; höchstens 12 Dateien je Antrag und je Upload, jede bis 4 MB). Die Datei muss zur Endung passen, nicht nur den Namen tragen. In der Vorschau gibt es eine Lupe.
 - Die Abstimmung abschließen, sobald ein Beleg hinterlegt ist. Das kann nur der Schatzmeister. Danach sind Antrag, Stimmen und Belege festgeschrieben. Der Höchstbetrag darf über dem Betrag auf dem Beleg liegen.
 - Auf dem Notebook (ab 1200 px Breite) stehen die Anträge in einer Tabelle. Darunter erscheinen sie als Karten.
-- Auf der Beitrittsseite stehen bis zu zehn genehmigte Förderungen mit Datum und Zweck. Bewirtung und Präsente erscheinen dort nicht. Namen der Abstimmenden werden nicht geladen.
+- Auf der Beitrittsseite steht eine scrollbare Liste der Verwendungszwecke, neueste zuerst. Bewirtung und Präsente erscheinen dort nicht. Namen der Abstimmenden werden nicht geladen.
 
 ### Mitgliedsdaten
 

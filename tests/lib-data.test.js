@@ -1074,6 +1074,8 @@ describe("members and board", () => {
         { id: 8, purpose: "  Theater  " },
         { id: 7, purpose: null },
         { id: 6, purpose: "   " },
+        { id: 5, purpose: "präsent für thomas" },
+        { id: 3, purpose: "Bewirtung MV 2026" },
         { id: 4, purpose: "Instrumente" },
       ],
     })
