@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { lockJoinSession } from '../app/actions';
+import { lockJoinSession } from '../app/actions/session';
 
 export default function JoinScope() {
   const started = useRef(false);

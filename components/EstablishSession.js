@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { establishSession } from '../app/actions';
+import { establishSession } from '../app/actions/session';
 
 export default function EstablishSession({ token }) {
   const started = useRef(false);

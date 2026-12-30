@@ -1,6 +1,6 @@
 'use client';
 
-import { addReceipts, removeReceipt } from '../app/actions';
+import { addReceipts, removeReceipt } from '../app/actions/applications';
 import StoredFiles from './StoredFiles';
 
 export default function Receipts({ application, user }) {

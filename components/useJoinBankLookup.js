@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { lookupBank } from '../app/actions';
+import { lookupBank } from '../app/actions/join';
 import { germanIbanParts } from '../lib/iban.mjs';
 
 export default function useJoinBankLookup() {

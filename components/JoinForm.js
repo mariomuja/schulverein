@@ -5,7 +5,7 @@ import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { reportJoinFailure, submitJoin } from '../app/actions';
+import { reportJoinFailure, submitJoin } from '../app/actions/join';
 import { joinMailText } from '../lib/join-i18n.mjs';
 import { joinLocationNoticeDe, joinLocationNoticeEn } from '../lib/join-sepa-access.mjs';
 import { ibanEntryState, sepaIbanParts } from '../lib/iban.mjs';

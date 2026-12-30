@@ -31,6 +31,19 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/beitritt/plakat': ['./assets/fonts/**/*'],
   },
+  // Tests, scripts and local tooling must not ride along in every Function bundle.
+  outputFileTracingExcludes: {
+    '/*': [
+      './tests/**/*',
+      './scripts/**/*',
+      './coverage/**/*',
+      './coverage-out/**/*',
+      './docs/**/*',
+      './.cursor/**/*',
+      './.github/**/*',
+      './backups/**/*',
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: maxUploadBytes,

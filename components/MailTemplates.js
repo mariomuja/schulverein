@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { saveMailTemplate } from '../app/actions';
+import { saveMailTemplate } from '../app/actions/mail';
 import { clubName, mailPlaceholders, templatePlaceholderNotes } from '../lib/mail-templates.mjs';
 
 export default function MailTemplates({ templates, canEdit, initialId }) {

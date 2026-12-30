@@ -1,4 +1,4 @@
-import { castVote } from '../app/actions';
+import { castVote } from '../app/actions/applications';
 
 function label(decision) {
   if (decision === 'yes') return 'Ja';

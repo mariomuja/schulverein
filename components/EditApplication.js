@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
-import { updateApplication } from '../app/actions';
+import { updateApplication } from '../app/actions/applications';
 import { formatEuro } from '../lib/money';
 
 export default function EditApplication({ application, sort, filter, onClose }) {

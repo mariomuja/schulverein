@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import ConfirmJoinButton from '../../../../components/ConfirmJoinButton';
-import { confirmJoin } from '../../../actions';
+import { confirmJoin } from '../../../actions/join';
 import { mandateHash, readJoinRequest } from '../../../../lib/join';
 import JoinLocationNotice from '../../../../components/JoinLocationNotice';
 import { joinAccessAllowed } from '../../../../lib/join-sepa-access.mjs';

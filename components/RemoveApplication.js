@@ -1,4 +1,4 @@
-import { removeApplication } from '../app/actions';
+import { removeApplication } from '../app/actions/applications';
 
 export default function RemoveApplication({ applicationId }) {
   return (

@@ -2,17 +2,13 @@
 
 import { cookies } from 'next/headers';
 import { getUser } from '../../lib/auth';
-import { withTransaction } from '../../lib/db';
 import { documentsHref } from '../../lib/list-query';
 import { readAccountHolder } from '../../lib/names';
-import { appendLog } from '../../lib/seal';
 import { acceptReceipt, maxReceiptBytes, maxUploadFiles } from '../../lib/receipts';
 import { applicationsChoice, formPositiveInt, postedAreas } from '../../lib/action-input';
 import { boardAreas, isJoinAccount, openBoardPath } from '../../lib/access';
 import { joinLanguage } from '../../lib/join-i18n.mjs';
 import { memberFromFields } from '../../lib/members';
-import { encryptIban } from '../../lib/member-secret';
-import { clipInvoiceFiles } from '../../lib/payment-snippet';
 
 export function cookieOptions(maxAge) {
   return {
@@ -64,31 +60,6 @@ export function documentPage(formData) {
 
 export function statementRedirect(user) {
   return openBoardPath(user) || '/';
-}
-
-export async function storeClippedPayment(id, user, files, options = {}) {
-  const found = await clipInvoiceFiles(files, undefined, options);
-  if (!found?.iban) return null;
-  const stored = await withTransaction(async (q) => {
-    const result = await q(
-      `UPDATE applications
-       SET payment_target = 'account',
-           payment_holder = $2,
-           payment_iban = $3,
-           payment_snippet = COALESCE($4, payment_snippet)
-       WHERE id = $1`,
-      [id, found.holder ?? '', encryptIban(found.iban), found.png ?? null]
-    );
-    if (result.rowCount === 0) return null;
-    await appendLog(q, {
-      user,
-      action: 'zahlung',
-      applicationId: id,
-      detail: 'Bankverbindung aus dem Beleg gelesen.',
-    });
-    return found;
-  });
-  return stored;
 }
 
 export function cleanName(value) {

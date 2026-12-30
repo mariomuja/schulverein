@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
-import { addApplication } from '../app/actions';
+import { addApplication } from '../app/actions/applications';
 
 function todayInBerlin() {
   return new Intl.DateTimeFormat('en-CA', {

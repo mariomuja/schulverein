@@ -5,7 +5,7 @@ import JoinFeedback from '../../components/JoinFeedback';
 import JoinForm, { JoinResendButton } from '../../components/JoinForm';
 import JoinLanguage from '../../components/JoinLanguage';
 import JoinScope from '../../components/JoinScope';
-import { resendJoinMail } from '../actions';
+import { resendJoinMail } from '../actions/join';
 import { listApplicationPurposes } from '../../lib/board';
 import { joinFormQrSvg } from '../../lib/form-qr';
 import { joinCopy, joinLanguage, joinLanguages, joinMailText } from '../../lib/join-i18n.mjs';

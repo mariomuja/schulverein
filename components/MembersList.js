@@ -6,7 +6,12 @@ import { createPortal } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import MailAddressLink from './MailAddressLink';
-import { attachMandatePhoto, deleteMember, resendMandateLink, restoreMember } from '../app/actions';
+import {
+  attachMandatePhoto,
+  deleteMember,
+  resendMandateLink,
+  restoreMember,
+} from '../app/actions/members';
 import FieldHelp from './FieldHelp';
 import { FilePreview } from './StoredFiles';
 import { formatEuro } from '../lib/money';

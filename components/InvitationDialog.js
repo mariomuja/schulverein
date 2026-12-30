@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import Dialog from './Dialog';
 import { createPortal } from 'react-dom';
-import { sendAssemblyInvitation } from '../app/actions';
+import { sendAssemblyInvitation } from '../app/actions/mail';
 import { invitationBatchSize } from '../lib/invitation-constants.mjs';
 import { validEmail } from '../lib/patterns.mjs';
 import { smileys } from '../lib/smileys.mjs';

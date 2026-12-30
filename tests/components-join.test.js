@@ -64,7 +64,8 @@ vi.mock('react-dom', async (importOriginal) => {
   };
 });
 
-vi.mock('../app/actions', () => actions);
+vi.mock('../app/actions/join', () => actions);
+vi.mock('../app/actions/session', () => actions);
 
 useTestState();
 
@@ -551,8 +552,12 @@ describe('AltchaCheck', () => {
 describe('JoinLocationNotice', () => {
   it('zeigt den Hinweis auf Deutsch und Englisch', () => {
     render(h(JoinLocationNotice));
-    expect(screen.getByText('Diese Seite ist für deinen Aufenthaltsort leider nicht verfügbar.')).toBeTruthy();
-    expect(screen.getByText('This page is unfortunately not available for your location.')).toBeTruthy();
+    expect(
+      screen.getByText('Diese Seite ist für deinen Aufenthaltsort leider nicht verfügbar.')
+    ).toBeTruthy();
+    expect(
+      screen.getByText('This page is unfortunately not available for your location.')
+    ).toBeTruthy();
   });
 });
 
@@ -575,9 +580,7 @@ describe('JoinForm', () => {
     expect(document.querySelector('input[name=issued]').value).toBe('2');
     await submitJoinForm();
     expect(actions.submitJoin).toHaveBeenCalled();
-    expect(globalThis.__next.router.replace).toHaveBeenCalledWith(
-      '/beitritt?hinweis=gesendet'
-    );
+    expect(globalThis.__next.router.replace).toHaveBeenCalledWith('/beitritt?hinweis=gesendet');
     expect(screen.getByRole('status').textContent).toBe('sent-ok');
   });
 

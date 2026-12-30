@@ -49,7 +49,9 @@ const pdfGate = vi.hoisted(() => ({
   getDocument: vi.fn(),
 }));
 
-vi.mock('../app/actions', () => actions);
+vi.mock('../app/actions/applications', () => actions);
+vi.mock('../app/actions/documents', () => actions);
+vi.mock('../app/actions/join', () => actions);
 vi.mock('pdfjs-dist', async () => {
   if (pdfGate.waitImport) await pdfGate.waitImport;
   return {

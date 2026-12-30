@@ -1,6 +1,6 @@
 'use client';
 
-import { addStatementFiles, removeStatementFile } from '../app/actions';
+import { addStatementFiles, removeStatementFile } from '../app/actions/ledger-files';
 import StoredFiles from './StoredFiles';
 
 export default function StatementFiles({ files, canChange = false }) {
