@@ -1,0 +1,12 @@
+---
+description: Plakate immer für alle Sprachen neu schreiben, Flyer nur bei Flyer-Änderung
+alwaysApply: true
+---
+
+# Beitritts-PDFs
+
+Wenn das Plakat sich ändert, jede Sprache neu schreiben: `public/join/poster-*.pdf`. Nicht nur `poster-de.pdf`.
+
+`public/join/flyer-*.pdf` und `public/Flyer_2026.pdf` nicht anfassen. Die Flyer bleiben, außer der Flyer selbst soll sich ändern.
+
+`node scripts/build-join-pdfs.mjs` schreibt auch die Flyer neu. Danach die Flyer-Dateien verwerfen, wenn nur das Plakat neu sein soll.

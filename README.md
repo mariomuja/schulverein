@@ -192,7 +192,7 @@ Erste Slice:
 | `/api/v1/applications/{id}` | GET        | Anträge lesen                      |
 | `/api/v1/users`             | GET        | Vorsitz (Benutzerverwaltung)       |
 
-IBAN/BIC bei Mitgliedern nur mit SEPA-/Kassenrecht; Zahlungsdaten bei Anträgen nur Schatzmeister oder Antrags-Schreibrecht. `PATCH /api/v1/members/{id}` aktualisiert Stammdaten (u. a. E-Mail, Beitrag, Namen); Bankfelder nur mit SEPA-Recht.
+IBAN/BIC bei Mitgliedern nur mit SEPA-/Kassenrecht; Zahlungsdaten bei Anträgen nur Schatzmeister oder Antrags-Schreibrecht. `PATCH /api/v1/members/{id}` aktualisiert Stammdaten (u. a. E-Mail, Beitrag, Namen); Bankfelder nur mit SEPA-Recht. Anmeldetoken entstehen und wechseln nur in der Benutzerverwaltung. `POST`, `PUT`, `PATCH` und `DELETE` auf `/api/v1/users` antworten mit 403.
 
 ```bash
 # Katalog / Identität

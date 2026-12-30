@@ -1,0 +1,14 @@
+---
+description: Fehlende Angaben beim Nutzer erfragen, statt sie zu erraten
+alwaysApply: true
+---
+
+# Fehlende Angaben erfragen
+
+Wenn eine Angabe fehlt, die das Ergebnis festlegt, zuerst den Nutzer fragen. Nicht raten und nicht mit einer naheliegenden Variante weiterbauen.
+
+Das gilt für Bedeutung, Rechte, Speicherort, Texte, Feldverhalten und alles, was sich aus dem Auftrag nicht eindeutig ergibt.
+
+- Eine kurze Frage stellen. Nur das Fehlende fragen.
+- Mit dem unsicheren Teil warten, bis die Antwort da ist.
+- Was schon eindeutig ist, darf vorbereitet werden, ohne die offene Entscheidung vorwegzunehmen.

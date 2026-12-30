@@ -1,0 +1,12 @@
+---
+description: Unit-Tests mitziehen und im Auto-Release einmal ausführen
+alwaysApply: true
+---
+
+# Unit-Tests
+
+Bei jeder Codeänderung die betroffenen Unit-Tests mit aktualisieren, damit die Abdeckung vollständig bleibt.
+
+`npm test` einmal ausführen, wenn alle übermittelten Aufgaben fertig sind und `.cursor/rules/auto-release.mdc` den Ausrolllauf startet. Solange der Nutzer parallel weitere Aufgaben eingestellt hat, die Tests noch nicht starten.
+
+Eine einzelne Codeänderung, ein fehlgeschlagener PR oder ein Zwischenstand ist kein Anlass, die Tests vorzuziehen.

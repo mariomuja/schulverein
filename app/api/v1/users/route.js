@@ -26,3 +26,26 @@ export async function GET(request) {
     return apiJson({ ok: false, error: 'users' }, 500);
   }
 }
+
+/** Token anlegen oder erneuern bleibt der Benutzerverwaltung vorbehalten. */
+async function rejectTokenWrite(request) {
+  const user = await requireBoardApiUser(request);
+  if (!user) return apiUnauthorized();
+  return apiForbidden();
+}
+
+export async function POST(request) {
+  return rejectTokenWrite(request);
+}
+
+export async function PUT(request) {
+  return rejectTokenWrite(request);
+}
+
+export async function PATCH(request) {
+  return rejectTokenWrite(request);
+}
+
+export async function DELETE(request) {
+  return rejectTokenWrite(request);
+}

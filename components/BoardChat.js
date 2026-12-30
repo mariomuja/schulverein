@@ -470,16 +470,19 @@ export default function BoardChat() {
 
   return (
     <>
-      <button
-        className={`board-chat-button${notice ? ' is-live' : ''}`}
-        type="button"
-        title={title}
-        aria-label="Chat"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <i className="bi bi-chat-dots-fill" aria-hidden="true" />
-      </button>
+      <div className="board-chat-launch">
+        <span className="board-chat-launch-label">Chatte mit anderen Nutzern der App</span>
+        <button
+          className={`board-chat-button${notice ? ' is-live' : ''}`}
+          type="button"
+          title={title}
+          aria-label="Chat"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <i className="bi bi-chat-dots-fill" aria-hidden="true" />
+        </button>
+      </div>
       {open && mounted
         ? createPortal(
             <>
@@ -560,6 +563,11 @@ export default function BoardChat() {
                     <label className="form-label mb-0 board-chat-label" htmlFor={fieldId}>
                       Neue Nachricht:
                     </label>
+                    <p className="board-chat-mention-hint">
+                      Mit @&lt;vorname&gt; kannst du einen anderen Nutzer direkt ansprechen. Der
+                      Nutzer erhält dann eine Nachricht und kann in den Chat wechseln, um dir zu
+                      antworten.
+                    </p>
                     <textarea
                       ref={fieldRef}
                       id={fieldId}

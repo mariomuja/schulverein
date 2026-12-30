@@ -1,0 +1,14 @@
+---
+description: Nach jeder Änderung den Schulverein auf Vercel Produktion ausrollen
+alwaysApply: true
+---
+
+# Vercel-Deployment
+
+Nach jeder Änderung an diesem Projekt, die auf https://schulverein.vercel.app sichtbar sein soll, `npx next build` lokal ausführen.
+
+Commit, Push, Merge und damit das Produktions-Deployment folgen `.cursor/rules/auto-release.mdc`: einmal, wenn keine weitere Aufgabe parallel offen ist. Vercel baut `main` über die GitHub-Anbindung. `npx vercel deploy` nicht zusätzlich ausführen.
+
+Kein Token, kein Passwort und keine `DATABASE_URL` ausgeben. `vercel env pull` nicht ausführen.
+
+Fehlt die Anmeldung bei GitHub und der Push scheitert, zuerst die Anmeldung klären. Die Vercel-CLI nur verwenden, wenn der Push kein Deployment auslöst.

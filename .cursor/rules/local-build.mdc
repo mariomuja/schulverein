@@ -1,0 +1,16 @@
+---
+description: Vor dem Deployment den Next.js-Build lokal prüfen
+alwaysApply: true
+---
+
+# Lokaler Build vor dem Deployment
+
+Bevor ein Commit nach `origin` geht und später über den Merge nach `main` das Produktions-Deployment auslöst:
+
+1. Im Projektverzeichnis `npx next build` ausführen.
+2. Nur bei Exit-Code 0 committen und pushen, und nur nach `.cursor/rules/auto-release.mdc`.
+3. Schlägt der Build fehl, den Fehler beheben und `npx next build` erneut ausführen. Einen fehlgeschlagenen Stand nicht pushen.
+
+`npx vercel deploy` bleibt unnötig. Der lokale Build ersetzt das Produktions-Deployment nicht.
+
+`npm test`, Commit, Push, Warten auf PR-Checks und Merge erst starten, wenn alle übermittelten Aufgaben fertig sind.

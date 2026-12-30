@@ -1,0 +1,23 @@
+---
+description: Nach fertigen Aufgaben einmal testen, committen, pushen, mergen und deployen
+alwaysApply: true
+---
+
+# Automatisch ausrollen
+
+Wenn die aktuelle Aufgabe fertig ist und der Nutzer keine weitere Aufgabe parallel übermittelt hat, einmal hintereinander ausführen:
+
+1. `npm test`
+2. `npx next build`
+3. committen
+4. nach `origin` pushen
+5. Pull Request gegen `main` anlegen, falls noch keiner offen ist
+6. auf die PR-Checks warten
+7. den Pull Request mergen
+8. das Produktions-Deployment von `main` abwarten
+
+Hat der Nutzer während der Ausführung weitere Aufgaben eingestellt, zuerst alle diese Aufgaben erledigen. Test, Commit, Push, Merge und Deploy erst danach, einmal für den gesamten Stand.
+
+Diese Schritte nicht starten, solange noch eine übermittelte Aufgabe offen ist. Eine reine Frage ohne Änderung am Projekt löst sie nicht aus.
+
+Direkt auf `main` pushen bleibt unzulässig. `npx vercel deploy` nicht zusätzlich ausführen. Kein Token, kein Passwort und keine `DATABASE_URL` ausgeben.
