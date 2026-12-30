@@ -5,7 +5,13 @@ import { GET as getMembers } from '../app/api/v1/members/route.js';
 import { GET as getMember, PATCH as patchMember } from '../app/api/v1/members/[id]/route.js';
 import { GET as getApplications } from '../app/api/v1/applications/route.js';
 import { GET as getApplication } from '../app/api/v1/applications/[id]/route.js';
-import { GET as getUsers } from '../app/api/v1/users/route.js';
+import {
+  DELETE as deleteUsers,
+  GET as getUsers,
+  PATCH as patchUsers,
+  POST as postUsers,
+  PUT as putUsers,
+} from '../app/api/v1/users/route.js';
 import { boardUserFromBearer } from '../lib/api-auth.mjs';
 import { reportFailure } from '../lib/failure.js';
 import { getMember as loadMember, listMembers, updateMember } from '../lib/members.js';
@@ -157,6 +163,7 @@ describe('api/v1 routes', () => {
       ).status
     ).toBe(401);
     expect((await getUsers(request('/api/v1/users'))).status).toBe(401);
+    expect((await postUsers(request('/api/v1/users', { method: 'POST' }))).status).toBe(401);
   });
 
   it('returns catalog and me for board users', async () => {
@@ -640,5 +647,30 @@ describe('api/v1 routes', () => {
     expect(
       (await getUsers(request('/api/v1/users', { authorization: `Bearer ${token}` }))).status
     ).toBe(500);
+  });
+
+  it('does not create or renew tokens over the users API', async () => {
+    const write = { authorization: `Bearer ${token}` };
+    expect((await postUsers(request('/api/v1/users', { method: 'POST' }))).status).toBe(401);
+
+    boardUserFromBearer.mockResolvedValue(reader);
+    expect((await postUsers(request('/api/v1/users', { method: 'POST', ...write }))).status).toBe(
+      403
+    );
+
+    boardUserFromBearer.mockResolvedValue(chair);
+    expect((await postUsers(request('/api/v1/users', { method: 'POST', ...write }))).status).toBe(
+      403
+    );
+    expect((await putUsers(request('/api/v1/users', { method: 'PUT', ...write }))).status).toBe(
+      403
+    );
+    expect((await patchUsers(request('/api/v1/users', { method: 'PATCH', ...write }))).status).toBe(
+      403
+    );
+    expect(
+      (await deleteUsers(request('/api/v1/users', { method: 'DELETE', ...write }))).status
+    ).toBe(403);
+    expect(loadAccounts).not.toHaveBeenCalled();
   });
 });

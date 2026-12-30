@@ -307,6 +307,7 @@ describe('SiteHeader', () => {
     let view = render(await SiteHeader());
     expect(screen.queryByRole('button', { name: 'Abmelden' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull();
+    expect(screen.queryByText('Chatte mit anderen Nutzern der App')).toBeNull();
     expect(document.querySelector('img').getAttribute('alt')).toContain('Schulverein');
     view.unmount();
 
@@ -359,6 +360,7 @@ describe('SiteHeader', () => {
     globalThis.__next.headers.delete('x-join-page');
     view = render(await SiteHeader());
     expect(screen.getByRole('button', { name: 'Abmelden' }).className).toBe('logout-btn');
+    expect(screen.getByText('Chatte mit anderen Nutzern der App')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Chat' })).toBeTruthy();
     expect(screen.getByText(/Anmeldetoken/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Benutzerverwaltung' }));
@@ -457,6 +459,11 @@ describe('BoardChat', () => {
     expect(document.querySelector('.board-chat-log')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Schließen' })).toBeTruthy();
     expect(screen.getByText('Neue Nachricht:')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Mit @<vorname> kannst du einen anderen Nutzer direkt ansprechen. Der Nutzer erhält dann eine Nachricht und kann in den Chat wechseln, um dir zu antworten.'
+      )
+    ).toBeTruthy();
     expect(screen.getByText('Noch keine Nachricht.')).toBeTruthy();
     const ttl = screen.getByText('Neue Nachrichten werden nach 5 Min. automatisch gelöscht.');
     expect(

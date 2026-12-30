@@ -14,6 +14,8 @@ rather than opening a public issue.
 
 - **Authentication:** Single-use personal access links; sessions stored as
   SHA-256 hashes in `httpOnly`, `Secure` (production), `SameSite=Lax` cookies.
+  Creating or renewing a login token is limited to the board user administration.
+  `/api/v1/users` can list accounts for the chair and rejects token writes.
 - **Authorization:** Role-based access control per board area (documents, mails,
   statistics, ledger, applications, members). Join accounts (`sv_join`) cannot
   access board functions.

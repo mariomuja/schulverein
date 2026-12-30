@@ -39,7 +39,7 @@ export default async function SiteHeader() {
 
   return (
     <header className="bg-white border-bottom">
-      <div className="container-fluid px-3 py-2 py-md-3 d-flex align-items-center justify-content-between gap-3">
+      <div className="container-fluid px-3 py-2 py-md-3 board-header-bar">
         <Image
           className="logo"
           src="/logo.png"
@@ -49,21 +49,23 @@ export default async function SiteHeader() {
           priority
         />
         {user ? (
-          <div className="d-flex align-items-center gap-2">
+          <>
+            <div className="board-header-account">
+              <form action={logout}>
+                <button className="logout-btn" type="submit">
+                  Abmelden
+                </button>
+              </form>
+              <Suspense fallback={null}>
+                <UserAdmin
+                  accounts={visibleAccounts}
+                  canAdminister={canAdminister}
+                  currentUserId={user.id}
+                />
+              </Suspense>
+            </div>
             <BoardChat />
-            <form action={logout}>
-              <button className="logout-btn" type="submit">
-                Abmelden
-              </button>
-            </form>
-            <Suspense fallback={null}>
-              <UserAdmin
-                accounts={visibleAccounts}
-                canAdminister={canAdminister}
-                currentUserId={user.id}
-              />
-            </Suspense>
-          </div>
+          </>
         ) : null}
       </div>
       {showTokenHint ? <TokenReminder /> : null}

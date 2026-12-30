@@ -6,6 +6,8 @@
 
 - Beitrittsseite: dunkelblauer Hinweis zwischen den Intro-Absätzen mit Download-Link auf das Beitrittsformular als PDF (`/join/beitrittserklaerung.pdf`) für die Abgabe im Schulsekretariat; Texte in allen 11 Sprachen
 - API-Endpunkte können keine Datensätze mehr löschen: `/api/mail` und `/api/chat` ohne Löschfunktion
+- `/api/v1/users` bleibt lesend; Anmeldetoken entstehen und wechseln nur in der Benutzerverwaltung
+- Chat: Hinweis zu @Vorname unter „Neue Nachricht“; im Kopf steht „Chatte mit anderen Nutzern der App“ vor dem Chat-Symbol
 - Förderanträge: kein „Weitere Anträge laden“ mehr; alle Anträge des gewählten Jahres; Standardjahr ist das höchste vorhandene
 - Weitere Legacy-Volksbank-Auftragsbestätigungen importiert (u. a. Spotify Technik-AG, Zukunftstag, Law4School, Malta, Website-Hosting, Kroatien, Skifahrt, Surf-AG)
 - Legacy-Volksbank-Verwendungszwecke: Abkürzung „FA“, Antragsdatum und Trennzeichen entfernt (Datum steht am Antrag)
