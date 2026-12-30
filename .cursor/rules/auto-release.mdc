@@ -5,7 +5,22 @@ alwaysApply: true
 
 # Automatisch ausrollen
 
-Wenn die aktuelle Aufgabe fertig ist und der Nutzer keine weitere Aufgabe parallel übermittelt hat, einmal hintereinander ausführen:
+Test, Commit, Push, Pull Request, Warten auf Checks, Merge und das Warten auf Produktion sind ein einziger Lauf. Er startet erst, wenn jede bereits übermittelte Aufgabe fertig ist.
+
+Parallel ist jede weitere Aufgabe, die der Nutzer schickt, solange die laufende Aufgabe oder dieser Lauf noch nicht abgeschlossen ist. Das gilt auch für eine Nachricht, die mit „zusätzlich“ beginnt, und für eine Nachricht, die während Test, Build, Commit, Push, offenem Pull Request oder Warten auf Checks eintrifft.
+
+Solange eine solche Aufgabe offen ist:
+
+- `npm test` nicht starten
+- `npx next build` nicht starten
+- nicht committen
+- nicht pushen
+- keinen neuen Pull Request anlegen
+- einen schon offenen Pull Request nicht mergen
+
+Ist der Lauf schon bis zum Push gekommen und trifft dann eine weitere Aufgabe ein, den offenen Pull Request nicht mergen. Die neue Aufgabe auf demselben Branch fertig machen und in diesen Pull Request aufnehmen. Danach einmal prüfen, mergen und auf Produktion warten.
+
+Erst wenn keine weitere Aufgabe mehr offen ist, einmal hintereinander:
 
 1. `npm test`
 2. `npx next build`
@@ -16,8 +31,6 @@ Wenn die aktuelle Aufgabe fertig ist und der Nutzer keine weitere Aufgabe parall
 7. den Pull Request mergen
 8. das Produktions-Deployment von `main` abwarten
 
-Hat der Nutzer während der Ausführung weitere Aufgaben eingestellt, zuerst alle diese Aufgaben erledigen. Test, Commit, Push, Merge und Deploy erst danach, einmal für den gesamten Stand.
-
-Diese Schritte nicht starten, solange noch eine übermittelte Aufgabe offen ist. Eine reine Frage ohne Änderung am Projekt löst sie nicht aus.
+Eine reine Frage ohne Änderung am Projekt löst den Lauf nicht aus. Eine Fehlermeldung, ein fehlgeschlagener Check oder das Ende einer einzelnen Aufgabe ist kein Anlass, den Lauf vorzuziehen oder für jede Aufgabe neu zu starten.
 
 Direkt auf `main` pushen bleibt unzulässig. `npx vercel deploy` nicht zusätzlich ausführen. Kein Token, kein Passwort und keine `DATABASE_URL` ausgeben.

@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Beitrittsformular-PDF: nur noch Kontoinhaber, E-Mail und IBAN; Kinderangaben, Adresse, Telefon, Bankname, BIC und das zweite Kontoinhaber-Feld entfallen
 - Beitrittsseite: dunkelblauer Hinweis zwischen den Intro-Absätzen mit Download-Link auf das Beitrittsformular als PDF (`/join/beitrittserklaerung.pdf`) für die Abgabe im Schulsekretariat; Texte in allen 11 Sprachen
 - API-Endpunkte können keine Datensätze mehr löschen: `/api/mail` und `/api/chat` ohne Löschfunktion
 - `/api/v1/users` bleibt lesend; Anmeldetoken entstehen und wechseln nur in der Benutzerverwaltung
