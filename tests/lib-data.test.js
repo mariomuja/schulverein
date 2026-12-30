@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { accountLinks, requestOrigin } from "../lib/account-links.js"
 import { getBoardChromeUser, getJoinUser, getUser, joinRecorder } from "../lib/auth.js"
 import { findBankByBlz, findBankByIban, findBicsByIbans } from "../lib/banks.mjs"
-import { loadAccounts, loadBoard, listRecentApprovedApplications } from "../lib/board.js"
+import { loadAccounts, loadBoard, listApplicationPurposes } from "../lib/board.js"
 import { query, withTransaction } from "../lib/db.js"
 import { resetBackupAccessColumnCache, resetEmailColumnCache } from "../lib/user-columns.mjs"
 import { joinFormQrSvg } from "../lib/form-qr.js"
@@ -1071,20 +1071,17 @@ describe("members and board", () => {
 
     globalThis.__pg.query.mockResolvedValue({
       rows: [
-        { id: 1, purpose: "Bewirtung", sealed: false, yes_count: 2, writers: 2 },
-
-        { id: 2, purpose: "Präsent", sealed: true, sealed_approved: true, yes_count: 0, writers: 2 },
-        { id: 3, purpose: "Werkstatt", sealed: true, sealed_approved: false, yes_count: 2, writers: 2 },
-        { id: 4, purpose: "Instrumente", sealed: true, sealed_approved: true, yes_count: 0, writers: 2 },
-        { id: 5, purpose: "Papier", sealed: false, yes_count: 2, writers: 3 },
-        { id: 6, purpose: "Farbe", sealed: false, yes_count: 1, writers: 3 },
-        { id: 7, purpose: null, sealed: false, yes_count: 0, writers: 0 },
+        { id: 8, purpose: "  Theater  " },
+        { id: 7, purpose: null },
+        { id: 6, purpose: "   " },
+        { id: 4, purpose: "Instrumente" },
       ],
     })
-    expect((await listRecentApprovedApplications(99)).map((row) => row.id)).toEqual([4, 5])
-    expect(await listRecentApprovedApplications(0)).toHaveLength(2)
-    expect((await listRecentApprovedApplications(1))).toHaveLength(1)
-    expect(String(globalThis.__pg.query.mock.calls.at(-1)[0])).toContain("LIMIT")
+    expect(await listApplicationPurposes()).toEqual([
+      { id: 8, purpose: "Theater" },
+      { id: 4, purpose: "Instrumente" },
+    ])
+    expect(String(globalThis.__pg.query.mock.calls.at(-1)[0])).toContain("ORDER BY application_date DESC, id DESC")
 
     globalThis.__pg.query.mockImplementation(async (text) => {
       const sql = String(text)

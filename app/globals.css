@@ -1370,10 +1370,14 @@ body.is-resizing-columns * {
   outline-offset: 2px;
 }
 
-table.join-funding {
-  --bs-table-bg: transparent;
-  --bs-table-accent-bg: transparent;
-  --bs-table-color: inherit;
+.join-purpose-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding-inline-start: 1.25rem;
+}
+
+.join-purpose-list li + li {
+  margin-top: 0.35rem;
 }
 
 .join-field-label {
