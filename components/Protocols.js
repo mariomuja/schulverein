@@ -9,12 +9,14 @@ export default function Protocols({
   canAdd = canChange,
   sort = 'asc',
   column = 'name',
+  openId = 0,
 }) {
   return (
     <StoredFiles
       files={files}
       canChange={canChange}
       canAdd={canAdd}
+      openId={openId}
       addAction={addProtocols}
       removeAction={removeProtocol}
       fields={[

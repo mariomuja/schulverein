@@ -28,6 +28,9 @@ export default async function DocumentsPage({ searchParams }) {
   const hint = hints[hintKey] ?? '';
   const sort = documentSort(params?.sort);
   const column = documentColumn(params?.spalte);
+  const previewRaw = Array.isArray(params?.vorschau) ? params.vorschau[0] : params?.vorschau;
+  const openId = Number(previewRaw);
+  const previewId = Number.isInteger(openId) && openId > 0 ? openId : 0;
   const { rows } = await query(
     `SELECT id, file_name, document_date::text AS document_date
      FROM meeting_protocols`
@@ -64,9 +67,16 @@ export default async function DocumentsPage({ searchParams }) {
           column={column}
           canChange={canChange}
           canAdd={false}
+          openId={previewId}
         />
       </ApplicationFold>
-      <Protocols files={otherFiles} sort={sort} column={column} canChange={canChange} />
+      <Protocols
+        files={otherFiles}
+        sort={sort}
+        column={column}
+        canChange={canChange}
+        openId={previewId}
+      />
     </>
   );
 }

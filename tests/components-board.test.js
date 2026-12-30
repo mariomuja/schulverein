@@ -338,7 +338,6 @@ describe('Board', () => {
     expect(screen.queryByText('Zu 11')).toBeNull();
     expect(screen.getAllByText('Offen 1').length).toBeGreaterThan(0);
   });
-
 });
 
 describe('ApplicationCards', () => {
@@ -1473,5 +1472,21 @@ describe('Protocols', () => {
     render(h(Protocols, { files, canChange: true, canAdd: false }));
     expect(screen.queryByLabelText('Protokoll hinzufügen')).toBeNull();
     expect(screen.getByRole('button', { name: 'sitzung.pdf entfernen' })).toBeTruthy();
+  });
+
+  it('opens the preview from the document notice link', async () => {
+    const files = [{ id: 4, name: 'sitzung.pdf', date: '2026-03-15' }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        headers: { get: () => 'application/pdf' },
+        arrayBuffer: async () => new ArrayBuffer(8),
+      }))
+    );
+    render(h(Protocols, { files, canChange: false, openId: 4 }));
+    await act(async () => {});
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'sitzung.pdf' })).toBeTruthy();
   });
 });

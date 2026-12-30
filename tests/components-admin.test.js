@@ -34,6 +34,12 @@ const chatActions = vi.hoisted(() => ({
 
 vi.mock('../app/actions/chat.js', () => chatActions);
 
+const documentActions = vi.hoisted(() => ({
+  markDocumentNoticesSeen: vi.fn(),
+}));
+
+vi.mock('../app/actions/documents.js', () => documentActions);
+
 useTestState();
 
 let restoreBrowser = () => {};
@@ -60,6 +66,7 @@ beforeEach(() => {
   globalThis.__next.searchParams = new URLSearchParams();
   lastUsedAt = null;
   sentMailCount = 0;
+  documentNoticeRows = [];
   tokenMatchRows = [];
   globalThis.__pg.query.mockImplementation(async (text) => {
     const sql = String(text);
@@ -73,6 +80,8 @@ beforeEach(() => {
       };
     }
     if (sql.includes('FROM sent_mails')) return { rows: [{ count: sentMailCount }], rowCount: 1 };
+    if (sql.includes('FROM meeting_protocols'))
+      return { rows: documentNoticeRows, rowCount: documentNoticeRows.length };
     if (sql.includes('FROM users')) return { rows: userRows, rowCount: userRows.length };
     return { rows: [], rowCount: 0 };
   });
@@ -89,6 +98,7 @@ let userRows = [];
 let tokenMatchRows = [];
 let lastUsedAt = null;
 let sentMailCount = 0;
+let documentNoticeRows = [];
 
 function dbUser(overrides = {}) {
   return {
@@ -178,6 +188,21 @@ describe('SectionTabs', () => {
     expect(screen.getByRole('link', { name: 'eMails' }).getAttribute('href')).toBe('/emails');
     expect(screen.getByRole('link', { name: 'Statistik' }).className).toContain('active');
     view.unmount();
+
+    documentNoticeRows = [{ id: 23, file_name: 'KSt Erklärung 2025.pdf' }];
+    sessionRows = [dbUser({ id: 2, name: 'Meike', role_label: 'Stellvertretende Vorsitzende' })];
+    view = render(await SectionTabs({ active: 'antraege' }));
+    const documentNotice = document.querySelector("[data-notice='dokument']");
+    expect(documentNotice).toBeTruthy();
+    expect(
+      documentNotice.compareDocumentPosition(document.querySelector('.nav-tabs')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'KSt Erklärung 2025.pdf' }).getAttribute('href')).toBe(
+      '/dokumente?vorschau=23'
+    );
+    view.unmount();
+    documentNoticeRows = [];
 
     sessionRows = [
       dbUser({

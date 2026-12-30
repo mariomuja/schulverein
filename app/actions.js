@@ -18,7 +18,12 @@ export {
   setVotingClosed,
 } from './actions/applications';
 
-export { addProtocols, saveProtocolDate, removeProtocol } from './actions/documents';
+export {
+  addProtocols,
+  saveProtocolDate,
+  removeProtocol,
+  markDocumentNoticesSeen,
+} from './actions/documents';
 
 export { addStatementFiles, removeStatementFile } from './actions/ledger-files';
 
