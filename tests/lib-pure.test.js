@@ -424,6 +424,8 @@ describe("list query, mandate, mail text", () => {
     expect(documentsHref({ sort: "desc", hinweis: "datei" })).toBe("/dokumente?sort=desc&hinweis=datei")
     expect(documentsHref({ hinweis: "recht" })).toBe("/dokumente?hinweis=recht")
     expect(documentsHref({ column: "datum", sort: "desc", hinweis: "datum" })).toBe("/dokumente?spalte=datum&sort=desc&hinweis=datum")
+    expect(documentsHref({ vorschau: 23 })).toBe("/dokumente?vorschau=23")
+    expect(documentsHref({ vorschau: "x" })).toBe("/dokumente")
     const older = { id: 1, name: "Sitzung 2.pdf" }
     const newer = { id: 3, name: "Sitzung 2.pdf" }
     const later = { id: 2, name: "Sitzung 10.pdf" }

@@ -34,6 +34,7 @@ import {
   lockJoinSession,
   logout,
   lookupBank,
+  markDocumentNoticesSeen,
   removeApplication,
   removeProtocol,
   removeStatementFile,
@@ -927,6 +928,18 @@ describe('receipts and votes', () => {
     await expectGo(() => addProtocols(formData({})), '/dokumente?hinweis=datei');
     await addProtocols(withFiles({}, { files: [receipt('sitzung.pdf')] }));
     expect(globalThis.__next.revalidated).toContain('/dokumente');
+    expect(
+      globalThis.__pg.query.mock.calls.some((call) =>
+        String(call[0]).toLowerCase().includes('announce_notice')
+      )
+    ).toBe(true);
+    await markDocumentNoticesSeen([23, 0, 'x']);
+    expect(
+      globalThis.__pg.query.mock.calls.some((call) =>
+        String(call[0]).toLowerCase().includes('insert into document_notice_seen')
+      )
+    ).toBe(true);
+    await markDocumentNoticesSeen('nein');
     state.protocolCount = 200;
     await expectGo(
       () => addProtocols(withFiles({}, { files: [receipt('sitzung.pdf')] })),

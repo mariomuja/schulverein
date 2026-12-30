@@ -8,7 +8,13 @@ import { appendLog } from '../../lib/seal';
 import { maxProtocols } from '../../lib/receipts';
 import { canWriteProtocols } from '../../lib/access';
 import { redirectWithFlash } from '../../lib/board-flash';
+import { rememberDocumentNotices } from '../../lib/document-notice';
 import { boardActor, acceptedUploads, documentPage } from './_shared';
+
+export async function markDocumentNoticesSeen(ids) {
+  const user = await boardActor();
+  await rememberDocumentNotices(user, Array.isArray(ids) ? ids : []);
+}
 
 export async function addProtocols(formData) {
   try {
@@ -23,8 +29,8 @@ export async function addProtocols(formData) {
       if (count.rows[0].n + prepared.length > maxProtocols) return false;
       for (const file of prepared) {
         await q(
-          `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by, document_date)
-           VALUES ($1, $2, $3, $4, (NOW() AT TIME ZONE 'Europe/Berlin')::date)`,
+          `INSERT INTO meeting_protocols (file_name, content_type, content, uploaded_by, document_date, announce_notice)
+           VALUES ($1, $2, $3, $4, (NOW() AT TIME ZONE 'Europe/Berlin')::date, TRUE)`,
           [file.name, file.type, file.bytes, user.id]
         );
         await appendLog(q, {

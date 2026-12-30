@@ -1072,6 +1072,33 @@ describe('seiten und routen', () => {
       'Protokoll MV.pdf',
     ]);
     expect(names(split)).toEqual(['2:Sitzung 10.pdf']);
+    expect(
+      split.props.children.find((child) => child?.type?.name === 'Protocols').props.openId
+    ).toBe(0);
+
+    const preview = await page.default({
+      searchParams: Promise.resolve({ vorschau: ['2'] }),
+    });
+    expect(
+      preview.props.children.find((child) => child?.type?.name === 'Protocols').props.openId
+    ).toBe(2);
+    expect(fold.props.children.props.openId).toBe(0);
+    const previewFold = preview.props.children.find(
+      (child) => child?.type?.name === 'ApplicationFold'
+    );
+    expect(previewFold.props.children.props.openId).toBe(2);
+    const plainPreview = await page.default({
+      searchParams: Promise.resolve({ vorschau: '2' }),
+    });
+    expect(
+      plainPreview.props.children.find((child) => child?.type?.name === 'Protocols').props.openId
+    ).toBe(2);
+    const badPreview = await page.default({
+      searchParams: Promise.resolve({ vorschau: 'x' }),
+    });
+    expect(
+      badPreview.props.children.find((child) => child?.type?.name === 'Protocols').props.openId
+    ).toBe(0);
 
     expect(
       (await redirected(() => legacy.default({ searchParams: Promise.resolve({}) }))).url

@@ -191,11 +191,19 @@ export default function StoredFiles({
   loupeHint,
   icon = 'bi-camera',
   dates = null,
+  openId = 0,
 }) {
   const router = useRouter();
   const [preview, setPreview] = useState(null);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    const previewId = Number(openId);
+    if (!Number.isInteger(previewId) || previewId <= 0) return;
+    const match = files.find((file) => file.id === previewId);
+    if (match) setPreview(match);
+  }, [files, openId]);
 
   return (
     <div className="d-flex flex-column align-items-start gap-1">

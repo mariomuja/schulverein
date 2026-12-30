@@ -316,6 +316,30 @@ await db.query(
 );
 await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ`);
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`);
+await db.query(
+  `ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS announce_notice BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(`
+  CREATE TABLE IF NOT EXISTS document_notice_seen (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    protocol_id INTEGER NOT NULL REFERENCES meeting_protocols(id) ON DELETE CASCADE,
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, protocol_id)
+  )
+`);
+await db.query(`
+  UPDATE meeting_protocols
+  SET announce_notice = TRUE
+  WHERE id IN (
+    SELECT id FROM (
+      SELECT id
+      FROM meeting_protocols
+      WHERE file_name LIKE 'KSt Erklärung 2025%'
+      ORDER BY uploaded_at DESC, id DESC
+      LIMIT 2
+    ) latest_kst
+  )
+`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`);
@@ -679,6 +703,7 @@ if (appRole && /^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) {
   const role = `"${appRole}"`;
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON meeting_protocols TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE meeting_protocols_id_seq TO ${role}`);
+  await db.query(`GRANT SELECT, INSERT, DELETE ON document_notice_seen TO ${role}`);
   await db.query(`GRANT SELECT, INSERT, DELETE ON rate_limits TO ${role}`);
   await db.query(`GRANT USAGE, SELECT ON SEQUENCE rate_limits_id_seq TO ${role}`);
   await db.query(`GRANT SELECT, INSERT ON error_log TO ${role}`);

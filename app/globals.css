@@ -460,6 +460,17 @@ button.member-mail-link:focus-visible {
   margin-bottom: 0.75rem;
 }
 
+.document-notice {
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.document-notice-link {
+  text-decoration: none;
+}
+
 .chat-message-notice {
   cursor: pointer;
 }

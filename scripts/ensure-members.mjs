@@ -159,6 +159,30 @@ await db.query(`
 `);
 await db.query(`CREATE INDEX IF NOT EXISTS sent_mails_sent_at ON sent_mails (sent_at DESC)`);
 await db.query(`ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS document_date DATE`);
+await db.query(
+  `ALTER TABLE meeting_protocols ADD COLUMN IF NOT EXISTS announce_notice BOOLEAN NOT NULL DEFAULT FALSE`
+);
+await db.query(`
+  CREATE TABLE IF NOT EXISTS document_notice_seen (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    protocol_id INTEGER NOT NULL REFERENCES meeting_protocols(id) ON DELETE CASCADE,
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, protocol_id)
+  )
+`);
+await db.query(`
+  UPDATE meeting_protocols
+  SET announce_notice = TRUE
+  WHERE id IN (
+    SELECT id FROM (
+      SELECT id
+      FROM meeting_protocols
+      WHERE file_name LIKE 'KSt Erklärung 2025%'
+      ORDER BY uploaded_at DESC, id DESC
+      LIMIT 2
+    ) latest_kst
+  )
+`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_target TEXT`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_holder TEXT`);
 await db.query(`ALTER TABLE applications ADD COLUMN IF NOT EXISTS payment_iban TEXT`);

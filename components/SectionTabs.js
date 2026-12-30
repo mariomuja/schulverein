@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import ChatGreeting from './ChatGreeting';
+import DocumentNotice from './DocumentNotice';
 import NewApplicationNotice from './NewApplicationNotice';
 import OnlineArrivalNotice from './OnlineArrivalNotice';
 import SectionTabBar from './SectionTabBar';
@@ -18,6 +19,7 @@ import {
   canReadStats,
 } from '../lib/access';
 import { getBoardChromeUser } from '../lib/auth';
+import { pendingDocumentNotices } from '../lib/document-notice';
 import { givenName } from '../lib/names';
 
 export default async function SectionTabs({ active }) {
@@ -27,6 +29,7 @@ export default async function SectionTabs({ active }) {
   let freshMails = 0;
   const arrived = await noteAppUse(user.id);
   if (!onJoinPage && canReadSentMails(user)) freshMails = arrived;
+  const documentNotices = onJoinPage ? [] : await pendingDocumentNotices(user);
 
   return (
     <>
@@ -35,6 +38,7 @@ export default async function SectionTabs({ active }) {
       {onJoinPage ? null : <NewApplicationNotice />}
       {onJoinPage ? null : <OnlineArrivalNotice />}
       {freshMails > 0 ? <SentMailNotice count={freshMails} /> : null}
+      {documentNotices.length > 0 ? <DocumentNotice files={documentNotices} /> : null}
       <SectionTabBar
         active={active}
         tabs={sectionTabs.filter((tab) => {
