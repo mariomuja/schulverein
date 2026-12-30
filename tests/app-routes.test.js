@@ -473,12 +473,16 @@ describe("join pages", () => {
       approved(3, "2024-03", "Ausflug"),
       approved(4, "", "Chor"),
       approved(5, null, "Ohne Datum"),
+      approved(6, "2024-04-01", "Bewirtung MV"),
+      approved(7, "2024-04-02", "präsent für thomas"),
     ]
     const element = await JoinPage({ searchParams: params({}) })
     await show(await element.type(element.props))
     expect(screen.getByText(/Ich möchte Mitglied/)).toBeTruthy()
     expect(document.querySelector(".join-purpose-list")).toBeTruthy()
     expect(screen.getByText("Instrumente")).toBeTruthy()
+    expect(screen.queryByText("Bewirtung MV")).toBeNull()
+    expect(screen.queryByText("präsent für thomas")).toBeNull()
     expect(screen.queryByText("15.03.2024")).toBeNull()
     expect(document.querySelector("[translate='no']")).toBeTruthy()
     expect(document.querySelector("a[href='/beitritt/plakat']").getAttribute("translate")).toBe("no")
